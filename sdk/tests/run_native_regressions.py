@@ -193,6 +193,13 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(executable)], cwd=directory, check=True, timeout=30)
 
+        result_pages = Path(directory) / 'test_bridge_results.exe'
+        subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+                        '-I', 'sdk/include', '-I', 'sdk/backend/live', 'sdk/tests/test_bridge_results.c',
+                        'sdk/core/sv_bridge_json.c', 'sdk/third_party/yyjson/yyjson.c',
+                        '-o', str(result_pages)], cwd=ROOT, check=True)
+        subprocess.run([str(result_pages)], cwd=directory, check=True, timeout=30)
+
         strings = Path(directory) / "test_thunk_strings.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",

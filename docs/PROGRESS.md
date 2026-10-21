@@ -1,5 +1,15 @@
 # 当前进度与待办
 
+## 2026-10-21 非UI Lua宿主能力按直接原生接口交付
+
+用户取消外部Lua执行与coroutine路线，UI／剪贴板不扩展。目录审计369→275项非UI／15类均有生成通用原生路由，94项排除；方法存在与参数／返回类型可承载不等于275项逐业务实测。唯一允许范围内函数consumer为SV.setTimeout，复用既有固定事件collector。
+
+新增signed64整数精确传参及retainResult／result.read／free：原生调用一次、完整owned结果按path／array分页，容量前置检查、独立模型owner、session失效及错误回滚明确。`captures/revalidation-20261021/native-bridge-coverage/{build-v1,nonui-live-v2,paging-live-v2}`完整构建和实机通过；208对Curve点与文件float32逐点一致，宽整数、TimeAxis、dict／scalar、cursor释放后模型可用、拒绝／过期／清理均有raw记录。两computed本次合法空数组仅证明相应调用与传输，不声称非空声学oracle。
+
+独立`native-bridge-coverage/replay-v1`从原始74RPC、文件点集、owner记录及native快照复算1174项通过，SHA5fd4f36899a9f8fefcd88965fffda4f28fac2ab78503b23887fe9fe892103a27；没有额外宿主调用。
+
+`native-before-v1`／`native-after-v1`确认已捕获模型／TimeAxis／current／history保持0/0 clean，实际C end、最终inactive、无probe、10秒存活和源／副本字节不变。当前PID56664／FILETIME134370513462293157，DLL f2230d67117519f98fcdb398f6c04adf1bd5a78e70e11ed6f734297ebd3e9a85；exact owner与失败保留见SESSION_STATE。未重验声库，未保留已取消Lua转译待办。
+
 ## 2026-10-21 三库 installed descriptor 正向链已实机验收
 
 用户正常登录后，`installed-database-ready/live-v1/report.json` 首次执行即通过，29个原生步骤，`restored=true`、无 pending；独立 `replay-v1/report.json` 从原始版本、C 缓冲区、RPC、官方响应与 history 复算通过。真实 manager 锁内版本快照及导出 C scan 确认 Teto201／AVER200／Mai201：japanese／romaji、空 override、SVR3；未用工程 donor 或目录代替库存。

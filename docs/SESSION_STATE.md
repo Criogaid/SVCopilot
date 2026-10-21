@@ -2,6 +2,20 @@
 
 用户最新约束：声库可用性已完成，停止围绕安装、注册、授权或离线冷启动重复验收，不再进行可用性轮询、重复绑定／F0矩阵或为此重启客户端。后续离线渲染与接口工作直接复用既有声库证据；历史适用范围说明不转化成新增待办。
 
+## 2026-10-21 当前终态：非UI宿主API原生路由及分页验收通过
+
+用户范围已收口为直接原生能力覆盖Lua暴露的宿主功能，UI及剪贴板排除。外部Lua函数体执行、callback.invoke、coroutine及其新增ABI／测试已撤回；既有固定callback.create/poll事件collector保持。只使用已有Sol代理，不重验声库。
+
+本轮交付精确signed64 JSON参数、原生结果retainResult／path分页及非UI目录审计。`captures/revalidation-20261021/native-bridge-coverage/coverage-v1`从369目录项筛出275项非UI／15类，94项明确排除；275项都有生成通用原生路由，不等于逐方法业务验收。仅SV.setTimeout需要函数参数，既有固定collector适用；没有新增调用者Lua执行或yield接口的必要。
+
+SDK完整构建／原生回归及adapter构建均exit0，冻结于`build-v1`。`nonui-live-v2`70RPC通过宽整数／TimeAxis及两个computed接口的有效空数组；`paging-live-v2`74RPC通过208对Curve文件／float32 oracle、字典路径、scalar、独立模型owner、参数拒绝、free／stale和finish失效。`native-before-v1`／`native-after-v1`确认已捕获tracks／TimeAxis／current／history0/0/clean完全保持，真实C end及最终inactive、无probe、文件不变及10秒存活。计算空数组合同和首轮测试预期错误见`computed-contract-v1`，不转成声库待办。
+
+独立`native-bridge-coverage/replay-v1`从原始74RPC、文件点集、owner记录及native快照复算1174项通过，SHA5fd4f36899a9f8fefcd88965fffda4f28fac2ab78503b23887fe9fe892103a27；没有额外宿主调用。
+
+当前owned宿主PID56664，FILETIME134370513462293157，start2026-10-21T10:15:46.2293150Z，DLL f2230d67117519f98fcdb398f6c04adf1bd5a78e70e11ed6f734297ebd3e9a85。owner为`open-resumed-v1/report.json`，由`deployment-v1`唯一新客户端接续：启动时首次native open完成但NOT_READY，核可用工程后同PID原生resume-open成功，没有第二次重启。当前closed reference为`native-after-v1/report.json`，inactive／commits7，无pending。源与测试副本SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098；源项目未改。
+
+已取消路线的失败原始记录保留在`callback-return-yield`，不计入当前交付或后续待办。前owned PID49408／FILETIME134370468328241987已终止，本轮按该exact exited-owner证据部署；build-v7主动停止，不作当前成功依据。
+
 ## 2026-10-21 当前终态：三库正向实机及独立复算通过
 
 `captures/revalidation-20261020/installed-database-ready/live-v1/report.json` SHA `3e6cf198cb887b27676eb31853d0468314f0a090dcf30fc7838926ddd6e9bad8`：`passed_installed_database_ready`、29 steps、restored=true、pending=false。独立 `replay-v1/report.json` SHA `2d9426dc2710e985f983ef5dbae93d27ed3bed71ec8b3c5e3a39a0898b714624`：`passed_installed_database_ready_raw_evidence_replay`。以下“准备完成／仍待就绪”均为保留的历史状态。

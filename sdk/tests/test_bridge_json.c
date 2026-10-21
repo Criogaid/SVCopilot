@@ -568,6 +568,73 @@ static void test_argument_scope(void) {
     reject("{\"handle\":1,\"method\":\"setPitch\",\"args\":[{\"__handle__\":\"1\"}]}");
 }
 
+static void test_exact_integer_arguments(void) {
+    /* Execute both production converters through the real bridge dispatcher.
+     * Native invocation is stubbed: extreme times are never sent to a host. */
+    const struct { const char* literal; int64_t value; uintptr_t tag; } integers[] = {
+        {"0", 0, SV_THUNK_TAG_NUMBER},
+        {"-2147483648", INT32_MIN, SV_THUNK_TAG_NUMBER},
+        {"2147483647", INT32_MAX, SV_THUNK_TAG_NUMBER},
+        {"2147483648", INT64_C(2147483648), SV_THUNK_TAG_INT64},
+        {"-2147483649", -INT64_C(2147483649), SV_THUNK_TAG_INT64},
+        {"9007199254740993", INT64_C(9007199254740993), SV_THUNK_TAG_INT64},
+        {"-9007199254740993", -INT64_C(9007199254740993), SV_THUNK_TAG_INT64},
+        {"9223372036854775807", INT64_MAX, SV_THUNK_TAG_INT64},
+        {"-9223372036854775808", INT64_MIN, SV_THUNK_TAG_INT64}
+    };
+    echo_argument = true;
+    for (size_t i = 0; i < sizeof(integers) / sizeof(*integers); i++) {
+        char params[512];
+        snprintf(params, sizeof(params), "{\"handle\":1,\"method\":\"setOnset\",\"args\":[%s]}", integers[i].literal);
+        yyjson_doc* doc = call(params);
+        yyjson_val* value = yyjson_obj_get(yyjson_doc_get_root(doc), "result");
+        CHECK(invoked == 1 && captured[0].tag == integers[i].tag);
+        CHECK((captured[0].tag == SV_THUNK_TAG_INT64 ? (int64_t)captured[0].value
+               : (int64_t)(int32_t)captured[0].value) == integers[i].value);
+        CHECK(yyjson_is_int(value) && yyjson_get_sint(value) == integers[i].value);
+        yyjson_doc_free(doc);
+        snprintf(params, sizeof(params),
+                 "{\"handle\":1,\"method\":\"Note.setAttributes\",\"args\":[{\"nested\":[%s]}]}", integers[i].literal);
+        doc = call(params);
+        value = yyjson_arr_get(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "nested"), 0);
+        CHECK(invoked == 1 && yyjson_is_int(value) && yyjson_get_sint(value) == integers[i].value);
+        CHECK(argument_allocations == 0);
+        yyjson_doc_free(doc);
+    }
+    const struct { const char* literal; double value; uintptr_t tag; } reals[] = {
+        {"1.0", 1.0, SV_THUNK_TAG_NUMBER},
+        {"0.5", 0.5, SV_THUNK_TAG_DOUBLE},
+        {"2147483648.0", 2147483648.0, SV_THUNK_TAG_DOUBLE},
+        {"9007199254740993.0", 9007199254740992.0, SV_THUNK_TAG_DOUBLE}
+    };
+    for (size_t i = 0; i < sizeof(reals) / sizeof(*reals); i++) {
+        char params[512];
+        snprintf(params, sizeof(params), "{\"handle\":1,\"method\":\"setOnset\",\"args\":[%s]}", reals[i].literal);
+        yyjson_doc* doc = call(params);
+        CHECK(invoked == 1 && captured[0].tag == reals[i].tag);
+        CHECK(yyjson_get_num(yyjson_obj_get(yyjson_doc_get_root(doc), "result")) == reals[i].value);
+        yyjson_doc_free(doc);
+        snprintf(params, sizeof(params),
+                 "{\"handle\":1,\"method\":\"Note.setAttributes\",\"args\":[{\"nested\":[%s]}]}", reals[i].literal);
+        doc = call(params);
+        yyjson_val* value = yyjson_arr_get(yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc), "result"), "nested"), 0);
+        CHECK(invoked == 1 && yyjson_get_num(value) == reals[i].value && argument_allocations == 0);
+        yyjson_doc_free(doc);
+    }
+    const char* outside[] = {"9223372036854775808", "18446744073709551615"};
+    for (size_t i = 0; i < sizeof(outside) / sizeof(*outside); i++) {
+        char params[512];
+        snprintf(params, sizeof(params), "{\"handle\":1,\"method\":\"setOnset\",\"args\":[%s]}", outside[i]);
+        reject(params);
+        snprintf(params, sizeof(params),
+                 "{\"handle\":1,\"method\":\"Note.setAttributes\",\"args\":[{\"nested\":[%s]}]}", outside[i]);
+        reject(params);
+        CHECK(argument_allocations == 0);
+    }
+    echo_argument = false;
+    returned = (SvThunkVar){SV_THUNK_TAG_VOID, 0};
+}
+
 static void test_owned_arguments(void) {
     echo_argument=true;
     const char* values[]={"true","false","null","{}","[]","[1,null,true,{\"text\":\"音乐\",\"empty\":{}},[]]",
@@ -1040,6 +1107,7 @@ int main(void) {
     test_catalogue_arities();
     test_strings();
     test_argument_scope();
+    test_exact_integer_arguments();
     test_owned_arguments();
     test_invalid_json();
     test_arrays();

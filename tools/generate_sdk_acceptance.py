@@ -81,9 +81,9 @@ def collect():
     for name, (path, line) in wire_owners.items():
         items.append(('Required wire capability', name, path, line))
     bridge_path='sdk/backend/live/bridge.c'
-    for op in ('callback.create','callback.poll'):
+    for op in ('callback.create','callback.poll','result.read','result.free'):
         match=re.search(r'\bstrcmp\s*\(\s*op\s*,\s*"'+re.escape(op)+r'"',sources[bridge_path])
-        if not match:raise RuntimeError('Missing callback dispatch: '+op)
+        if not match:raise RuntimeError('Missing bridge dispatch: '+op)
         items.append(('Required wire capability','bridge.'+op,bridge_path,sources[bridge_path].count('\n',0,match.start())+1))
     layout = 'sdk/backend/live/sv_layout.h'
     code = sources[layout]
@@ -123,8 +123,8 @@ def render():
              '`sv_layout.h`、生成目录输入及实际源码消费者提取；`--check` 检测范围和接线漂移。',
              '各类别独立计数，不相加为函数总数。消费者列列出实际引用文件（含测试）；',
              '无引用的 layout 定义仍保留。词法提取不等于完整 C 调用图。', '',
-             '安装声库 RPC 与 callback.create/poll 单列为 Required wire capability；从实际派发器提取，',
-             '不计入公开 C 或 native closure；库存查询与固定原生事件collector的验收范围分别记录。', '',
+             '安装声库 RPC 与既有 bridge callback.create／poll、原生结果游标 result.read／free 单列为 Required wire capability；从实际派发器提取，',
+             '不计入公开 C 或 native closure；库存、固定原生事件collector与原生结果分页分别保留验收范围，不提供外部Lua执行或子协程接口。', '',
              'Disproved catalogue entry保留已从生成目录删除的错误推导，单列阴性结论，不计为可调用方法。', '',
              '状态：待核证＝尚无适用性签核；待复用＝找到旧证据入口，先核对源码／宿主／构建后采用；',
              '缺口＝已知不满足合同；静态通过＝仅明确的静态结论。引用源码、旧报告或旁注本身不证明通过。',
@@ -154,7 +154,7 @@ def render():
                       '| --- | --- | --- | --- | --- |']
             for name, path, line in rows:
                 callers = sorted(p for p in uses.get(name, {}) if p != path)
-                if kind=='Required wire capability' and name.startswith('bridge.callback.'):
+                if kind=='Required wire capability' and name.startswith('bridge.'):
                     callers=sorted(p for p,code in sources.items() if p!=path and re.search(r'[\'"]'+re.escape(name)+r'[\'"]',code))
                 if kind == 'Generated closure catalogue':
                     # A short method such as Automation.get must not inherit
@@ -1092,6 +1092,14 @@ def render():
                     source += callback_evidence
                     gap += '；持久selection listener的finish仅暂停且保留登记，后续Lua求值会清暂停位；free collector不解除native listener。明确结束环境使用C end，未新增end RPC或逐任务取消'
                     done += '；本轮以真实原生登记集合区分finish保留与C end移除，旧／fresh实际选择事件、全部owner和原UI／完整模型恢复经独立raw复算通过'
+                # Native result cursors extend result transport only; historical
+                # event collectors retain their existing scoped conclusions.
+                if kind == 'Required wire capability' and name in {'bridge.result.read', 'bridge.result.free'}:
+                    source += '；sdk/backend/live/sv_bridge_results.h；sdk/tests/test_bridge_json.c；sdk/tests/test_bridge_nonui_live.py；sdk/tests/test_bridge_paging_live.py'
+                    source += '；captures/revalidation-20261021/native-bridge-coverage/build-v1/report.json；captures/revalidation-20261021/native-bridge-coverage/static-v1/index.json；captures/revalidation-20261021/native-bridge-coverage/nonui-live-v2/report.json；captures/revalidation-20261021/native-bridge-coverage/paging-live-v2/report.json；captures/revalidation-20261021/native-bridge-coverage/native-before-v1/report.json；captures/revalidation-20261021/native-bridge-coverage/native-after-v1/report.json；captures/revalidation-20261021/native-bridge-coverage/replay-v1/report.json；captures/revalidation-20261021/native-bridge-coverage/coverage-v1/inventory.json'
+                    status = '限定通过；原生结果分页代表性实机通过'
+                    gap = '仅native generic调用的owned返回值游标与路径分页，不新增外部Lua执行、callback返回函数或coroutine接口。369个目录项中275个非UI方法具通用路由，94个UI／剪贴板项排除；路由及类型边界审计不等于275项业务逐一实测。computed两方法本次均返回官方允许的空数组，不声称非空声学值或独立computed-value oracle；既有UI／声库证据保持历史范围'
+                    done = 'native调用一次后保留完整Var owner，read按array切片或字典路径读取且不重调宿主方法；实际208点Curve逐点与文件位置／float32值独立一致，普通结果超限-32006后可用游标完整读取。字典字段／路径拒绝、scalar、空尾页、非法offset／limit／path拒绝且游标继续可用、free后-32004及重复free false通过；发布的Project模型owner在游标释放后仍可读取，session.finish使旧游标到期。精确signed64、文件TimeAxis查询／转换及两个computed空结果的代表性读取通过；全部结果／模型owner释放，exact PID／FILETIME／DLL与文件保持、进程存活，外层真实C end和完整native tracks／TimeAxis／current／history前后核对通过'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

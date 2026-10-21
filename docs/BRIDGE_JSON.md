@@ -34,7 +34,7 @@ legacy产品读取现由`sv_rpc_reads.h`统一这六条路由的直接字段解�
 
 参数字符串复制要求 JSON 字符串能放入缓冲，且不含内嵌 NUL；边界按字节计数。各 backend 对常量的使用范围不同，不能将桥接限制推及所有 legacy RPC。
 
-`bridge.call.args` 接受 JSON null、boolean、有限数、字符串、数组及普通字典，保留空数组／空字典和数组中的null。布尔值使用原生BOOL。数值仍按原int32／double规则转换，不保证宽int64输入精确。重复或空字典键、嵌入NUL、`__ptr__`、超预算树在调用前拒绝。`{"__handle__":id}`（可带`__type__`）仍表示原生对象引用；该键保留，不能作为普通业务属性。嵌套过期token同样返回-32602。live在GUI构造独立原生值owner，插入时复制子owner，调用后释放；宿主setter保留的值不借用请求缓冲。mock复用输入校验，但仍只实现其既有方法子集。
+`bridge.call.args` 接受 JSON null、boolean、有限数、字符串、数组及普通字典，保留空数组／空字典和数组中的null。布尔值使用原生BOOL。JSON整数在int32范围内使用NUMBER，其余signed64范围使用INT64，不经double；uint64大于INT64_MAX前置拒绝。小数／指数形式仍使用有限double及原有int32整值规则。客户端应避免先用JavaScript Number舍入宽整数。超出解析器int64／uint64范围的整数词元会按double处理，不属于精确整数合同。重复或空字典键、嵌入NUL、`__ptr__`、超预算树在调用前拒绝。`{"__handle__":id}`（可带`__type__`）仍表示原生对象引用；该键保留，不能作为普通业务属性。嵌套过期token同样返回-32602。live在GUI构造独立原生值owner，插入时复制子owner，调用后释放；宿主setter保留的值不借用请求缓冲。mock复用输入校验，但仍只实现其既有方法子集。
 
 递归输入与固定回调的实机证据为`expanded-capabilities/bridge-live-v4`及独立`bridge-replay-v1`：嵌套metadata、空容器、null、Unicode及真假布尔读回与独立官方Lua一致，真实undo/redo/undo恢复；scale和FX为字典路径的无变化往返。新目录包含NoteGroup.setScale和PitchControlPoint.isTemporary，当前369项覆盖全部已复核直接注册；其余方法仍按各自静态／分域实机范围解释。
 
@@ -57,6 +57,18 @@ live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridg
 共享 envelope parser 要求顶层 object、params object，以及缺省/string/number/null 的 id。错误码包括 JSON 解析失败 `-32700`、envelope 错误 `-32600`、参数错误 `-32602`。本页没有宣称完整 JSON-RPC 规范符合性。
 
 播放C入口的已知音频观察：`audio-acquisition/{process-live-v4,process-replay-v1}`以独立fixture验证实际worker C `sv_playback_play`／`pause`／`seek`，Windows进程loopback按exact PID／creation FILETIME采得左997Hz／右1499Hz并与原WAV独立匹配；paused与录音末尾50ms为量化底噪。采集器Stop及COM／文件／进程handle清理通过，原样例模型、history和文件恢复。`tools/process_audio_capture.cpp`是独立诊断工具，没有新增音频RPC或公开C导出；固定48000Hz／stereo16只描述采集文件。该路径需要Windows进程loopback支持，本机build26100实际通过；不证明三库合成、离线导出、其它音频后端或任意seek波形对齐，也不替代回调同步合同。
+
+### 保留结果与分页（live）
+
+`bridge.call`可显式提供`retainResult:true`，成功只返回`{"__result__":token}`，保留完整原生结果，不先受2048字节编码限制。默认调用保持原合同。缓存最多64个owner，与模型句柄分开；调用前检查容量，满时不执行宿主方法。原生结果复制失败或完整响应失败仍可能发生在宿主方法执行之后，不能据此重试修改。
+
+`bridge.result.read {handle:token,path?:[],offset?:0,limit?:32}`只读取已保留的值，不再次调用原方法。`path`最多8段，每段为零基非负整数数组索引，或非空、无NUL、合法UTF8且小于96字节的字典键；只允许普通字典，不访问模型属性。字典路径每层最多扫描4096项。选中数组时，`offset`为0..count，`limit`为1..64，返回`{value:[本页],count:完整数量,offset:起点}`；offset等于count返回空页。选中非数组时返回`{value:所选值}`，不能提供offset或limit。参数须为严格JSON整数，拒绝浮点形式、重复和未知字段。
+
+每页仍遵守2048字节、累计512项及8层结果预算；`-32006`保留cursor，可缩小limit或用path进一步定位后重试，没有静默截断。完整响应容量失败同样保留cursor，并回滚未发布的模型句柄。分页产生的模型`__handle__`沿用普通结果owner合同，调用者逐个`bridge.free`；释放cursor不会释放已发布的模型owner。
+
+`bridge.result.free {handle:token}`返回`{freed:true}`，旧编号返回`{freed:false}`；失败的原生释放返回`-32005`并保留owner供清理。cursor编号独立于模型编号，不可用作`__handle__`。缓存记录创建时的环境和callback epoch，`session.finish`、真实C end及工程重载后read返回`-32004`；客户端应在同一session结束前完成分页并释放。工程重载释放全部缓存。此机制持有返回值，未将模型weak target变成跨删除或跨undo稳定对象。
+
+本轮实机证据位于`revalidation-20261021/native-bridge-coverage`：`nonui-live-v2`验证精确整数和TimeAxis换算；`paging-live-v2`从一次保留调用完整重建208对Curve点，并覆盖字典路径、scalar、独立模型owner及finish到期。`native-before-v1`／`native-after-v1`核已捕获tracks／TimeAxis／current／history与源／副本字节保持，真实C end和最终inactive通过。计算接口本次返回官方允许的空数组，未据此声称非空声学数据已验证。
 
 ### 原生事件回调（live）
 
@@ -238,7 +250,7 @@ edit至少提供pitch/onset/duration/lyrics/phonemes之一，完整解析全部�
 
 上述便捷 RPC 保留自己的非负 onset／结尾校验。公开 C `sv_note_set_onset` 与 `_in_group` 则按官方 Note setter 接收 signed-int64 组内时间，允许负值；`bridge.call` 的原生 `Note.setOnset` 也沿用官方行为。带正时间偏移的 Ref 可以引用负 onset 的音符。
 
-公开 C 的 double pitch 先向零截断，再检查整数0～127，所以有限输入 `-1 < pitch < 128` 合法，`-0.5→0`、`127.5→127`。mock 的 C／通用 bridge 复用这一转换；mock `Note.setOnset/setDuration` 也按原生数值→int64转换截断小数，onset允许负值，duration在转换后仍须为正。通用 bridge 数值参数经过double，不能据此声称宽int64输入精确；typed C time参数仍是int64。便捷add/edit RPC保留文中独立的pitch／时间范围校验。
+公开 C 的 double pitch 先向零截断，再检查整数0～127，所以有限输入 `-1 < pitch < 128` 合法，`-0.5→0`、`127.5→127`。mock 的 C／通用 bridge 复用这一转换；mock `Note.setOnset/setDuration` 也按原生数值→int64转换截断小数，onset允许负值，duration在转换后仍须为正。通用 bridge 的signed64 JSON整数现保留精度；小数／指数仍经过double，typed C time参数保持int64。便捷add/edit RPC保留文中独立的pitch／时间范围校验。
 
 现有公开C setter与事务边界保持：edit按pitch/onset/duration/lyrics/phonemes顺序执行，每个提供字段使用自己的撤销记录；这与批量插入的单次事务不同。GUI回调仅finish自身隐式session，保留caller已有session。成功schema保持status/noteIndex/remaining，noteIndex回显请求索引，remaining现返回真实组音符数；改变onset导致重排后应重新查询索引。
 

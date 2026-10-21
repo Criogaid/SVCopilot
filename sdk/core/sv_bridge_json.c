@@ -13,6 +13,7 @@ static bool bridge_argument_value(yyjson_val* v,unsigned depth,size_t* nodes,siz
         if(n>=BRIDGE_ARG_STRING_BYTES||n>*bytes||memchr(yyjson_get_str(v),0,n))return false;
         *bytes-=n;return true;
     }
+    if(yyjson_is_int(v))return !yyjson_is_uint(v)||yyjson_get_uint(v)<=INT64_MAX;
     if(yyjson_is_num(v))return isfinite(yyjson_get_num(v));
     if(yyjson_is_null(v)||yyjson_is_bool(v))return true;
     if(yyjson_is_arr(v)) {

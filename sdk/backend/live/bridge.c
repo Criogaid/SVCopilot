@@ -44,6 +44,7 @@ static BridgeHandle s_handles[BRIDGE_MAX_HANDLES + 1];
 static char s_argStrings[BRIDGE_MAX_ARGS][BRIDGE_ARG_STRING_BYTES];
 static void bridge_callback_cleanup(BridgeHandle* handle);
 static bool bridge_callback_usable(BridgeHandle* handle);
+static void bridge_results_reset(void);
 
 static BridgeHandle* bridge_handle_lookup(int token) {
     int slot = bridge_handle_slot(token);
@@ -117,6 +118,7 @@ static void bridge_handles_rollback(const BridgeHandleCheckpoint* checkpoint) {
 
 static void bridge_reset_main(void* unused) {
     (void)unused;
+    bridge_results_reset();
     for (int h = 1; h <= BRIDGE_MAX_HANDLES; h++) bridge_handle_free_slot(h);
 }
 
@@ -270,7 +272,15 @@ static sv_error_t bridge_owned_value(yyjson_val* value,SvThunkVar* out) {
     if(yyjson_is_null(value)){*out=(SvThunkVar){SV_THUNK_TAG_NULL,0};return SV_OK;}
     if(yyjson_is_bool(value)){*out=(SvThunkVar){SV_THUNK_TAG_BOOL,yyjson_get_bool(value)};return SV_OK;}
     if(yyjson_is_num(value)) {
+        if(yyjson_is_int(value)) {
+            if(yyjson_is_uint(value)&&yyjson_get_uint(value)>INT64_MAX)return SV_ERR_INVALID_ARG;
+            int64_t integer=yyjson_get_sint(value);
+            if(integer>=INT32_MIN&&integer<=INT32_MAX)sv_thunk_var_number(out,(int32_t)integer);
+            else *out=(SvThunkVar){SV_THUNK_TAG_INT64,(uintptr_t)integer};
+            return SV_OK;
+        }
         double n=yyjson_get_num(value);
+        if(!isfinite(n))return SV_ERR_INVALID_ARG;
         if(n>=INT32_MIN&&n<=INT32_MAX&&trunc(n)==n)sv_thunk_var_number(out,(int32_t)n);
         else sv_thunk_var_double(out,n,0);
         return SV_OK;
@@ -324,6 +334,15 @@ static int bridge_parse_args(yyjson_val* params, SvThunkVar* args, int max_args,
         } else if (yyjson_is_bool(value)) {
             args[i]=(SvThunkVar){SV_THUNK_TAG_BOOL,yyjson_get_bool(value)};
         } else if (yyjson_is_num(value)) {
+            if (yyjson_is_int(value)) {
+                if (yyjson_is_uint(value) && yyjson_get_uint(value) > INT64_MAX) goto failed;
+                int64_t integer = yyjson_get_sint(value);
+                if (integer >= INT32_MIN && integer <= INT32_MAX)
+                    sv_thunk_var_number(&args[i], (int32_t)integer);
+                else
+                    args[i] = (SvThunkVar){SV_THUNK_TAG_INT64, (uintptr_t)integer};
+                continue;
+            }
             double number = yyjson_get_num(value);
             if (!isfinite(number)) return -1;
             if (number >= INT32_MIN && number <= INT32_MAX && trunc(number) == number)
@@ -353,6 +372,8 @@ typedef struct {
     SvThunkVar args[BRIDGE_MAX_ARGS];
     int argc;
     int handle;
+    bool retain_result;
+    int result_token;
     char out[BRIDGE_RESULT_MAX_BYTES + 1];
     size_t len;
     int rc_code;
@@ -373,6 +394,7 @@ static bool bridge_ensure_session_ready(void) {
     return doc && is_valid_ptr(doc);
 }
 
+#include "sv_bridge_results.h"
 #include "sv_bridge_callbacks.h"
 
 static void bridge_call_main_cb(void* param) {
@@ -457,7 +479,12 @@ static void bridge_call_main_cb(void* param) {
     char cls[40] = "Unknown";
     if (entry->ret) snprintf(cls, sizeof(cls), "%s", entry->ret);
     else if (bc->ret_type) snprintf(cls, sizeof(cls), "%s", bc->ret_type);
-    bc->len = bridge_encode_result(bc->out, sizeof(bc->out), &result, cls);
+    if(bc->retain_result) {
+        bc->result_token=bridge_results_store(&result,cls);
+        if(bc->result_token>0)
+            bc->len=(size_t)snprintf(bc->out,sizeof(bc->out),"{\"__result__\":%d}",bc->result_token);
+        else bc->len=BRIDGE_ENCODING_ERROR;
+    } else bc->len = bridge_encode_result(bc->out, sizeof(bc->out), &result, cls);
     /* JSON owns encoded text; object handles retained their own reference,
      * including objects inside an array. Only release the owned outer result. */
     if (sv_thunk_native_release(&result) != SV_OK) {
@@ -478,6 +505,10 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
                                    char* out_response, size_t max_response_len, const char* req_id) {
     if(!strcmp(op,"callback.create")||!strcmp(op,"callback.poll")) {
         bridge_callback_dispatch(op,params,out_response,max_response_len,req_id);return;
+    }
+    if(!strcmp(op,"result.read")||!strcmp(op,"result.free")) {
+        bridge_results_dispatch(!strcmp(op,"result.read")?"bridge.result.read":"bridge.result.free",
+                                params,out_response,max_response_len,req_id);return;
     }
     if (strcmp(op, "ping") == 0) {
         bridge_ok(out_response, max_response_len, req_id, "{\"pong\":true}");
@@ -545,6 +576,14 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
         BridgeCallCtx bc;
         memset(&bc, 0, sizeof(bc));
         bc.handle = -1;
+        yyjson_val* retain=yyjson_obj_get(params,"retainResult");
+        if(retain&&!yyjson_is_bool(retain)) {
+            bridge_err(out_response,max_response_len,req_id,-32602,"retainResult must be boolean");return;
+        }
+        bc.retain_result=yyjson_get_bool(retain);
+        if(bc.retain_result&&!bridge_results_available()) {
+            bridge_err(out_response,max_response_len,req_id,-32006,"result cursor capacity exhausted before invocation");return;
+        }
         if (!bridge_copy_string(yyjson_obj_get(params, "method"), bc.method, sizeof(bc.method)) || !bc.method[0]) {
             bridge_err(out_response, max_response_len, req_id, -32602, "params.method must be a nonempty, bounded string without NUL");
             return;
@@ -573,11 +612,15 @@ static void bridge_dispatch_main(const char* op, yyjson_val* params,
         }
         bridge_release_args(bc.args,owned_args);
         if (bc.rc_code != 0) {
+            if(bc.result_token>0)bridge_results_free(bc.result_token);
             bridge_handles_rollback(&checkpoint);
             bridge_err(out_response, max_response_len, req_id, bc.rc_code, bc.rc_msg);
             return;
         }
-        if (!bridge_ok(out_response, max_response_len, req_id, bc.out)) bridge_handles_rollback(&checkpoint);
+        if (!bridge_ok(out_response, max_response_len, req_id, bc.out)) {
+            if(bc.result_token>0)bridge_results_free(bc.result_token);
+            bridge_handles_rollback(&checkpoint);
+        }
         return;
     }
     bridge_err(out_response, max_response_len, req_id, -32601, "unknown bridge op");
