@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：exact-PID真实伴奏音频已验收
+
+当前owner仍是`retake-core/fixed-deployment-v1/report.json`的PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原副本仍在该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮没有产品重编、部署或重启；仅Sol代理。后续执行仍先核当前身份。
+
+最新closed native reference为`audio-acquisition/process-live-v4/report.json`：`passed_host_process_audio`、restored=true、pending_remote_completion=false；独立`process-replay-v1`为`passed_host_process_audio_raw_evidence_replay`。`native-helpers-v1`（playback／timeaxis）严格编译，worker实际C seek0／play／pause／seek0及8个native终态正常；初末原样例及中间已知伴奏fixture均按独立文件核完整模型和clean history。新fixture保留一个无Note主组的原vocal轨、去掉其library引用，数据库字段不改；避免only-instrumental时宿主自动补轨。原样例及副本不变。
+
+`tools/process_audio_capture.cpp`为独立Windows进程loopback程序，当前冻结构建`process-capture-build-v2`；exact PID／FILETIME及include-target-process-tree，activation／capture限时，采集完成Stop及全部本地资源收尾；没有宿主注入、回调hook或借用队列调用。`audio-playing.wav`实际286560帧／48000Hz／stereo16，独立最强一秒峰997／1499Hz、对应频带比0.99999579／0.99999634。paused对照47040帧及playing尾部50ms仅1LSB；不把该尾部观察扩称绝对pause延迟、回调quiescence或设备格式。`process-identity-rejection-v1`核FILETIME+1在音频激活和输出文件创建前拒绝。
+
+保留未通过实验：`process-live-v1`仅加载后wrong trackCount预期，`v2`仅本地fixture准备StopIteration，`v3`C seek因未请求playbackRead而取得NULL、合法-2；三次都完整恢复、pending=false且未启动采集。v4修正探针后同DLL成功，没有为工具错误重启。`host-after-process-audio.json`为终态只读通过：同FILETIME／DLL／两份fixture、session inactive／commits14，无probe或pending。最新IDA保存仍是下方audio callback静态checkpoint，本轮没有新IDA修改。
+
+已关闭已知伴奏的实际输出观察；三库descriptor正向／直接绑定／声学合成、第5批目录余项、离线render完成／取消／释放及第7批保持开放。下一实质问题为B55230→B54F90→B54D60之后的任务执行／完成／cancel／join／writer析构；复用`audio-acquisition/static-v2`，不重做pull或无界readiness等待。下方章节均为历史采集时点。
+
 ## 2026-10-20 当前接续：Retake及修复后Curve验收已完成
 
 当前owner为`captures/revalidation-20261020/retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z；DLL SHA256仍为`320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。测试副本在该deployment的`fixture/Sample Project.svp`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。宿主因诊断损坏作必要替换，产品未重编；原PID50164及恢复对照PID35772均为历史owner，不能再使用。仅用Sol子代理，不恢复Astra。

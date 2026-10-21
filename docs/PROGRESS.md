@@ -1,5 +1,15 @@
 # 当前进度与待办
 
+## 2026-10-20 已知伴奏的真实音频采集与C播放控制已验收
+
+`audio-acquisition/{process-live-v4,process-replay-v1}`关闭已知伴奏输出的自动化验收缺口。新增`tools/process_audio_capture.cpp`通过Windows进程loopback按exact PID／creation FILETIME采集目标进程树，独立于全系统混音，不注入或hook宿主。新诊断工程含6秒已知997Hz左声道／1499Hz右声道WAV；实际worker C play／pause／seek后采得非静音，独立频谱分别为997／1499Hz，对应频带能量占比超过99.999%。paused对照及实际录音末尾50ms仅1 LSB量化底噪。实际采集为286560帧／5.97秒；48000Hz／stereo16是Windows采集格式，不能当作宿主设备格式。
+
+原样例所引用的伴奏FLAC不在仓库，故保留其字节一致副本，在它前后采完整native模型，另建已知音频fixture覆盖输出场景。诊断工程复制原instrumental结构并清除另一歌声轨的library引用，没有歌声Note，原数据库字段保持；不以此替代三库绑定或声学合成。全部采集器Stop、COM、文件及进程handle清理通过；错误FILETIME在输出文件创建及音频激活前拒绝。原生重开后原样例模型、TimeAxis、current、history0/0/clean、文件与inactive／无探针通过，沿用PID39716及同产品DLL，无重编或重启。
+
+保留`process-live-v1`的only-instrumental加载自动补歌声轨假设失败、`v2`准备阶段错误假设存在无引用空轨的StopIteration，以及`v3`未请求Playback快照而使C seek收到NULL并合法返回-2的探针接线失败；三次均完整恢复且没有启动音频采集。修正工具后v4完成。严格C++采集器与C native helper编译、独立raw复算、`host-after-process-audio.json`终态核对均通过。
+
+第6批已有可实际使用的exact-PID音频观察路径；三库正向绑定／合成、离线render的任务完成／取消／释放仍开放。第5批目录余项及第7批UI／复杂回调也未完成。下一步沿已定位的offline writer／start调查完整任务寿命，不直接调用无取消边界的实时producer。
+
 ## 2026-10-20 Retake实机验收通过；诊断缓存重复释放已修复
 
 `retake-core/{live-v2,replay-v2}`关闭既有Note的Retake业务缺口：普通bridge的`generateTake(true,false,true)`返回ID1，实际记录为duration／pitch／timbre seeds 1／0／1、liked=false；保留base0，随后激活并删除ID1。不存在的active ID按官方VOID无变化。生成、激活、删除各一笔事务，逐级undo／redo／undo与完整原始记录一致；删除active时回到0并移除ID1的两项变化同属一笔事务。两个直接动作来自完整静态core，实机未计数action节点。最终模型、TimeAxis、current、history0/0/clean、文件及owner／session恢复通过。这是seed记录业务，音频生成仍待验收。

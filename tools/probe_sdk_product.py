@@ -71,6 +71,8 @@ def main():
     mode.add_argument('--structured-writes',action='store_true')
     mode.add_argument('--curve-wire',action='store_true')
     mode.add_argument('--retakes',action='store_true')
+    mode.add_argument('--process-audio',action='store_true')
+    parser.add_argument('--capture-build-report',type=Path,help='Frozen exact-PID Windows process-loopback executable')
     parser.add_argument('--retake-read-control',action='store_true',help='With --retakes, compare the same getter chain before and after the read-only native snapshot; no Retake writes')
     parser.add_argument('--product-build-report',type=Path,help='Frozen SDK/adapter build required for Retake diagnostic-only layout equivalence')
     parser.add_argument('--expect-rpc-defects',action='store_true',help='Record callback delivery loss and false singer success on the previous deployed artifact')
@@ -89,6 +91,7 @@ def main():
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
     if args.retakes and not args.product_build_report:parser.error('--retakes requires --product-build-report')
+    if args.process_audio and not (args.product_build_report and args.capture_build_report):parser.error('--process-audio requires product and capture build reports')
     if args.retake_read_control and not args.retakes:parser.error('--retake-read-control requires --retakes')
     if args.expect_rpc_defects and not args.rpc_followup:parser.error('--expect-rpc-defects requires --rpc-followup')
     if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
@@ -176,17 +179,18 @@ def main():
             same('finish notifications', rpc('session.finish')['ok'], True)
 
     def native(label, action='read', query=None, wanted=0, f0=None, timeaxis=None, explicit=False,
-               voice_write=None, database_write=None, note_write=None, nested_expected=None,structured=None,preserve_session=False):
+               voice_write=None, database_write=None, note_write=None, nested_expected=None,structured=None,preserve_session=False,fixture_override=None):
         same('native listener identity', snapshot(), owner['after'])
         if not preserve_session:finish()
         path = out / (label + '-request.json')
         target = out / (label + '-native.json')
         request = {'action': action, 'argument': 'project', 'index': 0, 'extended': True,
-                   'voiceState': True, 'localDatabase': True, 'expectedPath': str(fixture_path),
+                   'voiceState': True, 'localDatabase': True, 'expectedPath': str(fixture_override or fixture_path),
                    'automationWrite': query or base_query, 'ranges': gate['ranges'], 'output': str(target)}
         if structured is not None:request.update(structured)
         if args.curve_wire:request['pitchControlsRead']=True
         if args.retakes:request['retakesRead']=True
+        if args.process_audio:request['playbackRead']=True
         if f0 is not None:
             request['f0'] = f0
         if timeaxis is not None:
@@ -292,7 +296,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -375,12 +379,12 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
-        if args.retakes or (args.curve_wire and args.product_build_report):
+        if args.retakes or ((args.curve_wire or args.process_audio) and args.product_build_report):
             product_build = retain(args.product_build_report)
             same('Retake product baseline build',product_build['status'],'passed_sdk_and_adapter_builds_sources_frozen')
             layout_relative = 'sdk/backend/live/sv_layout.h'
             old_layout = args.product_build_report.resolve().parent/'sources'/layout_relative
-            new_layout = helpers/'src'/layout_relative
+            new_layout = Path(next(row['snapshot'] for row in build['sources'] if row['path']==layout_relative))
             begin,end = '/* SV_PROBE_RETAKES_LAYOUT_BEGIN */','/* SV_PROBE_RETAKES_LAYOUT_END */'
             original = old_layout.read_text(encoding='utf-8')
             current = new_layout.read_text(encoding='utf-8')
@@ -414,6 +418,34 @@ def main():
                 check('Retake product layout preprocess '+language,first_run.returncode==second_run.returncode==0)
                 item.update(sha256_before=sha(before),sha256_after=sha(after))
                 same('Retake identical product header preprocessing '+language,sha(before),sha(after))
+        if args.process_audio:
+            from exercise_process_audio import exercise
+            source='tools/exercise_process_audio.py'
+            (out/'exercise_process_audio.py').write_bytes((ROOT/source).read_bytes())
+            report['sources'][source]=sha(ROOT/source)
+            source='tools/probe_factory_arities.py'
+            (out/'probe_factory_arities.py').write_bytes((ROOT/source).read_bytes())
+            report['sources'][source]=sha(ROOT/source)
+            check('audio helper features',{'playback','timeaxis'}<=set(build['features']))
+            capture_build=retain(args.capture_build_report)
+            control=retain(ROOT/'captures/revalidation-20261020/product-controls/live-v2/controls-final-request.json')
+            gate['ranges']=control['ranges']
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            for row in gate['ranges']:
+                first=row['address']-0x140000000
+                same('audio original control range '+row['label'],row['hex'],image[first:first+len(row['hex'])//2].hex())
+            baseline=native('audio-initial')['after'];file_projection(baseline,fixture,check)
+            needs_restore=True
+            report['limits']=['Known synthetic instrumental fixture and actual exported worker C play/pause/seek with exact-PID Windows process-loopback capture. Capture format is Windows PCM48000/stereo16, not a new host device-format or offline-render ABI proof. No installed voice synthesis, microphone capture, all-process mix, hooks or host queue calls.']
+            report['process_audio']=exercise(native,rpc,same,check,fixture,out,capture_build,report['pid'],report['creation_filetime'],retain)
+            finish();rpc('ui.open_project',{'path':str(fixture_path)})
+            final=native('audio-final')['after'];file_projection(final,fixture,check)
+            for key in ('tracks','timeaxis','current'):same('restored audio '+key,final[key],baseline[key])
+            same('clean audio history',[final['history'][k] for k in ('count','cursor','stampMismatch')],[0,0,False])
+            needs_restore=False
+            for path in (fixture_path,Path(owner['fixture']['source'])):same('audio original source/copy bytes',sha(path),owner['fixture']['sha256'])
+            same('audio bounded survival',process.state(10000),(True,None))
+            report.update(status='passed_host_process_audio',restored=True);return
         if args.retakes:
             from exercise_retake import exercise, semantic, fixture_projection
             for source, snapshot_name in (
@@ -576,7 +608,7 @@ def main():
             report['callback_lifetime'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
             restore_lifetime_fixture('callback-lifetime')
             report.update(status='passed_callback_lifetime',restored=True); return
-        if args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes:
+        if args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio:
             if args.track_weak_lifetime:
                 from exercise_track_weak_lifetime import exercise
                 mode_name, prefix = 'track_weak_lifetime', 'track-weak'
@@ -2157,20 +2189,21 @@ def main():
                 report['pending_remote_completion'] = False
             # No blind mutation retry or reload after an ambiguous completion.
             if not report['pending_remote_completion'] and observed == (True, None):
+                if args.process_audio and needs_restore:rpc('sv_playback_pause')
                 for token in reversed(handles):
                     rpc('bridge.free', {'handle': token})
                 finish()
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final',structured={'groupScaleRead':True} if args.structured_writes else None)['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes:
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio:
                         if args.retakes or args.curve_wire:
                             same('recovery restored Track model',semantic(recovery)['tracks'],semantic(baseline)['tracks'])
                         elif args.structured_writes:
                             same('recovery restored Track model',without_scale_addresses(recovery)['tracks'],without_scale_addresses(baseline)['tracks'])
                         else:
                             same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

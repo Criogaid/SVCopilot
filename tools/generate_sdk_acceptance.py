@@ -945,6 +945,12 @@ def render():
                     status = '限定通过；既有attached Note的Retake业务与history'
                     gap = '仅样例一个既有attached Note，经getNumNotes确认后getNote／getRetakes；保留base0，只生成／激活／删除ID1。generateTake(true,false,true)返回实际ID1，duration／pitch／timbre seeds为1／0／1，liked=false，aux按原始记录独立推算为1；不存在的active ID为官方VOID无变化。不覆盖空列表生成、删除base0／任意旧记录、音频生成完成、所有flag／coercion／失效wrapper或新增公开Retake C导出保证'
                     done = '普通bridge与每个Note的实际raw列表／独立记录按源文件及完整静态core／action链复算，共享UUID全部引用一致；生成、激活、删除各一笔事务，活动ID1删除先回到0再移除。静态core记录两项直接Retake动作，实机证明两项变化在同一事务undo／redo，不是实际action节点计数或无观察者附加动作证明。三笔history逐级undo／redo／undo至原模型，显式session／owner清理与native重开后完整模型／TimeAxis／current／history0/0/clean及文件字节恢复通过；同产品，live-v1在任何Retake写入前的堆损坏检测失败保留，不冒称该失败已完成业务'
+                if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
+                    source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
+                    status += '；已知伴奏输出限定通过'
+                    gap = gap.replace('非逐callback或像素/波形证明','非逐callback或像素证明')
+                    gap += '；新增仅独立已知伴奏fixture的实际worker C play／pause／零定位与exact-PID Windows process-loopback观察；48000Hz／stereo16是采集格式，非宿主设备格式或新增音频C接口。三库声学合成、离线render完成／取消／释放、任意seek波形对齐或回调quiescence仍未证明'
+                    done += '；实际采集左997Hz／右1499Hz及独立原WAV频谱相符，paused及末尾50ms仅量化底噪；实际Stop／COM／进程handle清理通过，错误creation FILETIME在音频激活前拒绝。原样例及副本未改，临时fixture无歌声Note，原生重开后完整模型／TimeAxis／current／history0/0/clean、inactive与无探针经独立复算和终态核对；产品未重编或重启'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')

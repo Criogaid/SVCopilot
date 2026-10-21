@@ -13,7 +13,7 @@
 | 3 | P1：已安装声库直接绑定，入口已实现／正向待验 | C准确版本查询及两个shared RPC；真实NOT_READY拒绝已核 | 无同名工程donor时，三库分别绑定、读回、撤销恢复并核计算就绪 |
 | 4 | 已完成本计划代表性生命周期范围 | Note／Track／嵌入对象、混合session及callback持有／pending reload | 独立复算和完整清理通过，不外推任意对象／异步／并发寿命 |
 | 5 | P1：FX／scale、Curve嵌套点集及Retake代表性业务已完成，目录覆盖继续 | 按消费者选择其余尚无适用业务证据的方法族 | 每项有具体输入、独立预期和明确支持范围，不以注册地址代替实机证明 |
-| 6 | P2：三库实际计算、音频与客户端流程 | 最小业务流程；渲染/音频取得路径调查与验收 | 真实结果、未就绪状态、资源释放和恢复可验证 |
+| 6 | P2：已知伴奏实际输出已验收；三库合成与离线render继续 | exact-PID音频观察已实现；下一核离线任务完整寿命 | 真实结果、未就绪状态、资源释放和恢复可验证 |
 | 7 | P2：UI、复杂回调与独立core余项 | 逐项核可自动完成的调用及关闭路径 | 可支持项有实机证据；无法满足当前合同的项明确原因和依赖 |
 
 1. **响应失败后的资源与session正确性：已完成。**
@@ -85,15 +85,17 @@
 
    同时调查宿主的渲染或音频取得入口，再确定自动化音频验收路径。当前受控AudioSource初始化和真实F0不等于波形导出已实现。取得验证过的路径后，检查短片段的采样率、时长、有限样本、非静音及停止/释放，不以“函数返回成功”判定有音频。设备初始化、可听播放与离线渲染分别记录范围。正常启动就绪的观察与必要部署合并，避免为账户前提反复重启。
 
-   `audio-acquisition/static-v1`已核宿主实际wrapper→sample→stream pull、借用16B block／planar float32 buffer与静音／underrun分支，完整原字节和IDA保存读回通过。下一诊断应在真实宿主pull返回时限量复制输出，再用既有C pause／seek恢复；不独立render／init／release借用stream。尚未取得波形，离线任务构造、完成／取消仍未核，不以静音或函数返回替代完成证据。
+   `audio-acquisition/static-v1`已核宿主实际wrapper→sample→stream pull、借用16B block／planar float32 buffer与静音／underrun分支，完整原字节和IDA保存读回通过。其原建议为在真实pull返回时限量复制输出，再用既有C pause／seek恢复；不独立render／init／release借用stream。后续采用下述系统进程采集路径取得波形，离线任务构造、完成／取消仍未核，不以静音或函数返回替代完成证据。
 
-   `static-v2`已补齐实时队列producer与ready→retired→析构的所有权；其readiness等待没有取消或deadline，发布前的代次／active检查不能使等待有界，因此不直接在GUI调用producer。离线start／writer构造仍只是线索，任务完成／cancel／join／销毁继续开放。`callback-static-v1`核上游processor callback的锁，但未证明它与实际sample／stream相连；采集hook必须先证明所有调用者的同步和卸载边界。若该路径继续不能收敛，改用针对exact PID的原生系统音频采集，避免全系统loopback混入其它应用。两种采集方式目前都未实现／实机，不改变第6批未完成状态。
+   `static-v2`已补齐实时队列producer与ready→retired→析构的所有权；其readiness等待没有取消或deadline，发布前的代次／active检查不能使等待有界，因此不直接在GUI调用producer。离线start／writer构造仍只是线索，任务完成／cancel／join／销毁继续开放。`callback-static-v1`核上游processor callback的锁，但未证明它与实际sample／stream相连；采集hook必须先证明所有调用者的同步和卸载边界。该hook未实施；已改用针对exact PID的系统采集，结果见下段。
+
+   exact-PID系统采集现由`process-live-v4`及独立`process-replay-v1`完成已知伴奏验证。`tools/process_audio_capture.cpp`通过Windows进程loopback获取目标进程树输出，错误FILETIME在激活前拒绝；独立双声道997／1499Hz WAV、实际worker C play／pause／seek、采集Stop和资源释放、原样例完整恢复均通过。48000Hz／stereo16是采集格式，已知伴奏不替代声库合成或离线render。无需继续为这一观察需求安装宿主callback hook；回调quiescence仍是未验证的独立合同。下一沿B55230→B54F90→B54D60核任务执行、完成／取消／join及writer销毁，建立可自动收尾的离线渲染调用。
 
 7. **处理UI、复杂回调和其它独立core。**
 
    对modal/widget/clipboard、需要业务返回值的callback、yield及未实际调用core列出具体消费者和前置条件。先核调用、完成、取消/关闭和owner释放路径，证明可零人工收尾后才执行。全程使用已验证宿主方法，不使用模拟点击/键盘。没有可验证自动化路径的项保留明确未支持结论；若需要协议扩展，先定义返回值、取消、错误和寿命，再实现与实机验收。
 
-执行安排：第1、2批已列缺口完成；第3批入口和拒绝路径已实现／验收，正向等待就绪注册状态。第4批代表性寿命组合及第5批FX／scale、Curve、Retake业务已完成，下一步优先推进第6批真实音频pull的限量被动采集和停止／释放前提，并按实际消费者推进第5批目录余项；第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
+执行安排：第1、2批已列缺口完成；第3批入口和拒绝路径已实现／验收，正向等待就绪注册状态。第4批代表性寿命组合及第5批FX／scale、Curve、Retake业务已完成，第6批已知伴奏输出观察亦完成；下一步优先推进离线render任务的完成／取消／释放，并按实际消费者推进第5批目录余项。第7批按业务需求和可自动完成的条件推进。所有宿主修改测试串行执行，同一进程同一时刻只有一个操作owner。
 
 原36～72个有效工作小时的后续预算包含现已完成的第4批及FX／scale首组，保留为原规划记录，不再作为当前剩余工时。声库正向依赖就绪注册状态；音频取得及复杂回调ABI仍有未核前提，待这些前提收敛后再估余量。已通过证据按适用范围复用，不为增加覆盖数量重复测试。
 

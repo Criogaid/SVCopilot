@@ -54,6 +54,8 @@ live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridg
 
 共享 envelope parser 要求顶层 object、params object，以及缺省/string/number/null 的 id。错误码包括 JSON 解析失败 `-32700`、envelope 错误 `-32600`、参数错误 `-32602`。本页没有宣称完整 JSON-RPC 规范符合性。
 
+播放C入口的已知音频观察：`audio-acquisition/{process-live-v4,process-replay-v1}`以独立fixture验证实际worker C `sv_playback_play`／`pause`／`seek`，Windows进程loopback按exact PID／creation FILETIME采得左997Hz／右1499Hz并与原WAV独立匹配；paused与录音末尾50ms为量化底噪。采集器Stop及COM／文件／进程handle清理通过，原样例模型、history和文件恢复。`tools/process_audio_capture.cpp`是独立诊断工具，没有新增音频RPC或公开C导出；固定48000Hz／stereo16只描述采集文件。该路径需要Windows进程loopback支持，本机build26100实际通过；不证明三库合成、离线导出、其它音频后端或任意seek波形对齐，也不替代回调同步合同。
+
 ### 原生事件回调（live）
 
 `bridge.callback.create {}`返回`{__handle__:id,__type__:"ScriptCallback"}`。把这个结果或`{"__handle__":id}`作为普通`bridge.call.args`参数传给原生方法，例如`SV.setTimeout`的第二参。它是真实Lua Function的原生wrapper，collector固定返回nil；不提供调用者Lua代码或同步业务返回逻辑，`session.eval`仍未开放。
