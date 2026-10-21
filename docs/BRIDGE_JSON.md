@@ -74,6 +74,8 @@ create失败时关闭未发布collector并释放其native owner。响应容量�
 
 `ArrangementSelectionState.registerSelectionCallback`已在`selection-callback/{live-v1,replay-v2}`验收：传入collector后，实际选择片段收到`{argc:2,arg1:"group",arg2:true}`。注册返回null，不返回取消句柄；完整静态函数证明重复注册会追加，nil不是解除方式。`session.finish`使公开callback过期，但原生登记仍保留；后续Lua求值会清除宿主暂停标记。`bridge.free`只关闭collector。需要移除持久listener时，调用真实C `sv_session_end`结束所属环境，或使用已验证的工程重载；当前没有`session.end` RPC。本次GUI内直接读登记表，确认finish保留、C end移除、新collector再触发及最终清理，原空选集／编辑上下文／工程和history均恢复；不外推clear callback、TrackInner接收者或并发行为。
 
+`ArrangementSelectionState.registerClearCallback`另由`clear-callback/{live-v1,replay-v1}`验收：它在清空时收到`{argc:1,arg1:"groups"}`，使用独立的clear登记数组。选择一个extra Ref时，先等另一个selection collector实际收到`group,true`以确认异步派发已推进，此时clear队列为空；随后干净`clearGroups`返回false、选集为空，clear队列交付一条`groups`事件并确认取走。最后真实C end移除同env两类登记，原UI／工程／history及所有owner恢复。共用寿命机制沿用前一项证据，不外推pending提交或TrackInner接收者。
+
 ### 原生空结果
 
 `Project.getNoteGroup` 按 UUID 字符串查询未命中时，返回 JSON `null`。这是宿主的正常空结果，官方 Lua 对应 `nil`；数值索引越界仍按原生错误路径处理。私有调用层区分 NULL、VOID 和未知 tag，空结果及数组中的空元素均不读取值槽或建立对象 handle。

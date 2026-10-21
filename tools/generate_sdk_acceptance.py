@@ -133,6 +133,12 @@ def render():
              '2026-10-19 共用调用边界更新：`thunk-errors/replay-v2`证明原thunk叶路径仅改为经真实Lua C帧/宿主pcall调用及错误返回；',
              '原领域证据保留其范围，新增代表性拒绝/后续正常调用与真实C Note CRUD/history恢复见`thunk-errors/live-v1`。',
              '此共享签核不把待核领域、任意stale/SEH/OOM/async或模型回滚升级为通过。', '']
+    lines += ['2026-10-21 交付范围复核：sv_sdk.h 的公开 C 声明名均包含于实际 adapter/dwmapi.def；sv_mock.h 为独立 mock 合同。',
+              'legacy FX 由完整 v2 替代，pitch_auto_mode 在本版官方没有 setter；未发现其它常态空实现方法族。',
+              '当前主要交付阻塞是 ready-installed 七字段 descriptor 的正向 C／RPC、无 donor 绑定及三库计算恢复；',
+              '当前 owner 的 manager 为空，拒绝验收已完成，上游原因待核。Mai2 的既有实际 C／官方 F0 对照可复用。',
+              '离线 render 为未实现的 private 新业务，保留调查限制；未测 Lua 目录与无消费者私有 ABI 逐项保留原状态，',
+              '不将它们自动加入现有公开 C 的必做功能，也不因此提升未签核项目。', '']
     counts = Counter(kind for kind, _, _, _ in items)
     lines += ['| 范围 | 项数 |', '| --- | ---: |']
     lines += [f'| {kind} | {count} |' for kind, count in sorted(counts.items())]
@@ -1055,6 +1061,16 @@ def render():
                               '静态通过；共用核心有Arrangement实机证据')
                     gap = '实际接收者仅ArrangementSelectionState，样例初始空选集且当前编辑上下文非空；不扩称TrackInner／clear callback、重复注册实测、任意回调返回或并发生命期。注册只接受函数、返回VOID；重复注册静态为追加，nil不是解除。bridge.free只关collector，无session.end RPC，明确移除须真实C sv_session_end或已验证环境重载'
                     done = '同PID普通bridge两代collector均实际收到argc2的group／true；finish后原生登记和env仍在，且无Lua求值介入，C end即时env为NULL并从宿主表移除旧登记；新collector触发正常后再次end。全部owner、原空选集／MainEditor上下文、完整捕获模型／TimeAxis／history0/0/clean与文件恢复，无undo、重开、产品重编或重启。Lua析构先close、再使保留wrapper失效、最后base unregister，未颠倒该顺序'
+                if kind == 'Generated closure catalogue' and name in {
+                        'ArrangementSelectionState.registerClearCallback',
+                        'SelectionStateBase.registerClearCallback',
+                        'TrackInnerSelectionState.registerClearCallback'}:
+                    source += '；captures/revalidation-20261020/clear-callback/static-v1/index.json；captures/revalidation-20261020/clear-callback/static-v1/root-review.json；captures/revalidation-20261020/clear-callback/live-v1/report.json；captures/revalidation-20261020/clear-callback/replay-v1/report.json'
+                    status = ('限定通过；Arrangement清空回调实际事件'
+                              if name.startswith('ArrangementSelectionState.') else
+                              '静态通过；共用clear核心有Arrangement实机证据')
+                    gap = '实际仅Arrangement选集中一个既有extra Ref的干净清空，初始空选集／当前上下文非空；不扩称TrackInner、空集重复clear、pending提交、任意返回或并发。nil不解除、重复注册追加和env寿命沿用共用完整静态／已验selection证据，不重复finish／fresh矩阵'
+                    done = 'flag1独立登记数组、完整清空event表／RTTI→分类flags[5]→单String参数groups的静态链及loaded字节一致；同选集selection collector实际group,true证明AsyncUpdater已推进，此后clear collector仍为空。官方clearGroups返回false而成员清空，实际收到argc1/groups且ack一次。真实C end移除clear／selection两条登记，全部owner、原UI／完整捕获模型／TimeAxis／history0/0/clean与文件恢复，独立raw复算和同owner终态通过；同产品／header／helper，无构建、部署、重启、undo或重开'
                 if (kind == 'Public C' and name in {'sv_session_finish', 'sv_session_end'}) or (
                         kind == 'Required wire capability' and name.startswith('bridge.callback.')):
                     source += callback_evidence

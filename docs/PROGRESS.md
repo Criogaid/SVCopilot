@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-21 清空回调与选择事件分离已实机验收
+
+`clear-callback/{live-v1,replay-v1}`关闭Arrangement的`registerClearCallback`业务缺口。同选集注册clear collector和已验selection collector；选择样例track0/ref1后，实际selection事件`group,true`确认AsyncUpdater已推进，此时clear队列仍为空。随后干净clearGroups返回false而成员清空，clear collector实际收到单参数`groups`并确认取走一次。GUI表分别读到clear和selection登记，最后真实C end同时移除；全部owner、原空选集／MainEditor上下文、完整捕获模型／TimeAxis／history0/0/clean和两份文件恢复，独立raw复算通过。同PID39716、同产品和既有selection helper，无构建、部署、重启、工程重开或undo；终态inactive／commits27、无probe。
+
+完整清空事件表／RTTI与分类器flags[5]、flag1数组和单String调用链原字节核定，共用注册／函数／env寿命直接复用。没有重复finish／fresh矩阵，不扩称空选集再次clear、TrackInner或pending提交。并行只读重核库存发布链，确认普通accessor及UI库存读取不会补填既有空manager；发布由产品记录通知／构造等路径触发，未执行账户／缓存／刷新操作。
+
+按现有公开C与实际产品消费者重新审计：sv_sdk.h声明名均包含于实际使用的dwmapi.def（mock另属离线合同），legacy FX已有完整v2替代，本版官方没有pitch_auto_mode setter，未发现其它常态空实现族。主要交付阻塞保留ready-installed七字段descriptor正向C／RPC、无donor绑定／读回／no-op／history与三库计算恢复；已有Mai2真实C／官方F0对照直接复用。离线render是未实现的private新业务，保留已知寿命限制；未测Lua目录或未用native core各自状态不变，不继续自动扩张为现有公开C必做范围。下一只读核当前ProductRegistry的products／catalogue两个16B头，判断是否有上游原始记录；没有独立registry锁证明，只作GUI内即时读回，不使用manager锁冒充保护，也不将非零原始记录当已安装声库。
+
 ## 2026-10-21 选择回调注册、触发与真实解除已实机验收
 
 `selection-callback/{live-v1,replay-v2}`关闭Arrangement持久选择回调的代表性业务缺口。普通bridge传入真实collector后，选择样例track0/ref1收到`group,true`两个参数；实际GUI登记表核一条函数／env登记。显式finish后同env及原登记保留、native finished位为true，期间没有Lua求值；真实C end即时环境为NULL，旧登记从宿主集合消失。新collector再次注册及选择触发正常，最后再次end；全部owner、原空选集、MainEditor Track0／Ref1、完整捕获模型／TimeAxis／history0/0/clean与源／副本字节恢复。同PID39716、原产品DLL，无部署、重启或工程重开；终态inactive／commits25、无probe。

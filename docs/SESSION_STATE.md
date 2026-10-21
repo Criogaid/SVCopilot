@@ -1,5 +1,21 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：清空回调已完成
+
+owner保持`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`，源样例及deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。本轮复用`selection-callback/helpers-v1`，全部当前／冻结source和output hash相同；header仍`a3ace98c27f1f71c4624a785ff74b376f64afc4b379bcfef49554129ee732683`，三guard产品完整头及C／C++预处理证明保持。无C／layout／helper／产品编译、部署、重启或工程重开，仅Sol代理。
+
+最新closed native reference `captures/revalidation-20261020/clear-callback/live-v1/report.json` SHA256 `8bb6526b6c8468b1aa5b937d489c0373a00e84a6db6ecba138c1cd1e19721fa9`，status=passed_clear_callbacks、restored=true、pending=false、clear_callback_restoration.restored=true；独立`replay-v1` status=passed_clear_callbacks_raw_evidence_replay，SHA256 `91230c4041b803b82942c0e62d6601bdd39051603d078d27d70c3ab82e421ea9`。5个native stages：initial／initial-end／registered／ended／final，未重复finish／fresh矩阵。普通bridge同env注册clear及selection witness，选择Ctrack0/ref1后witness实际group,true／ack，再读clear为空；clearGroups干净false而成员为空，clear实际argc1/groups／ack，原空选集／MainEditor Track0／Ref1保持。全部捕获模型／TimeAxis／current／history0/0/clean、文件及owner恢复，真实C end即时envNULL且两种登记移除，外层C getter允许重建空环境。
+
+实际registry selection1289108648／env1754397792，selection函数1738649056、clear函数1738647904；仅身份数值，不要求后续地址不同，不解引用旧env／函数。`host-after.json` UTC2026-10-21T04:59:10.506696+00:00，SHA256 `cb0965876a536bbe221744ae38e95d43365ad58dfe62357ea850fc3cb9558eb2`核同身份／DLL／文件、inactive／commits27、无probe及10秒存活。没有pending driver或远端任务。
+
+static index SHA256 `a77c750cc2e4bcc848a290fade1cfc73abaa9fe6faed242559f5e798fe8fbbd8`，checkpoint `75e8c1f4394aa15cc8290ac61b25fcc7f9a177bd4456512eea7abff9dc8cc9f6`，root-review `560de03edaa752ec0dfae581d62abc084c779c343897c77bec6d23a94a1c1c4a`：47复用完整函数／6复用表加1完整16B清空event表，54段loaded；7RTTI数据单列。BFDA40构造14159D488→BD5E50 flags[5]→BD5920／BD54E0 flag1数组单String groups。无新IDB注释／修改／保存，最新IDB仍前轮`630d315d874a18369c6a781f7d4e22aeca9d18ffdb9408c40ca186f92488a26e`；不扩称TrackInner／pending／空集重复clear。
+
+producer SHA256 `298f46c92239ebdcc8243d3ad32275a64bc6cb0f8883e4d82cf032d412306bf1`，controller `a8749082f111c0b8fb9cb86dfbb9a82302eda81aafb50f90d35d32731378b6c4`，verifier `a3cd9fac809bcccf5c363740e185d590ea9eb6bbb304da6bf3f3cd612d8e19db`；verifier复用旧validate_diagnostic／records／semantic、独立重放本轮RPC和文件身份，不导入producer预期。执行源码继续冻结，旧selection run的controller hash仅作为历史冻结来源，不要求新mode后整文件仍相同。
+
+已按sv_sdk.h公开头、实际dwmapi.def／build及产品消费者收敛交付范围：未发现新的常态public-C空实现方法族。legacy FX已有完整v2替代，本版pitch_auto_mode官方无setter；computed F0已有Mai2实际C／官方17 voiced＋3 VOID对照，不重复列缺口。主要交付阻塞是ready-installed七字段producer正向C／RPC→无donor绑定／读回／no-op／undo／redo／恢复及三库计算。离线render是未实现private新业务，保留寿命限制，未测Lua目录与未用native core各自状态保持，不自动扩张必做范围；总目标active。
+
+库存上游既有完整证据已重核：7069B0 accessor、D8AF60 UI只锁内读取现有manager；AA6FE0从AFBE10合并ProductRegistry记录，经AAF620构造local版本，在manager+30锁内交换数组并通知。AB1360 ctor首次注册registry+C8并调用该发布；AEDBA0产品响应200→732E80换registry+A8→7269F0／736AC0派发C8→secondary+8 slot2的718420→AA6FE0。AA6FE0是构造／释放／替换及notify，不是纯getter；未执行刷新、账户、缓存链或新的host库存查询。旧ProductRegistry观测PID30584不代表当前39716。下一直接读已存在global14191CD28（不经lazy accessor703B10），核vtable141592E80，GUI内读取products+A8和catalogue+B8两个16B头并即时重读，不解引用data。没有独立registry锁证明，manager+30锁不保护registry，不作并发一致保证。两count皆0才说明该时点合并无输入；任一非零仅说明原始产品记录存在，仍需kind Voice Database过滤，不能直接断言声库版本过滤失败。不再轮询manager就绪或重做AAB6F0 producer。
+
 ## 2026-10-21 当前接续：选择回调真实解除已完成
 
 owner仍`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`；源样例与deployment副本SHA256均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅新编`selection-callback/helpers-v1`（automation／timeaxis／selection-callbacks-read），build report SHA256 `9db337d3e7688fca5ba7ed80405972bbfe62521e0a704eeb645adb4db2504c4d`。header SHA256 `a3ace98c27f1f71c4624a785ff74b376f64afc4b379bcfef49554129ee732683`新增独立SV_PROBE_SELECTION_CALLBACKS guard；Retake1LF／Ref2LF／selection1LF三块剔除后精确等于原产品完整头，正常C／C++预处理相同，未用于产品源。产品四产物及其它源保持，无部署／重启／工程重开，仅Sol代理。

@@ -1,5 +1,13 @@
 # C ABI 独立复核：先读
 
+## 2026-10-21 清空回调的独立数组与实际事件
+
+`clear-callback/static-v1`复用共用注册／env／AsyncUpdater完整函数及Arrangement清空路径，只补完整16B清空event表和最小RTTI。BFDA40构造vtable14159D488事件，其COL／type与BD5E50目标cast一致，分类设置pending.flags[5]；BD5920转调flag1数组的BD54E0，构造单String参数groups。root独核原PE／当前IDA完整函数边界、表与RTTI，原函数和生命周期证据保持；无新IDB改动或保存，未把新数据表当新调用ABI。
+
+`clear-callback/{live-v1,replay-v1}`普通bridge同env注册clear和selection witness；实际选择样例首extra后，witness收到group,true并ack，再读clear为空，排除仅因事件尚未处理产生的空队列。官方干净clearGroups返回false而选集清空，clear实际交付argc1/groups并ack一次。真实GUI表前后证明两种登记及C end移除，原空选集／MainEditor当前上下文、完整捕获模型／TimeAxis／history0/0/clean和文件保持，所有owner释放。沿用既有helper／header／产品，无编译、部署、重启、重开或模型undo；共用finish／fresh寿命不重复，未外推TrackInner、pending或空选集重复clear。
+
+本轮同时按sv_sdk.h公开头、实际dwmapi.def／构建与产品消费者复核交付范围。未发现新的常态空实现方法族；legacy FX由v2替代，pitch_auto_mode无官方setter，已有Mai2的实际C／官方计算F0证据可复用。主要交付阻塞仍是ready-installed descriptor正向与无donor三库绑定／计算；当前manager空只证明共享准入尚未满足。离线render保持private未实现实验状态，不作为既有公开C缺项；其它未签核项继续保留原状态。下一最小读观测为当前registry的两个数组头，不调用发布／账户／缓存链。
+
 ## 2026-10-21 持久选择回调与环境解除
 
 `selection-callback/static-v1`闭合BD6CB0的注册、manager按selection键保存的两种函数数组、异步分类／派发和环境析构解除链。每条登记为owned函数Var加borrowed env，重复注册追加，function之外拒绝且无取消token。finish仅设env暂停位，slot10求值会清该位；Lua析构先关闭state、使保留LuaValue wrapper失效，base析构再由BD6710按env删除登记和空entry。root独核完整原字节、当前IDA单chunk与PE runtime overlap，mutable singleton不作immutable gate，RTTI独立作数据核对；注释保存读回。旧Arrangement选择／导航和getter机制按同产品证据复用。
