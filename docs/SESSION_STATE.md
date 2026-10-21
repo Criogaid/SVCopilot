@@ -1,5 +1,15 @@
 # 会话状态：独立重新验证
 
+## 2026-10-20 当前接续：非空Group复制与重建后的Note历史已完成
+
+owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。原样例及deployment测试副本SHA仍为`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅构建`group-clone/helpers-v1`独立library reader，未改产品或layout、未部署／重启；仅Sol子代理。
+
+最新closed native reference为`captures/revalidation-20261020/group-clone/live-v1/report.json`，SHA256 `eb705e1531df159e0d5d8540605a0d3e91e1c09fe48fc6cc39ea4f89adeb06b0`：`passed_group_clone`、restored=true、pending_remote_completion=false；独立`replay-v1`为`passed_group_clone_raw_evidence_replay`。源为库index0／UUID56a3c470-ed6b-4797-aa5c-ae21aa352877的23Note组；副本UUID c3d636b7-2f56-46a7-85df-fd98a0a50ad7、Lua追加index29。完整七字段与文件一致，所有原Group／Note地址保持，副本地址独立；释放最初wrapper后raw状态及地址保持，重取后首Note pitch59→60且原组不变。attached原组add原生-32005保持；两笔C undo／undo／redo／redo／undo／undo、fresh对象读回及全部owner／通知／原生重开后的完整捕获模型、TimeAxis、current和history0/0/clean恢复通过。`host-after.json`于UTC2026-10-21T02:32:16核同身份／DLL／两份fixture，inactive／commits17，无probe且10秒存活；下一实机仍核身份。
+
+静态`group-clone/static-v1`的index SHA256 `8c1fd9d07c83f609e83f6772072bebd70a6e716df754219cebe1cedb7bca7b4b`，`history-link-static-v1`为`6fc7a53552102d4cd92e23b7b720dfcf39a34c37fe136abaf4d10794ee7d21b0`；root另核原字节、当前IDA完整单chunk及PE runtime overlap。Group UUID新生，Note UUID保留，Automation仅base tree，任意metadata payload递归独立未证明；正常释放不等于OOM／unwind。Note action按root ID和index/type路径重新解析当前模型，非旧raw或Group UUID查找；仅本次同索引重建顺序，不提供失效路径安全。最新IDA已保存并逐字读回，SHA256 `b582b566baaf8dea04ec77a73c7c4ad7ae37c09d3f0f2a928bad6f2faeada03d`。
+
+验收表更新四条clone／库方法的限定业务结论；未新增公开C接口或私有运行时ABI。下一继续其它模型复制／引用的业务缺口；三库descriptor正向／合成、离线有界取消／完成消息寿命、UI／复杂回调保持开放，不重复本次已验同索引机制。下方均为历史时点。
+
 ## 2026-10-20 当前接续：Ref裁剪区间也已完成
 
 owner仍为`retake-core/fixed-deployment-v1/report.json`：PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z，产品DLL SHA256 `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`，源／副本SHA均`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。仅构建`ref-time-range/helpers-v1`独立诊断，产品无重编／部署／重启；仅Sol子代理。

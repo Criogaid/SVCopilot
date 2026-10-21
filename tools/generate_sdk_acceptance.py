@@ -962,6 +962,13 @@ def render():
                     status = '限定通过；extra Ref裁剪区间与history'
                     gap = '仅样例track6／ref5的显式正区间，非零timeOffset；setter输入onset／duration，原始begin／end分别变化，四getter核end及offset。不外推负end作为setter输入、overflow、coercion、pending／detached／stale或其它Ref业务'
                     done = '16完整original／loaded方法与Track事务／range读取函数相符，独立文件预期及GUI raw两字段证明确实裁剪，所有Note、offset及其它捕获字段保持。duration0以不同onset输入原生-32005且完整模型/history保持；一笔undo／redo／undo及四次重新取得Ref读回，全部owner／通知和原生重开恢复42对raw值、模型／TimeAxis／current／history0/0/clean及文件，独立复算和同owner终态通过；产品未重编或重启'
+                if kind == 'Generated closure catalogue' and name in {
+                        'NoteGroup.clone','Project.addNoteGroup',
+                        'Project.getNumNoteGroupsInLibrary','Project.getNoteGroup'}:
+                    source += '；captures/revalidation-20261020/group-clone/static-v1/index.json；captures/revalidation-20261020/group-clone/history-link-static-v1/index.json；captures/revalidation-20261020/group-clone/live-v1/report.json；captures/revalidation-20261020/group-clone/replay-v1/report.json'
+                    status = '限定通过；非空Group复制／库所有权与两笔history'
+                    gap = '样例23音符库组clone后default append到末尾29，Group UUID新生、23个Note模型地址与源分别独立；七个Note字段和名称按独立文件比对。仅无Ref副本、同文档同库索引／Note索引的添加与音高修改，不外推任意重排／失效路径、完整attributes／Automation暂态／任意metadata递归复制或音频；Note UUID保留及其它子对象复制仅静态结论，未新增公开clone C接口'
+                    done = 'attached原组add原生-32005且模型/history保持；释放初始clone wrapper后完整raw库与地址保持，重新取得副本将首Note pitch59改60、原28组及全部Note地址／七字段保持。两笔实际C undo／redo／undo中重新取得当前模型，redo添加保持clone UUID、后续Note动作按index/type路径重新解析而非旧raw或UUID查找。完整原／loaded关键函数与表、独立raw复算及owner／通知／原生重开恢复模型、TimeAxis、current、history0/0/clean和源／副本字节通过；产品无重编或重启'
                 if kind == 'Public C' and name in {'sv_playback_play','sv_playback_pause','sv_playback_seek'}:
                     source += '；captures/revalidation-20261020/audio-acquisition/process-live-v4/report.json；captures/revalidation-20261020/audio-acquisition/process-replay-v1/report.json；captures/revalidation-20261020/audio-acquisition/process-identity-rejection-v1/report.json'
                     status += '；已知伴奏输出限定通过'

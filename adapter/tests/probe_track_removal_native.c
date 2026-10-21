@@ -18,7 +18,7 @@
 #include "sv_sdk.h"
 #include "sv_layout.h"
 #include "yyjson.h"
-#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_MATH)
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_LIBRARY_READS) || defined(SV_PROBE_MATH)
 #include <limits.h>
 #include "sv_internal.h"
 #include "sv_thunk_tables.h"
@@ -33,7 +33,7 @@ void* g_sessionEnv;
 #include "../../sdk/backend/live/sv_thunk_tables.c"
 #endif
 #endif
-#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS)
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_LIBRARY_READS)
 #include "probe_thunk_cache.h"
 #endif
 #define APIS(X) \
@@ -178,6 +178,9 @@ typedef struct {
 #endif
 #ifdef SV_PROBE_REF_RANGES
     bool ref_ranges_read;
+#endif
+#ifdef SV_PROBE_LIBRARY_READS
+    bool library_read;
 #endif
     sv_playback_t* playback;
     bool installed_singers;
@@ -1209,6 +1212,31 @@ static int playback_seed_request(yyjson_val* request,Capture* before,yyjson_mut_
 #ifdef SV_PROBE_STRUCTURED_BRIDGE
 #include "probe_structured_bridge.h"
 #endif
+static bool snapshot_notes(Capture* c,sv_note_group_t* group,yyjson_mut_val* notes,bool include_model) {
+    yyjson_mut_doc* d=c->doc;
+    int nn=api_sv_note_group_get_num_notes(group);
+    if(nn<0 || nn>8192)return false;
+    for(int k=0;k<nn;k++) {
+        sv_note_t* note=api_sv_note_group_get_note(group,k);
+        if(!note)return false;
+        yyjson_mut_val* v=yyjson_mut_obj(d);yyjson_mut_arr_add_val(notes,v);
+        if(include_model)yyjson_mut_obj_add_uint(d,v,"model",(uintptr_t)note);
+        yyjson_mut_obj_add_real(d,v,"pitch",api_sv_note_get_pitch(note));
+        yyjson_mut_obj_add_sint(d,v,"onset",api_sv_note_get_onset(note));
+        yyjson_mut_obj_add_sint(d,v,"duration",api_sv_note_get_duration(note));
+        text(d,v,"lyrics",api_sv_note_get_lyrics(note));
+        text(d,v,"phonemes",api_sv_note_get_phonemes(note));
+        yyjson_mut_obj_add_int(d,v,"detune",api_sv_note_get_detune(note));
+        text(d,v,"language",api_sv_note_get_language_override(note));
+#ifdef SV_PROBE_RETAKES
+        if(c->retakes_read&&!retakes_read(c,note,v))return false;
+#endif
+    }
+    return true;
+}
+#ifdef SV_PROBE_LIBRARY_READS
+#include "probe_library_reads.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
@@ -1291,25 +1319,12 @@ static void snapshot_main(void* parameter) {
             if(c->local_database&&!local_database_read(c,ref,r))return;
             if(c->voice_state&&!voice_state_read(c,ref,r))return;
             yyjson_mut_obj_add_val(d,r,"notes",notes);
-            int nn=api_sv_note_group_get_num_notes(group);
-            if(nn<0 || nn>8192)return;
-            for(int k=0;k<nn;k++) {
-                sv_note_t* note=api_sv_note_group_get_note(group,k);
-                if(!note)return;
-                yyjson_mut_val* v=yyjson_mut_obj(d);yyjson_mut_arr_add_val(notes,v);
-                yyjson_mut_obj_add_real(d,v,"pitch",api_sv_note_get_pitch(note));
-                yyjson_mut_obj_add_sint(d,v,"onset",api_sv_note_get_onset(note));
-                yyjson_mut_obj_add_sint(d,v,"duration",api_sv_note_get_duration(note));
-                text(d,v,"lyrics",api_sv_note_get_lyrics(note));
-                text(d,v,"phonemes",api_sv_note_get_phonemes(note));
-                yyjson_mut_obj_add_int(d,v,"detune",api_sv_note_get_detune(note));
-                text(d,v,"language",api_sv_note_get_language_override(note));
-#ifdef SV_PROBE_RETAKES
-                if(c->retakes_read&&!retakes_read(c,note,v))return;
-#endif
-            }
+            if(!snapshot_notes(c,group,notes,false))return;
         }
     }
+#ifdef SV_PROBE_LIBRARY_READS
+    if(c->library_read&&!library_snapshot(c,s))return;
+#endif
     if(c->extended&&!history_read(c,s))return;
 #ifdef SV_PROBE_AUTOMATION
     if(c->automation_query&&!curve_snapshot(c,s))return;
@@ -1692,6 +1707,9 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #ifdef SV_PROBE_REF_RANGES
     before.ref_ranges_read=after.ref_ranges_read=yyjson_get_bool(yyjson_obj_get(request,"refRangesRead"));
 #endif
+#ifdef SV_PROBE_LIBRARY_READS
+    before.library_read=after.library_read=yyjson_get_bool(yyjson_obj_get(request,"libraryRead"));
+#endif
 #ifdef SV_PROBE_ATTRIBUTE_WRITE
     before.attribute_query=after.attribute_query=yyjson_obj_get(request,"attributeTarget");
 #endif
@@ -1872,7 +1890,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     yyjson_mut_obj_add_int(d,root,"cleanupStatus",cleanup);
     yyjson_mut_obj_add_uint(d,root,"guiAfter",after.gui);
     yyjson_mut_obj_add_val(d,root,"after",after.snapshot?after.snapshot:yyjson_mut_null(d));
-#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS)
+#if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_LIBRARY_READS)
     if(!api_sv_run_on_main_thread(probe_thunk_cache_clear_main,NULL))return 22;
 #endif
     size_t length=0;char* payload=yyjson_mut_write(d,0,&length);

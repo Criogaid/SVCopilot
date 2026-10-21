@@ -1,5 +1,11 @@
 # C ABI 独立复核：先读
 
+## 2026-10-20 非空Group复制及库重建后的Note历史
+
+`group-clone/{static-v1,history-link-static-v1}`核完整复制、正常释放及动作路径。Group copy constructor生成新Group UUID，Note另行分配但保留原Note UUID；Automation复制base tree、Control复制其可变存储，metadata map独立不等于任意payload递归独立。库add动作保存副本UUID，redo重新copyconstruct后恢复该UUID。Note动作保存index/type路径和root ID，每次重新解析当前Group／Note；同尾部库索引重新插入后能够命中新实例，不能据此推断失效索引安全。完整原字节、当前IDA单chunk及PE runtime overlap分别独立核对，注释保存读回。
+
+`group-clone/{live-v1,replay-v1}`实际普通bridge复制样例23Note组、默认尾append、释放初始owner后重新取得并修改副本首Note pitch59→60。新增GUI诊断使用已有官方count／getNoteGroup closures保留owned result，再通过真实C getter读取Group／Note，未增加容器偏移、产品地址或公开clone C接口。独立文件核全部28原库组的名称、七Note字段及次序；实机核原对象地址稳定、副本存储独立、已附着原组add拒绝和两笔真实C history。每次history前释放副本wrapper、随后重取；redo添加／redo音高及最终恢复通过。严格helper、37段关键loaded门禁、完整raw复算及原生重开后的捕获模型／TimeAxis／current／history0/0/clean、所有owner／session与文件保持通过。同产品同进程，无部署或重启；实机不扩称attributes、Automation／Control／metadata全部复制语义或任意历史拓扑。
+
 ## 2026-10-20 Ref裁剪区间实际写入及raw范围观测
 
 `ref-time-range/{live-v1,replay-v1}`验收普通bridge的Ref.setTimeRange／getOnset／getDuration／getEnd。输入是onset、duration，写原始begin和onset+duration；样例非零offset的extra Ref两界实际收窄，所有Note、offset及其它完整捕获字段保持。另一onset配duration0在写入前拒绝，后续getter正常且history保持；Track的独立Ref事务一笔undo／redo／undo通过，四次重新取得Ref读回。42对raw bounds与独立文件核对，负end默认值以原始值保留；原生重开后完整模型、TimeAxis、current、history0/0/clean、文件与同owner终态通过。

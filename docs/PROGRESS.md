@@ -1,5 +1,13 @@
 # 当前进度与待办
 
+## 2026-10-20 非空音符组复制、库所有权与两笔事务已实机验收
+
+`group-clone/{live-v1,replay-v1}`关闭`NoteGroup.clone`的代表性业务缺口。样例含23个Note的库组被复制后默认追加到第29项；新Group UUID及全部Note模型地址与源独立，名称和七个Note字段匹配原文件。释放初始clone wrapper后，库中完整raw数据及地址保持；重新取得副本，将首Note音高59改60，原28组、所有原Note地址及捕获字段保持。直接添加已附着的原组返回原生-32005且模型/history不变。
+
+添加与音高修改分两笔事务，实际C依次undo／undo／redo／redo／undo／undo通过。每次历史操作前释放副本句柄、操作后重新取得当前对象；redo添加保留副本Group UUID，后续Note动作按宿主保存的index/type路径找到重建组，不依赖旧指针。全部owner及通知收尾、原生重开恢复完整捕获模型／TimeAxis／current／history0/0/clean，源／副本字节保持。严格helper构建、原／loaded关键路径及独立raw复算通过；同PID39716与原产品DLL，未重编或重启产品，最终inactive／commits17且无残留probe。
+
+复制与正常释放链已由完整静态证据核定，IDA注释保存读回；Note UUID保留、Automation只复制base tree等结论保持静态范围。实机仅覆盖无Ref副本的名称、七个Note字段和一个音高修改，不签核全部attributes、Automation暂态、任意metadata递归复制或失效历史路径。下一推进其它模型复制／引用的实际业务；三库descriptor正向／合成、离线有界收尾和UI／复杂回调仍开放。
+
 ## 2026-10-20 Ref裁剪区间已实机验收
 
 `ref-time-range/{live-v1,replay-v1}`关闭独立于timeOffset的`NoteGroupReference.setTimeRange(onset,duration)`业务。样例track6／ref5原始begin／end从`124185600000／132652800000`变为`124273800000／132564600000`，非零offset `126302400000`、全部Note和其它引用保持。duration0配另一onset原生-32005，完整模型/history不变；一笔事务undo／redo／undo及四次重新取得Ref读回通过。新增GUI只读raw观测将42对begin／end与文件独立核对，包含20个负end默认值；不以effective getter覆盖负原值。全部owner、通知及原生重开恢复通过，源／副本保持。

@@ -74,6 +74,7 @@ def main():
     mode.add_argument('--process-audio',action='store_true')
     mode.add_argument('--note-time-range',action='store_true')
     mode.add_argument('--ref-time-range',action='store_true')
+    mode.add_argument('--group-clone',action='store_true')
     parser.add_argument('--capture-build-report',type=Path,help='Frozen exact-PID Windows process-loopback executable')
     parser.add_argument('--retake-read-control',action='store_true',help='With --retakes, compare the same getter chain before and after the read-only native snapshot; no Retake writes')
     parser.add_argument('--product-build-report',type=Path,help='Frozen SDK/adapter build required for Retake diagnostic-only layout equivalence')
@@ -96,6 +97,7 @@ def main():
     if args.process_audio and not (args.product_build_report and args.capture_build_report):parser.error('--process-audio requires product and capture build reports')
     if args.note_time_range and not args.product_build_report:parser.error('--note-time-range requires --product-build-report')
     if args.ref_time_range and not args.product_build_report:parser.error('--ref-time-range requires --product-build-report')
+    if args.group_clone and not args.product_build_report:parser.error('--group-clone requires --product-build-report')
     if args.retake_read_control and not args.retakes:parser.error('--retake-read-control requires --retakes')
     if args.expect_rpc_defects and not args.rpc_followup:parser.error('--expect-rpc-defects requires --rpc-followup')
     if args.installed_f0_name and (not args.computed_pitch or not args.inventory_live):
@@ -196,6 +198,7 @@ def main():
         if args.retakes:request['retakesRead']=True
         if args.process_audio:request['playbackRead']=True
         if args.ref_time_range:request['refRangesRead']=True
+        if args.group_clone:request['libraryRead']=True
         if f0 is not None:
             request['f0'] = f0
         if timeaxis is not None:
@@ -267,6 +270,7 @@ def main():
         final_content = normalize(final) if normalize else final
         for key in ('tracks','timeaxis','current'):
             same('restored '+prefix+' '+key,final_content[key],initial_content[key])
+        if args.group_clone:same('restored '+prefix+' complete library',final_content['library'],initial_content['library'])
         same('clean '+prefix+' history',[final['history'][key] for key in ('count','cursor','stampMismatch')],[0,0,False])
         needs_restore = False
         for path in (fixture_path,Path(owner['fixture']['source'])):
@@ -301,7 +305,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -384,7 +388,7 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
-        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range) and args.product_build_report):
+        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone) and args.product_build_report):
             product_build = retain(args.product_build_report)
             same('Retake product baseline build',product_build['status'],'passed_sdk_and_adapter_builds_sources_frozen')
             layout_relative = 'sdk/backend/live/sv_layout.h'
@@ -435,6 +439,57 @@ def main():
                 check('Retake product layout preprocess '+language,first_run.returncode==second_run.returncode==0)
                 item.update(sha256_before=sha(before),sha256_after=sha(after))
                 same('Retake identical product header preprocessing '+language,sha(before),sha(after))
+        if args.group_clone:
+            from exercise_group_clone import exercise, semantic, fixture_projection
+            for source in ('tools/exercise_group_clone.py','tools/probe_factory_arities.py'):
+                (out/Path(source).name).write_bytes((ROOT/source).read_bytes())
+                report['sources'][source]=sha(ROOT/source)
+            check('group clone native library helper', {'library-read','timeaxis'} <= set(build['features']))
+            image=(ROOT/'captures/synthv-unpacked-fixed.exe').read_bytes()
+            evidence={
+                'revalidation-20261020/remaining-catalogue/static-v1/functions':(
+                    'NoteGroup_clone_body','NoteGroup_clone_invoker','Project_addNoteGroup_body','Project_addNoteGroup_invoker'),
+                'revalidation-20261019/library-parent-current/static':(
+                    'nestedParent','nestedDetached'),
+                'revalidation-20261018/object-creation-v1/c-getters-static-v1':('libraryCount','libraryGroup'),
+                'revalidation-20261018/object-creation-v1/c-getters-static-v2':('libraryCountBody','libraryGroupBody'),
+                'revalidation-20261020/group-clone/static-v1':(
+                    'groupCopyConstruct','groupCopyContents','noteConstruct','noteCopyContents',
+                    'addLibraryCore','libraryAddActionCtor','libraryActionInsert','libraryActionRemove','removeLibraryCore',
+                    'uuidGenerate','uuidFormat'),
+                'revalidation-20261020/group-clone/history-link-static-v1':(
+                    'pathResolveRoot','pathResolveChild','noteActionUndo','noteActionRedo',
+                    'projectChildIndex','projectChildType','projectChildAt'),
+                'revalidation-20261018/notification-chain-v1/dispatch-static-v1':('nestedPath',),
+                'revalidation-20261018/note-collection-setters-v1/static-v3':('actionFirstPerform',),
+                'revalidation-20261018/note-numeric-setters-v1/static-v1':('set_pitch',),
+                'revalidation-20261018/note-numeric-setters-v1/static-v2':('pitch_invoker',),
+                'revalidation-20261018/note-read-boundary-v1/static-v2':('prepare','commit'),
+                'revalidation-20261018/notification-chain-v1/static-v1':('nestedDirty',),
+            }
+            for relative,labels in evidence.items():
+                for label in labels:
+                    body=retain(ROOT/'captures'/relative/(label+'.json'))
+                    address,end=int(body['va'],16),int(body['end_va'],16)
+                    same('group clone complete original function',body['bytes_hex'],image[address-0x140000000:end-0x140000000].hex())
+                    if not any(row['address']==address for row in gate['ranges']):
+                        gate['ranges'].append(dict(label=label,address=address,hex=body['bytes_hex']))
+            history=retain(ROOT/'captures/revalidation-20261020/group-clone/history-link-static-v1/index.json')
+            same('two bounded NoteAction/Project history tables',len(history['tables']),2)
+            for table in history['tables']:
+                address=int(table['va'],16); raw=table['bytes_hex']
+                same('group clone whole history table prefix',raw,image[address-0x140000000:address-0x140000000+len(bytes.fromhex(raw))].hex())
+                if not any(row['address']==address for row in gate['ranges']):
+                    gate['ranges'].append(dict(label=table['label'],address=address,hex=raw))
+            check('bounded group clone gates',0<len(gate['ranges'])<=64)
+            baseline=native('group-clone-initial')['after']
+            fixture_projection(baseline,fixture,check)
+            needs_restore=True
+            report['limits']=['One existing 23-Note library Group is cloned, appended without any Ref, and edited in one independent Note. Two transactions undo/redo/undo at the same tail index; no arbitrary history path, stale raw pointer, full attributes/automation copy or audio guarantee.']
+            report['group_clone']=exercise(bridge,obj,native,rpc,same,check,handles,baseline)
+            restore_lifetime_fixture('group-clone',semantic,fixture_projection)
+            report.update(status='passed_group_clone',restored=True)
+            return
         if args.ref_time_range:
             from exercise_ref_time_range import exercise, semantic, fixture_projection
             for source in ('tools/exercise_ref_time_range.py', 'tools/probe_factory_arities.py'):
@@ -2276,14 +2331,17 @@ def main():
                 if needs_restore and baseline is not None:
                     rpc('ui.open_project', {'path': str(fixture_path)})
                     recovery = native('recovery-final',structured={'groupScaleRead':True} if args.structured_writes else None)['after']
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range:
-                        if args.retakes or args.curve_wire:
+                    if args.group_clone:
+                        fixture_projection(recovery,fixture,check)
+                        same('recovery complete library',semantic(recovery)['library'],semantic(baseline)['library'])
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone:
+                        if args.retakes or args.curve_wire or args.group_clone:
                             same('recovery restored Track model',semantic(recovery)['tracks'],semantic(baseline)['tracks'])
                         elif args.structured_writes:
                             same('recovery restored Track model',without_scale_addresses(recovery)['tracks'],without_scale_addresses(baseline)['tracks'])
                         else:
                             same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone:same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])
