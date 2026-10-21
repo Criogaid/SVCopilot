@@ -1,5 +1,17 @@
 # 当前进度与待办
 
+## 2026-10-21 275项非UI方法全部正常请求成功，原宿主保持
+
+用户要求对275项逐项实际请求，明确禁止重启宿主。本轮未编译／部署产品、未终止／重启进程、未使用桌面输入或调用者Lua代码；只在原owned PID56664上执行，FILETIME134370513462293157和DLL f2230d67117519f98fcdb398f6c04adf1bd5a78e70e11ed6f734297ebd3e9a85保持。
+
+`captures/revalidation-20261021/native-275-sweep/live-v1/report.json`首次完整运行通过：275/275方法至少一条合法请求得到成功result，1248总RPC／496次bridge.call、六域均completed、847项读回／状态检查全通过、零错误响应。新增独立sweep runner及三个域模块；正常setter优先owned clones，Project增删和Retake只操作临时成员／scratch Note；原有源对象读回保持，全部模型owner／result cursor释放，无pending。计算接口可返回空数组，不据此声称已获得非空声学数据；本轮是逐方法正常请求及代表性读回，不扩称所有参数边界、拒绝、通知、undo或并发寿命均已验。
+
+`finalize-v1`复用冻结native helper，真实C undo/redo/undo使history cursor2→1→2→1，redo恢复完整捕获tracks／TimeAxis／current／history。随后只通过native ui.open_project在同PID重开原字节一致测试副本；`native-after-v1`与本轮`native-before-v1`四域完全相同，history0/0／stamps0／clean、实际C end即时env及active为false，最终inactive／commits10、无probe、10秒存活、源／副本SHA577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098保持。旧275仅路由核对的说明已由本轮正常请求证据补足，其余更强历史分域结论和限制分别保留。
+
+独立`native-275-sweep/replay-v1`以15,786项检查复算全部原始请求、79个保留结果、模型／cursor owner记录、三次native history动作及最终四域／文件／进程身份，通过并restored=true；SHA8deb037b6352a89a58da7aee1c478504a4d954105fee2ee89bcd3e3879538ade。没有额外宿主调用。
+
+当前exact owner仍为`native-bridge-coverage/open-resumed-v1/report.json`，最新closed native reference为`native-275-sweep/native-after-v1/report.json`。没有未完成远端调用或需要重启的后续步骤；下文为保留的历史状态。
+
 ## 2026-10-21 非UI Lua宿主能力按直接原生接口交付
 
 用户取消外部Lua执行与coroutine路线，UI／剪贴板不扩展。目录审计369→275项非UI／15类均有生成通用原生路由，94项排除；方法存在与参数／返回类型可承载不等于275项逐业务实测。唯一允许范围内函数consumer为SV.setTimeout，复用既有固定事件collector。

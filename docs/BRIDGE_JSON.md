@@ -70,6 +70,8 @@ live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridg
 
 本轮实机证据位于`revalidation-20261021/native-bridge-coverage`：`nonui-live-v2`验证精确整数和TimeAxis换算；`paging-live-v2`从一次保留调用完整重建208对Curve点，并覆盖字典路径、scalar、独立模型owner及finish到期。`native-before-v1`／`native-after-v1`核已捕获tracks／TimeAxis／current／history与源／副本字节保持，真实C end和最终inactive通过。计算接口本次返回官方允许的空数组，未据此声称非空声学数据已验证。
 
+`native-275-sweep/live-v1`进一步在同一PID逐项请求全部275个非UI目录方法：1248总RPC／496次原生通用调用、275项均至少一次成功result、六域及847项代表性读回通过，零错误响应。setter主要作用于owned clone，Project集合及Retake使用临时成员；`finalize-v1`真实C undo／redo／undo及同进程native重开后，`native-after-v1`确认四域和clean history恢复。没有重启、产品构建／部署或外部Lua执行。本轮正常请求通过不等于每个方法全部参数／拒绝／undo／通知／寿命分支均已验证；独立`native-275-sweep/replay-v1`复算15,786项通过；具体请求与限定结论见生成的SDK_ACCEPTANCE表。
+
 ### 原生事件回调（live）
 
 `bridge.callback.create {}`返回`{__handle__:id,__type__:"ScriptCallback"}`。把这个结果或`{"__handle__":id}`作为普通`bridge.call.args`参数传给原生方法，例如`SV.setTimeout`的第二参。它是真实Lua Function的原生wrapper，collector固定返回nil；不提供调用者Lua代码或同步业务返回逻辑，`session.eval`仍未开放。

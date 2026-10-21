@@ -20,6 +20,7 @@ from revalidate_sdk_admission import POLICIES as ADMISSION_POLICIES, SPANS as AD
 from extract_nested_bindings_ida import NO_INDEX as NESTED_NO_INDEX, SHARED_TABLES as NESTED_SHARED_TABLES
 from verify_remaining_catalogue import REVIEWED_METHODS as REVIEWED_CATALOGUE_METHODS
 from revalidate_layout_remainder import REVIEWED_NAMES as REVIEWED_LAYOUT_REMAINDER, BODY_ALIASES as REMAINDER_BODY_ALIASES, DATA_SLOTS as REMAINDER_DATA_SLOTS
+from report_bridge_coverage import UI_CLASSES as BRIDGE_UI_CLASSES, UI_GLOBALS as BRIDGE_UI_GLOBALS
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs/SDK_ACCEPTANCE.md'
@@ -109,6 +110,12 @@ def collect():
 
 def render():
     items, uses, evidence, sources = collect()
+    nonui_catalogue = {name for kind, name, _, _ in items
+                       if kind == 'Generated closure catalogue'
+                       and name.split('.', 1)[0] not in BRIDGE_UI_CLASSES
+                       and name not in BRIDGE_UI_GLOBALS}
+    if len(nonui_catalogue) != 275:
+        raise ValueError('Non-UI request sweep scope changed; review its evidence before regenerating')
     # Extract qualified tokens once per source instead of scanning every file
     # once per catalogue method. Preserve full tokens, including dotted suffixes.
     method_uses = {name: [] for kind, name, _, _ in items if kind == 'Generated closure catalogue'}
@@ -1100,6 +1107,11 @@ def render():
                     status = '限定通过；原生结果分页代表性实机通过'
                     gap = '仅native generic调用的owned返回值游标与路径分页，不新增外部Lua执行、callback返回函数或coroutine接口。369个目录项中275个非UI方法具通用路由，94个UI／剪贴板项排除；路由及类型边界审计不等于275项业务逐一实测。computed两方法本次均返回官方允许的空数组，不声称非空声学值或独立computed-value oracle；既有UI／声库证据保持历史范围'
                     done = 'native调用一次后保留完整Var owner，read按array切片或字典路径读取且不重调宿主方法；实际208点Curve逐点与文件位置／float32值独立一致，普通结果超限-32006后可用游标完整读取。字典字段／路径拒绝、scalar、空尾页、非法offset／limit／path拒绝且游标继续可用、free后-32004及重复free false通过；发布的Project模型owner在游标释放后仍可读取，session.finish使旧游标到期。精确signed64、文件TimeAxis查询／转换及两个computed空结果的代表性读取通过；全部结果／模型owner释放，exact PID／FILETIME／DLL与文件保持、进程存活，外层真实C end和完整native tracks／TimeAxis／current／history前后核对通过'
+                if kind == 'Generated closure catalogue' and name in nonui_catalogue:
+                    source += '；sdk/tests/test_bridge_catalogue_live.py；tools/finish_bridge_catalogue.py；captures/revalidation-20261021/native-275-sweep/live-v1/report.json；captures/revalidation-20261021/native-275-sweep/finalize-v1/report.json；captures/revalidation-20261021/native-275-sweep/native-before-v1/report.json；captures/revalidation-20261021/native-275-sweep/native-after-v1/report.json；captures/revalidation-20261021/native-275-sweep/replay-v1/report.json'
+                    status += '；本轮正常请求通过'
+                    gap += '；新增仅该方法至少一个真实合法请求返回成功及场景内代表性读回；不替代本行已有领域限界，不外推全部参数／拒绝边界、每个setter的undo／通知或所有权寿命。UI／剪贴板排除，未新增外部Lua执行或coroutine'
+                    done += '；本轮同PID、不重启，275个非UI目录方法均有实际成功raw RPC，六阶段共1248条RPC／496条native generic方法请求、无失败check，全部model／result owners释放且进程存活。实际C undo／redo／undo核history cursor，redo完整tracks／TimeAxis／current／history回到首次undo前状态；随后同PID内部重开原样例副本，native终态与初始tracks／TimeAxis／current及history0/0/clean一致，真实C end即时env／active均false，最终inactive／commits10、无helper、10秒存活及源／副本文件保持。单次请求覆盖与此前更强的专项验收分别保留；所列replay从原始请求、owner记录与native终态独立复算15786项通过，未新增宿主调用'
                 lines.append('| ' + ' | '.join(f'`{name}`；{consumer}' if i == 0 else value.replace('|', '\\|')
                              for i, value in enumerate(('', source + ('；' + '；'.join(refs) if refs else ''), status, gap, done))) + ' |')
             lines.append('')
