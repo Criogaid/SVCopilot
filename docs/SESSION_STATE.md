@@ -2,6 +2,32 @@
 
 用户最新约束：声库可用性已完成，停止围绕安装、注册、授权或离线冷启动重复验收，不再进行可用性轮询、重复绑定／F0矩阵或为此重启客户端。后续离线渲染与接口工作直接复用既有声库证据；历史适用范围说明不转化成新增待办。
 
+## 2026-10-21 当前终态：275项业务场景及Python／TypeScript客户端完成
+
+本轮目标已完成，交付入口为[逐项业务验收](BRIDGE_BUSINESS_ACCEPTANCE.md)、[TypeScript客户端](../sdk/clients/typescript/README.md)和[Python客户端](../sdk/clients/python/README.md)。275/275项选定业务场景均有返回值预期对照，写入项另有实际效果断言；不外推全部参数、拒绝、undo、并发或寿命。UI／剪贴板及调用者Lua函数体／yield继续排除；声库可用性已关闭，不产生新待办。只使用Sol子代理，宿主动作由root串行执行。
+
+最终`native-business-contracts/business-evidence-v4/report.json`以38,985项检查／0失败核验原始RPC、断言归属、冻结源码及明确列举的次级独立语义oracle；275项无remaining，SHA`beb232e7e48b5dcb7454dcc51527bf17a8de1191fbb85caed2f20773c23bd138`。这不是全部275项的独立模拟器。旧完整运行的11条预期快照失配被明确保留并由冻结Note预期的新运行替代；首次客户端重复finish拒绝已修复、独立恢复并重新实机通过。不得将首次失败报告整体称为成功。
+
+当前客户端完整验证：`typescript-frames-replay-v2`将7,131条真实响应经交付TS编解码器往返，最终汇总由Python逐树／精确int64对照；`typescript-live-v4`308次真实RPC、89条断言通过，Python `python-client-finish-v2`118次RPC通过。`final-offline-v1`的Python14／TS28项测试、签名与场景生成检查、public/core guard及self-test全部通过。TS在安全整数范围外使用bigint，Python保持int64；session只清自己获得的owner，native已finish时不重复结束，成功业务字典中的pending命名字段保持普通数据。
+
+精确owner仍`native-bridge-coverage/open-resumed-v1/report.json`，PID56664／FILETIME134370513462293157／产品DLL SHA`f2230d67117519f98fcdb398f6c04adf1bd5a78e70e11ed6f734297ebd3e9a85`。最终closed native reference为`native-business-contracts/native-final-v2/report.json`（SHA`d78f2d14d765b72bd44e2609a9333405837993de3e8652f7036adf65365afa03`），与本轮`native-before-v1`四域完全恢复，实际C end即时env／active=false，最终inactive／commits43、无pending／probe、10秒存活。源工程和测试副本SHA均保持`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。未编译／部署产品、终止或重启宿主；过程中只原生重开同一副本恢复状态。
+
+诊断专用helpers-v6严格DLL／EXE构建通过并冻结10feature源码，28个loaded完整函数gate通过。新增guard内只读状态／computed cache／console采集不会进入普通产品构建。SV.print已读取实际console UTF16文本与游标；computed已获得一个既有Mai2描述符的新非空业务样本，与raw缓存／C采样对照，没有重新枚举或检查声库可用性。最终快照之后不再增加宿主请求。
+
+下方接续及终态均为保留的历史阶段，不能覆盖本节。
+
+## 2026-10-21 历史接续：275项业务预期值对照和两种语言客户端仍在推进
+
+本轮目标比下方275项正常请求更强：逐方法保存独立预期值及必要的实际写入效果，并提供可用的Python／TypeScript客户端。不能将旧sweep的成功响应、结构检查、有限数值或计算空数组提升为全部业务验收。目标仍active，尚未宣称275项全部完成。继续禁止重启宿主、UI／剪贴板扩展及外部Lua函数体／yield；只用Sol代理，宿主请求由root串行执行。
+
+新增`native_methods.json`及业务场景目录从唯一275项catalogue生成；设计项保持pending，实际完成由`test_bridge_business_live.py`的值／效果断言账本决定。Python stdlib客户端和TypeScript Node20+客户端已实现完整缓存分页、独立model／cursor所有权、session范围清理、未知完成永久阻止后续请求；TS使用lossless-json保留signed64，禁止不安全number输入。两者分别12和24项离线测试通过。TS生成签名还纠正了Automation批量输入、可空parent、工厂可选参数、removeNoteGroup只接受索引，并将computed pitch声明为`Array<number|null>`。
+
+独立业务运行证据均在`captures/revalidation-20261021/native-business-contracts/`：`python-domains-v2`曲线53项通过；`python-structure-v1`结构114项实际执行但只有112项满足账本，已补两条clone源隔离效果断言，尚待新运行；`python-note-globals-v1`Note59项通过，后续globals因原有loop配置导致play状态预期错误，已依据native配置修正。首轮错误和恢复记录原样保留，不合并为275通过。`typescript-live-v2`实际300次RPC、86条业务断言通过，覆盖宽整数、Unicode、完整208点曲线、Note属性／metadata、TimeAxis和真实timer；是代表性TS业务验证，不是TS逐项275。
+
+当前owner仍`native-bridge-coverage/open-resumed-v1/report.json`，PID56664／FILETIME134370513462293157，产品DLL SHA`f2230d67117519f98fcdb398f6c04adf1bd5a78e70e11ed6f734297ebd3e9a85`未编译或部署。最新closed native reference为`native-business-contracts/native-after-typescript-v2/report.json`：与本轮`native-before-v1`四域完全恢复，实际C end即时env／active=false，源与副本SHA`577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`保持，无pending／probe。各域之后仅在同PID原生重开同一测试副本，没有重启。
+
+下一次运行使用新诊断专用`helpers-v3`（严格构建通过，9feature，未注入过）及`business-oracle-gates-v1/index.json`的28个完整函数loaded gates。新增guard内raw reader读取非空computed cache、General.interfaceLanguage、即时env.finished及loop完整区间；普通C／C++产品头预处理与旧构建相同。计划只复用既有Mai2七字段闭合证据构造一个新计算业务样本，不查询库存／可用性。`SV.print`的实际ostream文本去向尚未闭合，不能以VOID冒充输出效果；正在离线调查已有CRT sink。产品代码未变。
+
 ## 2026-10-21 当前终态：275项非UI方法逐项正常请求通过，宿主未重启
 
 用户要求对275项逐项实际请求，明确禁止重启宿主。本轮未编译／部署产品、未终止／重启进程、未使用桌面输入或调用者Lua代码；只在原owned PID56664上执行，FILETIME134370513462293157和DLL f2230d67117519f98fcdb398f6c04adf1bd5a78e70e11ed6f734297ebd3e9a85保持。

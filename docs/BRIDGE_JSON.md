@@ -2,6 +2,8 @@
 
 本页由当前源码与本轮离线检查重新整理。旧说明的[完整原文](archive/2026-10-18-inherited-records/originals/docs/BRIDGE_JSON.md)已归档。当前范围见[进度入口](PROGRESS.md)和[C ABI专项](C_ABI_REVALIDATION.md)，历史领域证据保留在[验证台账](REVALIDATION.md)。
 
+2026-10-21新增交付：[275项逐项业务验收](BRIDGE_BUSINESS_ACCEPTANCE.md)、[TypeScript客户端](../sdk/clients/typescript/README.md)、[Python客户端](../sdk/clients/python/README.md)。275项选定正常业务场景通过；7,131条真实响应以交付TS编解码器往返，再由Python精确核对。TS宽整数使用bigint，不能先经普通Number舍入；客户端处理完整缓存分页和owner／session清理。该结论不扩大下述wire预算，也不代表穷举全部输入／undo／寿命。
+
 ## 共享限制
 
 `ui.open_project` 的路径边界已独立修复，见 [project-open-json-v1](../captures/revalidation-20261018/project-open-json-v1/)。该 live endpoint 解析 `params.path`，使用 yyjson 解码 JSON escape，再复用 `bridge_copy_string`：非空 UTF-8、无嵌入 NUL、解码后小于 512 字节，不截断。错误 params 返回 -32602，非法 JSON 返回 -32700，错误 envelope 返回 -32600；SDK 的后续后缀／文件存在检查失败仍为 -32000 并保留 sdkCode 信息。返回 filename 及 id 使用 JSON 序列化，不再手工拼接／截断。schema 仍为 status／trackCount／fileName，源工程不保存。

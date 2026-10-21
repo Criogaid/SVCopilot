@@ -3843,4 +3843,70 @@ typedef struct {
 } SvProbeSelectionCallbackRecord;
 #endif
 /* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_END */
+/* SV_PROBE_COMPUTED_CACHE_LAYOUT_BEGIN */
+#ifdef SV_PROBE_COMPUTED_CACHE
+/* Diagnostic-only, build 131585; runtime-unverified until a nonempty read.
+ * Complete original-PE/IDA bodies and join producer:
+ * captures/revalidation-20261021/native-business-contracts/computed-cache-static-v1.
+ * BC7CB0 reads per-note +80/+84 float32, +88 variant-pointer Array,
+ * +A8 prerequisite; variant +8 accent/+18 phoneme-pointer Array;
+ * phoneme +0/+8 Strings and +18/+20 float64. 73FF50 joins first-variant
+ * symbols. Bounds below are diagnostic policies, not host limits. */
+#define SV_COMPUTED_CACHE_MAX_NOTES       256
+#define SV_COMPUTED_CACHE_MAX_VARIANTS     16
+#define SV_COMPUTED_CACHE_MAX_PHONEMES    256
+#define SV_COMPUTED_CACHE_MAX_STRING     1024
+#define SV_COMPUTED_CACHE_MAX_ARRAY      4096
+typedef struct {
+    uintptr_t data;
+    int32_t capacity, count;
+} SvProbeComputedCacheArray;
+typedef struct {
+    unsigned char prefix[0x80];
+    uint32_t rap_tone_bits, rap_intonation_bits;
+    SvProbeComputedCacheArray variants;
+    unsigned char gap[0x10];
+    int32_t prerequisite_state, pitch_state;
+} SvProbeComputedCacheNote;
+typedef struct {
+    uintptr_t unknown0, accent, unknown10;
+    SvProbeComputedCacheArray phonemes;
+} SvProbeComputedCacheVariant;
+typedef struct {
+    uintptr_t symbol, language;
+    uint64_t unknown10, activity_bits, position_bits;
+} SvProbeComputedCachePhoneme;
+#endif
+/* SV_PROBE_COMPUTED_CACHE_LAYOUT_END */
+/* SV_PROBE_BUSINESS_STATE_LAYOUT_BEGIN */
+#ifdef SV_PROBE_BUSINESS_STATE
+/* Diagnostic-only build131585, native-business-contracts/business-state-static-v1.
+ * 703F20/F4A950/F4AD20 prove prefs+50h ValueTree/category/property layout.
+ * This reader never calls the lazy accessor or copies/converts a host Var.
+ * B945C0 stores int64 loop bounds+80/+88h, minimum705600000blick duration.
+ * B852E0 writes env+90h before notifying observer; SDK active state separate. */
+#define SV_BUSINESS_ENV_FINISHED                0x90
+#define SV_BUSINESS_PREF_TREE                   0x50
+#define SV_BUSINESS_TREE_NODE_VTABLE            0x1415C7450ULL
+#define SV_BUSINESS_LANGUAGE_DESCRIPTOR         0x1418A9788ULL
+#define SV_BUSINESS_LANGUAGE_CATEGORY_LITERAL   0x141360B50ULL
+#define SV_BUSINESS_LANGUAGE_KEY_LITERAL        0x141360B38ULL
+#define SV_BUSINESS_PLAYBACK_LOOP_END           0x88
+#define SV_BUSINESS_MAX_ARRAY                   4096
+#define SV_BUSINESS_MAX_STRING                  512
+typedef struct {
+    uintptr_t data;
+    int32_t capacity, count;
+} SvProbeBusinessArray;
+typedef struct {
+    uintptr_t vtable;
+    int32_t refs, padding;
+    uintptr_t name;
+    SvProbeBusinessArray properties, children;
+} SvProbeBusinessTreeNode;
+typedef struct {
+    uintptr_t identifier, tag, value;
+} SvProbeBusinessProperty;
+#endif
+/* SV_PROBE_BUSINESS_STATE_LAYOUT_END */
 #endif /* SV_LAYOUT_H */

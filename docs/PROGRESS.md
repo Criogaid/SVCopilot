@@ -1,5 +1,11 @@
 # 当前进度与待办
 
+## 2026-10-21 275项业务预期对照及TypeScript／Python客户端已交付
+
+最新结论见[逐项业务验收](BRIDGE_BUSINESS_ACCEPTANCE.md)：275/275项选定业务场景的返回值及必要写入效果通过，7,131条真实响应经交付TS编解码器往返并由Python精确对照。最终离线证据38,985项检查、0失败；TS实机308次RPC／89条断言，客户端离线Python14／TS28项测试通过。使用说明见[TypeScript](../sdk/clients/typescript/README.md)和[Python](../sdk/clients/python/README.md)，TS宽整数使用bigint。
+
+同一宿主PID56664保持，产品未编译／部署／重启；最终`native-business-contracts/native-final-v2/report.json`确认四域恢复、inactive／commits43、无pending／probe，源与副本不变。本轮目标无剩余工作，不再追加宿主或声库可用性验收。历史失败与修正证据保留；选定正常场景不等于穷举全部输入、undo或寿命。精确owner、证据哈希及适用范围见[会话首节](SESSION_STATE.md)。下方为历史阶段。
+
 ## 2026-10-21 275项非UI方法全部正常请求成功，原宿主保持
 
 用户要求对275项逐项实际请求，明确禁止重启宿主。本轮未编译／部署产品、未终止／重启进程、未使用桌面输入或调用者Lua代码；只在原owned PID56664上执行，FILETIME134370513462293157和DLL f2230d67117519f98fcdb398f6c04adf1bd5a78e70e11ed6f734297ebd3e9a85保持。

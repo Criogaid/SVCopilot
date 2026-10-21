@@ -16,6 +16,12 @@
 #ifdef SV_PROBE_DLL
 #include <shlobj.h>
 #include "sv_sdk.h"
+#ifdef SV_PROBE_F0
+#define SV_PROBE_COMPUTED_CACHE
+#endif
+#ifdef SV_PROBE_BUSINESS_STATE_READ
+#define SV_PROBE_BUSINESS_STATE
+#endif
 #include "sv_layout.h"
 #include "yyjson.h"
 #if defined(SV_PROBE_AUTOMATION) || defined(SV_PROBE_FX) || defined(SV_PROBE_ATTRIBUTES) || defined(SV_PROBE_ATTRIBUTE_WRITE) || defined(SV_PROBE_PITCH_READS) || defined(SV_PROBE_LIBRARY_READS) || defined(SV_PROBE_MATH)
@@ -172,7 +178,13 @@ typedef struct {
     sv_project_t* project;
     sv_track_t* argument;
     DWORD gui;
+#ifdef SV_PROBE_CONSOLE_READ
+    uintptr_t console_handle;
+#endif
     bool valid, active, extended, voice_state, inventory, inventory_header_only, inventory_versions_only, registry_state, registry_session_presence_only, registry_headers_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
+#ifdef SV_PROBE_BUSINESS_STATE
+    bool business_state_read;
+#endif
 #ifdef SV_PROBE_RETAKES
     bool retakes_read;
 #endif
@@ -1276,11 +1288,24 @@ static bool snapshot_notes(Capture* c,sv_note_group_t* group,yyjson_mut_val* not
 #ifdef SV_PROBE_LIBRARY_READS
 #include "probe_library_reads.h"
 #endif
+#ifdef SV_PROBE_BUSINESS_STATE
+#include "probe_business_state.h"
+#endif
+#ifdef SV_PROBE_CONSOLE_READ
+#include "probe_console_read.h"
+#endif
 static void snapshot_main(void* parameter) {
     Capture* c = parameter;
     yyjson_mut_doc* d = c->doc;
     yyjson_mut_val* s = yyjson_mut_obj(d), *tracks = yyjson_mut_arr(d);
-    c->gui = GetCurrentThreadId(); c->project = api_sv_get_current_project(); c->snapshot = s;
+    c->gui = GetCurrentThreadId();c->snapshot = s;
+#ifdef SV_PROBE_CONSOLE_READ
+    if(c->console_handle)console_read_snapshot(c,s);
+#endif
+#ifdef SV_PROBE_BUSINESS_STATE
+    if(c->business_state_read&&!business_state_read(c,s))return;
+#endif
+    c->project = api_sv_get_current_project();
     if (!c->project) return;
     text(d,s,"path",api_sv_project_get_file_name(c->project));
     c->active = api_sv_session_is_active();
@@ -1742,6 +1767,17 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     yyjson_val* singer_queries=yyjson_obj_get(request,"singerQueries");
     bool playback=yyjson_get_bool(yyjson_obj_get(request,"playbackRead"));
     Capture before={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback}, after={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback};
+#ifdef SV_PROBE_CONSOLE_READ
+    yyjson_val* console_query=yyjson_obj_get(request,"consoleRead");
+    if(console_query) {
+        yyjson_val* handle=yyjson_obj_get(console_query,"handle");
+        if(!yyjson_is_obj(console_query)||!yyjson_is_int(handle)||!yyjson_get_uint(handle)||yyjson_get_uint(handle)>UINT32_MAX)code_match=false;
+        else before.console_handle=after.console_handle=(uintptr_t)yyjson_get_uint(handle);
+    }
+#endif
+#ifdef SV_PROBE_BUSINESS_STATE
+    before.business_state_read=after.business_state_read=yyjson_get_bool(yyjson_obj_get(request,"businessStateRead"));
+#endif
     before.registry_session_presence_only=after.registry_session_presence_only=yyjson_get_bool(yyjson_obj_get(request,"registrySessionPresenceOnly"));
     before.registry_headers_only=after.registry_headers_only=registry_headers_only;
     before.inventory_versions_only=after.inventory_versions_only=inventory_versions_only;
@@ -1826,7 +1862,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
 #endif
 #ifdef SV_PROBE_F0
             else if(!strcmp(action,"f0"))status=f0_request(request,&before,root);
-            else if(!strcmp(action,"f0-readiness"))status=f0_readiness_request(&before,root);
+            else if(!strcmp(action,"f0-readiness"))status=f0_readiness_request(request,&before,root);
 #endif
 #ifdef SV_PROBE_TIMEAXIS
             else if(!strcmp(action,"timeaxis"))status=timeaxis_request(request,&before,root);

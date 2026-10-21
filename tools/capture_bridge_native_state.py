@@ -79,6 +79,14 @@ def main():
             same(sha(row['snapshot']), row['sha256'], 'frozen helper source hash')
         report['helper_build'] = {'path': str(helper_path.resolve()), 'sha256': sha(helper_path)}
         report['sources'][str(Path(__file__).resolve())] = sha(__file__)
+        report['source_snapshots'] = []
+        for source, digest in report['sources'].items():
+            original = Path(source)
+            snapshot = (args.out / original.name).resolve()
+            same(sha(original), digest, 'admitted native capture source unchanged')
+            snapshot.write_bytes(original.read_bytes())
+            same(sha(snapshot), digest, 'frozen native capture source bytes')
+            report['source_snapshots'].append({'path': source, 'snapshot': str(snapshot), 'sha256': digest})
         target = (args.out / 'native.json').resolve()
         request_path = (args.out / 'request.json').resolve()
         request = {'action': args.action, 'argument': 'project', 'index': 0, 'extended': True,
