@@ -1,5 +1,15 @@
 # 当前进度与待办
 
+## 2026-10-21 就绪声库正向验收已接线，尚未实机运行
+
+新增独立的 `probe_sdk_product.py --installed-database-ready`，保留原 `--installed-database` 的 NOT_READY 拒绝语义。新流程先取得 GUI 持 manager 锁的原始版本快照和真实导出 C scan；七字段预期来自首选版本的原始 key、name／language／phoneset 及已核 producer，描述性 entry language 不参与替代。只有实际三库稳定、就绪且与独立名称清单相符才允许写入，不轮询库存、刷新账户或借工程 donor。
+
+每库已接好 C／RPC 查询、Track6 绑定、另一入口的等值 no-op、Ref 继承与局部覆盖保持、17 voiced／3 VOID 的真实 C 与官方 F0 对照，以及释放 owner 后的 undo／redo／undo；最后原生重开字节一致副本并核恢复。独立 `verify_installed_database_ready.py` 从 raw 版本、请求、缓冲区、history 和实际 bridge 响应复算，不导入控制器 oracle 或采信通过标记。
+
+`installed-database-ready/{helpers-v1,preparation-v1}`完成辅助 DLL 严格编译、完整静态字节及独立 gate 对照、四个诊断 guard 的完整头投影与 C／C++ 预处理等价、oracle 正例／拒绝测试和控制器准入检查。审查修正了测试 oracle 的容量错误码 -4→真实 -7，并要求六个输出字段完整零填充。这些全部是离线准备，`positive_completed=false`，没有三库正向实机结果。产品四产物及其生产源码保持，无产品重建、部署、重启或工程重开。
+
+本轮最终范围审计核实际 PE 导出及既有 raw 写入、F0、native core 证据，未发现另一个现有公开 C 必做功能缺口。`final-audit-v1`以当前 runner 源码哈希完成离线回归及交付 guard；其后诊断 header 增量由上述四 guard 等价证明衔接，不把旧日志当新诊断代码的测试。终态仅做 ownership／ping／session 检查：同 PID39716、同 DLL、inactive／commits27、无 probe、源与副本不变。未再次查询注册表。剩余阻塞仍是正常客户端产生就绪版本后执行三库正向链；准备完成不升级为实机通过。
+
 ## 2026-10-21 声库列表的上游空输入已实机定位
 
 `registry-headers/{live-v1,replay-v2}`直接读取当前PID39716既有ProductRegistry，products和catalogue两个16B头均为全零；同一GUI callback内先读两头再完整复读，并核根指针／vtable即时保持。结合已核AFBE10合并链，确认该时点没有上游原始记录可供manager发布；普通本地刷新无法从空输入补出版本。没有再次查询manager或调用refresh／lazy accessor、读取records／凭据／账户／缓存／目录，也未把空头解释为未安装、购买或授权失败。没有独立registry锁，仅读头不解引用data，不外推并发一致性。

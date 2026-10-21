@@ -94,12 +94,16 @@ def verify_diagnostic_layout(proof, baseline_build, helper, run, check):
     selection_block = {'macro': 'SV_PROBE_SELECTION_CALLBACKS',
                        'begin': '/* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_BEGIN */',
                        'end': '/* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_END */'}
+    version_block = {'macro': 'SV_PROBE_INSTALLED_SINGERS',
+                     'begin': '/* SV_PROBE_VERSION_DATABASE_LAYOUT_BEGIN */',
+                     'end': '/* SV_PROBE_VERSION_DATABASE_LAYOUT_END */'}
     additional = proof.get('additional_blocks', [])
-    check('only the explicit optional reference and selection diagnostic blocks',
-          'additional_blocks' not in proof or additional in (
-              [ref_block], [selection_block], [ref_block, selection_block]))
+    allowed = ([], [ref_block], [selection_block], [ref_block, selection_block])
+    check('only the explicit optional reference, selection and version diagnostic blocks',
+          additional in allowed + tuple(blocks + [version_block] for blocks in allowed))
     blocks = [{key: proof[key] for key in ('macro', 'begin', 'end')}] + additional
-    guarded_macros = (b'SV_PROBE_RETAKES', b'SV_PROBE_REF_RANGES', b'SV_PROBE_SELECTION_CALLBACKS')
+    guarded_macros = (b'SV_PROBE_RETAKES', b'SV_PROBE_REF_RANGES',
+                      b'SV_PROBE_SELECTION_CALLBACKS', b'SV_PROBE_INSTALLED_SINGERS')
     baseline = Path(proof['baseline_path'])
     current = Path(proof['current_path'])
     check('retained diagnostic layout hashes', sha(baseline) == proof['baseline_sha256']

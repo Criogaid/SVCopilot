@@ -172,7 +172,7 @@ typedef struct {
     sv_project_t* project;
     sv_track_t* argument;
     DWORD gui;
-    bool valid, active, extended, voice_state, inventory, inventory_header_only, registry_state, registry_session_presence_only, registry_headers_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
+    bool valid, active, extended, voice_state, inventory, inventory_header_only, inventory_versions_only, registry_state, registry_session_presence_only, registry_headers_only, project_singers, local_database, playback_read, playback_observation, playback_transport, playback_init, group_scale, pitch_controls;
 #ifdef SV_PROBE_RETAKES
     bool retakes_read;
 #endif
@@ -396,7 +396,7 @@ static bool inventory_string(yyjson_mut_doc* d,yyjson_mut_val* out,const char* k
     yyjson_mut_obj_add_uint(d,value,"pointer",pointer);text(d,value,"value",utf8);
     hex_value(d,value,"bytesHex",utf8,length+1);yyjson_mut_obj_add_val(d,out,key,value);return true;
 }
-static bool inventory_version(yyjson_mut_doc* d,yyjson_mut_val* list,SvVoiceSharedPair pair) {
+static bool inventory_version(yyjson_mut_doc* d,yyjson_mut_val* list,SvVoiceSharedPair pair,bool database_fields) {
     unsigned char raw[SV_DB_VERSION_COMMON_BYTES];uintptr_t table=0;SvVoiceVersionKey key;
     if(!pair.object||!pair.control||!read_host(pair.object,raw,sizeof(raw)))return false;
     memcpy(&table,raw,sizeof(table));memcpy(&key,raw+SV_DB_VERSION_FIELD_VERSION,sizeof(key));
@@ -411,11 +411,17 @@ static bool inventory_version(yyjson_mut_doc* d,yyjson_mut_val* list,SvVoiceShar
     yyjson_mut_obj_add_bool(d,value,"ready",init!=0&&failed==0);
     if(!inventory_string(d,value,"path",pair.object,SV_DB_VERSION_FIELD_PATH)||
        !inventory_string(d,value,"name",pair.object,SV_DB_VERSION_FIELD_NAME))return false;
+#ifdef SV_PROBE_INSTALLED_SINGERS
+    if(database_fields&&(!inventory_string(d,value,"language",pair.object,SV_DB_VERSION_PROBE_FIELD_LANGUAGE)||
+       !inventory_string(d,value,"phoneset",pair.object,SV_DB_VERSION_PROBE_FIELD_PHONESET)))return false;
+#else
+    (void)database_fields;
+#endif
     if(table==SV_TAG_DB_VERSION_NATIVE&&(!inventory_string(d,value,"dnniA",pair.object,SV_DB_VERSION_FIELD_DNNI_A)||
        !inventory_string(d,value,"dnniB",pair.object,SV_DB_VERSION_FIELD_DNNI_B)))return false;
     return init<=1&&failed<=1;
 }
-static bool inventory_entry(yyjson_mut_doc* d,yyjson_mut_val* list,SvVoiceSharedPair pair) {
+static bool inventory_entry(yyjson_mut_doc* d,yyjson_mut_val* list,SvVoiceSharedPair pair,bool database_fields) {
     unsigned char raw[SV_DB_ENTRY_ACCESS_BYTES];SvVoiceVersionVector versions;SvVoiceVersionKey preferred;
     if(!pair.object||!pair.control||!read_host(pair.object,raw,sizeof(raw)))return false;
     memcpy(&versions,raw+SV_DB_ENTRY_FIELD_VERSIONS,sizeof(versions));
@@ -440,7 +446,7 @@ static bool inventory_entry(yyjson_mut_doc* d,yyjson_mut_val* list,SvVoiceShared
     yyjson_mut_obj_add_val(d,value,"versions",items);
     for(uintptr_t cursor=versions.begin;cursor<versions.end;cursor+=sizeof(SvVoiceSharedPair)) {
         SvVoiceSharedPair version;
-        if(!read_host(cursor,&version,sizeof(version))||!inventory_version(d,items,version))return false;
+        if(!read_host(cursor,&version,sizeof(version))||!inventory_version(d,items,version,database_fields))return false;
     }
     SvVoiceVersionVector after;
     return read_host(pair.object+SV_DB_ENTRY_FIELD_VERSIONS,&after,sizeof(after))&&
@@ -606,13 +612,14 @@ static bool inventory_read(Capture* c,yyjson_mut_val* snapshot) {
     yyjson_mut_obj_add_int(d,result,"count",header.count);
     yyjson_mut_obj_add_bool(d,result,"headerOnly",c->inventory_header_only);
     yyjson_mut_obj_add_val(d,result,"entries",entries);
-    for(int i=0;!c->inventory_header_only&&i<header.count;i++) {
+    for(int i=0;(!c->inventory_header_only||c->inventory_versions_only)&&i<header.count;i++) {
         SvVoiceSharedPair pair;
-        if(!read_host(header.data+(size_t)i*sizeof(pair),&pair,sizeof(pair))||!inventory_entry(d,entries,pair))goto done;
+        if(!read_host(header.data+(size_t)i*sizeof(pair),&pair,sizeof(pair))||!inventory_entry(d,entries,pair,c->inventory_versions_only))goto done;
     }
     valid=read_host(manager+SV_DB_MANAGER_FIELD_ENTRIES,&after,sizeof(after))&&!memcmp(&header,&after,sizeof(header));
 done:
     LeaveCriticalSection(lock);yyjson_mut_obj_add_bool(d,result,"lockReleased",true);
+    if(c->inventory_versions_only){yyjson_mut_obj_add_bool(d,result,"versionsOnly",true);return valid;}
     if(c->inventory_header_only)return valid;
     if(!valid||!read_host(SV_VA_APPLICATION,&app,sizeof(app))||!app||
        !read_host(app,&table,sizeof(table))||table!=SV_TAG_PRODUCT_REGISTRY)return false;
@@ -1727,7 +1734,8 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     bool voice_state=yyjson_get_bool(yyjson_obj_get(request,"voiceState"));
     bool inventory_header_only=yyjson_get_bool(yyjson_obj_get(request,"inventoryHeaderOnly"));
     bool registry_headers_only=yyjson_get_bool(yyjson_obj_get(request,"registryHeadersOnly"));
-    bool inventory=registry_headers_only||inventory_header_only||yyjson_get_bool(yyjson_obj_get(request,"inventory"));
+    bool inventory_versions_only=yyjson_get_bool(yyjson_obj_get(request,"inventoryVersionsOnly"));
+    bool inventory=inventory_versions_only||registry_headers_only||inventory_header_only||yyjson_get_bool(yyjson_obj_get(request,"inventory"));
     bool registry_state=yyjson_get_bool(yyjson_obj_get(request,"registryState"));
     bool project_singers=yyjson_get_bool(yyjson_obj_get(request,"projectSingers"));
     bool local_database=yyjson_get_bool(yyjson_obj_get(request,"localDatabase"));
@@ -1736,6 +1744,7 @@ __declspec(dllexport) DWORD WINAPI sv_probe_run(void* parameter) {
     Capture before={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback}, after={.doc=d,.extended=extended,.voice_state=voice_state,.inventory=inventory,.inventory_header_only=inventory_header_only,.registry_state=registry_state,.project_singers=project_singers,.singer_queries=singer_queries,.local_database=local_database,.playback_read=playback};
     before.registry_session_presence_only=after.registry_session_presence_only=yyjson_get_bool(yyjson_obj_get(request,"registrySessionPresenceOnly"));
     before.registry_headers_only=after.registry_headers_only=registry_headers_only;
+    before.inventory_versions_only=after.inventory_versions_only=inventory_versions_only;
     before.playback_observation=after.playback_observation=yyjson_get_bool(yyjson_obj_get(request,"playbackObservation"));
     before.playback_transport=after.playback_transport=yyjson_get_bool(yyjson_obj_get(request,"playbackTransportRead"));
     before.playback_init=after.playback_init=yyjson_get_bool(yyjson_obj_get(request,"playbackInitRead"));

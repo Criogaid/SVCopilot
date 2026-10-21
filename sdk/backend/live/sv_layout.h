@@ -3826,4 +3826,14 @@ typedef struct {
 } SvProbeSelectionCallbackRecord;
 #endif
 /* SV_PROBE_SELECTION_CALLBACKS_LAYOUT_END */
+/* SV_PROBE_VERSION_DATABASE_LAYOUT_BEGIN */
+#ifdef SV_PROBE_INSTALLED_SINGERS
+/* Diagnostic only, build131585: complete original static producer/getters in
+ * captures/revalidation-20261020/installed-database-descriptor/static-v1/
+ * versionPopulateDescriptor.json, versionLanguage.json, versionPhoneset.json.
+ * Both fields are owned String pointers; no new ready-state live claim. */
+#define SV_DB_VERSION_PROBE_FIELD_LANGUAGE 0x50
+#define SV_DB_VERSION_PROBE_FIELD_PHONESET 0x58
+#endif
+/* SV_PROBE_VERSION_DATABASE_LAYOUT_END */
 #endif /* SV_LAYOUT_H */

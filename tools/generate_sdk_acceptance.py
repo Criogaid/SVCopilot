@@ -879,6 +879,8 @@ def render():
                     status = '已实现；正向实机待验' if name.startswith('sv_') else '静态通过；正向实机待验'
                     gap = '准确name／opaque version唯一选择，复用manager锁内七String构造／producer／复制／逐槽释放及锁外原setter；静态及隔离所有权／wire／session边界已核。当前真实worker C／RPC为NOT_READY，完整输出／guard及即时环境、模型/history保持，setter未尝试；positive_completed=false，不是producer实机证明'
                     done = '需就绪注册版本的真实worker C／RPC七字段对照，以及无工程donor的三库绑定／读回／no-op／undo／redo／恢复；未就绪拒绝不代替正向验收，不刷新账户或用目录回退'
+                    source += '；tools/exercise_installed_database_ready.py；tools/installed_database_ready_oracle.py；tools/verify_installed_database_ready.py；captures/revalidation-20261020/installed-database-ready/preparation-v1/report.json'
+                    gap += '；就绪正向控制器、锁内原始版本独立预期及离线复算现已接线，辅助DLL严格编译与产品四guard等价核对通过，仅为准备，尚无三库正向实机结果'
                 if name in {'sv_singers_get_installed_count','sv_singers_scan_installed','sv_list_installed_singers',
                             'sv_singers_get_installed_database','sv_get_installed_database','sv_bind_installed_singer',
                             'SV_VA_DB_VERSION_POPULATE_DESC','SvHostVersionDatabaseFn'}:
@@ -969,6 +971,11 @@ def render():
                     status = '限定通过；attached Note复合时间写入与history'
                     gap = '仅样例既有Note的两个实际INT64参数：onset加1、duration减2，getEnd按文件独立求和；duration0以不同onset输入仍在prepare及写入前原生拒绝。不外推溢出、转换、pending／detached／stale或Ref裁剪区间，也未新增公开复合时间C接口'
                     done = '七段完整原／loaded方法及prepare／commit／dirty函数相符；两个字段及同UUID所有引用、完整模型／TimeAxis／current由实际C快照独立核对，拒绝后正常三个getter可用。一笔事务undo／redo／undo，每阶段重新取得Note再读onset／duration／end；全部owner释放、通知完成、原生重开后history0/0/clean与源／副本恢复，独立raw复算和同owner终态通过；产品未重编或重启'
+                if name in {'SV_DB_VERSION_PROBE_FIELD_LANGUAGE', 'SV_DB_VERSION_PROBE_FIELD_PHONESET'}:
+                    source += '；captures/revalidation-20261020/installed-database-descriptor/static-v1/index.json；captures/revalidation-20261020/installed-database-ready/preparation-v1/report.json'
+                    status = '静态通过；仅guarded诊断布局，正向实机待验'
+                    gap = '仅SV_PROBE_INSTALLED_SINGERS启用；版本owned String指针与条目描述语言分开。GUI持manager锁复制设计及严格helper编译已核，但当前版本读数尚无ready实机，不增加产品ABI或安装／授权结论'
+                    done = '完整producer／getter与具体vtable原字节保持；四guard移除后的完整产品头及正常C／C++预处理与冻结产品相同。待就绪版本原始字节、复制文本及实际C／RPC七字段独立复算'
                 if name in {'SV_REF_PROBE_FIELD_RANGE_BEGIN', 'SV_REF_PROBE_FIELD_RANGE_END'}:
                     source += '；captures/revalidation-20261020/ref-time-range/live-v1/report.json；captures/revalidation-20261020/ref-time-range/replay-v1/report.json；captures/revalidation-20261020/ref-time-range/comment-applicability.json'
                     status = '静态及限定实机通过；仅guarded诊断布局'

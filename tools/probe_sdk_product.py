@@ -29,6 +29,108 @@ def load(path):
     return json.loads(Path(path).read_bytes().rstrip(b'\0'))
 
 
+def installed_database_ready_gates(retain, check, same):
+    """Recheck original bytes for precisely the ready descriptor/F0 consumers."""
+    image_path = ROOT / 'captures/synthv-unpacked-fixed.exe'
+    image = image_path.read_bytes()
+    ranges = {}
+
+    def add(label, address, raw):
+        start = address - 0x140000000
+        same('ready complete original bytes ' + label, raw, image[start:start + len(bytes.fromhex(raw))].hex())
+        if address in ranges:
+            same('ready shared function has identical evidence', ranges[address]['hex'], raw)
+        else:
+            ranges[address] = dict(label=label, address=address, hex=raw)
+
+    for relative in ('revalidation-20261019/computed-pitch/static',
+                     'revalidation-20261020/installed-database-descriptor/static-v1'):
+        directory = ROOT / 'captures' / relative
+        index = retain(directory / 'index.json')
+        same('ready original image identity', sha(image_path), index['input_sha256'])
+        for row in index['functions']:
+            body = retain(directory / (row['label'] + '.json'))
+            address, end = int(body['va'], 16), int(body['end_va'], 16)
+            same('ready complete function extent', len(bytes.fromhex(body['bytes_hex'])), end - address)
+            add(body['label'], address, body['bytes_hex'])
+        for table in index['tables']:
+            add('table-' + table['va'], int(table['va'], 16), table['bytes_hex'])
+    directory = ROOT / 'captures/revalidation-20261018/voice-inventory-v1/manager-static-v1'
+    for label in ('descriptorLookup', 'lookupByNameVersion', 'managerCtor'):
+        body = retain(directory / (label + '.json'))
+        same('ready manager complete function extent', len(bytes.fromhex(body['bytes_hex'])),
+             int(body['end_va'], 16) - int(body['va'], 16))
+        add(label, int(body['va'], 16), body['bytes_hex'])
+    proof = retain(ROOT / 'captures/revalidation-20261019/voice-current/ida-gate.json')
+    same('ready setter complete IDA functions', proof['status'], 'complete_original_functions_match_authoritative_IDA')
+    selected = {'databaseSetter', 'descriptorEqual', 'descriptorAssign', 'descriptorCopy',
+                'databaseActionUndo', 'databaseActionPerform', 'actionPerformBridge',
+                'resolvedDescriptor', 'releaseDescriptor', 'utf8_ctor', 'string_release'}
+    same('ready setter evidence is complete', {row['label'] for row in proof['ranges']} & selected, selected)
+    for row in proof['ranges']:
+        if row['label'] in selected:
+            add(row['label'], row['address'], row['hex'])
+    check('bounded ready installed ABI gate', 0 < len(ranges) <= 64)
+    return list(ranges.values())
+
+
+def diagnostic_layout_proof(product_build_report, product_build, build, out, check, same):
+    """Verify diagnostic additions leave the complete frozen product header unchanged."""
+    same('Retake product baseline build',product_build['status'],'passed_sdk_and_adapter_builds_sources_frozen')
+    layout_relative = 'sdk/backend/live/sv_layout.h'
+    old_layout = product_build_report.resolve().parent/'sources'/layout_relative
+    new_layout = Path(next(row['snapshot'] for row in build['sources'] if row['path']==layout_relative))
+    begin,end = '/* SV_PROBE_RETAKES_LAYOUT_BEGIN */','/* SV_PROBE_RETAKES_LAYOUT_END */'
+    original = old_layout.read_text(encoding='utf-8')
+    current = new_layout.read_text(encoding='utf-8')
+    check('one guarded diagnostic layout block',current.count(begin)==current.count(end)==1)
+    first,last = current.index(begin),current.index(end)+len(end)
+    check('diagnostic layout guard',current[first:last].splitlines()[1]=='#ifdef SV_PROBE_RETAKES')
+    projection = current[:first]+current[last+1:]
+    guards = ['SV_PROBE_RETAKES']
+    additional_blocks = []
+    for macro,marker,trailing in (('SV_PROBE_REF_RANGES','SV_PROBE_REF_RANGES',2),
+                                 ('SV_PROBE_SELECTION_CALLBACKS','SV_PROBE_SELECTION_CALLBACKS',1),
+                                 ('SV_PROBE_INSTALLED_SINGERS','SV_PROBE_VERSION_DATABASE',1)):
+        extra = dict(macro=macro,begin='/* '+marker+'_LAYOUT_BEGIN */',end='/* '+marker+'_LAYOUT_END */')
+        if extra['begin'] in current or extra['end'] in current:
+            check('one extra diagnostic block '+macro,projection.count(extra['begin'])==projection.count(extra['end'])==1)
+            start,stop = projection.index(extra['begin']),projection.index(extra['end'])+len(extra['end'])
+            check('diagnostic guard '+macro,projection[start:stop].splitlines()[1]=='#ifdef '+macro)
+            same('diagnostic exact trailing newlines '+macro,projection[stop:stop+trailing],'\n'*trailing)
+            projection = projection[:start]+projection[stop+trailing:]
+            guards.append(macro);additional_blocks.append(extra)
+    same('unchanged complete product layout projection',projection,original)
+    proof = dict(macro='SV_PROBE_RETAKES',begin=begin,end=end,
+        baseline_path=str(old_layout),baseline_sha256=sha(old_layout),
+        current_path=str(new_layout),current_sha256=sha(new_layout),projection_equal=True,preprocessed=[])
+    if additional_blocks:proof['additional_blocks']=additional_blocks
+    for category in ('sources','outputs'):
+        for row in product_build[category]:
+            relative = row['path']
+            if not relative.startswith(('sdk/','adapter/')) or relative.startswith(('adapter/tests/','sdk/tests/')):continue
+            if relative==layout_relative:
+                same('Retake frozen baseline header',sha(old_layout),row['sha256']); continue
+            same('Retake unchanged product '+relative,sha(ROOT/relative),row['sha256'])
+            if category=='sources':
+                check('diagnostic guards unused in product '+relative,
+                      all(guard.encode('ascii') not in (ROOT/relative).read_bytes() for guard in guards))
+    for compiler, language in (('gcc','c'),('g++','c++')):
+        before,after = out/('layout-'+language.replace('+','p')+'-before.i'),out/('layout-'+language.replace('+','p')+'-after.i')
+        argv_before = [compiler,'-E','-P','-x',language,str(old_layout),'-o',str(before)]
+        argv_after = [compiler,'-E','-P','-x',language,str(new_layout),'-o',str(after)]
+        first_run = subprocess.run(argv_before,capture_output=True,text=True,timeout=60)
+        second_run = subprocess.run(argv_after,capture_output=True,text=True,timeout=60)
+        item = dict(compiler=compiler,argv_before=argv_before,argv_after=argv_after,
+            exit_before=first_run.returncode,exit_after=second_run.returncode,before=str(before),after=str(after),
+            stderr_before=first_run.stderr,stderr_after=second_run.stderr)
+        proof['preprocessed'].append(item)
+        check('Retake product layout preprocess '+language,first_run.returncode==second_run.returncode==0)
+        item.update(sha256_before=sha(before),sha256_after=sha(after))
+        same('Retake identical product header preprocessing '+language,sha(before),sha(after))
+    return proof
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('owned-report', 'helpers', 'out'):
@@ -65,6 +167,8 @@ def main():
     mode.add_argument('--scalar-boundaries',action='store_true')
     mode.add_argument('--rpc-session-cleanup',action='store_true')
     mode.add_argument('--installed-database',action='store_true')
+    mode.add_argument('--installed-database-ready',action='store_true',
+                      help='Require three ready native versions, then query/bind/sample/history without project donors')
     mode.add_argument('--note-weak-lifetime',action='store_true')
     mode.add_argument('--track-weak-lifetime',action='store_true')
     mode.add_argument('--mixed-session',action='store_true')
@@ -102,6 +206,8 @@ def main():
     parser.add_argument('--diag-chain',action='store_true',help='With --batch-notes, check GUI diagnostic snapshots against actual C states')
     parser.add_argument('--expect-math-mismatch',action='store_true',help='Retain the original C/math discrepancy before deployment')
     args = parser.parse_args()
+    if args.installed_database_ready and not (args.product_build_report and args.expected_voices):
+        parser.error('--installed-database-ready requires --product-build-report and --expected-voices')
     if args.retakes and not args.product_build_report:parser.error('--retakes requires --product-build-report')
     if args.process_audio and not (args.product_build_report and args.capture_build_report):parser.error('--process-audio requires product and capture build reports')
     if args.note_time_range and not args.product_build_report:parser.error('--note-time-range requires --product-build-report')
@@ -234,7 +340,7 @@ def main():
         if action=='catalogue-oracle':request['catalogueOutput']=(out/'official-lua.txt').as_posix()
         path.write_text(json.dumps(request) + '\n', encoding='utf-8')
         row = {'label': label, 'request': str(path), 'request_sha256': sha(path)}
-        if args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks):row['rpc_cursor']=len(report['calls'])
+        if args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.installed_database_ready or (args.selection_callbacks or args.clear_callbacks):row['rpc_cursor']=len(report['calls'])
         report['steps'].append(row)
         report['pending_remote_completion'] = True
         save()
@@ -325,7 +431,7 @@ def main():
         for row in build['sources'] + build['outputs']:
             same('helper bytes', sha(row.get('snapshot', row['path'])), row['sha256'])
         gate = {'ranges': []}
-        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks)):
+        if not (args.timeaxis_final or args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.math or args.initialization or args.rpc_dispatch or args.null_result or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.admission_roots or args.installed_singers or args.nested_bindings or args.catalogue_reads or args.write_scenarios or args.native_cores or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database or args.installed_database_ready or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks)):
             gate = retain(ROOT / 'captures/revalidation-20261018/automation-clone-crud-v1/static-replay-v3/report.json')
             same('static gate', gate['status'], 'passed_automation_clone_crud_static')
             for row in gate['inputs']:
@@ -408,58 +514,10 @@ def main():
                 for table in static['tables']:
                     gate['ranges'].append(dict(label='table-'+table['va'],address=int(table['va'],16),hex=table['bytes_hex']))
         base_query = {'track': 6, 'ref': 1, 'type': 'mouthOpening', 'operation': 'remove', 'index': 1}
-        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks)) and args.product_build_report):
+        if args.retakes or ((args.curve_wire or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or args.installed_database_ready or (args.selection_callbacks or args.clear_callbacks)) and args.product_build_report):
             product_build = retain(args.product_build_report)
-            same('Retake product baseline build',product_build['status'],'passed_sdk_and_adapter_builds_sources_frozen')
-            layout_relative = 'sdk/backend/live/sv_layout.h'
-            old_layout = args.product_build_report.resolve().parent/'sources'/layout_relative
-            new_layout = Path(next(row['snapshot'] for row in build['sources'] if row['path']==layout_relative))
-            begin,end = '/* SV_PROBE_RETAKES_LAYOUT_BEGIN */','/* SV_PROBE_RETAKES_LAYOUT_END */'
-            original = old_layout.read_text(encoding='utf-8')
-            current = new_layout.read_text(encoding='utf-8')
-            check('one guarded diagnostic layout block',current.count(begin)==current.count(end)==1)
-            first,last = current.index(begin),current.index(end)+len(end)
-            check('diagnostic layout guard',current[first:last].splitlines()[1]=='#ifdef SV_PROBE_RETAKES')
-            projection = current[:first]+current[last+1:]
-            guards = ['SV_PROBE_RETAKES']
-            additional_blocks = []
-            for macro,trailing in (('SV_PROBE_REF_RANGES',2),('SV_PROBE_SELECTION_CALLBACKS',1)):
-                extra = dict(macro=macro,begin='/* '+macro+'_LAYOUT_BEGIN */',end='/* '+macro+'_LAYOUT_END */')
-                if extra['begin'] in current or extra['end'] in current:
-                    check('one extra diagnostic block '+macro,projection.count(extra['begin'])==projection.count(extra['end'])==1)
-                    start,stop = projection.index(extra['begin']),projection.index(extra['end'])+len(extra['end'])
-                    check('diagnostic guard '+macro,projection[start:stop].splitlines()[1]=='#ifdef '+macro)
-                    same('diagnostic exact trailing newlines '+macro,projection[stop:stop+trailing],'\n'*trailing)
-                    projection = projection[:start]+projection[stop+trailing:]
-                    guards.append(macro);additional_blocks.append(extra)
-            same('unchanged complete product layout projection',projection,original)
-            report['diagnostic_layout'] = dict(macro='SV_PROBE_RETAKES',begin=begin,end=end,
-                baseline_path=str(old_layout),baseline_sha256=sha(old_layout),
-                current_path=str(new_layout),current_sha256=sha(new_layout),projection_equal=True,preprocessed=[])
-            if additional_blocks:report['diagnostic_layout']['additional_blocks']=additional_blocks
-            for category in ('sources','outputs'):
-                for row in product_build[category]:
-                    relative = row['path']
-                    if not relative.startswith(('sdk/','adapter/')) or relative.startswith(('adapter/tests/','sdk/tests/')):continue
-                    if relative==layout_relative:
-                        same('Retake frozen baseline header',sha(old_layout),row['sha256']); continue
-                    same('Retake unchanged product '+relative,sha(ROOT/relative),row['sha256'])
-                    if category=='sources':
-                        check('diagnostic guards unused in product '+relative,
-                              all(guard.encode('ascii') not in (ROOT/relative).read_bytes() for guard in guards))
-            for compiler, language in (('gcc','c'),('g++','c++')):
-                before,after = out/('layout-'+language.replace('+','p')+'-before.i'),out/('layout-'+language.replace('+','p')+'-after.i')
-                argv_before = [compiler,'-E','-P','-x',language,str(old_layout),'-o',str(before)]
-                argv_after = [compiler,'-E','-P','-x',language,str(new_layout),'-o',str(after)]
-                first_run = subprocess.run(argv_before,capture_output=True,text=True,timeout=60)
-                second_run = subprocess.run(argv_after,capture_output=True,text=True,timeout=60)
-                item = dict(compiler=compiler,argv_before=argv_before,argv_after=argv_after,
-                    exit_before=first_run.returncode,exit_after=second_run.returncode,before=str(before),after=str(after),
-                    stderr_before=first_run.stderr,stderr_after=second_run.stderr)
-                report['diagnostic_layout']['preprocessed'].append(item)
-                check('Retake product layout preprocess '+language,first_run.returncode==second_run.returncode==0)
-                item.update(sha256_before=sha(before),sha256_after=sha(after))
-                same('Retake identical product header preprocessing '+language,sha(before),sha(after))
+            report['diagnostic_layout'] = diagnostic_layout_proof(
+                args.product_build_report, product_build, build, out, check, same)
         if args.clear_callbacks:
             from exercise_clear_callbacks import exercise, semantic, fixture_projection
             for source in ('tools/exercise_clear_callbacks.py','tools/exercise_arrangement_selection.py',
@@ -1307,6 +1365,46 @@ def main():
             report['note_weak_lifetime'] = exercise(bridge,obj,native,rpc,same,check,handles,baseline)
             restore_lifetime_fixture('note-weak')
             report.update(status='passed_note_weak_lifetime',restored=True); return
+        if args.installed_database_ready:
+            from exercise_installed_database_ready import exercise
+            from installed_database_ready_oracle import expected_descriptors
+            for source in ('tools/exercise_installed_database_ready.py',
+                           'tools/installed_database_ready_oracle.py',
+                           'tools/probe_factory_arities.py', 'tools/probe_track_retention.py',
+                           'sdk/core/sv_rpc_installed_database.c', 'sdk/core/sv_rpc_database_json.h',
+                           'sdk/core/sv_database_contract.h'):
+                (out / Path(source).name).write_bytes((ROOT / source).read_bytes())
+                report['sources'][source] = sha(ROOT / source)
+            check('ready descriptor helper features',
+                  {'names', 'timeaxis', 'rpc-dispatch', 'installed-singers', 'computed-pitch'} <= set(build['features']))
+            for row in build['sources']:
+                same('ready helper current source ' + row['path'], sha(ROOT / row['path']), row['sha256'])
+            gate['ranges'] = installed_database_ready_gates(retain, check, same)
+            physical = retain(args.expected_voices)
+            same('ready expected names independently decoded', physical['status'], 'physical_metadata_decoded')
+            for voice in physical['voices']:
+                same('ready independent metadata retained', sha(voice['metadata_path']), voice['sha256'])
+            names = [voice['name'] for voice in physical['voices']]
+            observed = native('ready-inventory', structured={'inventoryVersionsOnly': True, 'installedSingers': True})
+            baseline = observed['before']
+            same('ready locked oracle and actual C scan preserve whole model', observed['after'], baseline)
+            file_projection(baseline, fixture, check)
+            databases = expected_descriptors(observed, names, check)
+            report['installed_database_ready'] = dict(expectedDescriptors=databases,
+                inventoryLabel='ready-inventory', finalLabel='ready-final')
+            report['limits'] = ['Three actual registered, preferred, initialized local versions; not a new license validation.',
+                'Seven descriptor fields come from the locked native version oracle; entry language/range are descriptive metadata.',
+                'Track6 main binding, inherited Ref1 with local overrides, one transaction and an equal no-op per bank.',
+                'Bounded official/C F0 comparison at 17 voiced and 3 VOID coordinates; no PCM, rendering or audio-device claim.',
+                'No account/cache operations, donor descriptors, inventory fallback or registry readiness polling.']
+            report['positive_completed'] = False
+            needs_restore = True
+            report['installed_database_ready']['exercise'] = exercise(
+                bridge, obj, native, rpc, same, check, handles, baseline, fixture,
+                databases, out, lambda: report['pending_remote_completion'])
+            restore_lifetime_fixture('ready')
+            report.update(status='passed_installed_database_ready', restored=True, positive_completed=True)
+            return
         if args.installed_database:
             from exercise_installed_database import exercise
             (out/'exercise_installed_database.py').write_bytes((ROOT/'tools/exercise_installed_database.py').read_bytes())
@@ -2819,14 +2917,14 @@ def main():
                     if args.group_clone or args.ref_clone or args.track_clone or args.ref_target:
                         fixture_projection(recovery,fixture,check)
                         same('recovery complete library',semantic(recovery)['library'],semantic(baseline)['library'])
-                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks):
+                    if args.track_creation or args.reference_offsets or args.voice_bindings or args.database_rpc or args.voice_rpc or args.batch_notes or args.note_rpc or args.note_onset_signed or args.note_pitch_conversion or args.legacy_wrapper or args.installed_f0_name or args.catalogue_reads or args.write_scenarios or args.structured_bridge or args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database_ready or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks):
                         if args.retakes or args.curve_wire or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks):
                             same('recovery restored Track model',semantic(recovery)['tracks'],semantic(baseline)['tracks'])
                         elif args.structured_writes:
                             same('recovery restored Track model',without_scale_addresses(recovery)['tracks'],without_scale_addresses(baseline)['tracks'])
                         else:
                             same('recovery restored Track model', recovery['tracks'], baseline['tracks'])
-                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks):same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
+                        if args.rpc_followup or args.owner_publication or args.product_controls or args.scalar_boundaries or args.rpc_session_cleanup or args.installed_database_ready or args.note_weak_lifetime or args.track_weak_lifetime or args.mixed_session or args.callback_lifetime or args.structured_writes or args.curve_wire or args.retakes or args.process_audio or args.note_time_range or args.ref_time_range or args.group_clone or args.ref_clone or args.track_clone or args.ref_target or args.point_clone or args.curve_clone or args.arrangement_selection or (args.selection_callbacks or args.clear_callbacks):same('recovery TimeAxis restored',recovery['timeaxis'],baseline['timeaxis'])
                         same('recovery clean Track history', [recovery['history'][k] for k in ('count', 'cursor', 'stampMismatch')], [0, 0, False])
                     elif args.timeaxis_final:
                         axis_state('recovery restored', recovery, baseline['timeaxis'])

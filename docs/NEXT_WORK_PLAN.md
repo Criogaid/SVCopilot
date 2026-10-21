@@ -59,6 +59,8 @@
 
    余下正向验收：对Teto、AVER、Mai分别在没有同名donor的测试工程验证绑定、七字段及继承读回、no-op、undo/redo、正常计算就绪和恢复。不存在或未就绪返回真实错误，不从在线目录补造库存，不修改授权状态。复用`installed-database-descriptor/static-v1`已核producer，宿主验证仍串行执行。
 
+   正向控制器现为 `probe_sdk_product.py --installed-database-ready`，配套 `exercise_installed_database_ready.py`、锁内原始版本 oracle 及独立 `verify_installed_database_ready.py`。`installed-database-ready/{helpers-v1,preparation-v1}`已完成严格辅助编译、静态 gate／四 guard 产品等价及离线准入核对，尚未实机运行；原 `--installed-database` 保持拒绝流程。新流程仅对一次稳定的实际三库版本／C scan 准入，每库执行 query／bind／no-op／17 voiced与3 VOID F0／undo-redo-undo，最后原生恢复。当前上游原始记录为空的阻塞保留，不重复轮询或重启求阳性；就绪后按 SESSION_STATE 的完整参数串行执行并独立复算。
+
 4. **验证模型与回调生命周期：本计划代表性范围已完成。**
 
    token代际、free及正常工程重载已有证据；新增重点是底层对象删除后的weak wrapper。Note最小场景的静态前置已核：`object-creation-v1/handles-static-v1,v3`的wrapper／control所有权、`note-collection-setters-v1/static-v1,v3,v4,v6`的删除／析构及undo新建Note、`note-read-boundary-v1/static-v2/pitch.json`和`binding-wrapper/static/bindingUnwrap.json`的解包拒绝可复用；前述路径分别位于`captures/revalidation-20261018/`，最后的`binding-wrapper`位于`revalidation-20261019/`。旧wrapper持有weak control，删除后官方解包检查失效状态；undo创建替代Note，当前bridge沿用真实wrapper和受保护官方调用。

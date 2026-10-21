@@ -1,5 +1,17 @@
 # 会话状态：独立重新验证
 
+## 2026-10-21 当前接续：三库正向流程准备完成，实机仍待就绪版本
+
+产品及 owner 保持 PID39716／FILETIME134369901460255548，DLL `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`。最新终态为 `installed-database-ready/host-after-preparation.json`，UTC2026-10-21T05:52:39.607105+00:00：read_only_transport_passed、inactive／commits27、无 probe、10秒存活，源与副本 SHA `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。只读 session.status／bridge.ping，没有库存查询、加载、写入或重启。最新 closed native reference 仍为下段 `registry-headers/live-v1/report.json`，没有远端 pending。
+
+新 helper `installed-database-ready/helpers-v1` 是 names／timeaxis／rpc-dispatch／installed-singers／computed-pitch 的严格组合。`inventoryVersionsOnly` 在 manager 锁内复制版本后立即退出，不走 registry／目录。新增 version language／phoneset 仅在 `SV_PROBE_INSTALLED_SINGERS` 下启用；当前 header SHA `f9ca935635c60bec0008725d41e74c540b31fa59a1fcde4dd95a747d87b068f7`。产品未重建；四 guard 剔除后完整头及普通 C／C++ 预处理与冻结 build-v1 精确相同，其余生产源码和四产物不变。
+
+`installed-database-ready/preparation-v1/report.json` SHA `1834bc15863643c28a2e0aacb3949e49cc375059cce243399e1f142ab136b05c`，status=passed_ready_workflow_offline_preparation_only、positive_completed=false。保留控制器、oracle、独立 verifier 和 helper 源码快照，核完整静态函数／表及独立 gate 集合、真实公开头导出的容量／错误合同、六字段 padding 拒绝与无必要输入准入失败。没有伪造 live 报告或将 synthetic oracle 测试计作三库验收。
+
+真正就绪后使用 `probe_sdk_product.py --installed-database-ready`，必需 `--owned-report`、上述 `--helpers`、`--product-build-report installed-database-descriptor/build-v1/report.json`、`--expected-voices captures/revalidation-20261019/inventory-source/physical-metadata-final-20261020.json` 及新 `--out`。必须先按 lifecycle 重核当前 ownership。控制器从一次稳定版本／真实 scan 建三库七字段预期；各库9步 C／RPC query、bind、no-op、voiced／VOID F0、undo／redo／undo，最后 `ready-final` 原生恢复。独立复算用 `verify_installed_database_ready.py --live <完成目录> --build-report <匹配build/report.json> --out <新目录>`。原 `--installed-database`／`verify_installed_database.py` 仍只覆盖 NOT_READY，不作正向替代。未知 pending 不重试或重开；空版本直接拒绝，不轮询、不操作账户／缓存。
+
+本轮 `final-audit-v1/report.json` SHA `cfa31d917e9884d64c7ed2182d7affbcb295fabb0e8200d72be3b23cdfe9c33c` 记录当前离线 runner 与当时生产源哈希，回归及交付 guard 通过；之后仅新增诊断 header／helper 和测试工具，header 适用性由上述 preparation 等价证明衔接。实际 PE 导出、已完成 metadata／simplify、Automation／clone／唯一歌声轨删除／FX v2／Mai2 C F0 和受控 native core 的 raw 证据已独立复核适用，未发现另一公开 C 生产缺口。三库 descriptor producer 与无 donor 正向绑定／计算仍未实机，目标不标完成；停止在当前已知空注册状态重复查询。
+
 ## 2026-10-21 当前接续：声库上游原始记录为空已核
 
 owner／PID39716／FILETIME134369901460255548／start2026-10-20T17:15:46.0255540Z、DLL `320c1034524e37fb289760e173d9b6dc452756e79aa7c4ae70aa46a675f4215e`、源／副本 `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`保持。新helper `captures/revalidation-20261020/registry-headers/helpers-v1/report.json` SHA256 `a7c1709dad4b63c7d416ff7d5a68e03e9ac3993c560c620194b18f6138729225`，仅timeaxis诊断，严格C DLL／exe两命令exit0无warning；产品未构建／部署／重启／重开，header仍a3ace98c…，已有三guard产品投影及C／C++预处理证明、其它产品源及四产物通过独立复用。
