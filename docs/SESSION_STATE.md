@@ -1,5 +1,7 @@
 # 会话状态：独立重新验证
 
+用户最新约束：声库可用性已完成，停止围绕安装、注册、授权或离线冷启动重复验收，不再进行可用性轮询、重复绑定／F0矩阵或为此重启客户端。后续离线渲染与接口工作直接复用既有声库证据；历史适用范围说明不转化成新增待办。
+
 ## 2026-10-21 当前终态：三库正向实机及独立复算通过
 
 `captures/revalidation-20261020/installed-database-ready/live-v1/report.json` SHA `3e6cf198cb887b27676eb31853d0468314f0a090dcf30fc7838926ddd6e9bad8`：`passed_installed_database_ready`、29 steps、restored=true、pending=false。独立 `replay-v1/report.json` SHA `2d9426dc2710e985f983ef5dbae93d27ed3bed71ec8b3c5e3a39a0898b714624`：`passed_installed_database_ready_raw_evidence_replay`。以下“准备完成／仍待就绪”均为保留的历史状态。

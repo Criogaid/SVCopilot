@@ -1,12 +1,14 @@
 # 后续工作计划
 
+用户明确要求：声库可用性已结项，不再安排安装／注册／授权／离线冷启动、重复绑定或 F0 矩阵来重新证明可用性，不为此轮询或重启客户端。后续渲染工作直接复用已有声库证据，只验证渲染功能本身。
+
 2026-10-21 交付更新：既定公开 C 与实际产品私有 ABI 的最后三库正向阻塞已由 `installed-database-ready/{live-v1,replay-v1}` 关闭。七字段查询、无 donor 绑定、no-op、三库实际 C／官方 F0、history及完整恢复通过。下文目录覆盖扩展、未用离线 render／core 等继续保留为后续候选工作，不能据此宣称全部宿主能力已完成，也不自动扩大原 SDK 交付范围。
 
 规划基线：2026-10-20，提交`21ab153`，持续更新至`6d87d2a`后的Retake验收与诊断缓存修复。第1批及第2批的tune／pitch、六个读取、九个导航／控制和mixer子包已完成，证据分别见`captures/revalidation-20261020/owner-publication/`及`product-controls/`的冻结构建、实机与独立复算。`scalar-boundaries/{build-v1,live-v1,replay-v1}`完成shared scalar／voice read、track name和legacy main_ref边界，并验证已有普通bridge的library Ref创建、挂接及撤销恢复工作流。`rpc-session-cleanup/{build-v2,live-v2,replay-v1}`关闭第2批已列的批量音符、工程singers列表冷session及add_track重复字段三个缺口；不据此宣称所有legacy／SDK接口全面完成。第3批已实现安装版本descriptor查询与直接绑定入口，实际C／RPC的NOT_READY拒绝和独立复算通过，正向producer／三库绑定及实际F0现已实机通过。第4批Note、Track／嵌入对象、混合session及回调持有／重载的代表性组合已完成，第5批FX／scale、Curve和Retake代表性业务完成；目录余下业务族及第6、7批继续开放；具体进程身份在执行前按[SESSION_STATE.md](SESSION_STATE.md)重新核实。
 
 目标：补齐现有产品接口的正确性和对象生命周期，打通已安装声库到实际使用的流程，再扩大宿主方法和音频的实机覆盖。每批交付代码、合同、针对性回归和可复算的实机证据。
 
-已完成基线包括：共用metadata的代表性真实写入与撤销、五点到两点的实际曲线简化、受控AudioSource的原生初始化/释放、递归JSON与固定事件回调、三库语言/音域描述，以及最近的poll容量、singer别名和TimeAxis四写修复。已有证明按原范围复用，新增工作只验证变化及未覆盖分支。三库描述字段的正向证据来自此前登录会话，不能自动外推当前进程的就绪状态。
+已完成基线包括：共用metadata的代表性真实写入与撤销、五点到两点的实际曲线简化、受控AudioSource的原生初始化/释放、递归JSON与固定事件回调、三库语言/音域描述，以及最近的poll容量、singer别名和TimeAxis四写修复。已有证明按原范围复用，新增工作只验证变化及未覆盖分支。三库库存、绑定与真实 F0 的实机证据直接复用，声库可用性不再列为后续待办。
 
 | 批次 | 优先级与目标 | 主要交付 | 进入下一步的条件 |
 | --- | --- | --- | --- |

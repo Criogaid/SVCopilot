@@ -5,6 +5,13 @@ description: Enumerate registered local voicebanks or project bindings, and read
 
 # Voice management via native descriptors
 
+User constraint: voicebank availability is closed. Reuse the completed inventory,
+binding and F0 evidence. Do not schedule another availability, registration,
+license or offline cold-start check, poll readiness, restart for this purpose,
+or repeat the three-bank binding/F0 matrix. Historical scope limits below are
+evidence descriptions, not a work queue. New rendering work verifies its own
+output and task lifetime using the already verified voices.
+
 ## What is verified (build 131585, runtime-verified on the sample project)
 
 - A `NoteGroupReference` (including each track's embedded main reference at
