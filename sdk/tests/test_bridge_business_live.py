@@ -1,4 +1,4 @@
-"""Independent business expectations through the real Python client, no restart.
+"""Independent business expectations through a real language client, no restart.
 
 The exact owned host is admitted before any request. Every wire exchange and
 value/effect assertion is retained. Restoration uses the verified internal open
@@ -17,7 +17,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'sdk/clients/python/src'))
 sys.path.insert(0, str(ROOT / 'tools'))
-from svbridge import BridgeClient
+from svbridge import BridgeClient, RPCError
 from bridge_live_evidence import EvidenceProxy
 from capture_bridge_native_state import static_ranges
 from test_bridge_catalogue_live import Sweep
@@ -62,6 +62,7 @@ class BusinessRunner(Sweep):
         report['helper_build'] = {'path': str(self.helper_path.resolve()), 'sha256': sha(self.helper_path)}
         report['static_evidence'] = self.static_evidence
         self.baseline = None
+        self.negative_verified = set()
 
     def save(self):
         persistent = self.pending
@@ -94,6 +95,12 @@ class BusinessRunner(Sweep):
             self.report['business_coverage'] = {'specified': len(methods),
                 'verified_chosen_cases': sum(v['verified'] for v in methods.values()),
                 'remaining': [name for name, item in methods.items() if not item['verified']]}
+        if self.report.get('negative_checks_requested'):
+            negative = self.report.get('negative_assertions', [])
+            names = {row['method'] for row in negative if row['passed']}
+            self.report['negative_coverage'] = {
+                'verified': len(names), 'remaining': sorted(set(getattr(self, 'contracts', {})) - names),
+                'scope': '274 per-method excess-argument refusals before native entry; SV.print NUL wire refusal. Not all business bounds/types.'}
         # A proxy persists the pending marker before transmission, then clears
         # it after the complete response. Do not latch that in-flight marker.
         self.pending = persistent or bool(self.proxy and self.proxy.pending)
@@ -115,10 +122,45 @@ class BusinessRunner(Sweep):
         if self.pending or not self.process.state()[0]:
             raise RuntimeError('No request after unknown completion or exact host exit')
         try:
+            if self.report.get('negative_checks_requested') and method not in self.negative_verified:
+                self.check_refusal(method, receiver)
             return self.client.call(method, args=args, receiver=receiver)
         finally:
             self.pending = self.client.pending
             self.save()
+
+    def check_refusal(self, method, receiver):
+        """Exercise an admitted rejection that cannot enter the host method BODY."""
+        maximum = self.contracts[method]['arity_max']
+        params = {'method': method, 'args': [None] * (maximum + 1)}
+        expected = -32002
+        scope = 'excess argument count rejected by bridge.c before session/native entry'
+        if maximum < 0:
+            same(method, 'SV.print', 'only unknown-arity method in this catalogue')
+            params['args'], expected = ['invalid\0print'], -32602
+            scope = 'embedded NUL rejected by shared argument parser before native entry'
+        if receiver is not None:
+            params['handle'] = receiver['__handle__'] if isinstance(receiver, dict) else receiver
+        before = self.client.rpc('session.status', {})
+        owners = (tuple(self.client.owners), tuple(self.client.result_owners))
+        first = len(self.report['calls'])
+        try:
+            self.client.rpc('bridge.call', params)
+        except RPCError as error:
+            code = error.code
+        else:
+            raise AssertionError('Expected actual host refusal for ' + method)
+        after = self.client.rpc('session.status', {})
+        passed = (code == expected and before == after and owners ==
+                  (tuple(self.client.owners), tuple(self.client.result_owners)) and not self.client.pending)
+        self.report.setdefault('negative_assertions', []).append({
+            'method': method, 'scope': scope, 'call': first, 'actual_code': code,
+            'expected_code': expected, 'before_session': before, 'after_session': after,
+            'owners_unchanged': owners == (tuple(self.client.owners), tuple(self.client.result_owners)),
+            'passed': passed})
+        self.save()
+        same(passed, True, method + ' real host rejection and session/owner preservation')
+        self.negative_verified.add(method)
 
     def read_result(self, receiver, method, args=()):
         return self.call(method, args, receiver)
@@ -245,7 +287,9 @@ class BusinessRunner(Sweep):
 
     def finish_observation(self):
         # The first snapshot reads the environment BEFORE any model getter.
-        state = self.native_operation('business-immediate-finish')['before']['businessState']
+        index = sum(row['label'].startswith('business-immediate-finish') for row in self.report.get('native_steps', []))
+        label = 'business-immediate-finish' + (('-' + str(index + 1)) if index else '')
+        state = self.native_operation(label)['before']['businessState']
         self.report['finish_observation'] = state
         return {'finished': state['finished']}
 
@@ -267,6 +311,8 @@ def main():
     parser.add_argument('--static-index', type=Path, required=True)
     parser.add_argument('--stdout-sink-report', type=Path)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--client', choices=('python', 'typescript'), default='python')
+    parser.add_argument('--negative-checks', action='store_true')
     parser.add_argument('--phases', nargs='+', choices=('note', 'curves', 'structure', 'globals', 'computed', 'identity', 'finish', 'print'),
                         default=['note', 'curves', 'structure', 'globals', 'computed'])
     args = parser.parse_args()
@@ -276,8 +322,10 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     path = args.out / 'report.json'
     report = {'status': 'incomplete', 'calls': [], 'business_assertions': [],
-              'pending_remote_completion': False, 'restored': False, 'restart_permitted': False}
+              'pending_remote_completion': False, 'restored': False, 'restart_permitted': False,
+              'client_language': args.client, 'negative_checks_requested': args.negative_checks}
     process = runner = None
+    client_factory = BridgeClient
     try:
         process, owner, fixture, admitted = admission(args)
         report.update(admitted)
@@ -297,6 +345,13 @@ def main():
             'generate_bridge_business_contracts', 'report_bridge_coverage',
             'capture_bridge_native_state', 'revalidate_live_readonly', 'automation_interpolation_oracle'))
         sources.append(ROOT / 'sdk/backend/live/sv_thunk_tables.c')
+        if args.client == 'typescript':
+            from bridge_typescript_client import BridgeClient as TypeScriptClient
+            client_factory = lambda url: TypeScriptClient(url, evidence_dir=args.out)
+            sources += [Path(__file__).with_name('bridge_typescript_client.py'),
+                        ROOT / 'sdk/clients/typescript/test/bridge_worker.mjs']
+            sources += list((ROOT / 'sdk/clients/typescript/dist').glob('*.js'))
+            sources += [ROOT / 'sdk/clients/typescript/package-lock.json']
         sources = list(dict.fromkeys(sources))
         for source in sources:
             report['sources'][str(source.resolve())] = sha(source)
@@ -314,7 +369,18 @@ def main():
             report['stdout_sink_evidence'] = {'path': str(args.stdout_sink_report.resolve()), 'sha256': sha(args.stdout_sink_report)}
         with EvidenceProxy(report, runner.save) as proxy:
             runner.proxy = proxy
-            runner.client = BridgeClient(proxy.url)
+            runner.client = client_factory(proxy.url)
+            report['client_runtime'] = {'language': args.client, 'recording_proxy_url': proxy.url,
+                'host_url': 'http://127.0.0.1:28765/', 'transport': 'unchanged HTTP forwarding; no fabricated replies',
+                'driver': str(Path(__file__).resolve())}
+            if args.client == 'typescript':
+                report['client_runtime'].update(worker_pid=runner.client.worker_pid,
+                    worker_argv=runner.client.worker_argv,
+                    stderr_path=str(runner.client.stderr_path))
+            else:
+                report['client_runtime'].update(interpreter=sys.executable,
+                    module=str(ROOT / 'sdk/clients/python/src/svbridge/client.py'))
+            runner.save()
             same(runner.rpc('session.status', {})['active'], False, 'initial inactive session')
             with runner.client.session():
                 runner.baseline = runner.native_snapshot('business-initial')
@@ -354,7 +420,7 @@ def main():
                     runner.save()
             runner.save()
             report['owners_released'] = not runner.client.owners and not runner.client.result_owners
-            same(report['owners_released'], True, 'all Python-client owners released')
+            same(report['owners_released'], True, 'all language-client owners released')
             same(runner.rpc('session.status', {})['active'], False, 'inactive after client scope')
             # Project reload is the same-process native operation, not restart.
             runner.rpc('ui.open_project', {'path': owner['fixture']['copy']})
@@ -367,6 +433,8 @@ def main():
             report['status'] = ('failed_business_cases' if any(p['status'] == 'failed' for p in report.get('phases', []))
                                 else 'completed_business_cases' if report['business_coverage']['verified_chosen_cases'] == 275
                                 else 'partial_business_cases')
+            if args.negative_checks and report.get('negative_coverage', {}).get('remaining'):
+                report['status'] = 'partial_business_cases'
     except Exception as error:
         report.update(status='failed', failure=repr(error))
     finally:
@@ -381,7 +449,9 @@ def main():
             try:
                 with EvidenceProxy(report, runner.save) as recovery:
                     runner.proxy = recovery
-                    runner.client = BridgeClient(recovery.url)
+                    if hasattr(runner.client, 'stop_worker'):
+                        runner.client.stop_worker()
+                    runner.client = client_factory(recovery.url)
                     runner.phase = 'known-failure-recovery'
                     runner.rpc('ui.open_project', {'path': owner['fixture']['copy']})
                     same(runner.rpc('sv_get_project_info', {})['trackCount'], len(fixture['tracks']),
@@ -392,6 +462,8 @@ def main():
                     report['native_reopened'] = True
             except Exception as error:
                 report['recovery_failure'] = repr(error)
+        if runner and hasattr(runner.client, 'stop_worker'):
+            runner.client.stop_worker()
         finalize_process(process, report)
         if runner:
             runner.save()

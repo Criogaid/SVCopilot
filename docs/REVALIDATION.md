@@ -710,3 +710,11 @@ python -X utf8 tools/revalidate_live_readonly.py --out captures/revalidation-NEW
 后续 runner 也会在导出缺口未解决时返回 1（mock 的线程派发例外单列），不会将它计作验收通过。此处工具改进没有触发重复构建。本轮[收尾检查](../captures/revalidation-20261018/final-checks.json)记录归档、原有源码/输入、当前文件链接及工具语法检查结果。
 
 最终 verification-v1.json 已通过14,561项检查，包含完整内容raw重放；其后仅补探针说明及本行，最终源码快照见verification-v2。
+
+## 2026-10-22 双客户端真实宿主补测失败及Mock缺口
+
+新验收范围是Python和TypeScript分别执行同套275项真实宿主业务，并附选定拒绝场景；离线HTTP模拟与codec回放不能替代。最新[逐项状态](CLIENT_HOST_ACCEPTANCE.md)及`client-host-acceptance/replay-failed-v2/report.json`明确保留整轮失败：Python273业务／274指定反例已观察通过，TS本轮未执行，没有最终原生恢复。
+
+owned PID56664的进程句柄确认exit0xC0000374，精确PID VEH同码时间2026-10-22T01:35:47.616340Z，位于5907 SV.setTimeout成功响应与5908 cursor读连接拒绝之间。原始日志、首个失败、IDA提取见`host-exit-v1/`；权威i64的A39580／B86F60追加保留旧注释的两条repeatable事实注释并保存成功。handler_frame不作为原始异常unwind；未定位原始损坏写入，没有本PID dump，不作猜测性生产修复。源工程与副本字节不变，按用户禁止重启约束停止后续宿主调用。
+
+实际生产Mock DLL独立重现了32目录方法名／243未支持及三项差异：retainResult返回普通模型而非cursor；SV.create(NoteGroup)拒绝；wide onset9007199254740993变为9007199254740992。见`mock-gap-audit-v1/report.json`。这不构成Mock一致性通过，也不能把32名字交集当32完整签名／语义parity。

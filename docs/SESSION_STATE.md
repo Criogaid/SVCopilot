@@ -2,7 +2,21 @@
 
 用户最新约束：声库可用性已完成，停止围绕安装、注册、授权或离线冷启动重复验收，不再进行可用性轮询、重复绑定／F0矩阵或为此重启客户端。后续离线渲染与接口工作直接复用既有声库证据；历史适用范围说明不转化成新增待办。
 
-## 2026-10-21 当前终态：275项业务场景及Python／TypeScript客户端完成
+## 2026-10-22 当前状态：双客户端补测未完成，原宿主已异常退出，禁止重启继续有效
+
+用户要求两种客户端连接真实宿主，不能以fake HTTP离线测试或codec回放替代两端逐方法实机验收。下节的历史批次只证明Python覆盖275选定场景、TS代表性308RPC／89断言和7,131帧codec复验，不证明TS也已逐项实机275、全反例或Mock一致。原提交标题已改为`feat(bridge): 交付双语言客户端并验收275项业务场景`（791248c）。
+
+新增统一runner可用实际Python客户端或Node中的实际TS BridgeClient执行相同八域场景；TS stdio driver只安排命令，HTTP请求由交付TS客户端执行，记录转发器不伪造回复。新增每方法首个正常调用前的274个超额参数拒绝／SV.print一个NUL拒绝；只代表指定反例，不等于全部业务参数边界。TS worker／facade仅离线机制检查完成，本轮TS实机尚未启动。
+
+`client-host-acceptance/python-positive-negative-v1/report.json`整轮**失败**：5908次RPC尝试，273项选定业务断言、274项指定反例已观察通过，但SV.setTimeout未完成事件与结果读取，SV.finish未执行，不能合并为本轮275通过。请求5907的`SV.setTimeout(1, callback1050)`收到cursor2934273，5908读取该cursor时连接拒绝；此后没有宿主跟进、重试、恢复或重新启动。
+
+精确owned PID56664／FILETIME134370513462293157实际退出，进程句柄exit3221226356（0xC0000374）。精确PID VEH同码时间2026-10-22T01:35:47.616340Z；证据在`client-host-acceptance/host-exit-v1/{report.json,crash.log,owned-veh.txt,ida-readonly.json}`。源工程／副本仍字节不变；本轮没有最终原生恢复，旧`native-final-v2`只是补测之前的历史快照，禁止当成当前运行状态。用户“不能重启宿主”的约束继续有效。
+
+权威IDA只读检查定位了B86F60 timer析构／A39580 free-shaped检测路径的合法call-return边界；VEH handler_frame不是原始异常CONTEXT unwind，未定位原始堆破坏者。没有本PID dump；有界源码／旧成功证据审查未确认生产所有权bug，不作猜测性修复。继续TS实机需要重新建立宿主，当前授权不允许；先保留全部失败及准备好的驱动。
+
+生产Mock独立审计`client-host-acceptance/mock-gap-audit-v1/report.json`确认只实现275中的32个方法名、243未支持；实际DLL还复现retainResult不支持、NoteGroup工厂不支持和9007199254740993 onset被舍入为9007199254740992。32项不是完整语义parity。UI／剪贴板、调用者Lua执行／yield、声库可用性复验继续排除。最新索引见[两客户端实机状态](CLIENT_HOST_ACCEPTANCE.md)。
+
+## 2026-10-21 历史终态：275项业务场景及Python／TypeScript代表性对接完成
 
 本轮目标已完成，交付入口为[逐项业务验收](BRIDGE_BUSINESS_ACCEPTANCE.md)、[TypeScript客户端](../sdk/clients/typescript/README.md)和[Python客户端](../sdk/clients/python/README.md)。275/275项选定业务场景均有返回值预期对照，写入项另有实际效果断言；不外推全部参数、拒绝、undo、并发或寿命。UI／剪贴板及调用者Lua函数体／yield继续排除；声库可用性已关闭，不产生新待办。只使用Sol子代理，宿主动作由root串行执行。
 

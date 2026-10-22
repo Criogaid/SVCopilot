@@ -1,5 +1,7 @@
 # 本轮核查的 JSON 桥接边界
 
+2026-10-22当前状态：双客户端逐项正反例补测未完成，原宿主在Python末阶段异常退出，保持不重启；Mock也未全量对齐。见[最新实机状态](CLIENT_HOST_ACCEPTANCE.md)，下方既有通过证据均保留其历史适用范围。
+
 本页由当前源码与本轮离线检查重新整理。旧说明的[完整原文](archive/2026-10-18-inherited-records/originals/docs/BRIDGE_JSON.md)已归档。当前范围见[进度入口](PROGRESS.md)和[C ABI专项](C_ABI_REVALIDATION.md)，历史领域证据保留在[验证台账](REVALIDATION.md)。
 
 2026-10-21新增交付：[275项逐项业务验收](BRIDGE_BUSINESS_ACCEPTANCE.md)、[TypeScript客户端](../sdk/clients/typescript/README.md)、[Python客户端](../sdk/clients/python/README.md)。275项选定正常业务场景通过；7,131条真实响应以交付TS编解码器往返，再由Python精确核对。TS宽整数使用bigint，不能先经普通Number舍入；客户端处理完整缓存分页和owner／session清理。该结论不扩大下述wire预算，也不代表穷举全部输入／undo／寿命。

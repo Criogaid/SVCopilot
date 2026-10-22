@@ -5,6 +5,10 @@ Python 3.11+, standard library runtime only. Install with
 `PYTHONPATH`. The adapter must already be deployed and serving RPC; this package
 does not start/restart the host, deploy binaries, discover singers or run Lua.
 
+The production offline Mock does not implement retained results, so this
+client's high-level `call` API is currently incompatible with that backend.
+See [actual host acceptance and Mock gaps](../../../docs/CLIENT_HOST_ACCEPTANCE.md).
+
 ```python
 from svbridge import BridgeClient
 

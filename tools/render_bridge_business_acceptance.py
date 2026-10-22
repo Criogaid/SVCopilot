@@ -46,6 +46,7 @@ def render(evidence_path):
 
     lines = [
         '# 原生桥接业务验收：275项', '',
+        '当前补测状态见[两客户端实机状态](CLIENT_HOST_ACCEPTANCE.md)：后续运行发生宿主退出，TS逐项补测与Mock全量对齐尚未完成；本页保留此前批次的有限结论。', '',
         '2026-10-21：275/275项选定业务场景通过，返回值已逐项与保存的预期值对照；写入场景还检查实际效果。',
         'TypeScript和Python客户端已实机运行；7,131条真实响应经所交付的TypeScript编解码器往返，并由Python逐树精确对照，包含signed64整数。', '',
         f'最终[离线证据汇总]({link(evidence_path)})共{len(proof["checks"]):,}项检查、0失败；SHA256 `{sha(evidence_path)}`。',

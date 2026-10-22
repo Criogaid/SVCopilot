@@ -4,6 +4,10 @@ Node.js 20 or newer. This package connects to an already running local adapter;
 it does not launch or restart Synthesizer V. It exposes qualified native methods,
 retained results and the fixed event collector. It does not execute caller Lua.
 
+The production offline Mock does not implement retained results, so this
+client's high-level `call` API is currently incompatible with that backend.
+See [actual host acceptance and Mock gaps](../../../docs/CLIENT_HOST_ACCEPTANCE.md).
+
 ```sh
 cd sdk/clients/typescript
 npm ci
