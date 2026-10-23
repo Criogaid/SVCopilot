@@ -2,7 +2,81 @@
 
 用户最新约束：声库可用性已完成，停止围绕安装、注册、授权或离线冷启动重复验收，不再进行可用性轮询、重复绑定／F0矩阵或为此重启客户端。后续离线渲染与接口工作直接复用既有声库证据；历史适用范围说明不转化成新增待办。
 
-## 2026-10-22 当前状态：双客户端补测未完成，原宿主已异常退出，禁止重启继续有效
+## 2026-10-23 当前：修复版双客户端275项实机验收通过
+
+最终真实运行`python-v2`和`typescript-v4`各通过275项业务正例、275项选定反例、5964次实际RPC及556条返回／效果断言，八阶段全部完成。同一PID67712／FILETIME134372506501574771始终保持，没有测试中重启或崩溃。两个journal各17892条记录，完整且无写入失败；timer实际回调、非空computed结果、宽整数、finish和实际console输出均有证据。选定反例仅为274项过量参数拒绝及SV.print内嵌NUL拒绝，不宣称穷举所有类型／边界／寿命。
+
+`remaining-controller-v3.json`终态`passed_real_clients_and_selected_native_restoration`；`native-final-v1`确认工程／TimeAxis／current／history四域恢复，实际C end后inactive／commits29，owner和result为空、无pending，源工程和副本SHA不变。`replay-v1`独立核483697项、0失败；文档范围说明更新后的离线复核见`replay-v2`及[验收表](CLIENT_HOST_ACCEPTANCE.md)。进程观察器v2在18:50:47 UTC以`stopped_observing_live_process`正常结束，宿主仍存活；未终止宿主。原PID56664历史退出的第一处破坏写入／唯一原因仍未证实，旧失败证据不改写。
+
+用户最新要求“那你就实机试一下”，现已授权为实机验收构建／部署修复版并启动专用测试宿主。旧owned PID56664已终止，安装DLL与原owner一致、源／旧副本字节未改，部署工具经exited-owner门控后启动唯一新PID67712，FILETIME134372506501574771；owner为`captures/revalidation-20261023/client-host-acceptance/deployment-v1/report.json`，安装／本地DLL SHA256`8995a040a247983b54998a2eaced8cb399668fb7924fa8e154df6e5932fabc39`。部署30秒启动观察后一次native open及内容读回通过。后续全套测试保持此PID，不重启；声库可用性复验、输入模拟和外部Lua路线仍排除。
+
+SDK／adapter构建及全套离线回归通过，见同目录`build-v2`；`build-v1`因默认Python3.14缺Capstone失败，保留原记录，v2使用已有`C:/Python312/python.exe`。`helpers-v1`按当前修复后的源码重建完整business所需功能，未复用旧helpers-v6中仍存在env+0x88读取函数的二进制；未证明旧helper选定路径执行过该函数。`native-before-v1`原生基线及实际C end通过。只读进程观察器持有精确PID67712句柄，v1自17:38至18:23 UTC、v2自18:23至18:50 UTC重叠观察，均以宿主存活结束。停止文件只停止观察器。
+
+`timer-smoke-v1`仅2/275项正例范围已通过：一次argc0回调、dropped0、再次poll空、collector在finish前释放、raw finished/observer正确、owner清空、无pending及10秒存活。独立保存证据复核同目录`independent-timer-smoke-review.json`。完整恢复仍需最终native对照，不把该partial报告写成全套通过。
+
+`python-v1`真实275正例／275选定反例均有返回及断言，但额外finish阶段前置条件失败，整轮保留`failed_business_cases`。原因为globals先执行SV.finish，focused finish未重开会话；只修测试前置，在inactive时显式session.begin，保留全部raw finish断言。`timer-finish-v2`同PID验证timer→finish→rebegin→finish，原生同env／commit9→10／inactive及清理通过，`finish-fixture-diagnosis-v1`独立6195项核对通过。没有产品重建或重启。
+
+`typescript-v1`到191正例／202选定反例时，记录器在第4362条Note.getPitch请求转发前的proxy.save抛MemoryError。上一条4361 result.free已有完整响应，源快照与真实异常栈证明该未回答请求没有建立上游连接；不是仅凭缺响应推断取消。旧报告保留failed/pending，`recorder-recovery-v1/admission.json`另记录确定的本地未发送状态，随后同PID native reopen及inactive、文件不变、10秒存活通过。未证明系统RAM不足是MemoryError原因。记录器已改紧凑流式限块原子写，失败保留上一份完整报告；代理记录明确未转发状态、小型紧急文件并阻断后续调用，转发后错误仍保持未知且禁止重试。12项相关离线检查通过；不计作宿主通过。
+
+`typescript-v2`在955条完整宿主响应后又遇到本地PermissionError，旧元数据未保留具体OS错误号／代码位置，不推断其精确原因。全部955条请求均有匹配HTTP200响应，最后Note.getMusicalType返回cursor1620993；`recorder-recovery-v2`以该完整响应作为完成证明，明确释放该cursor，再同PID native reopen、inactive、文件不变和10秒存活通过。旧失败报告未改写。
+
+记录器随后改为追加式NDJSON journal：REQUEST及ATTEMPT在上游前flush，RESPONSE在交付前flush，保存真实原始字节／文本／SHA和HTTP状态。每次RPC只更新内存统计；admission、阶段结束和native操作前保存唯一checkpoint，代理关闭和最终存活观察后仅写一次完整report.json。失败路径仍保留完整终态或紧急记录；本地文件发布重试仅覆盖有界Windows共享冲突，不重试RPC。17项相关离线测试及独立journal格式／篡改拒绝检查通过，不计作宿主通过。
+
+`typescript-v3`记录器正常，但globals的pause测试错误地假设循环关闭；实际native pause正确回到已开启循环的起点。只修测试oracle：按基线loopBegin及实际tempo计算起点，先核native playing start，再核pause复制该起点。保留v3失败阶段及旧partial终态；状态汇总已修正为失败优先，2项离线回归通过。最终`run-remaining-v3.py`串行运行TypeScript-v4和Python-v2、循环关闭、native-final-v1和replay-v1，所有步骤exit0。旧v1／v2控制器失败和所有日志继续保留，未把恢复操作或日志重放计成新宿主调用。
+
+恢复范围限制：首次播放循环测试将Document全局loop从0／区间0..0改为1／0..705600000，stop及project reopen保留该配置。`playback-cleanup-static-v1`完整IDA证据确认AB74A0为原生loop setter；隔离诊断helper经121字节loaded-code、typed Playback及GUI线程门控实际调用，`loop-mode-cleanup-final-v1`确认loop=false、stopped、inactive、原工程／历史未变、10秒存活。范围仍为不生效的0..705600000：AB7520强制至少一拍，不能合法还原0..0。未做raw写、ctor重放或UI扩展；最终四域恢复不等于全部全局transport配置恢复。隔离helper的原始源与derived_source分别冻结，不进入产品SDK。
+
+当前Mock新审计`mock-gap-v1`仍为32/275目录项、243不支持及3个实际差异；不计作宿主通过。验收复核器新增`--mock-report`以冻结本轮报告，保留当前source/DLL hash校验及差异断言，避免硬引用旧构建。按用户要求分里程碑提交：`bdc1549`命名空间所有权修复、`648a4ae`数据模型提取与核验、`826c6bc`实机验收前置与日志修正；最终验收文档单列提交。提交整理仅更正sv_layout.h验收注释及文档时态，运行时源码和DLL哈希仍以冻结证据为准。
+
+## 2026-10-23 历史阶段：275项所用数据模型静态提取与逐项审查已收口
+
+用户将目标改为先提取275项方法对应的所有数据模型。范围沿`report_bridge_coverage.py`的15类／275项，包括真实模型布局、输入输出容器、继承／偏移、构造复制析构、引用／弱引用、撤销动作和通知／定时器依赖。当前成果见[数据模型清单](NATIVE_DATA_MODELS.md)、机器可读JSON及[按要求收口审查](NATIVE_DATA_MODELS_REVIEW.md)，维护源在`tools/model_inventory/`，生成器`tools/generate_native_models.py`。以下旧调查及297／349模型检查点保留过程证据，不覆盖本段最终状态。禁止宿主启动／重启、声库可用性复验及外部Lua路线的约束保持。
+
+最终维护源为369模型／2107字段；四份肯定性台账合并恰为275方法，3项computed重复审查一致。全部方法有实际主体、参数／结果及接收者ABI，生成JSON的`reviewed_native_binding`直接链接报告，原始提取的候选标记不改写。生成器逐台账核适用模块SHA及每项输入／结果；独立验证器另核报告SHA、主体实际转移、原PE和声明尺寸边界。52条语义未定及不消费的派生实现／最小接口视图边界保留；没有已知重要消费布局或所有权缺口。此结论基于逐要求和逐领域实质审查，不能由0条unresolved或数量齐全单独推出。
+
+最终图见`independent-model-link-reachability-review-369.json`：367模型经方法及支持依赖可达，另2项明确为Lua前端记录，无未解释孤立模型。最后补录RefBase→24B请求control的生产依赖，engine持strong而reference数组持weak，没有反造request拥有control。工程源码最终SHA为`236e3bc2ae65acc3cb460f2ffd0b242e3af436262719099cbdff4587f8a6a98c`。这一轮还补齐Ref两个raw64、组延迟数组头、会话锁和100ms状态、位图计数、856B请求、backend字节数组及临时DB迭代器，纠正72B发布队列为延迟销毁；96B定时回调与144B控制块分别记录。IDA已处理至204，后续编号205；当前进程仍必须现场核实，不凭记录启动或重开。
+
+本阶段没有产品构建、部署、宿主调用或重启。原SV悬空接收者修复仍仅本地构建／离线通过；双客户端275项正反例、Mock对齐及原崩溃第一处破坏写入仍未验收，不随模型收口而改成通过。生成器与结构验证器的`completion_proven`／`semantic_completion_proven`仍为false，表示工具不提供完整二进制语义／运行正确性证明；静态范围收口依据在独立审查和上述文档。
+
+本轮IDA默认nexus锁`655b300c163db202.lock`因权限无法打开；重命名尝试也拒绝，未改旧锁／ACL。确认默认工具无数据库实例后，使用`captures/model-inventory-20261023/ida-channel/run.py`建立同一IDA MCP的独立可写状态目录，打开的仍是权威`captures/synthv-unpacked-fixed.exe.i64`。当前通道状态和精确controller／server PID在`ida-channel/state.json`；旧instance614b8e5acb7c与d581d8c37a43均已结束，后者有controller KeyboardInterrupt及精确PID消失证据。核无其它数据库实例后，以DETACHED_PROCESS／CREATE_NEW_PROCESS_GROUP启动controller49720、server68124、instance b35a15119e7d。续接必须先核活进程并读取open.json，不能凭此记录认定存活或另开并发IDB。当前IDB输入SHA／固定base及提取全部chunk与原PE逐字节一致。通过requests/*.json提交reference／execute_python，由root串行协调，结果responses/*.json；关闭时写stop标记并核终态，不终止其它服务。默认Python已为mise3.14.9且无Capstone；含Capstone的独立审计使用`C:/Python312/python.exe -X utf8`，普通生成／验证继续默认Python。
+
+`tools/extract_model_functions_ida.py`冻结完整函数chunk、反编译、直接调用和数据引用；275方法共用174个入口已完整提取，`scope.json`／`method-paths.json`与分批报告在`captures/model-inventory-20261023/`。直接调用目标仅列候选，不自动当BODY或所有权证明。Sol代理分别维护notes／curves／project，root维护shared；所有缺失结构和生命周期保持显式未完成。之前的SV命名空间修复仍在工作区，未部署；本轮没有宿主请求。
+
+维护源已扩展computed／notifications模块。新增独立验证器`tools/verify_native_models.py`自动发现模型模块，核对275项原范围、源／生成文件一致、模型关联、明确分配边界和原PE字节；`independent-model-audit.json`保留通过检查的实际范围，始终不把结构检查称为语义完成。仍在核查缓存根／行创建、音频处理器内嵌成员、异步队列消费及公共环境／接口余项。
+
+已纠正的关键事实：模型句柄持有首个8B间接单元的强引用和第二个8B单元的弱引用，原模型强持两者；模型寿命单元不是环境的一字节标记。Lua值封装48B通过24B弱目标链接注册；完整B856B0证明先E37810关闭Lua，再761D80清仍存活封装的state，最后释放环境基类。先前“先清state再关Lua”的记录已纠正，不能假设并发或重入安全。封装自身析构先清link.target。脚本数据112B撤销动作使用NULL1415C0ED0（tag+1）作删除哨兵，区别于VOID1415C0CC0（tag+0）。独立复核修正见`independent-shared-ownership-review-v2.json`：保留v1原件，明确其16函数初审遗漏外层析构而错误推断关闭顺序；新增B856B0完整字节及精确调用点。NULL／VOID首次复核修正也保留。
+
+`F360E0`旧LuaUserdataFactory_alloc64名称已证伪：它创建native METHOD Var／64B callable holder；实际Lua userdata由B831A0分配16B载荷，GC头32B。属性项24B是key＋完整Var。`tools/annotate_native_model_bindings.py`保留旧注释并修正8处IDA名称／注释，MCP保存到原权威IDB且核对返回路径与注释；`binding-annotations-checkpoint.json`为保存验证。根AGENTS及static-binding／memory-layout技能同步纠错，未改原PE字节。
+
+后续闭包专项已核对精确275项对应的174张操作表和870个非调用入口辅助函数：`tools/verify_method_closures.py`逐表、逐完整函数范围比对原PE并检查指令结构，报告`independent-method-closure-review.json`。两种复制槽均将16B表指针／借用环境写入调用者缓冲；销毁槽flag0不操作、非零释放16B，不释放环境。这只完成该共享模型的静态核对，不是275项宿主请求验收。完整方法输入输出宽度及NULL／VOID区别继续由各域模型证据承担。
+
+环境`+20`已确定为可选72B翻译表：String、三个String数组、比较标志和递归拥有的fallback，BD03B0销毁它；Lua-state到环境的64B全局map、32B节点及构造／移除／退出释放已建模。五个实际父模型的索引／selector／子对象分派已记录。VoiceInfo工厂创建208B VoiceParameters，其RTTI仅继承DnV／r7，封装落入通用NestedObject方法，不能虚构VoiceInfo专属注册。Automation工厂用参数自身的`equals(VOID)`判断缺参，0／false／空字符串也会比较相等；原“只拒绝VOID”描述已纠正。新增5处IDA名称／注释（错误字段析构、源位置复制、翻译缓存和两个具体注册器）已保存并核验，见`binding-annotations-v2-checkpoint.json`，原8处记录未覆盖。
+
+工程／轨道／组引用数组的转移与删除、Fx稀疏字段转换、音频会话拥有而播放控制借用的流、部分音频缓存和引用回调清理已有进一步完整函数证据。当前仍有音频队列／元数据元素、具体监听器及部分处理器已访问字段等结构缺口；语义未知名称、未访问字节和动态接口边界分别保留，不能以重分类或映射齐全宣称目标完成。没有新的宿主调用、产品构建、部署或实机验收。
+
+历史一致性检查点（请求121时）：297个模型／1680个字段、275项原范围映射；独立校验通过，1443处证据引用、1599个原PE字节记录累计557622字节、448个可保守判定宽度的字段检查具体边界，无缺失模型引用或证据文件。当时82条未决注释及17条单列语义未知，`semantic_completion_proven=false`。后续提取已继续，不能用此数量或当时代理停写状态代表当前源文件；最新一致性数据见下方检查点。
+
+后续共享模型补齐Windows40B临界区、FILE88B／descriptor72B及64项桶、root64B基类与全局借用根表、设置descriptor24B、ValueTree节点80B／句柄48B及同步监听器载荷。完整指令纠正了反编译省略的FILE锁`+48`与fd转换；`verify_native_print_locks.py`通过原PE及既有导入ABI证据独立核验。已补静态stdout真正初始化7008F0和退出1411FAA84，证明先绑定后构造ostream、FILE仅借用、条件关闭标志为0；当前进程OS端点不作静态推断。见`independent-static-stdout-filebuf-producer-review.json`。
+
+原生路径D9A2E0／D9A0E0消费并释放传入路径的两条vector，撤销动作必须传副本。缺失子节点返回最后找到的父节点，不保证NULL；非空路径遇NULL根会无检查解引用。已纠正旧模型结论；独立SDK搜索未发现直接依赖旧假设的调用，见`independent-shared-model-review-notes.json`。Preferences单例初始化有全局guard，重入可返回NULL；getHostInfo的language查找可创建缺失的General节点。ComputedNoteCache+11已确认来自Note+B0的even_syllable_duration，不是+B1的muted。上述均为模型／证据修正，不冒充新增产品修复。
+
+IDA原先漏识别的三个处理函数按原PE RuntimeFunction边界恢复；stdout初始化也有RuntimeFunction边界，退出leaf由确切两指令及注册引用核定。五处函数定义和共27处名称／注释已分批保存到原IDB并核验，证据为`recovered-functions-checkpoint.json`及`binding-annotations-v3/v4/v5-checkpoint.json`；保留先前not_function_start和不完整xref结果，不将它们改为成功。没有修改原PE字节、产品构建、部署或宿主调用。
+
+历史一致性检查点（请求185时）：349个模型／1968个字段、275项原范围映射；六个维护模块与生成JSON／Markdown一致。独立校验通过：1641处证据引用、1797个原PE字节记录累计646163字节，571个可保守判定宽度的字段通过具体边界检查；无缺失模型或证据文件。当前已列出的普通消费布局／所有权缺口为0，另有49条语义未定及逐模型适用范围限制；这不是完整语义或实机通过证明，`semantic_completion_proven=false`保持。所有Sol代理已停写；下一步应对这份最终快照完成全范围收口审查，不再重复已通过的声库、闭包或锁检查。
+
+音频图已补实际播放队列peek/pop、退休转移、渲染池读写预留、读取器／写入器公共前缀，以及渲染任务已有导出状态的WAV格式32B、重采样源416B、通道deque48B和插值owner120B。导出准备和具体编码／重采样算法并不声明由275项调用触发；保留其已有宿主状态的外层所有权及虚表接口边界。处理器剩余标量、固定环形状态和bulk区域已按完整消费者建模；字段语义未知和未访问区域不伪装成已还原的成员。
+
+完整性挑战实际补出了先前遗漏的缓存任务队列：Document+0x2788构造／销毁ComputedCacheController，getComputed*从Document+0x28E0借用缓存表；后台job生产作为单独依赖，不声称getter会调度任务。线程池接受／移除／条件删除、运行后成员检查、控制器清理、状态消息借用job、结果发布32B封装、152B分派器及两种不同元素的deque均已补齐。job+280是24B共享控制块内的原子DWORD取消单元，不是byte。目标弱引用提升只描述控制块协议，不推广为任意并发对象寿命保证；GUI同步和具体观察者实现仍按用户范围排除。
+
+复核记录：`independent-shared-notes-computed-completeness-challenge.json`（新增48个完整函数／48原PE范围）、`independent-thread-pool-ownership-review.json`（9函数／5763字节及已修正的post-run membership措辞）、`independent-curves-dsp-completeness-challenge.json`和`independent-model-link-reachability-review.json`（后者冻结较早336模型快照，不当作349模型最终图证明）。四类曲线／TimeAxis clone明确OBJECT Var、ModelWrapper／ModelHandle及实际tag清理；TimeAxis访问跨度纠正为96B，尾8B仍只是未访问存储。打印及870闭包专项本轮通过；notes/computed审计更新为368文件／416原PE范围，并保留semantic_unknowns／limitations。IDA已处理至185，后续编号186；续接仍先读取实际state/PID。
+
+## 2026-10-23 历史阶段：SV 接收者悬空指针仅本地修复
+
+完整构造／转换／释放链确认`env+88`在环境构造结束前已悬空，旧 getter 仍把它作为 SV self，setTimeout 会复制／释放该对象。证据与准确 VA 见[验证台账首节](ARTIFACT_VERIFICATION.md)。这纠正下节“尚未确认所有权bug”的旧判断；原PID56664的第一处堆破坏写入仍未证实，不能把静态缺陷认定为该次退出的唯一原因。
+
+getter现改为原生`BCF0B0(env)`工厂加native OBJECT copy，SDK持有引用，finish保留，discard在环境销毁前释放。诊断helper独立缓存同步释放。生产回归验证引用存活／拒绝／清理顺序，旧 getter负对照失败；本地 SDK、adapter 和完整离线检查记录在`client-host-acceptance/sv-namespace-fix-build-v1/report.json`，独立静态复核在`sv-namespace-fix-review-v1/review.json`。修复未部署、未启动或请求宿主；实机275项、TS及Mock的未完成范围保持，下节失败记录不改为通过。禁止重启、声库复验和外部Lua执行的约束继续有效。
+
+## 2026-10-22 历史状态：双客户端补测未完成，原宿主已异常退出
 
 用户要求两种客户端连接真实宿主，不能以fake HTTP离线测试或codec回放替代两端逐方法实机验收。下节的历史批次只证明Python覆盖275选定场景、TS代表性308RPC／89断言和7,131帧codec复验，不证明TS也已逐项实机275、全反例或Mock一致。原提交标题已改为`feat(bridge): 交付双语言客户端并验收275项业务场景`（791248c）。
 

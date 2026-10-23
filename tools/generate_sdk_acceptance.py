@@ -147,6 +147,10 @@ def render():
               '原生重开恢复完整模型与 clean history。此前 manager／上游两头为空的历史拒绝保留，不推断账户原因或自动离线冷启动。',
               '离线 render 为未实现的 private 新业务，保留调查限制；未测 Lua 目录与无消费者私有 ABI 逐项保留原状态，',
               '不将它们自动加入现有公开 C 的必做功能，也不因此提升未签核项目。', '']
+    lines += ['2026-10-23 当前状态：修复版Python／TypeScript各275项业务正例及275项选定反例实机通过，详见 CLIENT_HOST_ACCEPTANCE.md。',
+              '旧 SV 接收者使用构造时已释放的 env+88；原生工厂创建及 SDK 引用所有权修复已部署，两端各5964真实RPC，同一PID67712测试中未重启或退出。',
+              '最终原生四域及会话状态恢复；循环已关闭但保留不生效的一拍区间。选定反例不穷举业务边界，Mock未全量对齐，历史退出首个破坏写入／唯一原因未证实。',
+              '下方历史成功场景保持原范围，不自动升级未验收方法；详见 ARTIFACT_VERIFICATION.md 及 SESSION_STATE.md。', '']
     counts = Counter(kind for kind, _, _, _ in items)
     lines += ['| 范围 | 项数 |', '| --- | ---: |']
     lines += [f'| {kind} | {count} |' for kind, count in sorted(counts.items())]
@@ -447,7 +451,12 @@ def render():
                     status = '修复通过；document与wrapper实际消费者'
                     source += '；captures/revalidation-20261019/binding-wrapper/static/index.json；captures/revalidation-20261019/binding-wrapper/method-table.json；captures/revalidation-20261019/binding-wrapper/build-v1/report.json；captures/revalidation-20261019/binding-wrapper/replay-v1/report.json'
                     gap = '旧legacy probe多解引用document、误把weak handle当Var及INT64截断已修复；回调释放全部real结果、复制后编码字符串并显式拒绝超限。释放次数为隔离回归，非宿主析构轨迹；不扩称多文档active选择、任意raw/stale/ABA、borrowed-input copy或全生命周期'
-                    done = '完整原函数/表与PE/IDA一致；root node+28与env+88为borrowed，entry.value直接weak handle，token+28/alive+8/cell+10。method3slot prefix/closure16/context24分开；新产品实际C/weak/unwrap/完整时长/string/limit恢复与全模型/history/file保持，完整构建回归及raw复算通过'
+                    done = '完整原函数/表与PE/IDA一致；root node+28为borrowed，entry.value直接weak handle，token+28/alive+8/cell+10。method3slot prefix/closure16/context24分开；历史产品实际C/weak/unwrap/完整时长/string/limit恢复与全模型/history/file保持，完整构建回归及raw复算通过。原env+88可借用结论已被完整构造释放链推翻；新SV接收者所有权的后续选定实机证据另见CLIENT_HOST_ACCEPTANCE.md，不归入本历史批次'
+                if name in {'SV_VA_SV_NAMESPACE_CREATE', 'SvHostSvNamespaceCreateFn'}:
+                    status = '静态／离线及双客户端选定实机通过'
+                    source += '；captures/revalidation-20261021/client-host-acceptance/heap-origin-static-v1/independent-ownership/report.json；captures/revalidation-20261021/client-host-acceptance/sv-namespace-fix-review-v1/review.json；captures/revalidation-20261021/client-host-acceptance/sv-namespace-fix-build-v1/report.json；captures/revalidation-20261023/client-host-acceptance/replay-v2/report.json'
+                    gap = '选定场景不穷举全部寿命／并发；已确认悬空指针缺陷不等于证实此前堆损坏的第一处写入或唯一原因'
+                    done = '完整工厂及构造释放链原字节核定；原生工厂refs0返回经OBJECT copy变为SDK owner，finish保留，discard先释放namespace再销毁env；隔离回归覆盖timer引用存活、清理重试及地址复用；两端各275正例／275选定反例、真实timer事件及finish，同PID无重启／退出'
                 if name in (*ADMISSION_POLICIES, *ADMISSION_SPANS, *ADMISSION_FACTS, *ADMISSION_METHODS):
                     source += '；captures/revalidation-20261019/sdk-admission/static/report.json；captures/revalidation-20261019/sdk-admission/replay/report.json；captures/revalidation-20261018/track-removal-v1/admission-current-reuse-20261020/report.json'
                     if name in ADMISSION_POLICIES:

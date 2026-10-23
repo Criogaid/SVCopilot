@@ -78,6 +78,8 @@ live结果树编码与完整响应共用句柄检查点。`bridge.call`／`bridg
 
 ### 原生事件回调（live）
 
+2026-10-23实现修正：SV 接收者改为 SDK 持有的原生命名空间，避免使用环境构造时已释放的`env+88`；finish保留引用，discard在销毁环境前释放。修复版已部署，[双客户端实机验收](CLIENT_HOST_ACCEPTANCE.md)各275项正例和275项选定反例通过，包括实际timer事件及finish。历史失败记录保留，原堆错误的首个破坏写入／唯一原因未证实；见[缺陷证据与验证范围](ARTIFACT_VERIFICATION.md)。
+
 `bridge.callback.create {}`返回`{__handle__:id,__type__:"ScriptCallback"}`。把这个结果或`{"__handle__":id}`作为普通`bridge.call.args`参数传给原生方法，例如`SV.setTimeout`的第二参。它是真实Lua Function的原生wrapper，collector固定返回nil；不提供调用者Lua代码或同步业务返回逻辑，`session.eval`仍未开放。
 
 create失败时关闭未发布collector并释放其native owner。响应容量失败时，调用前已有active session则保留调用者的会话；已有inactive环境则只finish本次开启的会话，不销毁环境及其原有工厂owner；调用前没有环境则清理本次创建的环境。原生求值错误仍可按既有合同销毁环境，此时不为删除旧collector再创建环境。`owner-publication/live-v1`实测上述三种响应失败归属及失败后的可用性；导航／求值错误分支为隔离回归范围。
