@@ -16,11 +16,23 @@ String Literal in .rdata (e.g. "setPitch")
   └── 0x140805450 (juce::String constructor)
        └── 0x140eee270 (IdentifierPool::intern) -> Identifier*
             └── 0x140f43900 (ClassRegistry::registerMethod)
-                 └── std::vector<BindingEntry> (24 bytes per entry)
-                      ├── +0x00: Identifier* name
-                      ├── +0x08: MethodClosureVtable* vtable
-                      └── +0x10: void* closure_payload
+                 └── JuceArrayHeader<PropertyEntry> (24 bytes per entry)
+                      ├── +0x00: interned Identifier/String name
+                      ├── +0x08: Var.tag (METHOD = 0x1415c0dd0)
+                      └── +0x10: Var.value -> NativeCallableHolder (64 bytes)
+                           ├── +0x00: inline storage (56 bytes)
+                           └── +0x38: target pointer -> method closure
+                                ├── +0x00: closure operation table
+                                └── +0x08: borrowed environment pointer
 ```
+
+Build131585 correction: `0x140f360e0` constructs the METHOD Var and native
+callable holder; its former `LuaUserdataFactory_alloc64` name was wrong.
+`0x140f43900` forwards property insertion to `0x140f2dc40`, which copies the
+key and complete Var. Actual Lua userdata creation is `0x140b831a0`:
+`0x140e56b00(state,16)` followed by an owned Var move and `__gc=0x140b82b00`.
+Complete-function byte evidence and lifetime models are indexed by
+`docs/NATIVE_DATA_MODELS.md`. Do not infer these layouts from historical names.
 
 ## Step-by-Step Reverse Engineering Procedure
 
@@ -51,14 +63,18 @@ python -X utf8 tools/disas_function.py captures/synthv-unpacked-fixed.exe --at <
 Verify the registration pattern:
 - `call 0x140805450`: Constructs `juce::String` from the C-string.
 - `call 0x140eee270`: Interns string into global symbol table.
-- `lea r8, [rip + closure_vtable]`: Loads closure vtable pointer (e.g. `0x14159xxxx`).
-- `call 0x140f43900`: Pushes the 24-byte entry into the class's method vector.
+- A closure table is installed in a callable target; its owning holder has the
+  target pointer at `+0x38`. Follow the actual register flow into `0x140f360e0`.
+- `call 0x140f43900`: Inserts a retained key and Var into the native property array.
 
 ### 3. Decompile the Invoker Thunk (Closure Vtable Slot 2)
-The closure vtable at `+0x08` has a fixed layout:
+The callable target has its closure operation table at `+0x00`:
 - `slot 0 (+0x00)`: clone / copy constructor
-- `slot 1 (+0x08)`: destructor
 - `slot 2 (+0x10)`: **Invoker entry**
+- `slot 4 (+0x20)`: destroy target; flag distinguishes inline from allocated target
+
+Other slots need their own consumers; slot 1 is not the deleting-destructor
+slot. A PropertyEntry's `+0x08` is a Var type-operation table, not this table.
 
 Read slot 2 (`[closure_vtable + 0x10]`) to find the invoker VA, then disassemble it:
 ```bash

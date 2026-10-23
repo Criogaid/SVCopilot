@@ -83,6 +83,6 @@ python -X utf8 tools/check_re_free.py
 Deployment requires the lifecycle procedure in `adapter/AGENTS.md`. Live suite prerequisites and coverage limits are in `sdk/AGENTS.md`; do not run legacy scripts solely because their names claim full parity.
 
 ## NOTES
-- Binding registration entries are 24 bytes: Identifier pointer, method-closure vtable pointer, closure payload. The invoker is vtable slot 2; this is not the same layout as a runtime result wrapper.
-- Userdata factory `0x140f360e0` allocates 64-byte Lua userdata and clones a closure into offset `0x38`; see the static-binding skill before reconstructing this ABI.
+- Native dictionary entries are 24 bytes: interned Identifier/String at `+0`, `Var.tag` at `+8`, `Var.value` at `+0x10`. A METHOD value points to a callable holder; its closure table is a separate level of indirection. The closure invoker is slot 2.
+- `0x140f360e0` creates a METHOD Var with a 64-byte native callable holder: 56-byte inline storage and a target pointer at `+0x38`. It does not allocate Lua userdata. `0x140b831a0` creates a 16-byte Lua userdata payload containing an owned Var; see the static-binding skill and `docs/NATIVE_DATA_MODELS.md`.
 - `0x140805450` is the narrow-byte JUCE String constructor, not the UTF-8 constructor. Use the verified UTF-8 ownership path in the live backend rather than passing borrowed text to host string setters.

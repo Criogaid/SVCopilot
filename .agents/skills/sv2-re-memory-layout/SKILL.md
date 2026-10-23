@@ -203,7 +203,9 @@ authoritative build bytes and actual consumers decide applicability.
 
 ## 6. Raw Object vs. Wrapper Distinction
 - **Raw Object**: Internal C++ engine model without Lua binding metadata (e.g. `Track`, `Note`, `NoteGroup`).
-- **Handle / Userdata**: 64-byte wrapper created by `0x140f360e0` containing closure vtables.
+- **Model handle**: 48-byte native object created by `0x14075f380`; owns a strong indirection-cell reference and a weak lifetime-cell reference. The raw model owns both cells strongly. Check the guard before dereferencing the target; this check does not acquire a concurrent lifetime lease.
+- **Callable holder**: `0x140f360e0` creates a METHOD Var whose payload points to a 64-byte native holder (56-byte inline storage, target pointer at `+0x38`). It is not Lua userdata.
+- **Lua userdata**: `0x140b831a0` asks `0x140e56b00` for a 16-byte payload, moves an owned Var into it, and installs `0x140b82b00` as `__gc`. Keep these three ownership models separate. Build131585 complete-function evidence is in `captures/model-inventory-20261023/functions/`; the generated model ledger links the constructors and destructors.
 - `0x140A0B4F0` is the five-input RTTI dynamic cast boundary
   `(object, vf_delta, source_type, target_type, flags)`, not a universal Lua
   unwrap. Type/source and adjusted receiver matter; a failed cast can return
