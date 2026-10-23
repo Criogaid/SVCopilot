@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import importlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -21,8 +22,18 @@ from svbridge import BridgeClient, RPCError
 from bridge_live_evidence import EvidenceProxy
 from capture_bridge_native_state import static_ranges
 from test_bridge_catalogue_live import Sweep
-from test_bridge_nonui_live import admission, finalize_process, same, sha
+from test_bridge_nonui_live import Runner, admission, finalize_process, same, sha
 from generate_bridge_business_contracts import build
+
+
+def terminal_business_status(report, negative_checks):
+    """A failed executed case takes priority over incomplete coverage."""
+    if any(p['status'] == 'failed' for p in report.get('phases', [])):
+        return 'failed_business_cases'
+    if (report['business_coverage']['verified_chosen_cases'] != 275
+            or (negative_checks and report.get('negative_coverage', {}).get('remaining'))):
+        return 'partial_business_cases'
+    return 'completed_business_cases'
 
 
 def windows_version():
@@ -46,6 +57,9 @@ class BusinessRunner(Sweep):
     def __init__(self, process, output, report, fixture, owner, helpers, static_index):
         self.client = self.proxy = None
         super().__init__(process, output, 'http://127.0.0.1:28765/', report)
+        self.defer_full_report = True
+        self._checkpoint_sequence = 0
+        self._final_report_written = False
         self.fixture_data, self.owner = fixture, owner
         self.contracts = build()['methods']
         self.ranges, self.static_evidence = static_ranges(static_index)
@@ -104,8 +118,52 @@ class BusinessRunner(Sweep):
         # A proxy persists the pending marker before transmission, then clears
         # it after the complete response. Do not latch that in-flight marker.
         self.pending = persistent or bool(self.proxy and self.proxy.pending)
-        super().save()
-        self.pending = persistent
+        try:
+            super().save()
+        finally:
+            self.pending = persistent
+        calls = len(self.report.get('calls', []))
+        if calls >= getattr(self, '_logged_calls', 0) + 250:
+            self._logged_calls = calls
+            positive = self.report.get('business_coverage', {}).get('verified_chosen_cases', 0)
+            negative = self.report.get('negative_coverage', {}).get('verified', 0)
+            print(f'business progress: {calls} recorded RPCs, {positive} positive, {negative} selected negative', flush=True)
+
+    def checkpoint(self, label):
+        """Publish a new immutable full snapshot at a deliberate boundary."""
+        label = re.sub(r'[^A-Za-z0-9_.-]', '-', label)[:80] or 'checkpoint'
+        original_output, original_defer = self.output, self.defer_full_report
+        while True:
+            self._checkpoint_sequence += 1
+            target = original_output.parent / f'checkpoint-{self._checkpoint_sequence:04d}-{label}.json'
+            if not target.exists():
+                break
+        record = {'label': label, 'path': str(target.resolve()),
+                  'calls': len(self.report.get('calls', [])), 'phase': self.phase}
+        self.report.setdefault('checkpoints', []).append(record)
+        try:
+            self.output, self.defer_full_report = target, False
+            self.save()
+        except Exception as error:
+            record['failure'] = repr(error)
+            raise
+        finally:
+            self.output, self.defer_full_report = original_output, original_defer
+        record['sha256'] = sha(target)
+        return target
+
+    def final_report(self):
+        """Write canonical report.json once, after transport and host finalization."""
+        if self._final_report_written:
+            return self.output
+        original_defer = self.defer_full_report
+        try:
+            self.defer_full_report = False
+            self.save()
+            self._final_report_written = True
+        finally:
+            self.defer_full_report = original_defer
+        return self.output
 
     def rpc(self, method, params, **kwargs):
         if self.pending or not self.process.state()[0]:
@@ -252,7 +310,7 @@ class BusinessRunner(Sweep):
         row = {'label': label, 'request': str(request_path), 'request_sha256': sha(request_path), 'argv': argv}
         self.report.setdefault('native_steps', []).append(row)
         self.pending = True
-        self.save()
+        self.checkpoint('native-before-' + label)
         try:
             run = subprocess.run(argv, capture_output=True, text=True, encoding='utf-8', timeout=55)
         except subprocess.TimeoutExpired as error:
@@ -313,7 +371,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--client', choices=('python', 'typescript'), default='python')
     parser.add_argument('--negative-checks', action='store_true')
-    parser.add_argument('--phases', nargs='+', choices=('note', 'curves', 'structure', 'globals', 'computed', 'identity', 'finish', 'print'),
+    parser.add_argument('--phases', nargs='+', choices=('note', 'curves', 'structure', 'globals', 'computed', 'identity', 'finish', 'print', 'timer'),
                         default=['note', 'curves', 'structure', 'globals', 'computed'])
     args = parser.parse_args()
     if 'print' in args.phases and not args.stdout_sink_report:
@@ -325,6 +383,7 @@ def main():
               'pending_remote_completion': False, 'restored': False, 'restart_permitted': False,
               'client_language': args.client, 'negative_checks_requested': args.negative_checks}
     process = runner = None
+    proxies = []
     client_factory = BridgeClient
     try:
         process, owner, fixture, admitted = admission(args)
@@ -337,6 +396,8 @@ def main():
         sources = [Path(__file__), Path(__file__).with_name('bridge_live_evidence.py'),
                    ROOT / 'sdk/clients/python/src/svbridge/client.py']
         sources.extend(Path(__file__).with_name('bridge_business_' + name + '.py') for name in args.phases)
+        if 'timer' in args.phases:
+            sources.append(Path(__file__).with_name('bridge_business_globals.py'))
         sources.extend(Path(__file__).with_name(name + '.py') for name in (
             'bridge_business_contract_common', 'bridge_business_note_contracts',
             'bridge_business_structure_contracts', 'bridge_business_other_contracts',
@@ -367,7 +428,9 @@ def main():
             same('console-read' in runner.helper_features, True, 'frozen standard WinAPI console reader')
             runner.stdout_sink = sink
             report['stdout_sink_evidence'] = {'path': str(args.stdout_sink_report.resolve()), 'sha256': sha(args.stdout_sink_report)}
-        with EvidenceProxy(report, runner.save) as proxy:
+        with EvidenceProxy(report, runner.save, emergency_path=args.out / 'proxy-failure.json',
+                           journal_path=args.out / 'wire-journal.ndjson') as proxy:
+            proxies.append(proxy)
             runner.proxy = proxy
             runner.client = client_factory(proxy.url)
             report['client_runtime'] = {'language': args.client, 'recording_proxy_url': proxy.url,
@@ -380,7 +443,7 @@ def main():
             else:
                 report['client_runtime'].update(interpreter=sys.executable,
                     module=str(ROOT / 'sdk/clients/python/src/svbridge/client.py'))
-            runner.save()
+            runner.checkpoint('admitted')
             same(runner.rpc('session.status', {})['active'], False, 'initial inactive session')
             with runner.client.session():
                 runner.baseline = runner.native_snapshot('business-initial')
@@ -417,7 +480,7 @@ def main():
                         row.update(status='failed', failure=repr(error))
                         if runner.pending or runner.client.pending or not process.state()[0]:
                             raise
-                    runner.save()
+                    runner.checkpoint('phase-' + name)
             runner.save()
             report['owners_released'] = not runner.client.owners and not runner.client.result_owners
             same(report['owners_released'], True, 'all language-client owners released')
@@ -430,24 +493,24 @@ def main():
             same(runner.rpc('session.status', {})['active'], False, 'inactive after native reopen')
             runner.client.close()
             report['native_reopened'] = True
-            report['status'] = ('failed_business_cases' if any(p['status'] == 'failed' for p in report.get('phases', []))
-                                else 'completed_business_cases' if report['business_coverage']['verified_chosen_cases'] == 275
-                                else 'partial_business_cases')
-            if args.negative_checks and report.get('negative_coverage', {}).get('remaining'):
-                report['status'] = 'partial_business_cases'
+            report['status'] = terminal_business_status(report, args.negative_checks)
     except Exception as error:
         report.update(status='failed', failure=repr(error))
     finally:
         if (runner and report.get('mutations_started') and not report.get('native_reopened')
                 and runner.client and not runner.client.pending and not runner.pending
-                and not runner.proxy.failed and process.state()[0]):
+                and not runner.proxy.failed):
             # A known failure may have interrupted fixture/owner cleanup. The
             # original proxy has closed; use a recorded recovery transport only
             # after proving no previous operation remains unresolved.
             report['pre_recovery_owners'] = list(runner.client.owners)
             report['pre_recovery_results'] = list(runner.client.result_owners)
             try:
-                with EvidenceProxy(report, runner.save) as recovery:
+                if not process.state()[0]:
+                    raise RuntimeError('Exact host exited before known-failure recovery')
+                with EvidenceProxy(report, runner.save, emergency_path=args.out / 'recovery-proxy-failure.json',
+                                   journal_path=args.out / 'recovery-wire-journal.ndjson') as recovery:
+                    proxies.append(recovery)
                     runner.proxy = recovery
                     if hasattr(runner.client, 'stop_worker'):
                         runner.client.stop_worker()
@@ -463,12 +526,24 @@ def main():
             except Exception as error:
                 report['recovery_failure'] = repr(error)
         if runner and hasattr(runner.client, 'stop_worker'):
-            runner.client.stop_worker()
+            try:
+                runner.client.stop_worker()
+            except Exception as error:
+                report.update(status='failed', worker_cleanup_failure=repr(error))
+        report['wire_journals'] = []
+        for proxy in proxies:
+            manifest = proxy.journal_manifest
+            if not isinstance(manifest, dict) or manifest.get('closed') is not True:
+                report.update(status='failed', journal_manifest_failure='Proxy journal did not close')
+            elif manifest.get('record_count') or manifest.get('byte_count') or manifest.get('write_failed'):
+                # Lazy zero-call proxies have no file; failed writes must still
+                # retain their real failure manifest in the terminal report.
+                report['wire_journals'].append(manifest)
         finalize_process(process, report)
         if runner:
-            runner.save()
+            runner.final_report()
         else:
-            path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+            Runner(None, path, args.base_url, report).save()
     print(json.dumps({'status': report['status'],
                       'verified': report.get('business_coverage', {}).get('verified_chosen_cases'),
                       'remaining': len(report.get('business_coverage', {}).get('remaining', [])),

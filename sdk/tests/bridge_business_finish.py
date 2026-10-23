@@ -14,6 +14,21 @@ def run(s, f):
              oracle, dimension='effect')
     s.expect('Note.getScriptData', actual, value, 'successful metadata flags remain complete business data', oracle)
     s.release(note)
+    # Earlier phases can explicitly finish the outer scope's native bracket.
+    # Re-establish this fixture immediately before the raw finish observation.
+    status = s.rpc('session.status', {})
+    session = {'initial_status': status, 'rebegin_response': None}
+    s.report['focused_finish_session'] = session
+    s.save()
+    s.check(type(status) is dict and type(status.get('active')) is bool,
+            'focused finish initial session status has a boolean active flag')
+    if not status['active']:
+        begun = s.rpc('session.begin', {})
+        session['rebegin_response'] = begun
+        s.save()
+        # sv_rpc_legacy.c returns {ok: bool, active: bool} for session.begin.
+        s.check(type(begun) is dict and begun.get('ok') is True and begun.get('active') is True,
+                'explicit focused finish native bracket begins successfully')
     before = s.native_snapshot('focused-finish-before')['businessState']
     s.check(before['sdkActive'] is True and before['environment'] > 0,
             'scope owns an active native environment before explicit finish')

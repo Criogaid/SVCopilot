@@ -4,7 +4,9 @@ This is an evidence verifier, not a second implementation of all native APIs.
 No HTTP, subprocess, injection, deployment or host lifecycle operation occurs.
 """
 import argparse
+import base64
 from collections import defaultdict
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -18,6 +20,115 @@ def strict_session(value):
             and type(value.get('commits')) is int)
 
 
+def verify_wire_journals(v, run, role):
+    """Compare declared durable wire records to final calls, without forwarding."""
+    if 'wire_journals' not in run:
+        return {'format': 'legacy_without_wire_journal'}
+
+    def require(condition, label):
+        v.check(condition, 'wire journal ' + role + ': ' + label)
+        if not condition:
+            raise ValueError('wire journal ' + role + ': ' + label)
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError('duplicate journal JSON key: ' + key)
+            result[key] = value
+        return result
+
+    journals, calls = run['wire_journals'], run['calls']
+    require(isinstance(journals, list) and bool(journals), 'nonempty manifest list')
+    next_call, seen_paths, reviews = 0, set(), []
+    for manifest in journals:
+        require(isinstance(manifest, dict), 'manifest object')
+        path = Path(manifest['path'])
+        require(path.is_absolute() and str(path.resolve()) not in seen_paths, 'unique absolute path')
+        seen_paths.add(str(path.resolve()))
+        require(manifest.get('closed') is True and manifest.get('write_failed') is False,
+                'closed journal without write failure')
+        for key in ('record_count', 'byte_count', 'call_start_index', 'call_count'):
+            require(type(manifest.get(key)) is int and manifest[key] >= 0, 'nonnegative integer ' + key)
+        start, count = manifest['call_start_index'], manifest['call_count']
+        require(start == next_call and start + count <= len(calls), 'contiguous final-call range')
+        raw = path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        require(digest == manifest['sha256'], 'file SHA256: ' + str(path))
+        v.files[str(path.resolve())] = digest
+        require(len(raw) == manifest['byte_count'], 'exact byte count')
+        require(not raw or raw.endswith(b'\n'), 'complete newline-terminated records')
+        lines = raw.splitlines()
+        require(len(lines) == manifest['record_count'], 'exact record count')
+        events = [json.loads(line.decode('utf-8'), object_pairs_hook=unique_object) for line in lines]
+        groups = [[] for _ in range(count)]
+        previous = -1
+        for event in events:
+            require(isinstance(event, dict) and type(event.get('schema_version')) is int
+                    and event['schema_version'] == 1, 'event schema1')
+            index = event.get('call_index')
+            require(type(index) is int and start <= index < start + count, 'event call index in range')
+            local = index - start
+            require(local >= previous, 'event call order')
+            previous = local
+            require(type(event.get('exchange')) is int and event['exchange'] == local + 1,
+                    'exchange matches absolute call index')
+            request_id = calls[index]['request']['id']
+            require(type(event.get('request_id')) is type(request_id)
+                    and event['request_id'] == request_id, 'exact request ID')
+            require(isinstance(event.get('utc'), str) and bool(event['utc']), 'event timestamp retained')
+            require(event.get('event') in ('REQUEST', 'ATTEMPT', 'RESPONSE'), 'recognized event')
+            groups[local].append(event)
+        attempted, forwarded, responded = [], [], []
+        for local, group in enumerate(groups):
+            index, row = start + local, calls[start + local]
+            require(group and group[0]['event'] == 'REQUEST', 'one request per final call')
+            require(type(row.get('forwarding_attempted')) is bool, 'final forwarding marker is boolean')
+            expected = ['REQUEST']
+            # ATTEMPT is durable intent before connection creation, not proof
+            # that forwarding or host acceptance happened. A local failure can
+            # leave this intent with forwarding_attempted still false.
+            has_attempt = any(e['event'] == 'ATTEMPT' for e in group)
+            if has_attempt:
+                expected.append('ATTEMPT')
+                attempted.append(index)
+            if row['forwarding_attempted']:
+                require(has_attempt, 'forwarding follows durable attempt intent')
+                forwarded.append(index)
+            if isinstance(row.get('response'), str):
+                require(row['forwarding_attempted'], 'response follows forwarding attempt')
+                expected.append('RESPONSE')
+                responded.append(index)
+            require([e['event'] for e in group] == expected, 'exactly-once request/attempt/response order')
+            if expected != ['REQUEST', 'ATTEMPT', 'RESPONSE']:
+                require(index == len(calls) - 1, 'incomplete exchange is terminal')
+            for event in group:
+                if event['event'] == 'ATTEMPT':
+                    continue
+                response = event['event'] == 'RESPONSE'
+                key = 'response_text' if response else 'request_text'
+                text = row.get('response' if response else 'request_text')
+                require(isinstance(text, str) and event.get(key) == text, 'exact raw ' + key)
+                body = text.encode('utf-8')
+                require(type(event.get('body_bytes')) is int and event['body_bytes'] == len(body),
+                        'exact body byte count')
+                require(event.get('body_sha256') == hashlib.sha256(body).hexdigest(), 'exact body SHA256')
+                require(base64.b64decode(event['body_base64'], validate=True) == body, 'exact body base64')
+                if response:
+                    require(type(event.get('http_status')) is int and type(row.get('http_status')) is int
+                            and event['http_status'] == row['http_status'], 'exact HTTP status')
+                else:
+                    require(equal(decode(text), row['request']), 'raw request matches final request object')
+        reviews.append(dict(manifest, attempt_intent_call_indices=attempted,
+                            forwarding_attempted_call_indices=forwarded, responded_call_indices=responded))
+        next_call += count
+    require(next_call == len(calls), 'journals cover every final call exactly once')
+    if run.get('status') == 'completed_business_cases':
+        require(all(isinstance(row.get('response'), str) and row.get('forwarding_attempted') is True
+                    for row in calls), 'completed run has no unanswered or unattempted calls')
+    return {'format': 'wire_journal_schema1', 'journals': reviews}
+
+
 def verify_language(v, role, path, manifest):
     # Preserve completed prefix evidence when the process exits during a request.
     # Never fabricate a response, drop a failed run, or reindex its earlier rows.
@@ -25,6 +136,7 @@ def verify_language(v, role, path, manifest):
     run = v.file({'path': str(path), 'sha256': sha(path)})
     v.sources(path, run)
     v.runs[role], v.paths[role] = run, path
+    run['_wire_journal_review'] = verify_wire_journals(v, run, role)
     v.natives[role] = v.native(run)
     unanswered = [i for i, row in enumerate(run['calls']) if not isinstance(row.get('response'), str)]
     first = unanswered[0] if unanswered else len(run['calls'])
@@ -167,6 +279,7 @@ def render_doc(path, output, inputs, rows, status, mock, completion):
              '目标是两个客户端在同一受控宿主上执行同套 275 项原生方法业务。模拟 HTTP 测试仅验证客户端传输机制，不计入宿主验收。', '',
              f'当前可认可的已完成项：Python 正例 **{summaries["python"]["positive"]}/275**、选定反例 **{summaries["python"]["negative"]}/275**；TypeScript 正例 **{summaries["typescript"]["positive"]}/275**、选定反例 **{summaries["typescript"]["negative"]}/275**。', '',
              f'当前宿主存活状态：`{completion["host_alive"]}`；退出码：`{hex(completion["host_exit_code"]) if completion["host_exit_code"] is not None else "无"}`；未决远端完成状态：`{completion["pending_remote_completion"]}`；最终恢复已验证：`{completion["final_restoration_verified"]}`。', '',
+             '最终原生恢复只核对工程、TimeAxis、current、history 四域及会话结束状态，不表示全部全局播放配置逐字节恢复。本次播放配置的清理结果和残留范围见[会话状态首节](SESSION_STATE.md)。', '',
              *(['**本轮验收未完成或失败，不能作为两客户端全部通过的证据。未提供 TypeScript 记录时，该客户端标为未执行；未提供最终原生恢复记录时，不声称已恢复。历史代表性 TypeScript 记录不补作本轮 275 项实机验收。**', '']
                if status != 'passed_client_host_acceptance' else []),
              ('TypeScript 通过冻结的 Node worker 使用交付客户端；Python 外层仅统一业务驱动，不替代 TypeScript 的实际 HTTP 调用。'
@@ -194,6 +307,9 @@ def main():
     parser.add_argument('--python-report', type=Path, required=True)
     parser.add_argument('--typescript-report', type=Path)
     parser.add_argument('--native-final', type=Path)
+    parser.add_argument('--mock-report', type=Path,
+                        default=ROOT / 'captures/revalidation-20261021/client-host-acceptance/mock-gap-audit-v1/report.json',
+                        help='Offline Mock gap audit to freeze and verify against current source/DLL hashes')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--doc', type=Path)
     args = parser.parse_args()
@@ -210,6 +326,13 @@ def main():
         shutil.copyfile(manifest_path, args.out / 'native_methods.json')
         manifest = v.file({'path': str(manifest_path), 'sha256': sha(manifest_path)})
         v.check(len(manifest['methods']) == 275, 'canonical native-only275 catalogue')
+        mock_path = args.mock_report.resolve()
+        mock_digest = sha(mock_path)
+        mock_snapshot = (args.out / 'mock-gap-report.json').resolve()
+        shutil.copyfile(mock_path, mock_snapshot)
+        result['mock_input'] = {'path': str(mock_path), 'sha256': mock_digest,
+                                'snapshot': str(mock_snapshot)}
+        mock = v.file({'path': str(mock_snapshot), 'sha256': mock_digest})
         python, py_rows = verify_language(v, 'python', args.python_report, manifest)
         executed = [python]
         ts_rows = {name: {'positive': False, 'negative': False, 'positive_status': 'not_run', 'negative_status': 'not_run',
@@ -234,8 +357,6 @@ def main():
                 history = final[side]['history']
                 v.check(history['count'] == history['cursor'] == 0 and history['stampMismatch'] is False, 'native final history clean')
             v.check(final['restored'] is True and final['final_session']['active'] is False, 'final restored and inactive')
-        mock_path = ROOT / 'captures/revalidation-20261021/client-host-acceptance/mock-gap-audit-v1/report.json'
-        mock = v.file({'path': str(mock_path), 'sha256': sha(mock_path)})
         for source, digest in mock.get('sources', {}).items():
             v.check(sha(source) == digest, 'actual mock audit source/DLL hash: ' + source)
         supported, unsupported = set(mock['canonical_supported_names']), set(mock['canonical_unsupported'])
@@ -252,7 +373,10 @@ def main():
         result['methods'] = {name: {'python': py_rows[name], 'typescript': ts_rows[name]} for name in manifest['methods']}
         result['inputs'] = {role: {'path': str(path.resolve()), 'sha256': sha(path)} for role, path in
                             [('python', args.python_report), ('typescript', args.typescript_report), ('native-final', args.native_final)] if path is not None}
-        result['mock'] = {'path': str(mock_path), 'sha256': sha(mock_path), 'supported': 32, 'unsupported': 243}
+        result['inputs']['mock'] = dict(result['mock_input'])
+        result['mock'] = {'path': str(mock_snapshot), 'sha256': mock_digest,
+                          'source_path': str(mock_path), 'supported': 32, 'unsupported': 243,
+                          'sources': mock.get('sources', {}), 'differences': mock.get('differences', [])}
         result['completion'] = {'python_executed': True, 'typescript_executed': args.typescript_report is not None,
                                 'native_final_available': args.native_final is not None,
                                 'pending_remote_completion': any(r.get('pending_remote_completion') for r in executed),
@@ -270,7 +394,9 @@ def main():
                             else 'passed_client_host_acceptance')
     except Exception as error:
         result.update(status='failed_client_host_acceptance', error=repr(error))
-    result.update(checks=v.checks, files=v.files, secondary_semantic_oracles=v.secondary)
+    result.update(checks=v.checks, files=v.files, secondary_semantic_oracles=v.secondary,
+                  wire_journals={role: run['_wire_journal_review'] for role, run in v.runs.items()
+                                 if '_wire_journal_review' in run})
     (args.out / 'report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if args.doc and 'methods' in result:
         render_doc(args.doc, args.out, {k: row['path'] for k, row in result['inputs'].items()}, result['methods'], result['status'], result['mock'], result['completion'])

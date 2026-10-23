@@ -19,6 +19,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+import time
 from urllib.parse import urlsplit
 
 from test_bridge_live import Process, handle_value
@@ -83,13 +85,44 @@ class Runner:
         self.results = []
         self.pending = False
         self.admitted = False
+        self.defer_full_report = False
 
     def save(self):
         self.report['pending_remote_completion'] = self.pending
         self.report['remaining_owners'] = self.owners[:]
         self.report['remaining_results'] = self.results[:]
-        self.output.write_text(json.dumps(self.report, ensure_ascii=False, indent=2,
-                                          allow_nan=False) + '\n', encoding='utf-8')
+        if self.defer_full_report:
+            return
+        temporary = None
+        try:
+            # Stream the report instead of retaining a second complete JSON
+            # string and UTF-8 copy. A single encoder token can still be long;
+            # bound each text write so its UTF-8 conversion remains bounded.
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', newline='\n',
+                    dir=self.output.parent, prefix='.' + self.output.name + '.',
+                    suffix='.tmp', delete=False) as stream:
+                temporary = Path(stream.name)
+                encoder = json.JSONEncoder(ensure_ascii=False, allow_nan=False,
+                                           separators=(',', ':'))
+                for piece in encoder.iterencode(self.report):
+                    for start in range(0, len(piece), 65536):
+                        stream.write(piece[start:start + 65536])
+                stream.write('\n')
+                stream.flush()
+            # Same-directory replacement publishes only a complete, closed
+            # report; serialization/write failure leaves the prior one intact.
+            for attempt in range(3):
+                try:
+                    os.replace(temporary, self.output)
+                    break
+                except PermissionError as error:
+                    if getattr(error, 'winerror', None) not in (5, 32, 33) or attempt == 2:
+                        raise
+                    # Retry only the local file publication, never host work.
+                    time.sleep(.05 * (attempt + 1))
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
     def rpc(self, method, params, *, expected_error=None):
         if self.pending:

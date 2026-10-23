@@ -9,6 +9,8 @@ from pathlib import Path
 import struct
 import time
 
+from test_bridge_nonui_live import seconds_at
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SCALES = 'captures/revalidation-20261020/remaining-catalogue/live-after/official-lua.txt'
@@ -153,6 +155,11 @@ def mixer(s, f):
     return {'sourceTrackName': saved['name'], 'fxIndependentFileOracle': True}
 
 
+def playback_start_seconds(seek_seconds, looping, loop_begin_blick, tempos):
+    """Independent fixture oracle for the play start, before pause is observed."""
+    return seconds_at(loop_begin_blick, tempos) if looping else seek_seconds
+
+
 def playback(s, gaps):
     result = s.call('SV.getPlayback')
     handle = s.own(result)
@@ -190,6 +197,13 @@ def playback(s, gaps):
            'play official VOID', PLAYBACK)
     state = s.native_snapshot('business-playback-playing')
     looping = bool(s.baseline['playbackTransport']['loop'])
+    expected_start = playback_start_seconds(
+        .25, looping, s.baseline['businessState']['loopBeginBlick'],
+        s.fixture_data['time']['tempo'])
+    playing_start = bits_double(state['playbackRead']['startBits'])
+    expect(s, 'PlaybackControl.play', playing_start, expected_start,
+           'play startHead matches fixture loopBegin seconds or explicit nonloop seek',
+           PLAYBACK + '; AB6D20/C07D00 fixture tempo integration', effect=True)
     expect(s, 'PlaybackControl.play', {'raw': state['playbackRead']['rawStatus'],
                                      'sdk': state['playbackRead']['sdkStatus']},
            {'raw': 3 if looping else 0, 'sdk': 3 if looping else 1},
@@ -203,8 +217,9 @@ def playback(s, gaps):
            'pause enters native paused state', PLAYBACK, effect=True)
     paused = bits_double(state['playbackRead']['pausedBits'])
     if state['playbackTransport']['pauseBehavior'] == 0:
-        expect(s, 'PlaybackControl.pause', paused, .25,
-               'pauseBehavior0 rewinds to explicit startHead .25 rather than absolute zero', PLAYBACK, effect=True)
+        expect(s, 'PlaybackControl.pause', paused, playing_start,
+               'pauseBehavior0 rewinds to independently validated pre-pause startHead',
+               PLAYBACK + '; AB7370 -> AB7260 copies +96 to +104', effect=True)
     expect(s, 'PlaybackControl.getPlayhead', s.call('PlaybackControl.getPlayhead', receiver=handle), paused,
            'paused getter matches independent native stored head', PLAYBACK)
     looped = s.call('PlaybackControl.loop', [0.0, .25], receiver=handle)
