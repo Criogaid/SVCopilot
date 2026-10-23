@@ -123,6 +123,7 @@ static void navigation_scalar_reads(void) {
 }
 /* Editor navigation has its own production-slice boundary executable. */
 sv_error_t host_created_models_clear(void) { return SV_OK; } /* Fixture creates no C factory owners. */
+sv_error_t sv_thunk_env_sv_clear(void) { return SV_OK; }
 sv_error_t host_created_note_discard(sv_note_t* note) { (void)note; CHECK(false); return SV_ERR_INTERNAL; }
 int32_t sv_thunk_number_value(const SvThunkVar* value) { return (int32_t)value->value; }
 sv_error_t sv_thunk_invoke_object_method(const void* table,void* self,void* target,SvThunkVar* out) {

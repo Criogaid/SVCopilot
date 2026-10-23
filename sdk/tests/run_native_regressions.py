@@ -218,6 +218,15 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(values)], cwd=directory, check=True, timeout=30)
 
+        namespace = Path(directory) / "test_sv_namespace_lifetime.exe"
+        subprocess.run([
+            "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+            "-Wl,--disable-dynamicbase,--image-base,0x140000000",
+            "-I", "sdk/include", "-I", "sdk/backend/live", "sdk/tests/test_sv_namespace_lifetime.c",
+            "-o", str(namespace),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(namespace)], cwd=directory, check=True, timeout=30)
+
         automation = Path(directory) / "test_automation_reads.exe"
         subprocess.run([
             "gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",

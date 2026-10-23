@@ -268,6 +268,10 @@ static sv_error_t session_discard_gui(void) {
      * during reload. This is not universal raw-pointer generation protection. */
     sv_error_t owned_cleanup = host_created_models_clear();
     if (owned_cleanup != SV_OK) return owned_cleanup;
+    /* Namespace method closures borrow env. Drop our reference before its
+     * destructor; timers retain their own self copies until native cleanup. */
+    owned_cleanup = sv_thunk_env_sv_clear();
+    if (owned_cleanup != SV_OK) return owned_cleanup;
     if (g_sessionEnv) {
         if (!sv_memory_readable(g_sessionEnv, SV_LUA_ENV_SIZE)) return SV_ERR_NOT_READY;
         void** vt = *(void***)g_sessionEnv;

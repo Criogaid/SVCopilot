@@ -50,6 +50,11 @@ static int pc_factory(PcWrite* c,const char* type,SvThunkVar* result,yyjson_mut_
     // Factory BODY independently accepts1..2. Its second argument is owning-
     // copied when present; do not pass a borrowed synthetic object as that arg.
     int status=pc_invoke("SV.create",&self,&arg,1,result);
+    /* This helper links its own thunk cache but borrows the adapter's env.
+     * SV.create is synchronous. Release our namespace before any later SDK
+     * end/eval can dispose that env, including the factory diagnostic below. */
+    int namespace_cleanup=sv_thunk_env_sv_clear();
+    if(status==SV_OK)status=namespace_cleanup;
     yyjson_mut_obj_add_uint(c->cap->doc,item,"factoryTag",result->tag);
     void* model=status==SV_OK&&result->tag==SV_THUNK_TAG_OBJECT?sv_thunk_probe_wrapper((void*)result->value):NULL;
     if(status==SV_OK)status=model?pc_record(c,model,type,item,"created"):SV_ERR_INTERNAL;

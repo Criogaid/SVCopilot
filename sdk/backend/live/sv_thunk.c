@@ -25,6 +25,10 @@ typedef struct {
     uint64_t token[SV_THUNK_TOKEN_WORDS];
 } SvThunkObjectLinks;
 static uintptr_t s_ptrId;
+/* Host env+88 is already freed when its ctor returns. Own a separate native
+ * namespace; method closures borrow the associated environment. GUI only. */
+static SvThunkVar s_sv_namespace;
+static void* s_sv_namespace_env;
 
 static bool sv_thunk_host_code_ptr(uintptr_t p) {
     return p >= SV_HOST_CODE_BEGIN && p < SV_HOST_CODE_LIMIT;
@@ -151,8 +155,28 @@ sv_error_t sv_thunk_value_insert(SvThunkVar* container,const char* key,const SvT
 
 void* sv_thunk_env_sv_wrapper(void) {
     if (!g_sessionEnv || !is_valid_ptr(g_sessionEnv)) return NULL;
-    void* w = *(void**)((uintptr_t)g_sessionEnv + SV_ENV_FIELD_SV_WRAPPER);
-    return (w && is_valid_ptr(w)) ? w : NULL;
+    if (s_sv_namespace.value)
+        return s_sv_namespace_env == g_sessionEnv ? (void*)s_sv_namespace.value : NULL;
+
+    /* Validate both ownership operations before allocating. The factory
+     * returns refs0, so native copy establishes the first owner; there is no
+     * source reference to release afterward. No source evaluation occurs. */
+    SvThunkVar source = {SV_THUNK_TAG_OBJECT, 0};
+    uintptr_t copy = sv_thunk_native_operation(&source, SV_VAR_COPY_OFFSET);
+    if (!copy || !sv_thunk_native_operation(&source, SV_VAR_CLEANUP_OFFSET)) return NULL;
+    source.value = (uintptr_t)((SvHostSvNamespaceCreateFn)SV_VA_SV_NAMESPACE_CREATE)(g_sessionEnv);
+    if (!source.value) return NULL;
+    SvThunkVar owned = {SV_THUNK_TAG_OBJECT, 0};
+    ((SvHostVarCopyFn)copy)(&owned.value, &source.value);
+    s_sv_namespace = owned;
+    s_sv_namespace_env = g_sessionEnv;
+    return (void*)owned.value;
+}
+
+sv_error_t sv_thunk_env_sv_clear(void) {
+    sv_error_t status = sv_thunk_native_release(&s_sv_namespace);
+    if (status == SV_OK) s_sv_namespace_env = NULL;
+    return status;
 }
 
 /* The wrapper probe itself has no MSVC exception boundary. It checks a

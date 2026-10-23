@@ -2133,7 +2133,18 @@ typedef void (*SvHostVarCopyFn)(uintptr_t* destination_value, const uintptr_t* s
  * observed on GUI54176 before any post-factory model getter. Implicit finish
  * leaves env owned/inactive; discard returns env to NULL. No atomic trace. */
 #define SV_ENV_FIELD_DOCUMENT   0x08           /* RV STATIC+LIVE build131585 session-foundation-v1: document*, baseCtor uses runner global/fallback; SDK ctor observed NULL. document() tree fallback is not proof this slot is wired. sdk-live-v5 verifies actual non-NULL slot before source. */
-#define SV_ENV_FIELD_SV_WRAPPER 0x88           /* native env-owned SV namespace wrapper; borrowed until env release */
+/* RV STATIC build131585 client-host-acceptance/heap-origin-static-v1/
+ * independent-ownership: env+88 is NOT an owned namespace. B85860 stores the
+ * factory's refs0 pointer there, retains a temporary Var, copies its properties
+ * into a Lua table, then releases/deletes the temporary at B85A88. The field
+ * remains dangling. Never read it as a live OBJECT or retain/release it.
+ * BCF0B0 takes env in RCX and returns a fresh DynamicObject (refs0) in RAX;
+ * property closures borrow env. It does not evaluate source or change env+90.
+ * The SDK must retain its own factory result and release it before env.
+ * Full factory/ctor/conversion/destructor bytes match the unpacked image;
+ * Later live validation scope is recorded in docs/ARTIFACT_VERIFICATION.md. */
+#define SV_VA_SV_NAMESPACE_CREATE 0x140BCF0B0ULL
+typedef void* (*SvHostSvNamespaceCreateFn)(void* env);
 
 /* ------------------------------------------------------------------------
  * Consolidated host field offsets & helper VAs (single source: moved here

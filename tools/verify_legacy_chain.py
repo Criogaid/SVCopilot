@@ -9,9 +9,12 @@ from probe_factory_arities import file_projection
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ('SV_VA_DOC_TREE_ROOT', 'SV_DOC_TREE_FIELD_NODE', 'SV_DOC_NODE_VALUE_OFF',
-         'SV_ENV_FIELD_SV_WRAPPER', 'SV_VA_HANDLE_VTABLE', 'SV_VA_WRAPPER_VT',
+         'SV_VA_HANDLE_VTABLE', 'SV_VA_WRAPPER_VT',
          'SV_THUNK_TABLE_BYTES', 'SV_THUNK_TOKEN_FIELD_ALIVE', 'SV_THUNK_TOKEN_WORDS',
          'SvThunkHandle', 'SvThunkContext', 'SvThunkClosure')
+# The old env+88 namespace-lifetime claim was disproved by
+# client-host-acceptance/heap-origin-static-v1/independent-ownership. The new
+# SV_VA_SV_NAMESPACE_CREATE is not covered by this historical live batch.
 
 
 def capture_method_table(db, output):

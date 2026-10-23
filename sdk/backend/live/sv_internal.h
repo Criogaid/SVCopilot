@@ -77,7 +77,10 @@ double sv_thunk_double_value(const SvThunkVar* r);
 bool sv_thunk_bool_value(const SvThunkVar* r);
 SvThunkKind sv_thunk_result_kind(const SvThunkVar* r);
 int32_t sv_thunk_number_value(const SvThunkVar* r);
+/* GUI-only: borrowed SV namespace backed by an SDK-owned native reference.
+ * Finish keeps it alive; discard must clear it before destroying its env. */
 void* sv_thunk_env_sv_wrapper(void);
+sv_error_t sv_thunk_env_sv_clear(void);
 void* sv_thunk_probe_wrapper(void* wrapper);
 /* Main-thread boundary: STRING args borrow NUL-terminated UTF-8 C strings,
  * which are copied into native reference-counted Strings for this call.
