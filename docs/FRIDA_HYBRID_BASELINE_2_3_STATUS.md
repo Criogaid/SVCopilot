@@ -12,12 +12,19 @@
 - 当前脚本环境构造函数唯一命中：`0x7ff68d832f10`。
 - source fixture 与字节副本 SHA-256 均为 `577adfb2917cc8286b267705b5dc67e8b3189d798d11125fe37cea076a856098`。
 - 当前宿主在测试结束时保持存活，未记录退出码；Frida 会话已 detach。
+- 当前只读 command registration 捕获到动态 id `5` 的脚本 action：注册入口为当前映像 `0x8e4ae0`，脚本 action vtable 为当前基址加 `0x14f01d0`；该记录来自真实主线程，未调用旧 adapter 或 RPC。
+- 使用真实脚本 action 的原始 context 和动态 command-table 指针，通过官方 command dispatcher 做过一次显式研究调用；宿主保持存活但未进入 `script_manager_load`、脚本 entry 或 Lua binding，不能算业务执行。
+- 直接在脚本刷新回调中重入 manager 或 command dispatcher 的多次受控实验均以退出码 `0xC00000FF` 终止宿主；无触发对照的退出码为 `259 (STILL_ACTIVE)`。这些是失败/故障证据，不是通过证据。
 
 证据：
 
 - [runtime-resolver-live.json](../captures/pure-frida-2.3/runtime-resolver-live.json)
 - [runtime-resolver-script-startup.json](../captures/pure-frida-2.3/runtime-resolver-script-startup.json)
 - [pure_frida_runtime_resolver.py](../tools/pure_frida_runtime_resolver.py)
+- [command-register-v1.json](../captures/pure-frida-2.3/command-register-v1.json)
+- [script-action-setup-v2.json](../captures/pure-frida-2.3/script-action-setup-v2.json)
+- [command-dispatch-trigger-corrected-v2.json](../captures/pure-frida-2.3/command-dispatch-trigger-corrected-v2.json)
+- [command-dispatch-trigger-corrected-v3.json](../captures/pure-frida-2.3/command-dispatch-trigger-corrected-v3.json)
 
 ## 尚未通过
 
@@ -52,3 +59,4 @@ C:\Python312\python.exe -X utf8 tools/create_frida_coverage_report.py --evidence
 ## 当前缺口
 
 下一条合规路径必须在不使用桌面输入、旧 adapter、旧 RPC 或旧固定地址的前提下，动态进入官方脚本加载边界，捕获真实 `lua_State` 和当前 `Document`，然后再执行真实 `SV.getProject()` 与官方事务。没有这条运行时证据之前，不得调用 `goal_complete`。
+官方脚本资料只记录通过宿主 Scripts 菜单、脚本面板或快捷键进入脚本；未发现 2.3.0 的无界面 CLI 脚本执行入口。当前 Frida 观察已能定位脚本 action 注册，但主动从外部回调触发会破坏宿主状态，必须等待合法宿主脚本事件或补充当前版本的安全调度边界。
