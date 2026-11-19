@@ -24,7 +24,6 @@ import { VocalContextAnalysisService } from "../context/vocal-context.js";
 import { SnapshotService } from "../context/snapshot.js";
 import { StyleProfileService } from "../domains/analysis/style-profile.js";
 import { PipeRelay } from "../host/protocol/transport-pipe.js";
-import { NativeHttpBridge } from "../host/protocol/transport-native.js";
 import { VoiceProfileService } from "../domains/voice/voice-profile.js";
 import { ArtifactStore } from "../artifacts/artifact-store.js";
 import { PlanExecutionLedger } from "../execution/plan-ledger.js";
@@ -36,10 +35,7 @@ type RuntimeHostProfile = { profileId: string; evidenceSha256: string; hostSelec
 type HostStatus = { state?: unknown; [key: string]: unknown };
 
 export function createServiceContainer(hostProfileDir: string) {
-  // Native in-process HTTP RPC bridge (adapter/dwmapi.dll) is now the default
-  // transport. Set SV_COPILOT_TRANSPORT=pipe to fallback to the legacy Lua named-pipe relay.
-  const usePipe = process.env.SV_COPILOT_TRANSPORT === "pipe";
-  const bridge = usePipe ? new PipeRelay() : new NativeHttpBridge();
+  const bridge = new PipeRelay();
   const hostSession = new HostSession(bridge);
   const runtimeHostProfiles = loadRuntimeHostProfiles(hostProfileDir);
   // ArtifactStore 与 SnapshotStore 分离：artifact 是只读数据，可跨 context 过期后继续读取。

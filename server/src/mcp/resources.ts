@@ -534,7 +534,7 @@ export function registerMcpResources(
     return collectDoctorReport({
       interfaceVersion: INTERFACE_VERSION,
       moduleDir,
-      protoVersion: "proto" in bridge ? bridge.proto : 2,   // native bridge keeps proto 2 semantics
+      protoVersion: bridge.proto,
       pipePaths: resolvePipePaths(),
       host,
       manifest: {
