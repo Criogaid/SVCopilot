@@ -14,6 +14,9 @@ import type {
   ResolvedMutationScope,
   ScopeStoreEntry,
 } from "../../context/scope-source.js";
+import { DirectHostSession, type DirectLease } from "../../host/direct/direct-session.js";
+import { assertPitchOffsets, capturePitchEdit, requirePitchOccurrence } from "../pitch/pitch-control-capture.js";
+import { PitchControlPatchService } from "../pitch/pitch-control-patch.js";
 import type { SnapshotEntry } from "../../context/snapshot.js";
 
 // sv_bake_computed_pitch —— 把宿主 computed pitch 显式固化为一条 SVCopilot 自有的
@@ -204,14 +207,14 @@ interface BakePlan {
 }
 
 export class BakeComputedPitchService {
-  readonly session: BakeSession;
+  readonly session: BakeSession | DirectHostSession;
   readonly snapshotService: BakeSnapshotService;
   readonly patchService: BakePatchService;
   readonly now: () => number;
   readonly sleep: unknown;
 
   constructor(
-    session: BakeSession,
+    session: BakeSession | DirectHostSession,
     snapshotService: BakeSnapshotService,
     patchService: BakePatchService,
     { now = () => Date.now(), sleepFn }: BakeServiceOptions = {}
@@ -227,23 +230,52 @@ export class BakeComputedPitchService {
     const timer = new ServiceTiming({ now: this.now, phaseNames: ["loadMs", "simplifyMs"] });
     const input = normalizeBakeRequest(request);
     timer.requestCoordinator();
-    // 纯内存阶段：读 stored context 与 computed pitch，绝不在持锁外重读宿主。
-    const loaded = await timer.measure("loadMs", async () => this._load(input));
+    if (this.session instanceof DirectHostSession && input.sampling) {
+      const patch = this.patchService;
+      if (!(patch instanceof PitchControlPatchService)) throw new TypeError("Direct bake requires the pitch-control transaction service");
+      const sampling = input.sampling;
+      return this.session.withExclusive((lease) => this.bakeLiveDirect(lease, input, sampling, patch, timer));
+    }
+    const loaded = await timer.measure("loadMs", () => this._load(input));
+    return this.bakeLoaded(loaded, input, timer, (request) => this.patchService.patch(request));
+  }
+
+  private async bakeLiveDirect(
+    lease: DirectLease, input: BakeInput, sampling: BakeSampling, patch: PitchControlPatchService, timer: ServiceTiming,
+  ) {
+    timer.acquiredCoordinator();
+    const epoch = lease.epoch();
+    const stored = asBakeStored(this.snapshotService.getContext(input.contextId, epoch));
+    const { occurrence, occurrenceOrdinal } = resolveBakeScope(stored, input.occurrence, epoch);
+    const { trackIndex, groupIndex, targetGroupUuid } = requirePitchOccurrence(occurrence);
+    const capture = await timer.measure("loadMs", () => capturePitchEdit(lease, epoch, {
+      path: { trackIndex, groupIndex }, expectedUuid: targetGroupUuid, indices: [], sampling,
+      ...(input.dryRun ? { sampleOnly: true } : {}),
+    }));
+    assertPitchOffsets(bakeExpectedOffsets(occurrence), capture.data.group);
+    const loaded: BakeLoaded = {
+      stored, occurrence, occurrenceOrdinal, samplingSource: "live",
+      groupFingerprint: occurrence.pitchControlGroupFingerprint ?? null,
+      series: { ...sampling, values: capture.data.sampled ?? [] },
+    };
+    return this.bakeLoaded(loaded, input, timer, (request) => patch.commitPrepared(lease, request, capture));
+  }
+
+  private async bakeLoaded(loaded: BakeLoaded, input: BakeInput, timer: ServiceTiming,
+    commit: (request: Record<string, unknown>) => Promise<PatchResult>,
+  ) {
     const plan = await timer.measure("simplifyMs", async () => buildBakePlan(loaded, input));
     if (input.dryRun) {
       return formatBakeResponse(loaded, input, plan, null, timer.finish());
     }
     // 写面：把整个 operation 集合一次提交给事务核（一个 Undo、读回、补偿），不用循环伪装。
-    const patchResult = await this.patchService.patch({
+    const patchResult = await commit({
       contextId: input.contextId,
       occurrence: loaded.occurrenceOrdinal,
       target: {
         ...(loaded.occurrence.targetGroupUuid ? { expectedGroupUuid: loaded.occurrence.targetGroupUuid } : {}),
         ...(loaded.groupFingerprint ? { expectedPitchControlFingerprint: loaded.groupFingerprint } : {}),
-        expectedTimeOffsetBlick: loaded.occurrence.timeOffsetBlick ?? 0,
-        ...(Number.isFinite(loaded.occurrence.pitchOffsetSemitone)
-          ? { expectedPitchOffsetSemitone: loaded.occurrence.pitchOffsetSemitone }
-          : {}),
+        ...bakeExpectedOffsets(loaded.occurrence),
         allowSharedTargetMutation: input.allowSharedTargetMutation === true,
       },
       operations: plan.operations,
@@ -256,7 +288,7 @@ export class BakeComputedPitchService {
   async _load(input: BakeInput): Promise<BakeLoaded> {
     // 采样来源：显式 sampling → 现场读；否则继承 snapshot 捕获的 computed pitch。
     const liveSampling = input.sampling;
-    if (liveSampling) {
+    if (liveSampling && !(this.session instanceof DirectHostSession)) {
       return this.session.withExclusive(async (host) => {
         const stored = asBakeStored(
           this.snapshotService.getContext(input.contextId, host.epoch())
@@ -299,6 +331,15 @@ export class BakeComputedPitchService {
       groupFingerprint: occurrence.pitchControlGroupFingerprint ?? null,
     };
   }
+}
+
+function bakeExpectedOffsets(occurrence: BakeOccurrence) {
+  return {
+    expectedTimeOffsetBlick: occurrence.timeOffsetBlick ?? 0,
+    ...(Number.isFinite(occurrence.pitchOffsetSemitone)
+      ? { expectedPitchOffsetSemitone: occurrence.pitchOffsetSemitone }
+      : {}),
+  };
 }
 
 function resolveBakeScope(

@@ -182,8 +182,11 @@ export function createDirectServiceContainer(
 ) {
   const snapshotService = new SnapshotService(hostSession, { now });
   const artifactStore = new ArtifactStore({ planLedger: new PlanExecutionLedger() });
+  const pitchControlPatchService = new PitchControlPatchService(hostSession, snapshotService, { artifactStore, sessionId: serverSessionId, now });
   return {
     backend: "direct" as const,
+    pitchControlPatchService,
+    bakeComputedPitchService: new BakeComputedPitchService(hostSession, snapshotService, pitchControlPatchService, { now }),
     notePatchService: new NotePatchService(hostSession, snapshotService, { artifactStore, sessionId: serverSessionId, now }),
     hostSession,
     snapshotService,

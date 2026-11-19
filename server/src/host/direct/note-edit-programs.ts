@@ -7,8 +7,8 @@ import { isCaptureError, isNote, type CaptureError, type CapturedNote } from "./
 import { decodeCommitReport, type CommitReport } from "./transactions.js";
 
 export type GroupPath = { trackIndex: number; groupIndex: number };
-type GroupWitness = { targetGroupUuid: string; timeOffsetBlick: number; pitchOffsetSemitone: number; noteCount: number };
-type TargetOccurrence = GroupPath & Pick<GroupWitness, "timeOffsetBlick" | "pitchOffsetSemitone">;
+export type GroupWitness = { targetGroupUuid: string; timeOffsetBlick: number; pitchOffsetSemitone: number; noteCount: number };
+export type TargetOccurrence = GroupPath & Pick<GroupWitness, "timeOffsetBlick" | "pitchOffsetSemitone">;
 export type EditNote = CapturedNote & { attributes?: unknown };
 export type NoteEditFacts = { group: GroupWitness; notes: EditNote[]; occurrences: TargetOccurrence[] };
 export type NoteEditCapture = CaptureError | NoteEditFacts;
@@ -21,7 +21,7 @@ export type NoteCommitInput = NoteEditFacts & {
 };
 export type NoteCommitReport = CommitReport<VerifiedField[], NoteFieldValue[]>;
 
-function isPath(value: unknown): value is GroupPath {
+export function isPath(value: unknown): value is GroupPath {
   return isRecord(value) && isIndex(value.trackIndex) && isIndex(value.groupIndex);
 }
 
@@ -29,12 +29,12 @@ function isGeometry(value: unknown): boolean {
   return isRecord(value) && Number.isFinite(value.timeOffsetBlick) && Number.isFinite(value.pitchOffsetSemitone);
 }
 
-function isGroupWitness(value: unknown): value is GroupWitness {
+export function isGroupWitness(value: unknown): value is GroupWitness {
   return isRecord(value) && isGeometry(value) && typeof value.targetGroupUuid === "string"
     && value.targetGroupUuid.length > 0 && isIndex(value.noteCount);
 }
 
-function isOccurrence(value: unknown): value is TargetOccurrence {
+export function isOccurrence(value: unknown): value is TargetOccurrence {
   return isPath(value) && isGeometry(value);
 }
 

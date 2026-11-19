@@ -15,6 +15,8 @@ const luaBin = process.env.LUA_BIN
 const harness = path.join(testDir, "direct-lua-harness.lua");
 
 function runProgramInHarness(source, fixture) {
+  // Windows Lua 在文本模式下读取 stdin，长度前缀必须对应 LF 源码。
+  source = source.replaceAll("\r\n", "\n");
   const result = spawnSync(luaBin, [harness], {
     input: Buffer.from(Buffer.byteLength(source) + "\n" + source + fixture),
     encoding: "utf8",

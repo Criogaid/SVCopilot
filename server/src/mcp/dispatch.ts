@@ -143,6 +143,8 @@ function sharedReadHandlers(
 function createDirectToolHandlers(container: DirectServiceContainer, doctorReport: () => unknown) {
   const handlers = new Map<string, ToolHandler>(Object.entries(sharedReadHandlers(container, doctorReport)));
   handlers.set("sv_patch_notes", (args) => container.notePatchService.patchNotes(args));
+  handlers.set("sv_patch_pitch_controls", (args) => container.pitchControlPatchService.patch(args));
+  handlers.set("sv_bake_computed_pitch", (args) => container.bakeComputedPitchService.bake(args));
   for (const { name } of TOOLS) {
     if (!handlers.has(name)) handlers.set(name, () => {
       throw codedError("UNSUPPORTED_HOST_CAPABILITY", "operation has not migrated to the direct host");

@@ -109,15 +109,15 @@ local function rangeControls(target, remaining, maxPoints, ownedKeys)
   for i = 1, count do
     local control = target:getPitchControl(i)
     local keys = control:getScriptDataKeys()
-    local row = { getPosition = control:getPosition(), getPitch = control:getPitch(),
+    local shape, pointCount = pitchControlShape(control, maxPoints)
+    if not shape then
+      return nil, captureError("SNAPSHOT_PITCH_CONTROL_LIMIT_REACHED", string.format(
+        "a pitch curve holds %d points, exceeding the %d-point capture limit", pointCount, maxPoints))
+    end
+    local row = { getPosition = shape.positionBlick, getPitch = shape.pitchSemitone,
       getScriptDataKeys = captureSequence(keys, #keys) }
-    if control.getPoints then
-      local points = control:getPoints()
-      if #points > maxPoints then
-        return nil, captureError("SNAPSHOT_PITCH_CONTROL_LIMIT_REACHED", string.format(
-          "a pitch curve holds %d points, exceeding the %d-point capture limit", #points, maxPoints))
-      end
-      row.getPoints = captureSequence(points, #points)
+    if shape.points then
+      row.getPoints = captureSequence(shape.points, #shape.points)
     else
       row.isTemporary = optional(control, "isTemporary")
     end

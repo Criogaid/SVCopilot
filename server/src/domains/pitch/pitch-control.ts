@@ -22,6 +22,9 @@ export interface CurvePoint {
   timeFromAnchorBlick: number;
   pitchFromAnchorSemitone: number;
 }
+export type PitchDefinition =
+  | { kind: "point"; positionBlick: number; pitchSemitone: number; points?: null }
+  | { kind: "curve"; positionBlick: number; pitchSemitone: number; points: CurvePoint[] };
 type PitchControlShape =
   | { kind: "point"; points: null }
   | { kind: "curve"; points: CurvePoint[] };
@@ -420,6 +423,15 @@ export function pitchEquals(
   { abs = PITCH_ABS_EPSILON, rel = PITCH_REL_EPSILON }: { abs?: number; rel?: number } = {}
 ): boolean {
   return Math.abs(a - b) <= Math.max(abs, Math.abs(a) * rel, Math.abs(b) * rel);
+}
+
+export function pitchDefinitionMatches(expected: PitchDefinition, observed: PitchDefinition): boolean {
+  if (expected.kind !== observed.kind || expected.positionBlick !== observed.positionBlick
+    || !pitchEquals(expected.pitchSemitone, observed.pitchSemitone)) return false;
+  if (expected.kind !== "curve" || observed.kind !== "curve") return true;
+  return expected.points.length === observed.points.length && expected.points.every((point, index) =>
+    point.timeFromAnchorBlick === observed.points[index].timeFromAnchorBlick
+    && pitchEquals(point.pitchFromAnchorSemitone, observed.points[index].pitchFromAnchorSemitone));
 }
 
 // scriptDataKeys 必须是非 $sv 的字符串数组；typed-v2 解码后的内部信封键不得泄漏为业务数据。
