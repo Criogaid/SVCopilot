@@ -74,6 +74,8 @@ def check(host):
     assert len(overview["tracks"]) >= 1 and isinstance(overview["tracks"][0]["name"], str)
 
     assert eval_lua("return 7") == 7
+    failed = rpc("tools/call", {"name": "sv_eval", "arguments": {"source": "error('boom')"}})["result"]
+    assert failed["isError"] is True and failed["_meta"]["sv-mcp/luaExecuted"] is True
     print("  runtime error:", expect_tool_error("error('boom')"))
     assert eval_lua("return 7") == 7
     print("  compile error:", expect_tool_error("return ("))

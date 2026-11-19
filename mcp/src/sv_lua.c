@@ -221,7 +221,7 @@ static bool buffer_append_lua_string(Buffer* buffer, const char* text) {
 }
 
 static SvLuaResult failure(const char* message) {
-    SvLuaResult result = { _strdup(message), false };
+    SvLuaResult result = { _strdup(message), false, false };
     return result;
 }
 
@@ -324,5 +324,6 @@ SvLuaResult sv_lua_run(const char* source) {
         memmove(output, output + 1, size);   /* 含结尾的 NUL */
         result.text = output;
     }
+    result.executed = true;
     return result;
 }

@@ -4,10 +4,15 @@
 
 #include <stdbool.h>
 
-/** text 由 malloc 分配，调用者释放。ok 为真时是结果的 JSON 文本，否则是错误信息。 */
+/**
+ * text 由 malloc 分配，调用者释放。ok 为真时是结果的 JSON 文本，否则是错误信息。
+ * executed 为假表示源码确定没有交给宿主执行（版本未核对、没有工程窗口等）；为真而 ok 为假时，
+ * 源码可能已经执行了一部分。
+ */
 typedef struct {
     char* text;
     bool ok;
+    bool executed;
 } SvLuaResult;
 
 /**

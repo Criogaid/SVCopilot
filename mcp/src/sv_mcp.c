@@ -226,11 +226,18 @@ static bool ui_run(UiCallback callback, void* param) {
 /* 3. 工具                                                                   */
 /* ------------------------------------------------------------------------ */
 
-/** 工具结果：text 由 malloc 分配并交给调用者释放；is_error 对应 MCP 的 isError。 */
+/**
+ * 工具结果：text 由 malloc 分配并交给调用者释放；is_error 对应 MCP 的 isError。
+ * lua_executed 为假表示这次调用确定没有在宿主里执行任何 Lua，出错时调用方可以据此断定工程没有被改动。
+ */
 typedef struct {
     char* text;
     bool is_error;
+    bool lua_executed;
 } ToolResult;
+
+/* tools/call 结果里 `_meta` 的键，值对应 ToolResult.lua_executed。 */
+#define META_LUA_EXECUTED "sv-mcp/luaExecuted"
 
 typedef ToolResult (*ToolHandler)(yyjson_val* arguments);
 
@@ -242,7 +249,7 @@ typedef struct {
 } Tool;
 
 static ToolResult tool_error(const char* message) {
-    ToolResult result = { _strdup(message), true };
+    ToolResult result = { _strdup(message), true, false };
     return result;
 }
 
@@ -291,7 +298,7 @@ static ToolResult tool_host_info(yyjson_val* arguments) {
     yyjson_mut_obj_add_str(doc, root, "executable", info.exe_path);
     yyjson_mut_obj_add_str(doc, root, "productVersion", info.product_version);
     yyjson_mut_obj_add_str(doc, root, "imageBase", image_base);
-    ToolResult result = { yyjson_mut_write(doc, 0, NULL), false };
+    ToolResult result = { yyjson_mut_write(doc, 0, NULL), false, false };
     yyjson_mut_doc_free(doc);
     return result;
 }
@@ -317,11 +324,11 @@ static void lua_call_on_ui(void* param) {
 }
 
 static ToolResult run_lua_tool(const char* source) {
-    LuaCall call = { source, { NULL, false } };
+    LuaCall call = { source, { NULL, false, false } };
     if (!ui_run(lua_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
-    ToolResult result = { call.result.text, !call.result.ok };
+    ToolResult result = { call.result.text, !call.result.ok, call.result.executed };
     return result;
 }
 
@@ -429,6 +436,8 @@ static void rpc_tools_call(yyjson_mut_doc* doc, yyjson_mut_val* root, yyjson_val
     yyjson_mut_obj_add_str(doc, item, "type", "text");
     yyjson_mut_obj_add_strcpy(doc, item, "text", outcome.text ? outcome.text : "");
     yyjson_mut_obj_add_bool(doc, result, "isError", outcome.is_error);
+    yyjson_mut_val* meta = yyjson_mut_obj_add_obj(doc, result, "_meta");
+    yyjson_mut_obj_add_bool(doc, meta, META_LUA_EXECUTED, outcome.lua_executed);
     free(outcome.text);
 }
 

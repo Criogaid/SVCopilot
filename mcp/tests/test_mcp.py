@@ -85,7 +85,8 @@ def main():
         check_protocol(host)
         assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval"]
         # 假宿主不是核对过的版本，Lua 工具必须拒绝而不是去调用宿主地址
-        assert call("sv_project_overview")["result"]["isError"] is True
+        refused = call("sv_project_overview")["result"]
+        assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False
         assert call("sv_eval", {"source": "return 7"})["result"]["isError"] is True
         assert call("sv_eval", {"source": 7})["result"]["isError"] is True
         assert call("sv_eval", {"source": "return 7", "extra": 1})["result"]["isError"] is True
