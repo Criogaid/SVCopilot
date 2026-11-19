@@ -18,7 +18,11 @@ local function prepare(project)
     return nil, captureError("STALE_CONTEXT", "the live note edit facts changed before commit")
   end
   local projectIdentity = projectWitness(project)
-  if #projectIdentity.mainGroups == 0 or not sameValue(projectIdentity, ARGS.project, 0) then return stale() end
+  if #projectIdentity.mainGroups == 0 or not sameValue(projectIdentity, ARGS.project, 0) then
+    local rejection = captureError("STALE_CONTEXT", "the project changed before commit")
+    rejection.reason = "project_changed"
+    return nil, rejection
+  end
   local target, reference = resolveVocalTarget(project, ARGS.path)
   if not target then return nil, reference end
   local group = captureGroupWitness(reference, target)

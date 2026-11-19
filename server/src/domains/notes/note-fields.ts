@@ -86,3 +86,76 @@ export function validateNoteFieldValue(spec: FieldSpec, value: unknown, label: s
       throw codedError("INVALID_ARGUMENTS", `${label} has an unsupported field kind`);
   }
 }
+
+export function fieldMatches(spec: FieldSpec, requested: unknown, observed: unknown): boolean {
+  // 写入的 attributes 已是全量合并对象，读回按完整对象比较（含浮点容差）。
+  if (spec.kind === "attributes") return jsonValueCloseEnough(observed, requested);
+  // 宿主可能以 float32 存储 detune 等浮点字段，读回带量化误差；精确比较会误触发回滚。
+  if (spec.kind === "finiteNumber") return numbersClose(observed, requested);
+  return jsonValueEquals(observed, requested);
+}
+
+// attributes 的 expected 仍是部分匹配：只要求请求过的 key 与观测值一致。
+export function attributeKeysMatch(requested: unknown, observed: unknown): boolean {
+  if (!isRecord(requested)) return false;
+  if (!isRecord(observed)) return false;
+  return Object.entries(requested).every(([key, value]) =>
+    jsonValueCloseEnough(observed[key], value)
+  );
+}
+
+// 浮点相对容差比较：覆盖 float32 量化（相对误差 ~1.2e-7 < 1e-6）。
+// 只用于浮点字段；blick/pitch 等整数结构字段必须精确比较。
+export function numbersClose(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "number" || typeof b !== "number") return false;
+  if (Number.isNaN(a) && Number.isNaN(b)) return true;
+  return Math.abs(a - b) <= Math.max(NOTE_FIELD_FLOAT_TOLERANCE, Math.abs(b) * NOTE_FIELD_FLOAT_TOLERANCE);
+}
+
+export function jsonValueCloseEnough(a: unknown, b: unknown): boolean {
+  if (typeof a === "number" || typeof b === "number") return numbersClose(a, b);
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => jsonValueCloseEnough(item, b[index]));
+  }
+  if (isRecord(a) && isRecord(b)) {
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    if (keysA.length !== keysB.length) return false;
+    return keysA.every((key) => Object.hasOwn(b, key) && jsonValueCloseEnough(a[key], b[key]));
+  }
+  return false;
+}
+
+// 管道解码出的嵌套对象是 null-prototype；比较必须按 JSON 值结构进行，
+// 不能用 isDeepStrictEqual（它区分 prototype，会把合法读回判为不等）。
+export function jsonValueEquals(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a === "number" && typeof b === "number") {
+    return Number.isNaN(a) && Number.isNaN(b);
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => jsonValueEquals(item, b[index]));
+  }
+  if (isRecord(a) && isRecord(b)) {
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    if (keysA.length !== keysB.length) return false;
+    return keysA.every((key) => Object.hasOwn(b, key) && jsonValueEquals(a[key], b[key]));
+  }
+  return false;
+}
+
+export function normalizeAttributes(value: unknown): Record<string, unknown> {
+  if (
+    isRecord(value) &&
+    value.$sv === "table" &&
+    value.shape === "unknown" &&
+    Array.isArray(value.entries) &&
+    value.entries.length === 0
+  ) {
+    return {};
+  }
+  return isRecord(value) ? value : {};
+}

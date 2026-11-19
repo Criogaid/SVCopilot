@@ -3,7 +3,7 @@ import { isPlainRecord, isRecord } from "../../contracts/value-shape.js";
 import { classifyDirectFailure } from "../protocol/host-outcome.js";
 import { decodeWireValue } from "../protocol/wire-codec.js";
 import { NOTE_FIELD_FLOAT_TOLERANCE, NOTE_FIELD_SPECS } from "../../domains/notes/note-fields.js";
-import { decodeNoteCommit, decodeNoteEdit, isNoteCommitInput, isNoteEditInput, type NoteCommitInput, type NoteCommitReport, type NoteEditCapture, type NoteEditInput } from "./note-edit-programs.js";
+import { decodeNoteCommit, decodeNoteEdit, encodeNoteCommitInput, isNoteCommitInput, isNoteEditInput, type NoteCommitInput, type NoteCommitReport, type NoteEditCapture, type NoteEditInput } from "./note-edit-programs.js";
 import { encodeLuaLiteral } from "./lua-literal.js";
 import { decodeRange, isRangeInput, type RangeCapture, type RangeInput, decodeProcessing, decodeSnapshot, isProcessingInput, isSnapshotInput, type ProcessingCapture, type ProcessingInput, type SnapshotCapture, type SnapshotInput } from "./read-captures.js";
 import type { DirectHttpTransport } from "./transport-http.js";
@@ -48,12 +48,14 @@ const writePrograms: { [K in WriteProgramId]: {
   assets: readonly string[];
   staticLocals: string;
   version: number;
+  encode: (input: WriteInput[K]) => string;
   validate: (raw: unknown, input: WriteInput[K]) => WriteOutput[K] | null;
   accepts: (value: unknown) => boolean;
 } } = {
   commitNotePatchV1: {
     assets: [TARGET_ASSET, "compare-v1.lua", "transaction-v1.lua", "note-patch-v1.lua"],
     staticLocals: NOTE_FIELDS_SOURCE,
+    encode: encodeNoteCommitInput,
     version: 1, validate: decodeNoteCommit, accepts: isNoteCommitInput,
   },
 };
@@ -160,7 +162,7 @@ export async function runCommit<K extends WriteProgramId>(
   const program = writePrograms[id];
   let literal: string;
   try {
-    literal = encodeLuaLiteral(input);
+    literal = program.encode(input);
   } catch (error) {
     throw classifyDirectFailure({ kind: "local", code: "INVALID_ARGUMENTS", detail: String(error) }, "write");
   }

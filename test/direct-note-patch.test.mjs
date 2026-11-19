@@ -25,6 +25,7 @@ local function json(value)
   if kind == "string" then
     return '"' .. value:gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end) .. '"'
   end
+  if kind == "number" and math.type(value) == "float" then return string.format("%.17g", value) end
   if kind ~= "table" then return kind == "nil" and "null" or tostring(value) end
   local parts, count = {}, 0
   for _ in pairs(value) do count = count + 1 end
@@ -81,6 +82,9 @@ local function newSV()
           if getter == "getAttributes" then
             for key, item in pairs(value) do row[getter][key] = item end
           else
+            if state.fault == "float32" and getter == "getDetune" then
+              value = string.unpack("f", string.pack("f", value))
+            end
             row[getter] = value == nil and { ["$sv"] = "nil" } or value
           end
           if getter == "getOnset" then
@@ -106,8 +110,8 @@ local function newSV()
   local track = object({ getName = "track", getNumGroups = state.shared and 2 or 1, getIndexInParent = 1 })
   track.getGroupReference = function(_, index) return assert(({reference, other})[index]) end
   local axis = object({ getAllMeasureMarks = {{ positionBlick = 0, position = 0, numerator = 4, denominator = 4 }},
-    getAllTempoMarks = {{ position = 0, bpm = 120 }} })
-  local project = object({ getTrack = track, getNumTracks = 1, getFileName = "", getTimeAxis = axis })
+    getAllTempoMarks = {{ position = 0, positionSeconds = 0, bpm = 120 }} })
+  local project = object({ getTrack = track, getNumTracks = 1, getFileName = state.fileName or "", getTimeAxis = axis })
   project.newUndoRecord = function()
     if state.fault == "lost-after-verify" and boundaries == 1 then coroutine.yield() end
     boundaries = boundaries + 1
@@ -136,11 +140,11 @@ const resultOf = (data, executed, isError = false) => ({
   content: [{ type: "text", text: JSON.stringify(data) }], isError, _meta: { "sv-mcp/luaExecuted": executed },
 });
 
-async function setup(t) {
+async function setup(t, { initialPhonemes = null } = {}) {
   const model = createSurfacePitchHost();
   const { host, handles } = model;
   const attrs = new Map(model.notes.map(({ handle }) => [handle.__handle__, { tF0Left: 0.1, tF0Right: 0.2 }]));
-  const changes = new Map(model.notes.map(({ handle }, index) => [handle.__handle__, index === 0 ? { getPhonemes: null } : index === 1 ? { getPhonemes: "old" } : {}]));
+  const changes = new Map(model.notes.map(({ handle }, index) => [handle.__handle__, index === 0 ? { getPhonemes: initialPhonemes } : index === 1 ? { getPhonemes: "old" } : {}]));
   const orig = host.call;
   const pipeTrace = [];
   let pipeFault = false;
@@ -201,6 +205,7 @@ async function setup(t) {
           .map(([key, value]) => [key, value?.$sv === "nil" ? null : value])));
       }
       Object.assign(observation, reported);
+      if (id === "commit") faults.commitReport?.(reported.result.data);
       return { result: resultOf(reported.result ?? {}, true), ...(id === "commit" ? faults.response : {}) };
     } catch (error) {
       failures.push(error);
@@ -217,7 +222,7 @@ async function setup(t) {
   let dispatch;
   registerMcpDispatch({ setRequestHandler: (_schema, handler) => { dispatch = handler; } }, container, () => ({}));
   const direct = (operation, args) => dispatch({ params: {
-    name: operation === "patch_notes" ? "sv_edit" : "sv_read", arguments: { operation, arguments: args },
+    name: operation === "patch_notes" ? "sv_edit" : operation === "read" ? "sv_artifact" : "sv_read", arguments: { operation, arguments: args },
   } }).then(callData);
   const context = async (operation = "snapshot", args = scope) => {
     const result = await direct(operation, args);
@@ -230,7 +235,10 @@ async function setup(t) {
     const pipe = await openSurface(model);
     t.after(() => pipe.close());
     pipe.container.notePatchService.now = now;
-    return (operation, args) => pipe.callTool(operation, args).then(callData);
+    return Object.assign((operation, args) => pipe.callTool(operation, args).then(callData), {
+      advanceEpoch: () => pipe.container.bridge.emit("attach", { epoch: pipe.container.hostSession.getStatus().epoch + 1 }),
+      requests: pipe.requests,
+    });
   };
   const seal = (contextId, patches) => {
     const { artifactStore, serverSessionId, snapshotService } = container;
@@ -303,6 +311,7 @@ for (const drift of ["fingerprint", "attributes", "shared references"]) {
   test(`the commit rechecks ${drift} before any Undo or setter`, async (t) => {
     const f = await setup(t);
     const id = await f.context();
+    const epoch = f.session.getStatus().epoch;
     f.faults.beforeCommit = (state) => {
       if (drift === "fingerprint") state.rows[2].getPitch = 67;
       if (drift === "attributes") state.rows[0].getAttributes.tF0Right = 0.6;
@@ -312,6 +321,8 @@ for (const drift of ["fingerprint", "attributes", "shared references"]) {
     assert.equal(result.error?.code, "STALE_CONTEXT");
     assert.equal(result.effects, "none");
     assert.deepEqual(f.commits().map(({ setters, boundaries }) => [setters, boundaries]), [[0, 0]]);
+    assert.equal(f.session.getStatus().epoch, epoch);
+    assert.ok(f.container.snapshotService.getContext(id, epoch));
   });
 }
 
@@ -328,6 +339,8 @@ test("direct restores the setter that changed then threw, while the pipe leaves 
   assert.equal(old.status, "rolled_back");
   assert.equal(direct.rollback.verified, true);
   assert.equal(direct.rollback.evidence.restored[0].pitch, 60);
+  assert.equal(direct.data.attemptedChangedNotes, 1);
+  assert.deepEqual(direct.data.appliedDiff, []);
   assert.equal(f.state.rows[0].getPitch, 60);
   assert.equal(await f.model.host.call({ handle: f.model.notes[0].handle, method: "getPitch" }), 65);
   assert.deepEqual(f.commits()[0].trace, ["undo", "setPitch", "setPitch", "getPitch", "undo"]);
@@ -349,13 +362,16 @@ test("atomic false keeps completed writes and skips compensation", async (t) => 
   const f = await setup(t);
   const id = await f.context();
   f.state.fault = "setter-reject";
-  const result = await f.patch(id, { atomic: false, patches: [{ note: 0, set: { pitch: 65, lyrics: "re" } }] });
+  const result = await f.patch(id, { atomic: false, patches: [
+    { note: 0, set: { pitch: 65 } }, { note: 1, set: { lyrics: "re" } },
+  ] });
   assert.equal(result.status, "partial");
   assert.equal(result.rollback?.verified, undefined);
-  assert.equal(result.data.attemptedChangedNotes, 1);
-  assert.equal(result.data.remainingChangedNotes, 1);
+  assert.equal(result.data.attemptedChangedNotes, 2);
+  assert.deepEqual(result.data.appliedDiff, [{ field: "pitch", indexInGroup: 0, position: 0, from: 60, to: 65 }]);
+  assert.equal(result.data.remainingChangedNotes, null);
   assert.equal(f.state.rows[0].getPitch, 65);
-  assert.equal(f.state.rows[0].getLyrics, "a");
+  assert.equal(f.state.rows[1].getLyrics, "i");
   assert.deepEqual(f.commits()[0].trace, ["undo", "setPitch", "setLyrics", "undo"]);
 });
 
@@ -470,4 +486,126 @@ test("concurrent commits of the same PlanRef run at most one commit program", as
   assert.deepEqual(results.map(({ status }) => status).sort(), ["failed", "succeeded"]);
   assert.equal(results.find(({ status }) => status === "failed").error.code, "PLAN_ALREADY_EXECUTED");
   assert.deepEqual(f.commits().map(({ setters, boundaries }) => [setters, boundaries]), [[1, 2]]);
+});
+
+for (const evidence of ["invalid verify value", "invalid restore value", "unreported restore failure"]) {
+  test(`contradictory commit report (${evidence}) is unknown and cannot be replayed`, async (t) => {
+    const f = await setup(t);
+    const id = await f.context("snapshot_range", range);
+    const related = await f.context();
+    const epoch = f.session.getStatus().epoch;
+    const planRef = f.seal(id, pitch(65).patches);
+    const apply = (action) => f.direct("patch_notes", { action, planRef, executionOptions: { waitFor: "none" } });
+    assert.equal((await apply("dry_run")).status, "dry_run");
+    f.state.fault = evidence === "invalid verify value" ? "" : "setter-throws";
+    f.faults.commitReport = (report) => {
+      if (evidence === "invalid verify value") report.verification[0].value = 60;
+      else report.restored[0].value = 65;
+      if (evidence === "unreported restore failure") {
+        report.status = "restore_failed";
+        report.restored = [];
+        report.unrestored = [0];
+        // 声称第一项未恢复，但实际回复没有第一项的读回或读回失败证据。
+      }
+    };
+    const start = f.fake.requests.length;
+    const result = await apply("commit");
+    assert.equal(result.status, "outcome_unknown");
+    assert.equal(result.effects, "unknown");
+    assert.throws(() => f.container.snapshotService.getContext(related, epoch));
+    assert.equal((await apply("commit")).error.code, "PLAN_ALREADY_EXECUTED");
+    assert.equal(f.fake.requests.length - start, 3);
+    assert.equal(f.commits().length, 1);
+    assert.equal(f.commits()[0].setters, evidence === "invalid verify value" ? 1 : 2);
+  });
+}
+
+test("atomic false counts the throwing setter as attempted with unknown remaining changes", async (t) => {
+  const f = await setup(t);
+  const id = await f.context();
+  f.state.fault = "setter-throws";
+  const result = await f.patch(id, { atomic: false, ...pitch(65) });
+  assert.equal(result.status, "partial");
+  assert.equal(result.effects, "may_remain");
+  assert.equal(f.state.rows[0].getPitch, 65);
+  assert.equal(result.data.attemptedChangedNotes, 1);
+  assert.deepEqual(result.data.appliedDiff, []);
+  assert.equal(result.data.remainingChangedNotes, null);
+  assert.equal(result.data.actuallyChangedNotes, null);
+  assert.deepEqual(f.commits()[0].trace, ["undo", "setPitch", "undo"]);
+});
+
+test("switching projects during commit expires old Contexts and PlanRefs even after switching back", async (t) => {
+  const f = await setup(t);
+  const id = await f.context("snapshot_range", range);
+  const other = await f.context();
+  const epoch = f.session.getStatus().epoch;
+  const planRef = f.seal(id, pitch(65).patches);
+  const apply = (action) => f.direct("patch_notes", { action, planRef, executionOptions: { waitFor: "none" } });
+  assert.equal((await apply("dry_run")).status, "dry_run");
+  f.faults.beforeCommit = (state) => { state.fileName = "another-project"; };
+  const result = await apply("commit");
+  assert.equal(result.error?.code, "STALE_CONTEXT");
+  assert.equal(result.effects, "none");
+  delete f.faults.beforeCommit;
+  delete f.state.fileName;
+  assert.equal((await f.patch(other, pitch(65))).error?.code, "STALE_CONTEXT");
+  assert.equal((await apply("commit")).error?.code, "STALE_CONTEXT");
+  assert.equal(f.session.getStatus().epoch, epoch + 1);
+  assert.deepEqual(f.commits().map(({ setters, boundaries }) => [setters, boundaries]), [[0, 0]]);
+  assert.equal((await f.patch(await f.context(), pitch(65))).status, "succeeded");
+});
+
+test("cached cursors and artifacts follow PIPE across epoch changes and related writes", async (t) => {
+  const f = await setup(t, { initialPhonemes: "a" });
+  const pipe = await f.openPipe();
+  const capture = async (call) => {
+    const group = (await call("snapshot", { ...scope, pageSize: 1 })).data;
+    const response = await call("snapshot_range", { ...range, budgets: { notes: 1 } });
+    assert.equal(response.status, "succeeded", JSON.stringify(response));
+    const ranged = response.data;
+    assert.ok(group.page.nextCursor);
+    assert.ok(ranged.page.nextCursor);
+    assert.ok(ranged.artifactRef, JSON.stringify(response));
+    return { group, ranged };
+  };
+  const checkReads = async (call, { group, ranged }, status) => {
+    for (const [operation, cursor] of [["snapshot", group.page.nextCursor], ["snapshot_range", ranged.page.nextCursor]]) {
+      const result = await call(operation, { cursor });
+      assert.equal(result.status, status);
+      if (status === "failed") assert.equal(result.error.code, "EXPIRED_CURSOR");
+    }
+    assert.equal((await call("read", { artifactId: ranged.artifactRef.artifactId })).status, "succeeded");
+  };
+
+  const d = await capture(f.direct);
+  const p = await capture(pipe);
+  f.state.fileName = "another-project";
+  await f.context();
+  pipe.advanceEpoch();
+  assert.equal((await f.patch(d.group.contextId, pitch(65))).error?.code, "STALE_CONTEXT");
+  assert.equal((await pipe("patch_notes", { contextId: p.group.contextId, action: "commit", waitFor: "none", ...pitch(65) })).error?.code, "STALE_CONTEXT");
+  const dRequests = f.fake.requests.length;
+  const pRequests = pipe.requests.length;
+  await checkReads(f.direct, d, "succeeded");
+  await checkReads(pipe, p, "succeeded");
+  assert.equal(f.fake.requests.length, dRequests);
+  assert.equal(pipe.requests.length, pRequests);
+
+  const newD = await capture(f.direct);
+  const newP = await capture(pipe);
+  assert.equal((await f.patch(newD.group.contextId, pitch(65))).status, "succeeded");
+  assert.equal((await pipe("patch_notes", { contextId: newP.group.contextId, action: "commit", waitFor: "none", ...pitch(65) })).status, "succeeded");
+  await checkReads(f.direct, newD, "failed");
+  await checkReads(pipe, newP, "failed");
+});
+
+test("verified detune accepts independently observed float32 rounding", async (t) => {
+  const f = await setup(t);
+  const id = await f.context();
+  f.state.fault = "float32";
+  const result = await f.patch(id, { patches: [{ note: 0, set: { detuneCents: 9.1 } }] });
+  assert.equal(result.status, "succeeded");
+  assert.notEqual(Math.fround(9.1), 9.1);
+  assert.equal(result.verification.evidence.observed[0].detuneCents, Math.fround(9.1));
 });

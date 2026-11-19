@@ -1,6 +1,7 @@
 import { isRecord } from "../../contracts/value-shape.js";
-import { FIELD_BY_NAME, isNonNegativeSafeInteger as isIndex, validateNoteFieldValue } from "../../domains/notes/note-fields.js";
-import { decodeWireValue } from "../protocol/wire-codec.js";
+import { FIELD_BY_NAME, fieldMatches, isNonNegativeSafeInteger as isIndex, normalizeAttributes, validateNoteFieldValue } from "../../domains/notes/note-fields.js";
+import { decodeWireValue, getWireArrayMetadata } from "../protocol/wire-codec.js";
+import { encodeLuaLiteral } from "./lua-literal.js";
 import type { ProjectWitness } from "./programs.js";
 import { isCaptureError, isNote, type CaptureError, type CapturedNote } from "./read-captures.js";
 import { decodeCommitReport, type CommitReport } from "./transactions.js";
@@ -67,18 +68,56 @@ export function isNoteCommitInput(value: unknown): value is NoteCommitInput {
     || !Array.isArray(value.project.mainGroups) || value.project.mainGroups.length === 0
     || !Array.isArray(value.writes) || value.writes.length === 0 || !value.writes.every(isFieldValue)
     || !Array.isArray(value.verify) || !value.verify.every(isFieldValue) || !isNoteEditFacts(value)) return false;
-  const notes = new Set(value.notes.map((note) => note.indexInGroup));
+  const notes = new Map(value.notes.map((note) => [note.indexInGroup, note]));
   const verification = new Set(value.verify.map(fieldKey));
-  return value.verify.every((item) => notes.has(item.note)) && value.writes.every((item) => {
-    const spec = FIELD_BY_NAME.get(item.field);
-    if (!spec || !verification.has(fieldKey(item))) return false;
-    validateNoteFieldValue(spec, item.value, item.field);
-    return true;
-  });
+  const writes = new Set(value.writes.map(fieldKey));
+  return notes.size === value.notes.length && verification.size === value.verify.length
+    && writes.size === value.writes.length && value.verify.every((item) => {
+      const note = notes.get(item.note);
+      return note !== undefined && Object.hasOwn(note, item.field);
+    }) && value.writes.every((item) => {
+      const spec = FIELD_BY_NAME.get(item.field);
+      if (!spec || !verification.has(fieldKey(item))) return false;
+      validateNoteFieldValue(spec, item.value, item.field);
+      return true;
+    });
 }
 
 function fieldKey(value: NoteFieldValue): string {
   return value.note + ":" + value.field;
+}
+
+// Lua 字面量不接收 wire codec 的非枚举元数据，稀疏序列保留实际出现的索引。
+function literalFact(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const metadata = getWireArrayMetadata(value);
+    if (metadata?.sparse) {
+      return { $sv: "sparse-array", entries: metadata.observedIndices.map((index) => [index, literalFact(value[index])]) };
+    }
+    return value.map(literalFact);
+  }
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, literalFact(item)]));
+  return value;
+}
+
+export function encodeNoteCommitInput(input: NoteCommitInput): string {
+  return encodeLuaLiteral({
+    ...input,
+    verify: input.verify.map((item) => ({ ...item, value: literalFact(item.value) })),
+    notes: input.notes.map((note) => note.attributes === undefined ? note : {
+      ...note, attributes: note.attributes === null ? null : literalFact(normalizeAttributes(note.attributes)),
+    }),
+  });
+}
+
+function matchesObserved(field: string, expected: unknown, observed: unknown): boolean {
+  const spec = FIELD_BY_NAME.get(field);
+  if (!spec) return false;
+  if (spec.kind === "attributes") {
+    if (isRecord(expected)) expected = normalizeAttributes(expected);
+    if (isRecord(observed)) observed = normalizeAttributes(observed);
+  }
+  return fieldMatches(spec, expected, observed);
 }
 
 export function decodeNoteCommit(raw: unknown, input: NoteCommitInput): NoteCommitReport | null {
@@ -87,8 +126,10 @@ export function decodeNoteCommit(raw: unknown, input: NoteCommitInput): NoteComm
     const verified: VerifiedField[] = [];
     for (const [index, item] of value.entries()) {
       const entry: unknown = item;
+      const expected = input.verify[index];
       if (!isFieldValue(entry) || !("matches" in entry) || typeof entry.matches !== "boolean"
-        || fieldKey(entry) !== fieldKey(input.verify[index])) return null;
+        || fieldKey(entry) !== fieldKey(expected)
+        || entry.matches !== matchesObserved(entry.field, expected.value, entry.value)) return null;
       verified.push({ note: entry.note, field: entry.field, value: entry.value, matches: entry.matches });
     }
     return verified;
@@ -96,8 +137,28 @@ export function decodeNoteCommit(raw: unknown, input: NoteCommitInput): NoteComm
   if (!report || report.status === "rejected") return report;
   if (report.verification && (report.status === "verified") !== report.verification.every((item) => item.matches)) return null;
   if (report.status === "reverted" || report.status === "restore_failed") {
-    const attempted = new Set(input.writes.slice(0, report.attempted).map(fieldKey));
-    if (report.restored.some((item) => !attempted.delete(fieldKey(item))) || (report.status === "reverted" && attempted.size)) return null;
+    const attempted = input.writes.slice(0, report.attempted);
+    const restored = new Map(report.restored.map((item) => [fieldKey(item), item]));
+    const baselines = new Map(input.notes.map((note) => [note.indexInGroup, note]));
+    const unrestored = new Set(report.unrestored);
+    if (restored.size !== report.restored.length || (report.status === "reverted" && report.restoreError)) return null;
+    for (const [index, write] of attempted.entries()) {
+      const key = fieldKey(write);
+      const observed = restored.get(key);
+      const baseline = baselines.get(write.note);
+      if (!isRecord(baseline) || !Object.hasOwn(baseline, write.field)) return null;
+      if (!observed) {
+        if (!unrestored.has(index) || !report.restoreError) return null;
+        continue;
+      }
+      restored.delete(key);
+      const matched = matchesObserved(write.field, baseline[write.field], observed.value);
+      const markedUnrestored = unrestored.has(index);
+      if (!matched && !markedUnrestored) return null;
+      // 恢复调用抛错时仍可能读回旧值，此时 Lua 保守报告恢复失败。
+      if (matched && markedUnrestored && !report.restoreError) return null;
+    }
+    if (restored.size !== 0) return null;
   }
   return report;
 }

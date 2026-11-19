@@ -80,7 +80,14 @@ export class DirectHostSession {
           const commit = this.trackConnection(() => runCommit(this.transport, id, input, this.deadline()));
           pending = commit;
           try {
-            return await commit;
+            const report = await commit;
+            if (report.status === "rejected" && report.reason === "project_changed") {
+              // 保留进程身份，让旧工程的授权在切回同名工程后仍然失效。
+              this.epoch++;
+              this.project = null;
+              bootstrap = null;
+            }
+            return report;
           } finally {
             pending = undefined;
           }

@@ -15,7 +15,7 @@ type ExecutedReport<T, R> = ExecutedBase<T> & (
       restored: R; unrestored: number[]; restoreError?: TransactionError }
 );
 export type CommitReport<T, R> =
-  | { status: "rejected"; error: TransactionError }
+  | { status: "rejected"; error: TransactionError; reason?: "project_changed" }
   | ExecutedReport<T, R>;
 
 export function isTransactionError(value: unknown): value is TransactionError {
@@ -31,8 +31,10 @@ export function decodeCommitReport<T, R>(
 ): CommitReport<T, R> | null {
   if (!isRecord(value)) return null;
   if (value.status === "rejected") {
-    return Object.keys(value).length === 2 && isTransactionError(value.error)
-      ? { status: "rejected", error: value.error } : null;
+    const { error, reason } = value;
+    if (!isTransactionError(error) || Object.keys(value).length !== (reason === undefined ? 2 : 3)
+      || (reason !== undefined && (reason !== "project_changed" || error.code !== "STALE_CONTEXT"))) return null;
+    return { status: "rejected", error, reason };
   }
   const { status, boundaries, attempted, applied, closeError } = value;
   if ((boundaries !== 1 && boundaries !== 2) || typeof attempted !== "number"

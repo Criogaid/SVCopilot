@@ -21,7 +21,6 @@ import {
 import { dryRunFromAction } from "../../execution/mutation-action.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { SHARED_TARGET_CONFIRMATION_POLICY } from "../../context/shared-target.js";
-import { getWireArrayMetadata } from "../../host/protocol/wire-codec.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { undoEvidence } from "../../contracts/transaction-evidence.js";
 import { isRecord } from "../../contracts/value-shape.js";
@@ -34,7 +33,7 @@ import type { RangeOccurrence } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
 import type { OperationDiagnostics } from "../../execution/operation-diagnostics.js";
 
-import { FIELD_BY_NAME, FIELD_ORDER, NOTE_FIELD_FLOAT_TOLERANCE, NOTE_FIELD_SPECS, isNonNegativeSafeInteger, validateNoteFieldValue, type FieldSpec } from "./note-fields.js";
+import { FIELD_BY_NAME, FIELD_ORDER, NOTE_FIELD_SPECS, attributeKeysMatch, fieldMatches, isNonNegativeSafeInteger, jsonValueCloseEnough, jsonValueEquals, normalizeAttributes, numbersClose, validateNoteFieldValue, type FieldSpec } from "./note-fields.js";
 export { NOTE_FIELD_SPECS, validateNoteFieldValue } from "./note-fields.js";
 
 type Warning = { code: string; message: string };
@@ -454,13 +453,10 @@ export class NotePatchService {
         const verify = targets.flatMap((target) => NOTE_FIELD_SPECS
           .filter(({ field }) => Object.hasOwn(target.set, field))
           .map(({ field }) => ({ note: target.indexInGroup, field,
-            value: plainFact(patchedNoteFieldValue(field, target.current[field], target.set[field])) })));
+            value: patchedNoteFieldValue(field, target.current[field], target.set[field]) })));
         const invalidate = () => this.snapshotService.store.invalidateGroup(epoch, { ...path, ...data.group }, input.contextId);
         const commit = () => lease.commit("commitNotePatchV1", {
           ...data, path, project, atomic: input.atomic, verify,
-          notes: data.notes.map((note) => note.attributes === undefined ? note : {
-            ...note, attributes: note.attributes === null ? null : plainFact(normalizeAttributes(note.attributes)),
-          }),
           writes: plannedDiff.map((entry) => ({ note: entry.indexInGroup, field: entry.field, value: entry.writeValue })),
         });
         let report: Awaited<ReturnType<typeof commit>>;
@@ -500,11 +496,13 @@ export class NotePatchService {
         }
         const reverted = report.status === "reverted";
         const attemptedDiff = plannedDiff.slice(0, report.attempted);
-        const remaining = report.status === "partial" ? undefined : new Set(report.unrestored.map((index) => attemptedDiff[index].indexInGroup)).size;
+        const remaining = report.status === "partial"
+          ? null
+          : new Set(report.unrestored.map((index) => attemptedDiff[index].indexInGroup)).size;
         return {
           ...failed(report.error.code, report.error.message, reverted ? "reverted" : "may_remain"),
           status: report.status === "partial" ? "partial" : reverted ? "rolled_back" : "rollback_failed",
-          atomicity, data: patchResultData(targets, plannedDiff, report.status === "partial" ? appliedDiff : attemptedDiff, remaining),
+          atomicity, data: patchResultData(targets, plannedDiff, appliedDiff, remaining, attemptedDiff),
           rollback: report.status === "partial" ? { attempted: false, verified: null } : {
             attempted: true, verified: reverted,
             ...(report.restoreError ? { error: report.restoreError } : {}),
@@ -733,19 +731,6 @@ function fieldsByNote(fields: NoteFieldValue[]): Record<number, Record<string, u
   const result: Record<number, Record<string, unknown>> = {};
   for (const field of fields) (result[field.note] ??= {})[field.field] = normalizedObserved(field);
   return result;
-}
-
-// 字面量不接收 wire codec 的非枚举元数据，稀疏序列保留实际出现的索引。
-function plainFact(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    const metadata = getWireArrayMetadata(value);
-    if (metadata?.sparse) {
-      return { $sv: "sparse-array", entries: metadata.observedIndices.map((index) => [index, plainFact(value[index])]) };
-    }
-    return value.map(plainFact);
-  }
-  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, plainFact(item)]));
-  return value;
 }
 
 function assignLyrics(input: PatchInput, source: ContextSource, resolved: PatchTargetFacts): void {
@@ -1044,75 +1029,16 @@ function buildPlannedDiff(targets: PatchTarget[]): PatchDiff[] {
   return diff;
 }
 
-function fieldMatches(spec: FieldSpec, requested: unknown, observed: unknown): boolean {
-  // 写入的 attributes 已是全量合并对象，读回按完整对象比较（含浮点容差）。
-  if (spec.kind === "attributes") return jsonValueCloseEnough(observed, requested);
-  // 宿主可能以 float32 存储 detune 等浮点字段，读回带量化误差；精确比较会误触发回滚。
-  if (spec.kind === "finiteNumber") return numbersClose(observed, requested);
-  return jsonValueEquals(observed, requested);
-}
-
-// attributes 的 expected 仍是部分匹配：只要求请求过的 key 与观测值一致。
-function attributeKeysMatch(requested: unknown, observed: unknown): boolean {
-  if (!isRecord(requested)) return false;
-  if (!isRecord(observed)) return false;
-  return Object.entries(requested).every(([key, value]) =>
-    jsonValueCloseEnough(observed[key], value)
-  );
-}
-
-// 浮点相对容差比较：覆盖 float32 量化（相对误差 ~1.2e-7 < 1e-6）。
-// 只用于浮点字段；blick/pitch 等整数结构字段必须精确比较。
-function numbersClose(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== "number" || typeof b !== "number") return false;
-  if (Number.isNaN(a) && Number.isNaN(b)) return true;
-  return Math.abs(a - b) <= Math.max(NOTE_FIELD_FLOAT_TOLERANCE, Math.abs(b) * NOTE_FIELD_FLOAT_TOLERANCE);
-}
-
-function jsonValueCloseEnough(a: unknown, b: unknown): boolean {
-  if (typeof a === "number" || typeof b === "number") return numbersClose(a, b);
-  if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((item, index) => jsonValueCloseEnough(item, b[index]));
-  }
-  if (isRecord(a) && isRecord(b)) {
-    const keysA = Object.keys(a);
-    const keysB = Object.keys(b);
-    if (keysA.length !== keysB.length) return false;
-    return keysA.every((key) => Object.hasOwn(b, key) && jsonValueCloseEnough(a[key], b[key]));
-  }
-  return false;
-}
-
-// 管道解码出的嵌套对象是 null-prototype；比较必须按 JSON 值结构进行，
-// 不能用 isDeepStrictEqual（它区分 prototype，会把合法读回判为不等）。
-function jsonValueEquals(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a === "number" && typeof b === "number") {
-    return Number.isNaN(a) && Number.isNaN(b);
-  }
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((item, index) => jsonValueEquals(item, b[index]));
-  }
-  if (isRecord(a) && isRecord(b)) {
-    const keysA = Object.keys(a);
-    const keysB = Object.keys(b);
-    if (keysA.length !== keysB.length) return false;
-    return keysA.every((key) => Object.hasOwn(b, key) && jsonValueEquals(a[key], b[key]));
-  }
-  return false;
-}
-
 // attemptedChangedNotes 是"曾写过"的音符数；remainingChangedNotes 是最终仍偏离原值的数量
 // （成功 = attempted；已验证回滚 = 0；结果不可知 = null）。actuallyChangedNotes 与后者同义。
 function patchResultData(
   targets: PatchTarget[],
   plannedDiff: PatchDiff[],
   appliedDiff: PatchDiff[],
-  remainingChangedNotes?: number | null
+  remainingChangedNotes?: number | null,
+  attemptedDiff = appliedDiff,
 ) {
-  const attempted = new Set(appliedDiff.map((entry) => entry.indexInGroup)).size;
+  const attempted = new Set(attemptedDiff.map((entry) => entry.indexInGroup)).size;
   const remaining = remainingChangedNotes === undefined ? attempted : remainingChangedNotes;
   return {
     processedNotes: targets.length,
@@ -1143,19 +1069,6 @@ function pickAttributeValues(source: unknown, keys: string[]): Record<string, un
     if (Object.hasOwn(record, key)) selected[key] = record[key];
   }
   return selected;
-}
-
-function normalizeAttributes(value: unknown): Record<string, unknown> {
-  if (
-    isRecord(value) &&
-    value.$sv === "table" &&
-    value.shape === "unknown" &&
-    Array.isArray(value.entries) &&
-    value.entries.length === 0
-  ) {
-    return {};
-  }
-  return isRecord(value) ? value : {};
 }
 
 function requireFieldSpec(field: string): FieldSpec {

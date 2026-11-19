@@ -2,7 +2,7 @@
 local function runTransaction(project, atomic, prepare)
   local ready, prepared, rejection = pcall(prepare)
   if not ready then return { status = "rejected", error = { code = "HOST_CALL_FAILED", message = tostring(prepared) } } end
-  if not prepared then return { status = "rejected", error = rejection.error } end
+  if not prepared then return { status = "rejected", error = rejection.error, reason = rejection.reason } end
   local opened, openError = pcall(function() project:newUndoRecord() end)
   if not opened then return { status = "rejected", error = { code = "HOST_CALL_FAILED", message = tostring(openError) } } end
 
