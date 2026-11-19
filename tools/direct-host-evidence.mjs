@@ -18,7 +18,7 @@ const EXPECTED_PRODUCT_VERSION = "2.3.0.0";
 const TOOL_TIMEOUT_MS = 10_000;
 const execFileAsync = promisify(execFile);
 
-const PROJECT_GUARD = `
+export const PROJECT_GUARD = `
 local project = SV:getProject()
 local info = SV:getHostInfo()
 assert(info.hostVersion == ARGS.version and project:getFileName() == "" and project:getNumTracks() == 1)
@@ -122,7 +122,7 @@ function createDispatch(container) {
   return (operation, args) => dispatch({ params: { name: operation === "patch_notes" ? "sv_edit" : "sv_read", arguments: { operation, arguments: args } } });
 }
 
-async function verifyOwnedProcess(pid, transport, write) {
+export async function verifyOwnedProcess(pid, transport, write) {
   if (write) {
     const { stdout } = await execFileAsync("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
       "$ErrorActionPreference = 'Stop'; Get-CimInstance Win32_Process -Filter \"Name='synthv-studio.exe'\" | Select-Object -ExpandProperty ProcessId"],
