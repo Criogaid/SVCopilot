@@ -12,6 +12,10 @@ local function run()
   return assert(load(source, "=program", "t", env))()
 end
 
-fixture.check(run())
-fixture.check(run())
-io.write("2\n")
+if fixture.execute then
+  fixture.execute(run)
+else
+  fixture.check(run())
+  fixture.check(run())
+  io.write("2\n")
+end

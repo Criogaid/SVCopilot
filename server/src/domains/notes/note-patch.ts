@@ -1,9 +1,14 @@
 import {
   appendSharedTargetDryRunWarnings,
+  assertSharedTargetConfirmed,
   contextGroupNoteCount,
+  type ContextSource,
   ensureSharedTargetConfirmed,
   resolveContextTarget,
 } from "../../context/context-target.js";
+import { DirectHostSession } from "../../host/direct/direct-session.js";
+import { capturePatchTarget } from "./note-patch-capture.js";
+import type { NoteFieldValue } from "../../host/direct/note-edit-programs.js";
 import { preparePlanExecution } from "../../execution/plan-reference.js";
 import { createOperationDiagnostics } from "../../execution/operation-diagnostics.js";
 import {
@@ -11,10 +16,12 @@ import {
   nestedProcessingStatus,
   normalizeProcessingWaitTiming,
   waitForProcessing,
+  waitForDirectProcessing,
 } from "../../execution/processing.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { SHARED_TARGET_CONFIRMATION_POLICY } from "../../context/shared-target.js";
+import { getWireArrayMetadata } from "../../host/protocol/wire-codec.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { undoEvidence } from "../../contracts/transaction-evidence.js";
 import { isRecord } from "../../contracts/value-shape.js";
@@ -27,19 +34,9 @@ import type { RangeOccurrence } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
 import type { OperationDiagnostics } from "../../execution/operation-diagnostics.js";
 
-type FieldKind =
-  | "nonNegativeInteger"
-  | "positiveInteger"
-  | "midiPitch"
-  | "string"
-  | "finiteNumber"
-  | "attributes";
-interface FieldSpec {
-  field: string;
-  getter: string;
-  setter: string;
-  kind: FieldKind;
-}
+import { FIELD_BY_NAME, FIELD_ORDER, NOTE_FIELD_FLOAT_TOLERANCE, NOTE_FIELD_SPECS, isNonNegativeSafeInteger, validateNoteFieldValue, type FieldSpec } from "./note-fields.js";
+export { NOTE_FIELD_SPECS, validateNoteFieldValue } from "./note-fields.js";
+
 type Warning = { code: string; message: string };
 type SleepFunction = (ms: number) => void | Promise<void>;
 type ProcessingWaitKind = "none" | Parameters<typeof waitForProcessing>[1]["kind"];
@@ -55,7 +52,7 @@ interface PatchRequestItem {
   set: Record<string, unknown>;
   expected?: Record<string, unknown>;
 }
-interface PatchInput {
+export interface PatchInput {
   contextId: string;
   patches: PatchRequestItem[];
   lyrics?: { lyrics: string[]; phonemes?: Array<string | null>; languageOverride?: string };
@@ -70,9 +67,7 @@ interface PatchInput {
   pollIntervalMs: number;
 }
 
-type PatchResolved = Awaited<ReturnType<typeof resolveContextTarget>> & {
-  roots: { sv: unknown; project: unknown; [key: string]: unknown };
-  group: unknown;
+export interface PatchTargetFacts {
   notes: unknown[];
   fingerprints: NoteFingerprintRecord[];
   occurrence?: RangeOccurrence;
@@ -80,6 +75,11 @@ type PatchResolved = Awaited<ReturnType<typeof resolveContextTarget>> & {
   contextPositionByIndexInGroup: Map<number, number>;
   groupNoteCount?: number;
   targetNoteCount?: number;
+}
+
+type PatchResolved = Awaited<ReturnType<typeof resolveContextTarget>> & PatchTargetFacts & {
+  roots: { sv: unknown; project: unknown; [key: string]: unknown };
+  group: unknown;
 };
 
 interface PatchTarget {
@@ -117,28 +117,6 @@ interface ProcessingObservation {
   warnings: Warning[];
 }
 
-// 字段表同时决定确定性写入顺序：先时间/音高结构，再文本，再表达属性。
-export const NOTE_FIELD_SPECS = [
-  { field: "onsetBlick", getter: "getOnset", setter: "setOnset", kind: "nonNegativeInteger" },
-  { field: "durationBlick", getter: "getDuration", setter: "setDuration", kind: "positiveInteger" },
-  { field: "pitch", getter: "getPitch", setter: "setPitch", kind: "midiPitch" },
-  { field: "lyrics", getter: "getLyrics", setter: "setLyrics", kind: "string" },
-  { field: "phonemesOverride", getter: "getPhonemes", setter: "setPhonemes", kind: "string" },
-  {
-    field: "languageOverride",
-    getter: "getLanguageOverride",
-    setter: "setLanguageOverride",
-    kind: "string",
-  },
-  { field: "detuneCents", getter: "getDetune", setter: "setDetune", kind: "finiteNumber" },
-  { field: "attributes", getter: "getAttributes", setter: "setAttributes", kind: "attributes" },
-] as const satisfies readonly FieldSpec[];
-const FIELD_BY_NAME: ReadonlyMap<string, FieldSpec> = new Map(
-  NOTE_FIELD_SPECS.map((spec) => [spec.field, spec])
-);
-const FIELD_ORDER: ReadonlyMap<string, number> = new Map(
-  NOTE_FIELD_SPECS.map((spec, index) => [spec.field, index])
-);
 const PROCESSING_FIELDS = new Set<string>([
   "lyrics",
   "phonemesOverride",
@@ -147,7 +125,7 @@ const PROCESSING_FIELDS = new Set<string>([
 export const MAX_PATCHES = 200;
 
 export class NotePatchService {
-  readonly session: ExclusiveSession;
+  readonly session: ExclusiveSession | DirectHostSession;
   readonly snapshotService: SnapshotService;
   readonly sleep?: SleepFunction;
   readonly now: () => number;
@@ -155,7 +133,7 @@ export class NotePatchService {
   readonly sessionId: string | null;
 
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     snapshotService: SnapshotService,
     { sleepFn, now = () => Date.now(), artifactStore = null, sessionId = null }: PatchServiceOptions = {}
   ) {
@@ -190,7 +168,10 @@ export class NotePatchService {
     const input = normalizeRequest(resolvedRequest);
     diagnostics?.markValidationComplete();
     diagnostics?.markCoordinatorRequested();
-    const result = await planExecution.run(() => this.session.withExclusive(async (hostLease) => {
+    const session = this.session;
+    const result = await planExecution.run<Record<string, unknown>>(() => session instanceof DirectHostSession
+      ? this.patchDirect(session, input, planScopeSource, diagnostics)
+      : session.withExclusive(async (hostLease) => {
       diagnostics?.markCoordinatorAcquired();
       const host: HostSession = diagnostics
         ? diagnostics.instrumentHost(
@@ -223,34 +204,7 @@ export class NotePatchService {
           noteIndicesInGroup: input.lyrics ? undefined : input.patches.map((patch) => patch.note),
           diagnostics,
         }) as PatchResolved;
-        if (input.lyrics) {
-          // 分配只覆盖完整捕获的目标，绝不把截断组或分页正文当成整个选区。
-          if (source.kind === "snapshot" && source.stored.context.kind === "group"
-              && contextGroupNoteCount(source.stored) !== resolved.notes.length) {
-            throw codedError("INVALID_CONTEXT", "group notes were not fully captured; capture a narrower range");
-          }
-          if (resolved.contextKind === "range" && resolved.occurrence?.noteFingerprints?.length !== resolved.notes.length) {
-            throw codedError("INVALID_CONTEXT", "range note fingerprints are incomplete or duplicated");
-          }
-          if (resolved.notes.length !== input.lyrics.lyrics.length) {
-            throw codedError("LYRIC_COUNT_MISMATCH", `Captured ${resolved.notes.length} note(s), but received ${input.lyrics.lyrics.length} lyric item(s).`);
-          }
-          if (resolved.notes.length === 0) {
-            throw codedError("NO_SELECTED_NOTES", "The snapshot context contains no notes.");
-          }
-          if (input.lyrics.phonemes && input.lyrics.phonemes.length !== resolved.notes.length) {
-            throw codedError("PHONEME_COUNT_MISMATCH", `Captured ${resolved.notes.length} note(s), but received ${input.lyrics.phonemes.length} phoneme item(s).`);
-          }
-          const assignment = input.lyrics;
-          input.patches = resolved.fingerprints.map((fingerprint, index) => ({
-            note: fingerprint.indexInGroup,
-            set: {
-              lyrics: assignment.lyrics[index],
-              ...(assignment.phonemes?.[index] != null ? { phonemesOverride: assignment.phonemes[index] } : {}),
-              ...(assignment.languageOverride !== undefined ? { languageOverride: assignment.languageOverride } : {}),
-            },
-          }));
-        }
+        assignLyrics(input, source, resolved);
         const targets = resolveNoteTargets(input, resolved);
         const targetByPosition = new Map(targets.map((target) => [target.position, target]));
 
@@ -273,94 +227,9 @@ export class NotePatchService {
           await readPreflight();
         }
 
-        let expectedMismatches: Array<Record<string, unknown>> = [];
-        let plannedDiff: PatchDiff[] = [];
-        if (diagnostics) {
-          diagnostics.measureSync("planningMs", () => {
-            expectedMismatches = collectExpectedMismatches(targets);
-            plannedDiff = expectedMismatches.length === 0 ? buildPlannedDiff(targets) : [];
-          });
-        } else {
-          expectedMismatches = collectExpectedMismatches(targets);
-          plannedDiff = expectedMismatches.length === 0 ? buildPlannedDiff(targets) : [];
-        }
-        if (expectedMismatches.length > 0) {
-          return {
-            ...failed(
-              "EXPECTED_MISMATCH",
-              "One or more expected values did not match the current note state.",
-              "none"
-            ),
-            atomicity,
-            data: {
-              processedNotes: targets.length,
-              plannedChangedNotes: 0,
-              attemptedChangedNotes: 0,
-              remainingChangedNotes: 0,
-              actuallyChangedNotes: 0,
-              mismatches: expectedMismatches,
-            },
-            rollback: { attempted: false, verified: null },
-          };
-        }
-
-        const plannedChangedNotes = new Set(plannedDiff.map((entry) => entry.indexInGroup)).size;
-        if (plannedDiff.some((entry) => entry.field === "onsetBlick")) {
-          warnings.push({
-            code: "NOTE_ORDER_MAY_CHANGE",
-            message:
-              "Changing note onsets may reorder notes inside the group; stored indexInGroup values become stale after this write.",
-          });
-        }
-
-        if (input.dryRun) {
-          appendSharedTargetDryRunWarnings(resolved, input, warnings);
-          return {
-            ok: true,
-            status: "dry_run",
-            effects: "none",
-            atomicity,
-            data: {
-              processedNotes: targets.length,
-              plannedChangedNotes,
-              attemptedChangedNotes: 0,
-              remainingChangedNotes: 0,
-              actuallyChangedNotes: 0,
-              plannedDiff: publicDiff(plannedDiff),
-              appliedDiff: [],
-            },
-            rollback: { attempted: false, verified: null },
-            undo: undoEvidence(0),
-            verification: { attempted: false, passed: null },
-            warnings,
-            timing: { elapsedMs: this.now() - startedAt },
-          };
-        }
-
-        if (plannedDiff.length === 0) {
-          // no_change 没有写入，context 仍然准确；保留它让调用方免于无谓的重新快照
-          // （与 dry_run/EXPECTED_MISMATCH 路径一致）。
-          return {
-            ok: true,
-            status: "no_change",
-            effects: "none",
-            atomicity,
-            data: {
-              processedNotes: targets.length,
-              plannedChangedNotes: 0,
-              attemptedChangedNotes: 0,
-              remainingChangedNotes: 0,
-              actuallyChangedNotes: 0,
-              plannedDiff: [],
-              appliedDiff: [],
-            },
-            rollback: { attempted: false, verified: null },
-            undo: undoEvidence(0),
-            verification: { attempted: true, passed: true, evidence: { observed: {} } },
-            warnings,
-            timing: { elapsedMs: this.now() - startedAt },
-          };
-        }
+        const plan = planPatch(input, resolved, targets, warnings, startedAt, this.now, diagnostics);
+        if ("result" in plan) return plan.result;
+        const { plannedDiff } = plan;
 
         await ensureSharedTargetConfirmed(resolved, input);
 
@@ -407,10 +276,7 @@ export class NotePatchService {
             verificationEvidence = verified.evidence;
             verificationPassed = verified.passed;
             if (verified.unwrittenFieldMismatches > 0) {
-              warnings.push({
-                code: "UNWRITTEN_FIELDS_CHANGED",
-                message: "Explicitly requested fields drifted without a setter in this transaction; compensation restores only journaled writes, not those external changes.",
-              });
+              addUnwrittenWarning(warnings);
             }
           } catch (error) {
             verifyError = error;
@@ -503,87 +369,16 @@ export class NotePatchService {
 
         await this._closeUndoBoundary(host, resolved, warnings, () => (boundaryCalls += 1));
 
-        let processing: ProcessingObservation | null = null;
-        // phonemes 关注文本字段；computedAttributes 还会因 attributes/pitch/detune 变化而重算。
-        const processingFields =
-          input.waitFor === "computedAttributes"
-            ? new Set([...PROCESSING_FIELDS, "attributes", "pitch", "detuneCents"])
-            : PROCESSING_FIELDS;
-        const touchesProcessing = plannedDiff.some((entry) => processingFields.has(entry.field));
-        const waitKind = input.waitFor;
-        if (waitKind !== "none" && touchesProcessing) {
-          const processingResolved = resolved;
-          // 提交与逐字段读回已完成、Undo 边界已关闭；处理观测只是后续附加信息。
-          // 观测失败绝不能把已验证成功的写入降级为 outcome_unknown/partial（对齐 phrase-edit）。
-          try {
-            const observeProcessing = () =>
-              waitForProcessing(host, {
-                roots: processingResolved.roots,
-                group: processingResolved.group,
-                kind: waitKind,
-                expectedNotes:
-                  processingResolved.groupNoteCount
-                  ?? processingResolved.targetNoteCount
-                  ?? processingResolved.notes.length,
-                requireNonEmpty: input.requireNonEmptyPhonemes,
-                includeValues: true,
-                minimumObservedFrames: 1,
-                stablePolls: 1,
-                timeoutMs: input.timeoutMs,
-                pollIntervalMs: input.pollIntervalMs,
-                sleepFn: this.sleep,
-                now: this.now,
-              });
-            processing = diagnostics
-              ? await diagnostics.measure("processingMs", observeProcessing)
-              : await observeProcessing();
-            warnings.push(...processing.warnings);
-          } catch (error) {
-            processing = {
-              ok: false,
-              status: "processing_observation_failed",
-              data: { state: "unknown", attempts: null, elapsedMs: null, evidence: null },
-              error: {
-                code: errorCode(error),
-                message: error instanceof Error ? error.message : String(error),
-              },
-              warnings: [],
-            };
-            warnings.push({
-              code: "PROCESSING_OBSERVATION_FAILED",
-              message: error instanceof Error ? error.message : String(error),
-            });
-          }
-        }
+        const processingResolved = resolved;
+        return await this.finishVerified(input, targets, plannedDiff, appliedDiff, verificationEvidence,
+          boundaryCalls, warnings, startedAt, diagnostics, (kind) =>
+            waitForProcessing(host, {
+              roots: processingResolved.roots,
+              group: processingResolved.group,
+              kind,
+              ...processingOptions(input, processingResolved, this.sleep, this.now),
+            }));
 
-        return {
-          ok: true,
-          // 写入已通过逐字段读回验证，因此根级恒为 succeeded：processing 观察是提交之后
-          // 的附加信息，它的结论降级为 processing.status（§4.5 / §10.6 规则 4）。
-          status: "succeeded",
-          effects: "verified",
-          atomicity,
-          data: {
-            ...patchResultData(targets, plannedDiff, appliedDiff),
-            ...(processing
-              ? {
-                  processing: {
-                    status: nestedProcessingStatus(processing),
-                    state: processing.data.state,
-                    attempts: processing.data.attempts,
-                    elapsedMs: processing.data.elapsedMs,
-                    evidence: processing.data.evidence,
-                    ...(processing.error ? { error: processing.error } : {}),
-                  },
-                }
-              : {}),
-          },
-          rollback: { attempted: false, verified: null },
-          undo: undoEvidence(boundaryCalls),
-          verification: { attempted: true, passed: true, evidence: verificationEvidence },
-          warnings,
-          timing: { elapsedMs: this.now() - startedAt },
-        };
       } catch (error) {
         const unknown = isUnknownHostOutcomeError(error);
         const effects = writeAttempted ? (unknown ? "unknown" : "may_remain") : "none";
@@ -623,6 +418,182 @@ export class NotePatchService {
     }));
     const response = externalizeNotePatchDetails(result, this.artifactStore, this.sessionId);
     return diagnostics ? { ...response, diagnostics: diagnostics.finish() } : response;
+  }
+
+  private async patchDirect(
+    session: DirectHostSession, input: PatchInput, planScopeSource: Extract<ContextSource, { kind: "plan_capsule" }> | null,
+    diagnostics: OperationDiagnostics | null,
+  ) {
+    const atomicity = input.atomic ? "verified_compensation" : "none";
+    const warnings: Warning[] = [];
+    let processedNotes = 0;
+    try {
+      return await session.withExclusive(async (lease) => {
+        diagnostics?.markCoordinatorAcquired();
+        const startedAt = this.now();
+        const restoreSource = (): ContextSource => planScopeSource ?? {
+          kind: "snapshot", stored: this.snapshotService.getContext(input.contextId, lease.epoch()),
+        };
+        const source = diagnostics ? diagnostics.measureSync("contextRestoreMs", restoreSource) : restoreSource();
+        const { data, path, project, epoch, resolved } = await capturePatchTarget(lease, source, input, diagnostics);
+        processedNotes = resolved.notes.length;
+        assignLyrics(input, source, resolved);
+        const targets = resolveNoteTargets(input, resolved);
+        processedNotes = targets.length;
+        for (const target of targets) {
+          for (const field of target.touchedFields) {
+            target.current[field] = field === "attributes"
+              ? normalizeAttributes(data.notes[target.position].attributes) : target.fingerprint[field];
+          }
+        }
+        const plan = planPatch(input, resolved, targets, warnings, startedAt, this.now, diagnostics);
+        if ("result" in plan) return plan.result;
+        const { plannedDiff } = plan;
+        assertSharedTargetConfirmed(resolved.occurrence, input, data.occurrences.map(({ trackIndex, groupIndex, timeOffsetBlick }) =>
+          ({ trackIndex, groupIndex, timeOffsetBlick })));
+        const verify = targets.flatMap((target) => NOTE_FIELD_SPECS
+          .filter(({ field }) => Object.hasOwn(target.set, field))
+          .map(({ field }) => ({ note: target.indexInGroup, field,
+            value: plainFact(patchedNoteFieldValue(field, target.current[field], target.set[field])) })));
+        const invalidate = () => this.snapshotService.store.invalidateGroup(epoch, { ...path, ...data.group }, input.contextId);
+        const commit = () => lease.commit("commitNotePatchV1", {
+          ...data, path, project, atomic: input.atomic, verify,
+          notes: data.notes.map((note) => note.attributes === undefined ? note : {
+            ...note, attributes: note.attributes === null ? null : plainFact(normalizeAttributes(note.attributes)),
+          }),
+          writes: plannedDiff.map((entry) => ({ note: entry.indexInGroup, field: entry.field, value: entry.writeValue })),
+        });
+        let report: Awaited<ReturnType<typeof commit>>;
+        try {
+          report = diagnostics
+            ? await diagnostics.measure("writeMs", () => diagnostics.recordProgramCall("commitNotePatchV1", commit))
+            : await commit();
+        } catch (error) {
+          if (!isUnknownHostOutcomeError(error)) throw error;
+          invalidate();
+          return {
+            ...failed(errorCode(error), error instanceof Error ? error.message : String(error), "unknown"),
+            status: "outcome_unknown", atomicity,
+            data: patchResultData(targets, plannedDiff, [], null),
+            rollback: { attempted: false, verified: null }, warnings,
+            timing: { elapsedMs: this.now() - startedAt },
+          };
+        }
+        if (report.status === "rejected") throw codedError(report.error.code, report.error.message);
+        invalidate();
+        if (report.closeError !== undefined) warnings.push({ code: "UNDO_BOUNDARY_CLOSE_FAILED", message: report.closeError });
+        const appliedDiff = plannedDiff.slice(0, report.applied);
+        const mismatches = report.verification?.flatMap((item, index) => item.matches ? [] : [{
+          note: item.note, field: item.field, expected: verify[index].value, observed: normalizedObserved(item),
+        }]) ?? [];
+        if (mismatches.some((item) => !plannedDiff.some((entry) => entry.indexInGroup === item.note && entry.field === item.field))) {
+          addUnwrittenWarning(warnings);
+        }
+        const verificationEvidence = report.verification ? {
+          observed: fieldsByNote(report.verification), ...(mismatches.length ? { mismatches } : {}),
+        } : null;
+        if (report.status === "verified") {
+          return this.finishVerified(input, targets, plannedDiff, appliedDiff, verificationEvidence,
+            report.boundaries, warnings, startedAt, diagnostics, (kind) => waitForDirectProcessing(lease, epoch, {
+              ...path, expectedGroupUuid: data.group.targetGroupUuid,
+            }, { kind, ...processingOptions(input, resolved, this.sleep, this.now), expectedNotes: data.group.noteCount }));
+        }
+        const reverted = report.status === "reverted";
+        const attemptedDiff = plannedDiff.slice(0, report.attempted);
+        const remaining = report.status === "partial" ? undefined : new Set(report.unrestored.map((index) => attemptedDiff[index].indexInGroup)).size;
+        return {
+          ...failed(report.error.code, report.error.message, reverted ? "reverted" : "may_remain"),
+          status: report.status === "partial" ? "partial" : reverted ? "rolled_back" : "rollback_failed",
+          atomicity, data: patchResultData(targets, plannedDiff, report.status === "partial" ? appliedDiff : attemptedDiff, remaining),
+          rollback: report.status === "partial" ? { attempted: false, verified: null } : {
+            attempted: true, verified: reverted,
+            ...(report.restoreError ? { error: report.restoreError } : {}),
+            evidence: { restored: fieldsByNote(report.restored) },
+          },
+          undo: undoEvidence(report.boundaries),
+          ...(verificationEvidence ? { verification: { attempted: true, passed: false, evidence: verificationEvidence } } : {}),
+          warnings, timing: { elapsedMs: this.now() - startedAt },
+        };
+      });
+    } catch (error) {
+      return {
+        ...failed(errorCode(error), error instanceof Error ? error.message : String(error), "none", errorDetails(error)),
+        atomicity,
+        data: { processedNotes, plannedChangedNotes: null, attemptedChangedNotes: 0, remainingChangedNotes: 0, actuallyChangedNotes: 0 },
+        rollback: { attempted: false, verified: null }, warnings,
+      };
+    }
+  }
+
+  private async finishVerified(
+    input: PatchInput, targets: PatchTarget[], plannedDiff: PatchDiff[], appliedDiff: PatchDiff[],
+    verificationEvidence: Record<string, unknown> | null, boundaryCalls: number, warnings: Warning[],
+    startedAt: number, diagnostics: OperationDiagnostics | null,
+    observeProcessing: (kind: Exclude<ProcessingWaitKind, "none">) => Promise<ProcessingObservation>,
+  ) {
+    const atomicity = input.atomic ? "verified_compensation" : "none";
+    let processing: ProcessingObservation | null = null;
+    // phonemes 关注文本字段；computedAttributes 还会因 attributes/pitch/detune 变化而重算。
+    const processingFields =
+      input.waitFor === "computedAttributes"
+        ? new Set([...PROCESSING_FIELDS, "attributes", "pitch", "detuneCents"])
+        : PROCESSING_FIELDS;
+    const touchesProcessing = plannedDiff.some((entry) => processingFields.has(entry.field));
+    const waitKind = input.waitFor;
+    if (waitKind !== "none" && touchesProcessing) {
+      // 提交与逐字段读回已完成、Undo 边界已关闭；处理观测只是后续附加信息。
+      // 观测失败绝不能把已验证成功的写入降级为 outcome_unknown/partial（对齐 phrase-edit）。
+      try {
+        processing = diagnostics
+          ? await diagnostics.measure("processingMs", () => observeProcessing(waitKind))
+          : await observeProcessing(waitKind);
+        warnings.push(...processing.warnings);
+      } catch (error) {
+        processing = {
+          ok: false,
+          status: "processing_observation_failed",
+          data: { state: "unknown", attempts: null, elapsedMs: null, evidence: null },
+          error: {
+            code: errorCode(error),
+            message: error instanceof Error ? error.message : String(error),
+          },
+          warnings: [],
+        };
+        warnings.push({
+          code: "PROCESSING_OBSERVATION_FAILED",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    return {
+      ok: true,
+      // 写入已通过逐字段读回验证，因此根级恒为 succeeded：processing 观察是提交之后
+      // 的附加信息，它的结论降级为 processing.status（§4.5 / §10.6 规则 4）。
+      status: "succeeded",
+      effects: "verified",
+      atomicity,
+      data: {
+        ...patchResultData(targets, plannedDiff, appliedDiff),
+        ...(processing
+          ? {
+              processing: {
+                status: nestedProcessingStatus(processing),
+                state: processing.data.state,
+                attempts: processing.data.attempts,
+                elapsedMs: processing.data.elapsedMs,
+                evidence: processing.data.evidence,
+                ...(processing.error ? { error: processing.error } : {}),
+              },
+            }
+          : {}),
+      },
+      rollback: { attempted: false, verified: null },
+      undo: undoEvidence(boundaryCalls),
+      verification: { attempted: true, passed: true, evidence: verificationEvidence },
+      warnings,
+      timing: { elapsedMs: this.now() - startedAt },
+    };
   }
 
   async _verifyReadBack(host: HostSession, targets: PatchTarget[]) {
@@ -747,6 +718,178 @@ export class NotePatchService {
   }
 }
 
+function addUnwrittenWarning(warnings: Warning[]): void {
+  warnings.push({
+    code: "UNWRITTEN_FIELDS_CHANGED",
+    message: "Explicitly requested fields drifted without a setter in this transaction; compensation restores only journaled writes, not those external changes.",
+  });
+}
+
+function normalizedObserved(item: NoteFieldValue): unknown {
+  return item.field === "attributes" ? normalizeAttributes(item.value) : item.value;
+}
+
+function fieldsByNote(fields: NoteFieldValue[]): Record<number, Record<string, unknown>> {
+  const result: Record<number, Record<string, unknown>> = {};
+  for (const field of fields) (result[field.note] ??= {})[field.field] = normalizedObserved(field);
+  return result;
+}
+
+// 字面量不接收 wire codec 的非枚举元数据，稀疏序列保留实际出现的索引。
+function plainFact(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const metadata = getWireArrayMetadata(value);
+    if (metadata?.sparse) {
+      return { $sv: "sparse-array", entries: metadata.observedIndices.map((index) => [index, plainFact(value[index])]) };
+    }
+    return value.map(plainFact);
+  }
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, plainFact(item)]));
+  return value;
+}
+
+function assignLyrics(input: PatchInput, source: ContextSource, resolved: PatchTargetFacts): void {
+  if (input.lyrics) {
+    // 分配只覆盖完整捕获的目标，绝不把截断组或分页正文当成整个选区。
+    if (source.kind === "snapshot" && source.stored.context.kind === "group"
+        && contextGroupNoteCount(source.stored) !== resolved.notes.length) {
+      throw codedError("INVALID_CONTEXT", "group notes were not fully captured; capture a narrower range");
+    }
+    if (resolved.contextKind === "range" && resolved.occurrence?.noteFingerprints?.length !== resolved.notes.length) {
+      throw codedError("INVALID_CONTEXT", "range note fingerprints are incomplete or duplicated");
+    }
+    if (resolved.notes.length !== input.lyrics.lyrics.length) {
+      throw codedError("LYRIC_COUNT_MISMATCH", `Captured ${resolved.notes.length} note(s), but received ${input.lyrics.lyrics.length} lyric item(s).`);
+    }
+    if (resolved.notes.length === 0) {
+      throw codedError("NO_SELECTED_NOTES", "The snapshot context contains no notes.");
+    }
+    if (input.lyrics.phonemes && input.lyrics.phonemes.length !== resolved.notes.length) {
+      throw codedError("PHONEME_COUNT_MISMATCH", `Captured ${resolved.notes.length} note(s), but received ${input.lyrics.phonemes.length} phoneme item(s).`);
+    }
+    const assignment = input.lyrics;
+    input.patches = resolved.fingerprints.map((fingerprint, index) => ({
+      note: fingerprint.indexInGroup,
+      set: {
+        lyrics: assignment.lyrics[index],
+        ...(assignment.phonemes?.[index] != null ? { phonemesOverride: assignment.phonemes[index] } : {}),
+        ...(assignment.languageOverride !== undefined ? { languageOverride: assignment.languageOverride } : {}),
+      },
+    }));
+  }
+}
+
+function processingOptions(input: PatchInput, resolved: PatchTargetFacts, sleepFn: SleepFunction | undefined, now: () => number) {
+  return {
+    expectedNotes: resolved.groupNoteCount ?? resolved.targetNoteCount ?? resolved.notes.length,
+    requireNonEmpty: input.requireNonEmptyPhonemes,
+    includeValues: true,
+    minimumObservedFrames: 1,
+    stablePolls: 1,
+    timeoutMs: input.timeoutMs,
+    pollIntervalMs: input.pollIntervalMs,
+    sleepFn,
+    now,
+  };
+}
+
+function planPatch(
+  input: PatchInput, resolved: PatchTargetFacts, targets: PatchTarget[], warnings: Warning[],
+  startedAt: number, now: () => number, diagnostics: OperationDiagnostics | null,
+): { result: Record<string, unknown> } | { plannedDiff: PatchDiff[] } {
+  const atomicity = input.atomic ? "verified_compensation" : "none";
+  let expectedMismatches: Array<Record<string, unknown>> = [];
+  let plannedDiff: PatchDiff[] = [];
+  if (diagnostics) {
+    diagnostics.measureSync("planningMs", () => {
+      expectedMismatches = collectExpectedMismatches(targets);
+      plannedDiff = expectedMismatches.length === 0 ? buildPlannedDiff(targets) : [];
+    });
+  } else {
+    expectedMismatches = collectExpectedMismatches(targets);
+    plannedDiff = expectedMismatches.length === 0 ? buildPlannedDiff(targets) : [];
+  }
+  if (expectedMismatches.length > 0) {
+    return { result: {
+      ...failed(
+        "EXPECTED_MISMATCH",
+        "One or more expected values did not match the current note state.",
+        "none"
+      ),
+      atomicity,
+      data: {
+        processedNotes: targets.length,
+        plannedChangedNotes: 0,
+        attemptedChangedNotes: 0,
+        remainingChangedNotes: 0,
+        actuallyChangedNotes: 0,
+        mismatches: expectedMismatches,
+      },
+      rollback: { attempted: false, verified: null },
+    } };
+  }
+
+  const plannedChangedNotes = new Set(plannedDiff.map((entry) => entry.indexInGroup)).size;
+  if (plannedDiff.some((entry) => entry.field === "onsetBlick")) {
+    warnings.push({
+      code: "NOTE_ORDER_MAY_CHANGE",
+      message:
+        "Changing note onsets may reorder notes inside the group; stored indexInGroup values become stale after this write.",
+    });
+  }
+
+  if (input.dryRun) {
+    appendSharedTargetDryRunWarnings(resolved, input, warnings);
+    return { result: {
+      ok: true,
+      status: "dry_run",
+      effects: "none",
+      atomicity,
+      data: {
+        processedNotes: targets.length,
+        plannedChangedNotes,
+        attemptedChangedNotes: 0,
+        remainingChangedNotes: 0,
+        actuallyChangedNotes: 0,
+        plannedDiff: publicDiff(plannedDiff),
+        appliedDiff: [],
+      },
+      rollback: { attempted: false, verified: null },
+      undo: undoEvidence(0),
+      verification: { attempted: false, passed: null },
+      warnings,
+      timing: { elapsedMs: now() - startedAt },
+    } };
+  }
+
+  if (plannedDiff.length === 0) {
+    // no_change 没有写入，context 仍然准确；保留它让调用方免于无谓的重新快照
+    // （与 dry_run/EXPECTED_MISMATCH 路径一致）。
+    return { result: {
+      ok: true,
+      status: "no_change",
+      effects: "none",
+      atomicity,
+      data: {
+        processedNotes: targets.length,
+        plannedChangedNotes: 0,
+        attemptedChangedNotes: 0,
+        remainingChangedNotes: 0,
+        actuallyChangedNotes: 0,
+        plannedDiff: [],
+        appliedDiff: [],
+      },
+      rollback: { attempted: false, verified: null },
+      undo: undoEvidence(0),
+      verification: { attempted: true, passed: true, evidence: { observed: {} } },
+      warnings,
+      timing: { elapsedMs: now() - startedAt },
+    } };
+  }
+
+  return { plannedDiff };
+}
+
 async function readField(
   host: HostSession,
   note: unknown,
@@ -761,7 +904,7 @@ async function readField(
   return spec.kind === "attributes" ? normalizeAttributes(value) : value;
 }
 
-function resolveNoteTargets(input: PatchInput, resolved: PatchResolved): PatchTarget[] {
+function resolveNoteTargets(input: PatchInput, resolved: PatchTargetFacts): PatchTarget[] {
   const seen = new Set<number>();
   const targets: PatchTarget[] = [];
   for (const patch of input.patches) {
@@ -803,7 +946,7 @@ function resolveNoteTargets(input: PatchInput, resolved: PatchResolved): PatchTa
 function resolvePatchReference(
   patch: PatchRequestItem,
   _input: PatchInput,
-  resolved: PatchResolved
+  resolved: PatchTargetFacts
 ): { position: number; outputPosition: number } {
   const position = resolved.fingerprints.findIndex(
     (fingerprint) => fingerprint.indexInGroup === patch.note
@@ -924,7 +1067,7 @@ function numbersClose(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== "number" || typeof b !== "number") return false;
   if (Number.isNaN(a) && Number.isNaN(b)) return true;
-  return Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-6);
+  return Math.abs(a - b) <= Math.max(NOTE_FIELD_FLOAT_TOLERANCE, Math.abs(b) * NOTE_FIELD_FLOAT_TOLERANCE);
 }
 
 function jsonValueCloseEnough(a: unknown, b: unknown): boolean {
@@ -1032,18 +1175,6 @@ function requirePatchTarget(
     throw codedError("INTERNAL_ERROR", `resolved patch target is missing: ${position}`);
   }
   return target;
-}
-
-function isNonNegativeSafeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isPositiveSafeInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
-}
-
-function isMidiPitch(value: unknown): value is number {
-  return isNonNegativeSafeInteger(value) && value <= 127;
 }
 
 function isProcessingWaitKind(value: unknown): value is ProcessingWaitKind {
@@ -1178,41 +1309,6 @@ function validateFieldObject(
       );
     }
     if (validateValues) validateNoteFieldValue(spec, value, `${label}.${field}`);
-  }
-}
-
-export function validateNoteFieldValue(spec: FieldSpec, value: unknown, label: string): void {
-  switch (spec.kind) {
-    case "string":
-      if (typeof value !== "string") throw codedError("INVALID_ARGUMENTS", `${label} must be a string`);
-      return;
-    case "nonNegativeInteger":
-      if (!isNonNegativeSafeInteger(value)) {
-        throw codedError("INVALID_ARGUMENTS", `${label} must be a non-negative integer (blick)`);
-      }
-      return;
-    case "positiveInteger":
-      if (!isPositiveSafeInteger(value)) {
-        throw codedError("INVALID_ARGUMENTS", `${label} must be a positive integer (blick)`);
-      }
-      return;
-    case "midiPitch":
-      if (!isMidiPitch(value)) {
-        throw codedError("INVALID_ARGUMENTS", `${label} must be an integer MIDI pitch 0-127`);
-      }
-      return;
-    case "finiteNumber":
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        throw codedError("INVALID_ARGUMENTS", `${label} must be a finite number (cents)`);
-      }
-      return;
-    case "attributes":
-      if (!isRecord(value) || Object.keys(value).length === 0) {
-        throw codedError("INVALID_ARGUMENTS", `${label} must be a non-empty plain object`);
-      }
-      return;
-    default:
-      throw codedError("INVALID_ARGUMENTS", `${label} has an unsupported field kind`);
   }
 }
 

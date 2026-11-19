@@ -19,7 +19,7 @@ local function encodeSequence(value, declaredLength)
     length = declaredLength, entries = entries }
 end
 
-local function captureProjectWitness(project)
+local function projectWitness(project)
   local mainGroups = {}
   for index = 1, project:getNumTracks() do
     local track = project:getTrack(index)
@@ -33,7 +33,13 @@ local function captureProjectWitness(project)
       end
     end
   end
-  return { fileName = project:getFileName(), mainGroups = encodeSequence(mainGroups, #mainGroups) }
+  return { fileName = project:getFileName(), mainGroups = mainGroups }
+end
+
+local function captureProjectWitness(project)
+  local witness = projectWitness(project)
+  witness.mainGroups = encodeSequence(witness.mainGroups, #witness.mainGroups)
+  return witness
 end
 
 local NIL = { ["$sv"] = "nil" }

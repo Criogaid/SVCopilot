@@ -197,22 +197,10 @@ export class ProcessingService {
       return { stored, selected };
     });
     const { trackIndex, groupIndex, expectedGroupUuid, occurrence } = selected;
-    const { kind, startBlick, intervalBlick, frames } = options;
     let groupUuid = expectedGroupUuid;
-    const result = await timer.measure("processingWaitMs", () => pollProcessing(async (expectedNotes) => {
-      const observed = await lease.read("observeProcessingV1", {
-        trackIndex, groupIndex, kind,
-        ...(groupUuid ? { expectedGroupUuid: groupUuid } : {}),
-        ...(expectedNotes === undefined ? {} : { expectedNotes }),
-        ...(startBlick === undefined ? {} : { startBlick }),
-        ...(intervalBlick === undefined ? {} : { intervalBlick }),
-        ...(frames === undefined ? {} : { frames }),
-      });
-      if (observed.epoch !== stored.epoch) throw codedError("STALE_CONTEXT", "the project changed after snapshot capture");
-      if (isCaptureError(observed.data)) throw codedError(observed.data.error.code, observed.data.error.message);
-      groupUuid = observed.data.groupUuid;
-      return { values: observed.data.values, expectedNotes: observed.data.noteCount };
-    }, { ...options, sleepFn: this.sleep, now: this.now }));
+    const result = await timer.measure("processingWaitMs", () => waitForDirectProcessing(lease, stored.epoch, {
+      trackIndex, groupIndex, expectedGroupUuid: groupUuid,
+    }, { ...options, sleepFn: this.sleep, now: this.now }, (uuid) => { groupUuid = uuid; }));
     return {
       ...result,
       target: { contextId, ...(occurrence === undefined ? {} : { occurrence }), trackIndex, groupIndex, groupUuid },
@@ -272,11 +260,13 @@ export function nestedProcessingStatus(
   return "not_ready";
 }
 
-type PollOptions = NormalizedProcessingRequest & { sleepFn?: SleepFunction; now?: () => number };
+type PollOptions = Pick<NormalizedProcessingRequest,
+  "kind" | "expectedNotes" | "requireNonEmpty" | "frames" | "minimumObservedFrames" |
+  "includeValues" | "timeoutMs" | "pollIntervalMs" | "stablePolls"> & { sleepFn?: SleepFunction; now?: () => number };
 type ObserveProcessing = (expectedNotes: number | undefined) =>
   Promise<{ values: unknown; expectedNotes?: number }>;
 
-export async function waitForProcessing(host: ProcessingHost, options: PollOptions & { roots: HostRoots }) {
+export async function waitForProcessing(host: ProcessingHost, options: PollOptions & Pick<NormalizedProcessingRequest, "group" | "startBlick" | "intervalBlick"> & { roots: HostRoots }) {
   const { roots, group, kind, startBlick, intervalBlick, frames } = options;
   return pollProcessing(async (expectedNotes) => ({
     values: await host.call({
@@ -290,6 +280,30 @@ export async function waitForProcessing(host: ProcessingHost, options: PollOptio
         : Number.isSafeInteger(expectedNotes) ? { resultLength: expectedNotes } : {}),
     }),
   }), options);
+}
+
+export function waitForDirectProcessing(
+  lease: DirectLease, epoch: number, target: SelectedOccurrence, options: PollOptions & Pick<NormalizedProcessingRequest, "startBlick" | "intervalBlick">,
+  onGroup?: (uuid: string) => void,
+) {
+  const { trackIndex, groupIndex } = target;
+  const { kind, startBlick, intervalBlick, frames } = options;
+  let groupUuid = target.expectedGroupUuid;
+  return pollProcessing(async (expectedNotes) => {
+    const observed = await lease.read("observeProcessingV1", {
+      trackIndex, groupIndex, kind,
+      ...(groupUuid ? { expectedGroupUuid: groupUuid } : {}),
+      ...(expectedNotes === undefined ? {} : { expectedNotes }),
+      ...(startBlick === undefined ? {} : { startBlick }),
+      ...(intervalBlick === undefined ? {} : { intervalBlick }),
+      ...(frames === undefined ? {} : { frames }),
+    });
+    if (observed.epoch !== epoch) throw codedError("STALE_CONTEXT", "the project changed after snapshot capture");
+    if (isCaptureError(observed.data)) throw codedError(observed.data.error.code, observed.data.error.message);
+    groupUuid = observed.data.groupUuid;
+    onGroup?.(groupUuid);
+    return { values: observed.data.values, expectedNotes: observed.data.noteCount };
+  }, options);
 }
 
 async function pollProcessing(

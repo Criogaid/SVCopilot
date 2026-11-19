@@ -1,7 +1,7 @@
 import { isRecord } from "../../contracts/value-shape.js";
 import { ExecutionCoordinator } from "../../execution/execution-coordinator.js";
 import { classifyDirectFailure, DirectHostError, type DirectFailure } from "../protocol/host-outcome.js";
-import { assertReadInput, runProgram, type ProjectWitness, type ReadInput, type ReadOutput, type ReadProgramId } from "./programs.js";
+import { assertReadInput, runCommit, runProgram, type WriteInput, type WriteOutput, type WriteProgramId, type ProjectWitness, type ReadInput, type ReadOutput, type ReadProgramId } from "./programs.js";
 import { DirectHttpTransport, type DirectResponseMetrics } from "./transport-http.js";
 
 const PROTOCOL_VERSION = "2025-06-18";
@@ -18,6 +18,7 @@ export type DirectHostStatus = Readonly<
 
 export interface DirectLease {
   epoch(): number;
+  commit<K extends WriteProgramId>(id: K, input: WriteInput[K]): Promise<WriteOutput[K]>;
   read<K extends ReadProgramId>(id: K, input: ReadInput[K]): Promise<Observed<ReadOutput[K]>>;
 }
 
@@ -69,8 +70,21 @@ export class DirectHostSession {
       this.ensureOpen();
       let bootstrap = await this.trackConnection(() => this.checkHost());
       let active = true;
-      let pending: Promise<Observed<ReadOutput[ReadProgramId]>> | undefined;
+      let pending: Promise<unknown> | undefined;
       const lease: DirectLease = {
+        commit: async (id, input) => {
+          this.assertLease(active);
+          if (pending || !this.project || !sameProject(this.project, input.project)) {
+            throw classifyDirectFailure({ kind: "local", code: "STALE_CONTEXT", detail: "直连提交的项目见证与会话不符" }, "write");
+          }
+          const commit = this.trackConnection(() => runCommit(this.transport, id, input, this.deadline()));
+          pending = commit;
+          try {
+            return await commit;
+          } finally {
+            pending = undefined;
+          }
+        },
         epoch: () => {
           this.assertLease(active);
           return this.epoch;
@@ -105,7 +119,7 @@ export class DirectHostSession {
         return await work(lease);
       } finally {
         active = false;
-        // 回调若提前返回，先等该 lease 已发出的读取结束，再释放队列。
+        // 回调若提前返回，先等该 lease 已发出的调用结束，再释放队列。
         await pending?.catch(() => {});
       }
     });

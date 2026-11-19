@@ -108,6 +108,9 @@ export function createOperationDiagnostics({
   return {
     measure,
     measureSync,
+    recordProgramCall<T>(id: string, action: () => Promise<T>) {
+      return recordHostCall(`$program:${id}`, action);
+    },
     recordBulkStats(stats: BulkStats | null | undefined) {
       if (!stats) return;
       bulk = {

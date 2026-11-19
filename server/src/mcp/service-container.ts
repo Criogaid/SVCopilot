@@ -184,6 +184,7 @@ export function createDirectServiceContainer(
   const artifactStore = new ArtifactStore({ planLedger: new PlanExecutionLedger() });
   return {
     backend: "direct" as const,
+    notePatchService: new NotePatchService(hostSession, snapshotService, { artifactStore, sessionId: serverSessionId, now }),
     hostSession,
     snapshotService,
     artifactStore,

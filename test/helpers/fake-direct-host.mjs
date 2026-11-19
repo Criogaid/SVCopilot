@@ -8,8 +8,9 @@ export async function listenFakeDirectHost(steps) {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const json = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-      const step = steps[requests.length];
-      requests.push({ json, method: req.method, url: req.url, socket: req.socket.remotePort });
+      const record = { json, method: req.method, url: req.url, socket: req.socket.remotePort };
+      const index = requests.push(record) - 1;
+      const step = typeof steps === "function" ? await steps(record) : steps[index];
       if (!step) {
         res.writeHead(500).end();
         return;

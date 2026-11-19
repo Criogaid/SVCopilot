@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { isPlainRecord, isRecord } from "../../contracts/value-shape.js";
 import { classifyDirectFailure } from "../protocol/host-outcome.js";
 import { decodeWireValue } from "../protocol/wire-codec.js";
+import { NOTE_FIELD_FLOAT_TOLERANCE, NOTE_FIELD_SPECS } from "../../domains/notes/note-fields.js";
+import { decodeNoteCommit, decodeNoteEdit, isNoteCommitInput, isNoteEditInput, type NoteCommitInput, type NoteCommitReport, type NoteEditCapture, type NoteEditInput } from "./note-edit-programs.js";
 import { encodeLuaLiteral } from "./lua-literal.js";
 import { decodeRange, isRangeInput, type RangeCapture, type RangeInput, decodeProcessing, decodeSnapshot, isProcessingInput, isSnapshotInput, type ProcessingCapture, type ProcessingInput, type SnapshotCapture, type SnapshotInput } from "./read-captures.js";
 import type { DirectHttpTransport } from "./transport-http.js";
@@ -13,6 +15,7 @@ export type ProjectWitness = Readonly<{
 
 interface ReadInput {
   hostIdentityV1: Readonly<Record<string, never>>;
+  readNoteEditV1: NoteEditInput;
   snapshotV1: SnapshotInput;
   rangeV1: RangeInput;
   observeProcessingV1: ProcessingInput;
@@ -20,6 +23,7 @@ interface ReadInput {
 
 interface ReadOutput {
   hostIdentityV1: Readonly<{ hostName: string; hostVersion: string }>;
+  readNoteEditV1: NoteEditCapture;
   snapshotV1: SnapshotCapture;
   rangeV1: RangeCapture;
   observeProcessingV1: ProcessingCapture;
@@ -30,18 +34,54 @@ export type { ReadInput, ReadOutput };
 
 type ReadResult<K extends ReadProgramId> = Readonly<{ project: ProjectWitness; data: ReadOutput[K] }>;
 
+export interface WriteInput { commitNotePatchV1: NoteCommitInput }
+export interface WriteOutput { commitNotePatchV1: NoteCommitReport }
+export type WriteProgramId = keyof WriteInput;
+
 const COMMON_ASSET = "common-v1.lua";
-const programs: { [K in ReadProgramId]: { asset: string; version: number;
+const TARGET_ASSET = "target-v1.lua";
+const NOTE_FIELDS_SOURCE = "local NOTE_FIELDS = " + encodeLuaLiteral(Object.fromEntries(
+  NOTE_FIELD_SPECS.map(({ field, ...spec }) => [field, spec])
+)) + "\nlocal NOTE_FLOAT_TOLERANCE = " + encodeLuaLiteral(NOTE_FIELD_FLOAT_TOLERANCE) + "\n";
+
+const writePrograms: { [K in WriteProgramId]: {
+  assets: readonly string[];
+  staticLocals: string;
+  version: number;
+  validate: (raw: unknown, input: WriteInput[K]) => WriteOutput[K] | null;
+  accepts: (value: unknown) => boolean;
+} } = {
+  commitNotePatchV1: {
+    assets: [TARGET_ASSET, "compare-v1.lua", "transaction-v1.lua", "note-patch-v1.lua"],
+    staticLocals: NOTE_FIELDS_SOURCE,
+    version: 1, validate: decodeNoteCommit, accepts: isNoteCommitInput,
+  },
+};
+const programs: { [K in ReadProgramId]: { asset: string; dependencies?: readonly string[]; version: number;
   validate: (value: unknown) => ReadOutput[K] | null; accepts: (value: unknown) => boolean } } = {
   hostIdentityV1: { asset: "host-identity-v1.lua", version: 1, validate: validateHostIdentity,
     accepts: (value) => isPlainRecord(value) && Reflect.ownKeys(value).length === 0 },
+  readNoteEditV1: { asset: "read-note-edit-v1.lua", dependencies: [TARGET_ASSET], version: 1, validate: decodeNoteEdit, accepts: isNoteEditInput },
   rangeV1: { asset: "range-v1.lua", version: 1, validate: decodeRange, accepts: isRangeInput },
   snapshotV1: { asset: "snapshot-v1.lua", version: 1, validate: decodeSnapshot, accepts: isSnapshotInput },
   observeProcessingV1: { asset: "processing-v1.lua", version: 1, validate: decodeProcessing, accepts: isProcessingInput },
 };
 
-export const directLuaAssets = Object.freeze([COMMON_ASSET, ...Object.values(programs).map(({ asset }) => asset)]);
-const sourceCache = new Map<ReadProgramId, string>();
+export const directLuaAssets = Object.freeze([...new Set([
+  COMMON_ASSET,
+  ...Object.values(programs).flatMap(({ asset, dependencies = [] }) => [...dependencies, asset]),
+  ...Object.values(writePrograms).flatMap(({ assets }) => assets),
+])]);
+const sourceCache = new Map<ReadProgramId | WriteProgramId, string>();
+
+function programSource(id: ReadProgramId | WriteProgramId, assets: readonly string[]): string {
+  let source = sourceCache.get(id);
+  if (source === undefined) {
+    source = [COMMON_ASSET, ...assets].map((asset) => readFileSync(new URL("./lua/" + asset, import.meta.url), "utf8")).join("\n");
+    sourceCache.set(id, source);
+  }
+  return source;
+}
 
 function validateHostIdentity(value: unknown): ReadOutput["hostIdentityV1"] | null {
   if (!isRecord(value) || Object.keys(value).length !== 2
@@ -86,13 +126,8 @@ export function assertReadInput<K extends ReadProgramId>(id: K, input: ReadInput
 
 export function buildReadProgram<K extends ReadProgramId>(id: K, input: ReadInput[K]): string {
   assertReadInput(id, input);
-  let source = sourceCache.get(id);
-  if (source === undefined) {
-    const readAsset = (asset: string) => readFileSync(new URL("./lua/" + asset, import.meta.url), "utf8");
-    source = readAsset(COMMON_ASSET) + "\n" + readAsset(programs[id].asset);
-    sourceCache.set(id, source);
-  }
-  return "local ARGS = " + encodeLuaLiteral(input) + "\n" + source;
+  const { asset, dependencies = [] } = programs[id];
+  return "local ARGS = " + encodeLuaLiteral(input) + "\n" + programSource(id, [...dependencies, asset]);
 }
 
 export async function runProgram<K extends ReadProgramId>(
@@ -114,4 +149,31 @@ export async function runProgram<K extends ReadProgramId>(
     }
   }
   throw classifyDirectFailure({ kind: "response", detail: "直连读取程序回包不符合契约" }, "read");
+}
+
+export async function runCommit<K extends WriteProgramId>(
+  transport: DirectHttpTransport, id: K, input: WriteInput[K], deadline: number,
+): Promise<WriteOutput[K]> {
+  if (!Object.hasOwn(writePrograms, id) || !isPlainRecord(input) || !writePrograms[id].accepts(input)) {
+    throw classifyDirectFailure({ kind: "local", code: "INVALID_ARGUMENTS", detail: "无效的直连提交程序或参数" }, "write");
+  }
+  const program = writePrograms[id];
+  let literal: string;
+  try {
+    literal = encodeLuaLiteral(input);
+  } catch (error) {
+    throw classifyDirectFailure({ kind: "local", code: "INVALID_ARGUMENTS", detail: String(error) }, "write");
+  }
+  const source = "local ARGS = " + literal + "\n" + program.staticLocals + programSource(id, program.assets);
+  const raw = await transport.callTool("sv_eval", { source }, deadline, "write");
+  if (isRecord(raw) && Object.keys(raw).length === 4
+    && raw.version === program.version && raw.program === id && raw.kind === "write") {
+    try {
+      const report = program.validate(raw.data, input);
+      if (report) return report;
+    } catch {
+      // 写入可能已执行，格式或解码预算错误也属于回包不确定。
+    }
+  }
+  throw classifyDirectFailure({ kind: "response", detail: "直连提交程序回包不符合契约" }, "write");
 }

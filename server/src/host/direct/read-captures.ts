@@ -107,7 +107,7 @@ function isTrack(value: unknown): value is CapturedTrack {
     && (value.groups === undefined || (Array.isArray(value.groups) && value.groups.every(isGroup)));
 }
 
-function isNote(value: unknown): value is CapturedNote {
+export function isNote(value: unknown): value is CapturedNote {
   return isRecord(value) && isIndex(value.indexInGroup) && isNumber(value.onsetBlick)
     && isNumber(value.durationBlick) && isNumber(value.pitch) && isNumber(value.detuneCents)
     && typeof value.lyrics === "string" && isNullableString(value.phonemesOverride)

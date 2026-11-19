@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { scanTargetOccurrences } from "./shared-target.js";
+import { scanTargetOccurrences, type TargetOccurrence } from "./shared-target.js";
 import { measureDiagnosticPhase, type OperationDiagnostics } from "../execution/operation-diagnostics.js";
 import {
   createBulkStats,
@@ -34,7 +34,7 @@ interface ResolveContextTargetOptions {
   diagnostics?: OperationDiagnostics | null;
 }
 
-type ContextSource =
+export type ContextSource =
   | { kind: "snapshot"; stored: SnapshotEntry }
   | Extract<ScopeSource, { kind: "plan_capsule" }>;
 
@@ -66,9 +66,9 @@ export async function resolveContextTarget(
     diagnostics = null,
   }: ResolveContextTargetOptions = {}
 ) {
-  const stored = source?.kind === "snapshot" ? source.stored : null;
+  const snapshot = source?.kind === "snapshot" ? source.stored : null;
   const isRangeSource =
-    source?.kind === "plan_capsule" || stored?.context?.kind === "range";
+    source?.kind === "plan_capsule" || snapshot?.context?.kind === "range";
   if (isRangeSource) {
     if (!acceptRange) {
       throw codedError(
@@ -84,21 +84,7 @@ export async function resolveContextTarget(
       diagnostics,
     });
   }
-  if (source?.kind !== "snapshot") {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      'source.kind must be "snapshot" or "plan_capsule"'
-    );
-  }
-  if (!stored || !isEditableGroupSnapshotContext(stored.context)) {
-    throw codedError("INVALID_CONTEXT", "context does not identify an editable note group");
-  }
-  if (occurrence !== undefined) {
-    throw codedError(
-      "INVALID_ARGUMENTS",
-      "occurrence only applies to range contexts from sv_snapshot_range"
-    );
-  }
+  const stored = requireGroupContext(source, occurrence);
   const scope = createHostScope(host);
   const bulkStats = createBulkStats();
   try {
@@ -186,16 +172,8 @@ async function resolveRangeContextTarget(
     Pick<ResolveContextTargetOptions, "verify" | "allowEmptyGroup">
 > & Pick<ResolveContextTargetOptions, "occurrence" | "noteIndicesInGroup" | "diagnostics">
 ) {
-  const mutationScope = resolveMutationScope({
-    source,
-    occurrence: requestedOrdinal,
-    expectedEpoch: host.epoch(),
-    allowEmptyGroup,
-  });
+  const mutationScope = resolveRangeTargetScope(source, requestedOrdinal, host.epoch(), allowEmptyGroup);
   const occurrence = mutationScope.occurrence;
-  if (typeof occurrence.targetGroupUuid !== "string" || occurrence.targetGroupUuid.length === 0) {
-    throw codedError("INVALID_TARGET", "instrumental occurrences cannot be edited as note groups");
-  }
   const expectedFingerprints = selectRangeFingerprints(mutationScope, {
     noteIndicesInGroup,
   });
@@ -310,7 +288,44 @@ async function resolveRangeContextTarget(
   }
 }
 
-function selectRangeFingerprints(
+export function requireGroupContext(source: ContextSource, occurrence: number | undefined): SnapshotEntry {
+  const stored = source?.kind === "snapshot" ? source.stored : null;
+  if (source?.kind !== "snapshot") {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      'source.kind must be "snapshot" or "plan_capsule"'
+    );
+  }
+  if (!stored || !isEditableGroupSnapshotContext(stored.context)) {
+    throw codedError("INVALID_CONTEXT", "context does not identify an editable note group");
+  }
+  if (occurrence !== undefined) {
+    throw codedError(
+      "INVALID_ARGUMENTS",
+      "occurrence only applies to range contexts from sv_snapshot_range"
+    );
+  }
+  return stored;
+}
+
+export function resolveRangeTargetScope(
+  source: ScopeSource, requestedOrdinal: number | undefined, epoch: number, allowEmptyGroup: boolean,
+) {
+  const mutationScope = resolveMutationScope({
+    source,
+    occurrence: requestedOrdinal,
+    expectedEpoch: epoch,
+    allowEmptyGroup,
+  });
+  const occurrence = mutationScope.occurrence;
+  if (typeof occurrence.targetGroupUuid !== "string" || occurrence.targetGroupUuid.length === 0) {
+    throw codedError("INVALID_TARGET", "instrumental occurrences cannot be edited as note groups");
+  }
+
+  return mutationScope;
+}
+
+export function selectRangeFingerprints(
   mutationScope: ResolvedMutationScope,
   { noteIndicesInGroup }: Pick<ResolveContextTargetOptions, "noteIndicesInGroup">
 ): NoteFingerprint[] {
@@ -348,9 +363,15 @@ export async function ensureSharedTargetConfirmed(
     resolved.roots.project,
     resolved.occurrence!.targetGroupUuid as string
   );
+  assertSharedTargetConfirmed(resolved.occurrence, input, projectTargetOccurrences);
+}
+
+export function assertSharedTargetConfirmed(
+  occurrence: ResolvedTarget["occurrence"], input: SharedTargetInput, projectTargetOccurrences: TargetOccurrence[],
+): void {
   const knownCount = Math.max(
     projectTargetOccurrences.length,
-    resolved.occurrence!.sharedTargetOccurrences?.length ?? 0
+    occurrence?.sharedTargetOccurrences?.length ?? 0
   );
   if (knownCount > 1 && input.allowSharedTargetMutation !== true) {
     const error = codedError(
@@ -368,7 +389,7 @@ export async function ensureSharedTargetConfirmed(
 }
 
 export function appendSharedTargetDryRunWarnings(
-  resolved: ResolvedTarget,
+  resolved: Pick<ResolvedTarget, "contextKind" | "occurrence">,
   input: SharedTargetInput,
   warnings: Warning[]
 ): void {
