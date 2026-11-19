@@ -7,7 +7,7 @@
  *   1. dwmapi.dll 导出转发，让宿主照常使用系统 DWM；
  *   2. 把回调送到宿主界面线程执行；
  *   3. 127.0.0.1 上的 MCP（Streamable HTTP，单次 JSON 响应）。
- * 不包含任何宿主地址；依赖宿主版本的能力应作为独立工具加入 g_tools。
+ * 本文件不包含任何宿主地址；依赖宿主版本的部分都在 sv_lua.c。
  */
 
 #include <winsock2.h>
@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "yyjson.h"
+#include "sv_lua.h"
 
 #define MCP_PORT 28765
 #define MCP_PATH "/mcp"
@@ -238,6 +239,8 @@ typedef struct {
     const char* description;
     const char* input_schema_json;
     ToolHandler handler;
+    /* 为真时只有宿主进程设置了 SV_MCP_ENABLE_EVAL=1 才列出、才可调用。 */
+    bool developer_only;
 } Tool;
 
 static ToolResult tool_error(const char* message) {
@@ -295,14 +298,82 @@ static ToolResult tool_host_info(yyjson_val* arguments) {
     return result;
 }
 
+/* ---- 经宿主 Lua 引擎实现的工具 ---- */
+
+/* 构建时嵌入固定工具的 Lua 源码（路径相对 mcp/，即 build.bat 的工作目录）。 */
+__asm__(".section .rdata,\"dr\"\n"
+        "sv_lua_project_overview:\n"
+        ".incbin \"lua/project_overview.lua\"\n"
+        ".byte 0\n"
+        ".text\n");
+extern const char sv_lua_project_overview[];
+
+typedef struct {
+    const char* source;
+    SvLuaResult result;
+} LuaCall;
+
+static void lua_call_on_ui(void* param) {
+    LuaCall* call = (LuaCall*)param;
+    call->result = sv_lua_run(call->source);
+}
+
+static ToolResult run_lua_tool(const char* source) {
+    LuaCall call = { source, { NULL, false } };
+    if (!ui_run(lua_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok };
+    return result;
+}
+
+static ToolResult tool_project_overview(yyjson_val* arguments) {
+    (void)arguments;
+    return run_lua_tool(sv_lua_project_overview);
+}
+
+static ToolResult tool_eval(yyjson_val* arguments) {
+    yyjson_val* source = yyjson_obj_get(arguments, "source");
+    if (!yyjson_is_str(source) || yyjson_obj_size(arguments) != 1) {
+        return tool_error("Invalid arguments: expected exactly one field, \"source\", a string of Lua source.");
+    }
+    if (strlen(yyjson_get_str(source)) != yyjson_get_len(source)) {
+        return tool_error("Invalid arguments: \"source\" must not contain NUL characters.");
+    }
+    return run_lua_tool(yyjson_get_str(source));
+}
+
+#define EVAL_ENABLE_VARIABLE "SV_MCP_ENABLE_EVAL"
+
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
       "executable path, product version and image base. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
-      tool_host_info },
+      tool_host_info, false },
+    { "sv_project_overview",
+      "Read the project open in Synthesizer V: its file name and, for each track, the name and the "
+      "number of groups and notes. Read-only.",
+      "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      tool_project_overview, false },
+    { "sv_eval",
+      "Developer tool: run Lua source inside Synthesizer V's own script engine and return the value it "
+      "returns as JSON. The official SV scripting API is available. The Lua is unrestricted: it can modify "
+      "the project and read or write files on this computer. The script environment is destroyed when the "
+      "call returns, so callbacks such as SV:setTimeout must not be used. Only present when the host was "
+      "started with " EVAL_ENABLE_VARIABLE "=1.",
+      "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"}},"
+      "\"required\":[\"source\"],\"additionalProperties\":false}",
+      tool_eval, true },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
+
+static bool tool_available(const Tool* tool) {
+    char value[4];
+    if (!tool->developer_only) return true;
+    DWORD length = GetEnvironmentVariableA(EVAL_ENABLE_VARIABLE, value, sizeof(value));
+    return length == 1 && value[0] == '1';
+}
 
 /* ------------------------------------------------------------------------ */
 /* 4. MCP（JSON-RPC）                                                        */
@@ -344,6 +415,7 @@ static void rpc_tools_list(yyjson_mut_doc* doc, yyjson_mut_val* root) {
     yyjson_mut_val* result = yyjson_mut_obj_add_obj(doc, root, "result");
     yyjson_mut_val* tools = yyjson_mut_obj_add_arr(doc, result, "tools");
     for (size_t i = 0; i < TOOL_COUNT; i++) {
+        if (!tool_available(&g_tools[i])) continue;
         yyjson_mut_val* tool = yyjson_mut_arr_add_obj(doc, tools);
         yyjson_mut_obj_add_str(doc, tool, "name", g_tools[i].name);
         yyjson_mut_obj_add_str(doc, tool, "description", g_tools[i].description);
@@ -357,7 +429,7 @@ static void rpc_tools_call(yyjson_mut_doc* doc, yyjson_mut_val* root, yyjson_val
     const char* name = yyjson_get_str(yyjson_obj_get(params, "name"));
     const Tool* tool = NULL;
     for (size_t i = 0; name && i < TOOL_COUNT; i++) {
-        if (strcmp(name, g_tools[i].name) == 0) tool = &g_tools[i];
+        if (strcmp(name, g_tools[i].name) == 0 && tool_available(&g_tools[i])) tool = &g_tools[i];
     }
     if (!tool) {
         rpc_set_error(doc, root, JSONRPC_INVALID_PARAMS, "Unknown tool name.");
@@ -397,7 +469,8 @@ static char* rpc_handle(const char* body, size_t length) {
     else if (strcmp(method, "tools/call") == 0) rpc_tools_call(doc, root, params);
     else rpc_set_error(doc, root, JSONRPC_METHOD_NOT_FOUND, "Method not found.");
 
-    char* response = yyjson_mut_write(doc, 0, NULL);
+    /* 宿主的错误文本不保证是合法 UTF-8；照原样写出，不让整条响应失败。 */
+    char* response = yyjson_mut_write(doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL);
     yyjson_mut_doc_free(doc);
     yyjson_doc_free(request);
     return response;
