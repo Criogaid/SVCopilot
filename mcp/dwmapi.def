@@ -1,0 +1,17 @@
+LIBRARY dwmapi.dll
+EXPORTS
+    DwmExtendFrameIntoClientArea=Proxy_DwmExtendFrameIntoClientArea
+    DwmGetWindowAttribute=Proxy_DwmGetWindowAttribute
+    DwmSetWindowAttribute=Proxy_DwmSetWindowAttribute
+    DwmIsCompositionEnabled=Proxy_DwmIsCompositionEnabled
+    DwmDefWindowProc=Proxy_DwmDefWindowProc
+    DwmFlush=Proxy_DwmFlush
+    DwmEnableBlurBehindWindow=Proxy_DwmEnableBlurBehindWindow
+    DwmEnableComposition=Proxy_DwmEnableComposition
+    DwmEnableMMCSS=Proxy_DwmEnableMMCSS
+    DwmGetColorizationColor=Proxy_DwmGetColorizationColor
+    DwmGetCompositionTimingInfo=Proxy_DwmGetCompositionTimingInfo
+    DwmInvalidateIconicBitmaps=Proxy_DwmInvalidateIconicBitmaps
+    DwmRegisterThumbnail=Proxy_DwmRegisterThumbnail
+    DwmUnregisterThumbnail=Proxy_DwmUnregisterThumbnail
+    DwmUpdateThumbnailProperties=Proxy_DwmUpdateThumbnailProperties

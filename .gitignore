@@ -45,3 +45,6 @@ __pycache__/
 *.id1
 *.nam
 *.til
+
+# Python virtual environment
+.venv/
