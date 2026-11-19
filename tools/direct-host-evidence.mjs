@@ -10,6 +10,9 @@ import { registerMcpDispatch } from "../server/dist/mcp/dispatch.js";
 import { createDirectServiceContainer } from "../server/dist/mcp/service-container.js";
 
 const FIXTURE_NOTES = 373;
+const PITCH_BATCH_NOTES = 401;
+const PATCH_WARMUP_RUNS = 3;
+const PATCH_MEASURED_RUNS = 20;
 const EXPECTED_LUA_VERSION = "2.3.0";
 const EXPECTED_PRODUCT_VERSION = "2.3.0.0";
 const TOOL_TIMEOUT_MS = 10_000;
@@ -92,6 +95,13 @@ return { boundaryCallsCompleted = calls, beforePitch = oldPitch, afterPitch = ch
   undoHistoryObservable = false }
 `;
 
+const FIXTURE_PITCH = FIXTURE_GUARD + `
+local note = group:getNote(ARGS.index + 1)
+assert(note:getPitch() == ARGS.before)
+note:setPitch(ARGS.after)
+return { observed = note:getPitch() }
+`;
+
 const CLEANUP = FIXTURE_GUARD + `
 track:removeGroupReference(2)
 project:removeNoteGroup(ARGS.libraryIndex)
@@ -109,7 +119,7 @@ function checkedEnvelope(envelope, operation) {
 function createDispatch(container) {
   let dispatch;
   registerMcpDispatch({ setRequestHandler: (_schema, callback) => { dispatch = callback; } }, container, () => ({}));
-  return (operation, args) => dispatch({ params: { name: "sv_read", arguments: { operation, arguments: args } } });
+  return (operation, args) => dispatch({ params: { name: operation === "patch_notes" ? "sv_edit" : "sv_read", arguments: { operation, arguments: args } } });
 }
 
 async function verifyOwnedProcess(pid, transport, write) {
@@ -189,7 +199,145 @@ export async function probeUndoBoundary(mode, fixture, evalFixed) {
   return result;
 }
 
-async function runEvidence(pid, dllSha256) {
+function summarizeCalls(calls, wallMs) {
+  return {
+    httpRequests: calls.length,
+    svEval: calls.filter((call) => call.tool === "sv_eval").length,
+    requestBytes: calls.reduce((bytes, call) => bytes + call.requestBytes, 0),
+    responseBytes: calls.reduce((bytes, call) => bytes + call.responseBytes, 0),
+    wallMs: Number(wallMs.toFixed(3)),
+  };
+}
+
+function percentile(samples, quantile) {
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.ceil(quantile * sorted.length) - 1];
+}
+
+async function runNotePatchEvidence({ guard, evalFixed, session, responses, verifyWrite, setStage }) {
+  const dispatch = createDispatch(createDirectServiceContainer(session));
+  const run = async (action, args) => {
+    const offset = responses.length;
+    const startedAt = performance.now();
+    const envelope = await dispatch("patch_notes", { action, waitFor: "none", diagnostics: true, ...args });
+    const metrics = summarizeCalls(responses.slice(offset), performance.now() - startedAt);
+    return { result: envelope.structuredContent, metrics, mcpResultBytes: Buffer.byteLength(JSON.stringify(envelope)) };
+  };
+  const seed = async (noteCount) => ({ ...guard, ...await evalFixed(SEED, { ...guard, noteCount }, "write") });
+  const cleanup = async (fixture) => {
+    const observed = await evalFixed(CLEANUP, fixture, "write");
+    assert.deepEqual(observed, { groups: 1, libraryCount: fixture.libraryIndex - 1, mainNoteCount: 0 });
+    return observed;
+  };
+  setStage("seed_373");
+  const fixture = await seed(FIXTURE_NOTES);
+  const { occurrence } = await evalFixed(READ_EVIDENCE, fixture);
+  assert.equal(occurrence.noteCount, FIXTURE_NOTES);
+  const captureRange = async () => {
+    const data = checkedEnvelope(await dispatch("snapshot_range", {
+      scope: { kind: "range", from: { bar: 1, beat: 1.5 }, to: { bar: 13, beat: 1 }, trackIndices: [0] },
+      include: ["notes"],
+    }), "patch_notes fixture snapshot_range");
+    const group = data.tracks[0].groups.find((entry) => entry.index === 1);
+    assert.equal(group.capturedNotes, FIXTURE_NOTES);
+    return { contextId: data.contextId, occurrence: group.occurrence };
+  };
+  const changeCount = 7;
+  const step = Math.floor((FIXTURE_NOTES - 1) / (changeCount - 1));
+  const patches = Array.from({ length: changeCount }, (_, i) => ({ note: i * step, set: { detuneCents: 7 } }));
+  setStage("scenario_c_dry_run");
+  const samples = [];
+  for (let i = 0; i < PATCH_WARMUP_RUNS + PATCH_MEASURED_RUNS; i++) {
+    const measured = await run("dry_run", { ...await captureRange(), patches });
+    assert.equal(measured.result.status, "dry_run", measured.result.error?.code);
+    assert.equal(measured.result.undo.boundaryCallsCompleted, 0);
+    assert.equal(measured.result.data.plannedChangedNotes, changeCount);
+    assert.equal(measured.metrics.httpRequests, 2);
+    assert.equal(measured.metrics.svEval, 1);
+    if (i >= PATCH_WARMUP_RUNS) samples.push(measured);
+  }
+  const distribution = (values) => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95) });
+  console.log(JSON.stringify({ scenarioC: {
+    warmup: PATCH_WARMUP_RUNS, measured: samples.length,
+    ...Object.fromEntries(Object.keys(samples[0].metrics).map((key) => [key, distribution(samples.map(({ metrics }) => metrics[key]))])),
+    mcpResultBytes: distribution(samples.map((sample) => sample.mcpResultBytes)),
+    preflightReadMs: distribution(samples.map(({ result }) => result.diagnostics.timings.preflightReadMs)),
+    planningMs: distribution(samples.map(({ result }) => result.diagnostics.timings.planningMs)),
+  } }));
+  setStage("scenario_c_commit");
+  const commitScope = await captureRange();
+  await verifyWrite();
+  await evalFixed(READ_EVIDENCE, fixture);
+  const commit = await run("commit", { ...commitScope, patches });
+  assert.equal(commit.result.status, "succeeded", commit.result.error?.code);
+  assert.equal(commit.result.undo.boundaryCallsCompleted, 2);
+  assert.equal(commit.result.data.actuallyChangedNotes, changeCount);
+  assert.equal(commit.metrics.httpRequests, 3);
+  assert.equal(commit.metrics.svEval, 2);
+  assert.deepEqual(commit.result.verification.evidence.observed,
+    Object.fromEntries(patches.map(({ note }) => [note, { detuneCents: 7 }])));
+  console.log(JSON.stringify({ scenarioCCommit: { ...commit.metrics, mcpResultBytes: commit.mcpResultBytes,
+    verifiedNotes: changeCount, boundaries: 2, readMs: commit.result.diagnostics.timings.preflightReadMs,
+    planningMs: commit.result.diagnostics.timings.planningMs, commitProgramMs: commit.result.diagnostics.timings.writeMs } }));
+
+  setStage("multi_field_commit");
+  const fields = { pitch: 67, lyrics: "ra", durationBlick: 100800000, detuneCents: 13 };
+  const multiScope = await captureRange();
+  await verifyWrite();
+  await evalFixed(READ_EVIDENCE, fixture);
+  const multi = await run("commit", { ...multiScope, patches: [{ note: 0, set: fields }] });
+  assert.equal(multi.result.status, "succeeded", multi.result.error?.code);
+  assert.deepEqual(multi.result.verification.evidence.observed[0], fields);
+  console.log(JSON.stringify({ multiFieldCommit: { ...multi.metrics,
+    observed: { pitch: fields.pitch, durationBlick: fields.durationBlick, detuneCents: fields.detuneCents,
+      syntheticLyricMatched: true } } }));
+
+  setStage("separate_fixture_drift");
+  const staleScope = await captureRange();
+  const changed = await evalFixed(FIXTURE_PITCH, { ...fixture, index: 0, before: fields.pitch, after: fields.pitch + 1 }, "write");
+  assert.equal(changed.observed, fields.pitch + 1);
+  await verifyWrite();
+  const stale = await run("commit", { ...staleScope, patches: [{ note: 0, set: { pitch: 72 } }] });
+  assert.equal(stale.result.error.code, "STALE_CONTEXT");
+  assert.equal(stale.result.effects, "none");
+  assert.equal(stale.metrics.svEval, 1);
+  console.log(JSON.stringify({ preflight: { ...stale.metrics, code: stale.result.error.code,
+    effects: stale.result.effects } }));
+  console.log(JSON.stringify({ cleanup373: await cleanup(fixture) }));
+
+  setStage("pitch_batch_401");
+  const batch = await seed(PITCH_BATCH_NOTES);
+  await verifyWrite();
+  await evalFixed(READ_EVIDENCE, batch);
+  const offset = responses.length;
+  const startedAt = performance.now();
+  const pitchBatch = await session.withExclusive(async (lease) => {
+    const path = { trackIndex: 0, groupIndex: 1 };
+    const readStart = performance.now();
+    const observed = await lease.read("readNoteEditV1", {
+      path, expectedUuid: batch.uuid, indices: Array.from({ length: batch.noteCount }, (_, i) => i), attributes: {},
+    });
+    const readMs = performance.now() - readStart;
+    assert.equal(observed.data.error, undefined);
+    assert.equal(observed.data.notes.length, batch.noteCount);
+    assert.equal(observed.project.mainGroups[0].uuid, batch.mainUuid);
+    const planningStart = performance.now();
+    const writes = observed.data.notes.map((note) => ({ note: note.indexInGroup, field: "pitch", value: note.pitch + 1 }));
+    const planningMs = performance.now() - planningStart;
+    const commitStart = performance.now();
+    const report = await lease.commit("commitNotePatchV1", { ...observed.data, path, project: observed.project,
+      atomic: true, writes, verify: writes });
+    const commitProgramMs = performance.now() - commitStart;
+    assert.equal(report.status, "verified", report.error?.code);
+    assert.equal(report.verification.length, batch.noteCount);
+    assert.ok(report.verification.every(({ value }, index) => value === writes[index].value));
+    return { notes: batch.noteCount, readMs, planningMs, commitProgramMs, boundaries: report.boundaries };
+  });
+  console.log(JSON.stringify({ pitchBatch: { ...summarizeCalls(responses.slice(offset), performance.now() - startedAt), ...pitchBatch } }));
+  console.log(JSON.stringify({ cleanup401: await cleanup(batch) }));
+}
+
+async function runEvidence(pid, dllSha256, notePatchMode) {
   const responses = [];
   const session = new DirectHostSession({ expectedPid: pid, onResponse: (metrics) => responses.push(metrics) });
   const tools = new DirectHttpTransport();
@@ -207,6 +355,13 @@ async function runEvidence(pid, dllSha256) {
     assert.equal(baseline.project.mainGroups[0].trackIndex, 0);
     stage = "seed";
     const guard = { version: baseline.data.hostVersion, mainUuid: baseline.project.mainGroups[0].uuid };
+    if (notePatchMode) {
+      console.log(JSON.stringify({ hostVersion: baseline.data.hostVersion, productVersion: EXPECTED_PRODUCT_VERSION,
+        dllSha256, programs: ["readNoteEditV1", "commitNotePatchV1"], undoHistoryObservable: false }));
+      await runNotePatchEvidence({ guard, evalFixed, session, responses,
+        verifyWrite: () => verifyOwnedProcess(pid, tools, true), setStage: (value) => { stage = value; } });
+      return;
+    }
     const seeded = await evalFixed(SEED, { ...guard, noteCount: FIXTURE_NOTES }, "write");
     assert.equal(seeded.noteCount, FIXTURE_NOTES);
     const fixture = { ...guard, ...seeded };
@@ -257,7 +412,7 @@ async function runEvidence(pid, dllSha256) {
     console.log(JSON.stringify({ cleanup }));
   } catch (error) {
     // 失败后不再向工程写入。专用进程由 launcher 收回。
-    console.error(JSON.stringify({ stage, code: error?.code ?? "EVIDENCE_FAILED" }));
+    console.error(JSON.stringify({ stage, code: error?.code ?? "EVIDENCE_FAILED", failureKind: error?.failure?.kind }));
     process.exitCode = 1;
   } finally {
     tools.close();
@@ -271,5 +426,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!Number.isSafeInteger(pid) || pid <= 0 || !/^[a-f0-9]{64}$/.test(dllSha256 ?? "")) {
     throw new Error("请通过专用宿主 launcher 运行此探针");
   }
-  await runEvidence(pid, dllSha256);
+  await runEvidence(pid, dllSha256, process.argv.includes("--note-patch"));
 }
