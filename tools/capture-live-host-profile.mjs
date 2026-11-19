@@ -12,6 +12,8 @@ import {
   summarizeHostSemanticStatuses,
   validateHostBehaviorProfile,
 } from "./lib/host-behavior-profile.mjs";
+import { evaluateTimeAxisProbe } from "./lib/time-axis-evidence.mjs";
+import { normalizeTempoMarks } from "../server/dist/foundation/musical-time.js";
 import { terminologyDictionary } from "../server/dist/mcp/terminology.js";
 
 const execFileAsync = promisify(execFile);
@@ -27,35 +29,13 @@ const DEFAULT_PROBE_CLI = path.resolve(
 
 async function main(args = process.argv.slice(2)) {
   const options = parseArgs(args);
-  const probeCli = path.resolve(options.probeCli ?? DEFAULT_PROBE_CLI);
-  if (!existsSync(probeCli)) {
-    throw new Error(`SV Live Probe CLI not found: ${probeCli}`);
-  }
-
-  const hostEnvelope = await runProbe(probeCli, ["host"]);
-  const groupsEnvelope = await runProbe(probeCli, ["groups", "--max-groups", "2048"]);
-  const selected = selectPitchOccurrence(groupsEnvelope);
-  const pitchEnvelope = await runProbe(probeCli, [
-    "pitch",
-    "--track",
-    String(selected.trackIndex),
-    "--group",
-    String(selected.groupIndex),
-    "--frames",
-    String(options.frames),
-    "--repeat",
-    String(options.repeat),
-    "--delay-ms",
-    String(options.delayMs),
-  ]);
+  const capture = options.directEvidence ? readDirectEvidence(options.directEvidence) : await runLegacyProbes(options);
   const timeAxisReports = options.timeAxisEvidence.map((input) =>
     JSON.parse(readFileSync(path.resolve(input), "utf8"))
   );
   const profile = compileHostBehaviorProfile({
-    hostEnvelope,
-    groupsEnvelope,
-    pitchEnvelope,
-    timeAxisReports,
+    ...capture,
+    timeAxisReports: [...(capture.timeAxisReports ?? []), ...timeAxisReports],
   });
 
   const outputPath = resolveOutputPath(options.output, profile.profileId);
@@ -88,6 +68,71 @@ async function main(args = process.argv.slice(2)) {
       2
     )
   );
+}
+
+function readDirectEvidence(input) {
+  const lines = readFileSync(path.resolve(input), "utf8").trim().split(/\r?\n/);
+  const reports = lines.map((line) => JSON.parse(line)).filter((line) => line.readEvidence);
+  if (reports.length !== 1) throw new Error("expected one direct host read evidence record");
+  const { identity, timeAxis, occurrence, processing, mainGroupWitnessStable } = reports[0].readEvidence;
+  if (mainGroupWitnessStable !== true || !Array.isArray(processing?.pitchAttempts)
+    || processing.pitchAttempts.length < 2 || !Array.isArray(timeAxis?.probes)) {
+    throw new Error("incomplete direct host evidence");
+  }
+  const envelope = (result) => ({ ok: true, result });
+  const summarize = (sample, requestedFrames) => ({
+    requestedFrames,
+    rawNumericKeyCount: sample.observedItems,
+    numericCount: sample.finiteItems,
+    // 补齐的洞只能算缺失，不能作为宿主实际返回 null 的证据。
+    nullCount: sample.nullItems,
+    firstNumericIndex: sample.firstFiniteIndex,
+    lastNumericIndex: sample.lastFiniteIndex,
+    min: sample.min,
+    max: sample.max,
+  });
+  return {
+    hostEnvelope: envelope({ readOnly: true, protocolVersion: 1, hostInfo: identity, quarterBlick: timeAxis.quarterBlick }),
+    groupsEnvelope: envelope({ groups: [occurrence] }),
+    pitchEnvelope: { observations: processing.pitchAttempts.map((item) => envelope({
+      startsAreEqual: occurrence.timeOffsetBlick === 0,
+      officialAbsolute: summarize(item.officialAbsolute, item.requestedFrames),
+      legacySubtractOffset: summarize(item.legacySubtractOffset, item.requestedFrames),
+    })) },
+    timeAxisReports: timeAxis.tempoMarks.length === 1 ? [evaluateTimeAxisProbe({
+      scenario: "constant", quarterBlick: timeAxis.quarterBlick,
+      durationBlick: Math.max(...timeAxis.probes.map((probe) => probe.blick)),
+      tempoMarks: normalizeTempoMarks(timeAxis.tempoMarks),
+      samples: timeAxis.probes.map((probe) => ({
+        blick: probe.blick, hostSeconds: probe.seconds, hostBlickFromSeconds: probe.roundTripBlick,
+      })),
+    })] : [],
+  };
+}
+
+async function runLegacyProbes(options) {
+  const probeCli = path.resolve(options.probeCli ?? DEFAULT_PROBE_CLI);
+  if (!existsSync(probeCli)) {
+    throw new Error(`SV Live Probe CLI not found: ${probeCli}`);
+  }
+
+  const hostEnvelope = await runProbe(probeCli, ["host"]);
+  const groupsEnvelope = await runProbe(probeCli, ["groups", "--max-groups", "2048"]);
+  const selected = selectPitchOccurrence(groupsEnvelope);
+  const pitchEnvelope = await runProbe(probeCli, [
+    "pitch",
+    "--track",
+    String(selected.trackIndex),
+    "--group",
+    String(selected.groupIndex),
+    "--frames",
+    String(options.frames),
+    "--repeat",
+    String(options.repeat),
+    "--delay-ms",
+    String(options.delayMs),
+  ]);
+  return { hostEnvelope, groupsEnvelope, pitchEnvelope };
 }
 
 async function runProbe(probeCli, args) {
@@ -170,7 +215,7 @@ function parseArgs(args) {
       index += 1;
       continue;
     }
-    if (["--output", "--baseline", "--probe-cli"].includes(arg)) {
+    if (["--output", "--baseline", "--probe-cli", "--direct-evidence"].includes(arg)) {
       const value = args[index + 1];
       if (!value) throw new Error(`${arg} requires a value`);
       options[arg.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value;
