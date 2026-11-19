@@ -31,30 +31,40 @@ def read(process, address, size):
     return buffer.raw if ok and done.value == size else None
 
 
+def open_process(pid):
+    process = kernel32.OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, False, pid)
+    if not process:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return process
+
+
+def dump_image(process, base):
+    """返回 (按 RVA 排布的镜像, 不可读页数)。"""
+    header = read(process, base, PAGE)
+    pe = struct.unpack_from("<I", header, 0x3C)[0]
+    size = struct.unpack_from("<I", header, pe + 0x50)[0]
+    image = bytearray(size)
+    unreadable = 0
+    for offset in range(0, size, PAGE):
+        page = read(process, base + offset, PAGE)
+        if page is None:
+            unreadable += 1
+        else:
+            image[offset:offset + PAGE] = page
+    return bytes(image), unreadable
+
+
 def main():
     out = Path(sys.argv[1])
     settle = float(sys.argv[2]) if len(sys.argv) > 2 else 10.0
     host, info = start_host()
     try:
         time.sleep(settle)   # 等宿主完成启动期初始化，再读取已解包的代码
-        base = int(info["imageBase"], 16)
-        process = kernel32.OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, False, host.pid)
-        if not process:
-            raise ctypes.WinError(ctypes.get_last_error())
-        header = read(process, base, PAGE)
-        pe = struct.unpack_from("<I", header, 0x3C)[0]
-        size = struct.unpack_from("<I", header, pe + 0x50)[0]
-        image = bytearray(size)
-        unreadable = 0
-        for offset in range(0, size, PAGE):
-            page = read(process, base + offset, PAGE)
-            if page is None:
-                unreadable += 1
-            else:
-                image[offset:offset + PAGE] = page
+        process = open_process(host.pid)
+        image, unreadable = dump_image(process, int(info["imageBase"], 16))
         kernel32.CloseHandle(process)
         out.write_bytes(image)
-        print(json.dumps({**info, "sizeOfImage": size, "unreadablePages": unreadable, "out": str(out)}))
+        print(json.dumps({**info, "sizeOfImage": len(image), "unreadablePages": unreadable, "out": str(out)}))
     finally:
         print("host exit code", stop_host(host))
 

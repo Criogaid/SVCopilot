@@ -18,26 +18,23 @@ AI 客户端 ──HTTP──> http://127.0.0.1:28765/mcp（宿主进程内）�
 | `lua/project_overview.lua` | 固定工具 `sv_project_overview` 的实现。 |
 | `tests/test_mcp.py` | 离线检查，用假宿主，不启动 Synthesizer V。 |
 | `tests/live_check.py` | 实机检查，会启动并结束真实宿主。 |
-| `tools/` | 专用宿主启停、内存镜像导出、脚本环境定位。 |
+| `tools/reverify_host.py` | 宿主升级后一条命令重新定位并核对版本相关常量。 |
+| `tools/` 其余文件 | 专用宿主启停、内存镜像导出、脚本环境定位，供上面的脚本使用。 |
+| `examples/client.mjs` | 从 Node 调用本服务器的最小示例。 |
 
 ## 工具
 
-| 工具 | 默认可用 | 说明 |
-| --- | --- | --- |
-| `sv_host_info` | 是 | 宿主进程号、界面线程号、可执行文件路径、产品版本、镜像基址。 |
-| `sv_project_overview` | 是 | 只读。工程文件名，以及每条轨道的名称、分组数、音符数。 |
-| `sv_eval` | 否 | 开发用。执行任意 Lua 并返回结果。 |
+| 工具 | 说明 |
+| --- | --- |
+| `sv_host_info` | 宿主进程号、界面线程号、可执行文件路径、产品版本、镜像基址。 |
+| `sv_project_overview` | 只读。工程文件名，以及每条轨道的名称、分组数、音符数。 |
+| `sv_eval` | 执行任意 Lua 并返回结果。 |
 
-### 为什么 `sv_eval` 默认关闭
+三个工具都默认可用，没有开关。
 
-宿主的 Lua 带 `io` 和 `os` 库，所以任意 Lua 可以修改工程，也可以读写这台电脑上的文件。面向 AI 的入口应该是写好并测试过的固定工具，AI 只传参数。
+### `sv_eval` 的风险
 
-只有宿主进程的环境变量里有 `SV_MCP_ENABLE_EVAL=1` 时，`sv_eval` 才会出现在 `tools/list` 里、才能调用；否则对它的调用按未知工具拒绝。开发时这样启动宿主：
-
-```powershell
-$env:SV_MCP_ENABLE_EVAL = "1"
-& "C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
-```
+宿主的 Lua 带 `io` 和 `os` 库，所以 `sv_eval` 收到的 Lua 可以修改工程，也可以读写这台电脑上的文件。端口只监听本机，网页发来的请求会被拒绝，但本机上任何程序、以及连接了本服务器的任何 AI 客户端都能调用它。给 AI 用的常用操作仍然建议固化成固定工具，AI 只传参数。
 
 ### Lua 源码的约定
 
@@ -76,12 +73,22 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -X utf8 mcp/tests/test_mcp.py
 
 带 `Origin` 头且来源不是本机的请求会被拒绝（403），防止网页借浏览器调用本机工具。
 
+## 从自己的程序调用
+
+不需要 MCP SDK，就是向同一个地址发 JSON-RPC 的 HTTP POST。`examples/client.mjs` 是一个无依赖的 Node 示例：`callTool` 调用工具，`evalLua(source, args)` 把参数安全地转成 Lua 字面量后执行。
+
+```bash
+node mcp/examples/client.mjs
+```
+
+写法上的要点是把一次业务操作需要的全部宿主访问放进一段 Lua，一次调用做完。在 2.3.0 上实测，一次调用读出 401 个音符的起点、时长、音高和歌词用了 36 毫秒；一次空调用（`return 7`）约 8 毫秒，主要是新建和销毁脚本环境的开销，所以不要把它当成逐字段读取的接口。
+
 ## 增加一个固定工具
 
 1. 在 `lua/` 下新建一个 `.lua` 文件，用 `return` 给出结果。
 2. 在 `src/sv_mcp.c` 里仿照 `sv_lua_project_overview` 加一段 `.incbin` 嵌入它，写一个调用 `run_lua_tool` 的处理函数。工具需要参数时，在处理函数入口校验参数，再把它们拼进源码前面的 `local` 声明里（字符串必须转义，不要直接拼接调用方给的文本）。
 3. 在 `g_tools` 里加一项：名称、给模型看的英文描述、输入 schema、处理函数。
-4. 先开着 `sv_eval` 在实机上把 Lua 调通，再固化成工具。
+4. 先用 `sv_eval` 在实机上把 Lua 调通，再固化成工具。
 
 ## 依赖宿主版本的位置
 
@@ -105,31 +112,20 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -X utf8 mcp/tests/test_mcp.py
 
 ## 宿主升级后重新核对
 
-1. 构建并安装 DLL（升级后 Lua 工具会报“不是核对过的版本”，这是预期的）。
-2. 导出新版本的内存镜像（安装目录里的可执行文件是加壳的，只能从运行中的进程读）：
+关掉自己打开的 Synthesizer V，然后运行一条命令：
 
-   ```bash
-   PYTHONUTF8=1 .venv/Scripts/python.exe -X utf8 mcp/tools/dump_host_image.py captures/synthv-runtime.bin
-   ```
+```bash
+PYTHONUTF8=1 .venv/Scripts/python.exe -X utf8 mcp/tools/reverify_host.py --write
+```
 
-3. 定位脚本环境，把输出的值和 `sv_lua.c` 里的常量逐项对照并更新：
+它会启动一个专用宿主，从内存里重新定位上表中的版本身份和七个 RVA，逐项和 `sv_lua.c` 对照；有变化就写回 `sv_lua.c`、重新构建，再跑实机检查 `tests/live_check.py`（安装 DLL，在空白工程上核对读取、出错恢复和一次写入）。实机检查通过才算核对完成。不带 `--write` 时只报告差异。已安装的旧 DLL 不需要先更新。
 
-   ```bash
-   PYTHONUTF8=1 .venv/Scripts/python.exe -X utf8 mcp/tools/locate_script_env.py captures/synthv-runtime.bin
-   ```
+脚本不重新推导对象内偏移和调用约定。如果它报告找不到应用程序单例，或者实机检查失败，说明这些也变了，需要反汇编核对（可以用 `tools/dump_host_image.py` 导出镜像，另建一个 IDA 库）。2.3.0 上的线索：
 
-4. 剩下三个值（应用程序单例、它的虚表、文档虚表）和对象内偏移需要反汇编核对，可以把镜像另建一个 IDA 库来看。2.3.0 上的线索：
-   - 调用环境构造函数的函数有三个，都是脚本运行器的方法：`new(0xb8)` 之后把运行器自己的 `+0x30` 字段作为第二个参数传入，这个字段就是工程文档。
-   - 文档的 `+0x6f8` 是脚本管理器，管理器的 `+0x18` 指回文档。文档的构造函数是把 `+0x6f8` 起连续四个字段清零的那个，它开头写入的第一个虚表是 `RVA_DOCUMENT_VTABLE`。
-   - 分配文档并调用其构造函数的函数里，`this + 0xe8` 是窗口数组；`this` 就是应用程序单例，在它的调用者里以 `mov rcx, [rip+…]` 加一次 `dynamic_cast` 的形式取得，那个全局变量是 `RVA_APP_INSTANCE`。
-   - 构造函数的参数个数、观察者的五个回调（释放、完成、运行错误、编译错误、调用错误）和它们的参数，以运行器里的调用现场为准。2.2.1 的构造函数只有一个参数，2.3.0 多了文档参数。
-5. 跑实机检查，全部通过才算核对完成：
-
-   ```bash
-   PYTHONUTF8=1 .venv/Scripts/python.exe -X utf8 mcp/tests/live_check.py
-   ```
-
-   它会安装 DLL、启动并结束宿主两次，所以运行前要先关掉自己打开的 Synthesizer V。写入只发生在它启动的宿主的空白工程上。
+- 调用环境构造函数的函数有三个，都是脚本运行器的方法：`new(0xb8)` 之后把运行器自己的 `+0x30` 字段作为第二个参数传入，这个字段就是工程文档。
+- 文档的 `+0x6f8` 是脚本管理器，管理器的 `+0x18` 指回文档。文档的构造函数是把 `+0x6f8` 起连续四个字段清零的那个，它开头写入的第一个虚表是 `RVA_DOCUMENT_VTABLE`。
+- 分配文档并调用其构造函数的函数里，`this + 0xe8` 是窗口数组；`this` 就是应用程序单例，在它的调用者里以 `mov rcx, [rip+…]` 加一次 `dynamic_cast` 的形式取得，那个全局变量是 `RVA_APP_INSTANCE`。
+- 构造函数的参数个数、观察者的五个回调（释放、完成、运行错误、编译错误、调用错误）和它们的参数，以运行器里的调用现场为准。2.2.1 的构造函数只有一个参数，2.3.0 多了文档参数。
 
 ## 已知限制
 

@@ -1,7 +1,6 @@
 """离线检查：假宿主加载 mcp/dwmapi.dll 后，MCP 握手和工具调用可用，工具在界面线程执行；
-经宿主 Lua 引擎实现的工具在未核对的宿主里拒绝执行；sv_eval 只在显式开启时出现。"""
+经宿主 Lua 引擎实现的工具在未核对的宿主里拒绝执行。"""
 import json
-import os
 import subprocess
 import sys
 import time
@@ -11,7 +10,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "http://127.0.0.1:28765/mcp"
-EVAL_SWITCH = "SV_MCP_ENABLE_EVAL"
 
 
 def post(payload, headers=None):
@@ -40,11 +38,8 @@ def call(name, arguments=None):
 
 
 class FakeHost:
-    def __init__(self, eval_enabled):
-        env = {key: value for key, value in os.environ.items() if key != EVAL_SWITCH}
-        if eval_enabled:
-            env[EVAL_SWITCH] = "1"
-        self.process = subprocess.Popen([str(ROOT / "build" / "synthv-studio.exe"), str(ROOT / "dwmapi.dll")], env=env)
+    def __init__(self):
+        self.process = subprocess.Popen([str(ROOT / "build" / "synthv-studio.exe"), str(ROOT / "dwmapi.dll")])
 
     def __enter__(self):
         for _ in range(50):
@@ -86,17 +81,11 @@ def check_protocol(host):
 
 
 def main():
-    with FakeHost(eval_enabled=False) as host:
+    with FakeHost() as host:
         check_protocol(host)
-        assert tool_names() == ["sv_host_info", "sv_project_overview"]
-        # 未开启时 sv_eval 不存在，调用按未知工具拒绝
-        assert "error" in call("sv_eval", {"source": "return 7"})
+        assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval"]
         # 假宿主不是核对过的版本，Lua 工具必须拒绝而不是去调用宿主地址
         assert call("sv_project_overview")["result"]["isError"] is True
-        assert host.poll() is None
-
-    with FakeHost(eval_enabled=True) as host:
-        assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval"]
         assert call("sv_eval", {"source": "return 7"})["result"]["isError"] is True
         assert call("sv_eval", {"source": 7})["result"]["isError"] is True
         assert call("sv_eval", {"source": "return 7", "extra": 1})["result"]["isError"] is True
