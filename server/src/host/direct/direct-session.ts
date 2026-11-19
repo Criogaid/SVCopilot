@@ -2,7 +2,7 @@ import { isRecord } from "../../contracts/value-shape.js";
 import { ExecutionCoordinator } from "../../execution/execution-coordinator.js";
 import { classifyDirectFailure, DirectHostError, type DirectFailure } from "../protocol/host-outcome.js";
 import { assertReadInput, runProgram, type ProjectWitness, type ReadInput, type ReadOutput, type ReadProgramId } from "./programs.js";
-import { DirectHttpTransport } from "./transport-http.js";
+import { DirectHttpTransport, type DirectResponseMetrics } from "./transport-http.js";
 
 const PROTOCOL_VERSION = "2025-06-18";
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -50,8 +50,9 @@ export class DirectHostSession {
   private epoch = 1;
   private closed = false;
 
-  constructor(options: { testEndpoint?: string; expectedPid?: number; timeoutMs?: number } = {}) {
-    this.transport = new DirectHttpTransport({ testEndpoint: options.testEndpoint });
+  constructor(options: { testEndpoint?: string; expectedPid?: number; timeoutMs?: number;
+    onResponse?: (metrics: DirectResponseMetrics) => void } = {}) {
+    this.transport = new DirectHttpTransport({ testEndpoint: options.testEndpoint, onResponse: options.onResponse });
     this.expectedPid = options.expectedPid;
     this.timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
     if (!Number.isFinite(this.timeoutMs) || this.timeoutMs <= 0) throw new TypeError("无效的直连请求超时");
@@ -83,16 +84,18 @@ export class DirectHostSession {
             assertReadInput(id, input);
             const observation = bootstrap;
             bootstrap = null;
-            return observation;
+            // id 已核对为身份程序，bootstrap 正是该程序的同次结果。
+            return observation as Observed<ReadOutput[typeof id]>;
           }
-          pending = this.trackConnection(async () => {
+          const read = this.trackConnection(async () => {
             const result = await runProgram(this.transport, id, input, this.deadline());
             if (this.project && !sameProject(this.project, result.project)) this.epoch++;
             this.project = result.project;
             return { epoch: this.epoch, ...result };
           });
+          pending = read;
           try {
-            return await pending;
+            return await read;
           } finally {
             pending = undefined;
           }

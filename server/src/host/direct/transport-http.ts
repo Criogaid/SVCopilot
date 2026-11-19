@@ -13,13 +13,17 @@ const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
 const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
 const LUA_EXECUTED_META_KEY = "sv-mcp/luaExecuted";
 
+export type DirectResponseMetrics = Readonly<{ method: string; tool?: string; requestBytes: number; responseBytes: number }>;
+
 export class DirectHttpTransport {
   private readonly endpoint: URL;
   private readonly active = new Set<ClientRequest>();
   private nextId = 1;
   private closed = false;
+  private readonly onResponse?: (metrics: DirectResponseMetrics) => void;
 
-  constructor({ testEndpoint }: { testEndpoint?: string } = {}) {
+  constructor({ testEndpoint, onResponse }: { testEndpoint?: string; onResponse?: (metrics: DirectResponseMetrics) => void } = {}) {
+    this.onResponse = onResponse;
     this.endpoint = new URL(testEndpoint ?? ENDPOINT);
     if (this.endpoint.protocol !== "http:" || this.endpoint.hostname !== "127.0.0.1"
       || this.endpoint.username || this.endpoint.password
@@ -62,6 +66,7 @@ export class DirectHttpTransport {
     const remainingMs = deadline - performance.now();
     if (remainingMs <= 0) throw fail({ kind: "before-connect", detail: "直连请求在连接前到期" });
 
+    let responseBytes = 0;
     const reply = await new Promise<unknown>((resolve, reject) => {
       let connected = false;
       let settled = false;
@@ -122,6 +127,7 @@ export class DirectHttpTransport {
           try {
             const text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, size));
             const value: unknown = JSON.parse(text);
+            responseBytes = size;
             finish(null, value);
           } catch {
             finish({ kind: "response", detail: "直连宿主回包不是有效的 UTF-8 JSON" });
@@ -145,6 +151,8 @@ export class DirectHttpTransport {
       req.end(body);
     });
 
+    this.onResponse?.({ method, ...(typeof params.name === "string" ? { tool: params.name } : {}),
+      requestBytes: bodyBytes, responseBytes });
     if (!isRecord(reply) || reply.jsonrpc !== "2.0" || reply.id !== id
       || Object.hasOwn(reply, "result") === Object.hasOwn(reply, "error")) {
       throw fail({ kind: "response", detail: "无效的直连宿主 JSON-RPC 信封" });

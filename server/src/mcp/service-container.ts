@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { DirectHostSession } from "../host/direct/direct-session.js";
 import { HostSession } from "../host/protocol/host-session.js";
 import { AuditionService } from "../domains/audition/audition.js";
 import { BakeComputedPitchService } from "../domains/notes/bake-computed-pitch.js";
@@ -171,3 +172,25 @@ export function createServiceContainer(hostProfileDir: string) {
 }
 
 export type ServiceContainer = ReturnType<typeof createServiceContainer>;
+
+export function createDirectServiceContainer(
+  hostSession = new DirectHostSession(),
+  { now = () => Date.now(), serverSessionId = `sess_${randomUUID()}` }: {
+    now?: () => number;
+    serverSessionId?: string;
+  } = {}
+) {
+  const snapshotService = new SnapshotService(hostSession, { now });
+  const artifactStore = new ArtifactStore({ planLedger: new PlanExecutionLedger() });
+  return {
+    backend: "direct" as const,
+    hostSession,
+    snapshotService,
+    artifactStore,
+    serverSessionId,
+    rangeSnapshotService: new RangeSnapshotService(hostSession, { snapshotService, artifactStore, sessionId: serverSessionId, now }),
+    processingService: new ProcessingService(hostSession, snapshotService, { now }),
+  };
+}
+
+export type DirectServiceContainer = ReturnType<typeof createDirectServiceContainer>;

@@ -8,7 +8,7 @@ import { codedError } from "../foundation/coded-error.js";
 import { encodeToolError as toolError, encodeToolResult as toolResult } from "./mcp-result-encoder.js";
 import { readArtifactOffsetPage } from "../artifacts/artifact-read.js";
 import { DESCRIBE_OPERATION_TOOL } from "./compact-facade.js";
-import type { ServiceContainer } from "./service-container.js";
+import type { DirectServiceContainer, ServiceContainer } from "./service-container.js";
 import { TOOLS, compactFacade } from "./tool-registry.js";
 
 type JsonRecord = Record<string, unknown>;
@@ -30,17 +30,13 @@ function caughtToolError(error: unknown, status: "failed" | "outcome_unknown" = 
 }
 
 export function createToolHandlers(
-  container: ServiceContainer,
+  container: ServiceContainer | DirectServiceContainer,
   doctorReport: () => unknown
 ): ReadonlyMap<string, ToolHandler> {
+  if ("backend" in container) return createDirectToolHandlers(container, doctorReport);
   const {
     hostSession,
-    artifactStore,
-    serverSessionId,
-    snapshotService,
-    processingService,
     notePatchService,
-    rangeSnapshotService,
     computedPitchCompareService,
     pitchTechniqueAnalysisService,
     expressionPlanService,
@@ -62,6 +58,7 @@ export function createToolHandlers(
     auditionService,
     voiceProfileService,
   } = container;
+  const shared = sharedReadHandlers(container, doctorReport);
   const toolHandlers = new Map<string, ToolHandler>([
     ["sv_root", () => hostSession.roots()],
     ["sv_call", (args) => hostSession.call({
@@ -71,29 +68,16 @@ export function createToolHandlers(
     })],
     ["sv_index", (args) => hostSession.index({ handle: args.handle, field: args.field })],
     ["sv_free", (args) => hostSession.free(args.handle)],
-    ["sv_ping", () => hostSession.ping()],
-    ["sv_doctor", () => doctorReport()],
-    ["sv_read_artifact", (args) => readArtifactOffsetPage({
-      artifactStore,
-      sessionId: serverSessionId,
-      artifactId: args.artifactId as string,
-      offset: typeof args.offset === "number" ? args.offset : 0,
-    })],
-    ["sv_release_artifact", (args) => ({
-      ok: true,
-      status: "succeeded",
-      artifactId: args.artifactId,
-      released: artifactStore.release({
-        artifactId: args.artifactId as string,
-        sessionId: serverSessionId,
-      }),
-    })],
-    ["sv_search_api", (args) => searchApi(args.query, { limit: args.limit })],
-    ["sv_describe", (args) => describeApi(args.class, args.method)],
-    ["sv_snapshot", (args) => snapshotService.snapshot(args)],
-    ["sv_wait_for_processing", (args) => processingService.wait(args)],
+    ["sv_ping", shared.sv_ping],
+    ["sv_doctor", shared.sv_doctor],
+    ["sv_read_artifact", shared.sv_read_artifact],
+    ["sv_release_artifact", shared.sv_release_artifact],
+    ["sv_search_api", shared.sv_search_api],
+    ["sv_describe", shared.sv_describe],
+    ["sv_snapshot", shared.sv_snapshot],
+    ["sv_wait_for_processing", shared.sv_wait_for_processing],
     ["sv_patch_notes", (args) => notePatchService.patchNotes(args)],
-    ["sv_snapshot_range", (args) => rangeSnapshotService.snapshot(args)],
+    ["sv_snapshot_range", shared.sv_snapshot_range],
     ["sv_compare_computed_pitch", (args) => computedPitchCompareService.compare(args)],
     ["sv_analyze_pitch_techniques", (args) => pitchTechniqueAnalysisService.analyze(args)],
     ["sv_plan_expression", (args) => expressionPlanService.plan(args)],
@@ -124,9 +108,51 @@ export function createToolHandlers(
   return toolHandlers;
 }
 
+function sharedReadHandlers(
+  container: Pick<ServiceContainer | DirectServiceContainer,
+    "hostSession" | "artifactStore" | "serverSessionId" | "snapshotService" | "rangeSnapshotService" | "processingService">,
+  doctorReport: () => unknown
+) {
+  const { hostSession, artifactStore, serverSessionId, snapshotService, rangeSnapshotService, processingService } = container;
+  return {
+    sv_ping: () => hostSession.ping(),
+    sv_doctor: () => doctorReport(),
+    sv_read_artifact: (args) => readArtifactOffsetPage({
+      artifactStore,
+      sessionId: serverSessionId,
+      artifactId: args.artifactId as string,
+      offset: typeof args.offset === "number" ? args.offset : 0,
+    }),
+    sv_release_artifact: (args) => ({
+      ok: true,
+      status: "succeeded",
+      artifactId: args.artifactId,
+      released: artifactStore.release({
+        artifactId: args.artifactId as string,
+        sessionId: serverSessionId,
+      }),
+    }),
+    sv_search_api: (args) => searchApi(args.query, { limit: args.limit }),
+    sv_describe: (args) => describeApi(args.class, args.method),
+    sv_snapshot: (args) => snapshotService.snapshot(args),
+    sv_wait_for_processing: (args) => processingService.wait(args),
+    sv_snapshot_range: (args) => rangeSnapshotService.snapshot(args),
+  } satisfies Record<string, ToolHandler>;
+}
+
+function createDirectToolHandlers(container: DirectServiceContainer, doctorReport: () => unknown) {
+  const handlers = new Map<string, ToolHandler>(Object.entries(sharedReadHandlers(container, doctorReport)));
+  for (const { name } of TOOLS) {
+    if (!handlers.has(name)) handlers.set(name, () => {
+      throw codedError("UNSUPPORTED_HOST_CAPABILITY", "operation has not migrated to the direct host");
+    });
+  }
+  return handlers;
+}
+
 export function registerMcpDispatch(
   server: Server,
-  container: ServiceContainer,
+  container: ServiceContainer | DirectServiceContainer,
   doctorReport: () => unknown
 ): void {
   const toolHandlers = createToolHandlers(container, doctorReport);

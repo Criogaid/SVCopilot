@@ -3,6 +3,7 @@ import { isPlainRecord, isRecord } from "../../contracts/value-shape.js";
 import { classifyDirectFailure } from "../protocol/host-outcome.js";
 import { decodeWireValue } from "../protocol/wire-codec.js";
 import { encodeLuaLiteral } from "./lua-literal.js";
+import { decodeRange, isRangeInput, type RangeCapture, type RangeInput, decodeProcessing, decodeSnapshot, isProcessingInput, isSnapshotInput, type ProcessingCapture, type ProcessingInput, type SnapshotCapture, type SnapshotInput } from "./read-captures.js";
 import type { DirectHttpTransport } from "./transport-http.js";
 
 export type ProjectWitness = Readonly<{
@@ -12,10 +13,16 @@ export type ProjectWitness = Readonly<{
 
 interface ReadInput {
   hostIdentityV1: Readonly<Record<string, never>>;
+  snapshotV1: SnapshotInput;
+  rangeV1: RangeInput;
+  observeProcessingV1: ProcessingInput;
 }
 
 interface ReadOutput {
   hostIdentityV1: Readonly<{ hostName: string; hostVersion: string }>;
+  snapshotV1: SnapshotCapture;
+  rangeV1: RangeCapture;
+  observeProcessingV1: ProcessingCapture;
 }
 
 export type ReadProgramId = keyof ReadInput;
@@ -24,9 +31,14 @@ export type { ReadInput, ReadOutput };
 type ReadResult<K extends ReadProgramId> = Readonly<{ project: ProjectWitness; data: ReadOutput[K] }>;
 
 const COMMON_ASSET = "common-v1.lua";
-const programs = {
-  hostIdentityV1: { asset: "host-identity-v1.lua", version: 1, validate: validateHostIdentity },
-} satisfies { [K in ReadProgramId]: { asset: string; version: number; validate: (value: unknown) => ReadOutput[K] | null } };
+const programs: { [K in ReadProgramId]: { asset: string; version: number;
+  validate: (value: unknown) => ReadOutput[K] | null; accepts: (value: unknown) => boolean } } = {
+  hostIdentityV1: { asset: "host-identity-v1.lua", version: 1, validate: validateHostIdentity,
+    accepts: (value) => isPlainRecord(value) && Reflect.ownKeys(value).length === 0 },
+  rangeV1: { asset: "range-v1.lua", version: 1, validate: decodeRange, accepts: isRangeInput },
+  snapshotV1: { asset: "snapshot-v1.lua", version: 1, validate: decodeSnapshot, accepts: isSnapshotInput },
+  observeProcessingV1: { asset: "processing-v1.lua", version: 1, validate: decodeProcessing, accepts: isProcessingInput },
+};
 
 export const directLuaAssets = Object.freeze([COMMON_ASSET, ...Object.values(programs).map(({ asset }) => asset)]);
 const sourceCache = new Map<ReadProgramId, string>();
@@ -67,7 +79,7 @@ function validateProject(value: unknown): ProjectWitness | null {
 
 export function assertReadInput<K extends ReadProgramId>(id: K, input: ReadInput[K]): void {
   if (typeof id !== "string" || !Object.hasOwn(programs, id)
-    || !isPlainRecord(input) || Reflect.ownKeys(input).length !== 0) {
+    || !isPlainRecord(input) || !programs[id].accepts(input)) {
     throw classifyDirectFailure({ kind: "local", code: "INVALID_ARGUMENTS", detail: "无效的直连读取程序或参数" }, "read");
   }
 }
@@ -93,15 +105,13 @@ export async function runProgram<K extends ReadProgramId>(
   const program = programs[id];
   if (isRecord(raw) && Object.keys(raw).length === 5
     && raw.version === program.version && raw.program === id && raw.kind === "read") {
-    const data = program.validate(raw.data);
-    let project: ProjectWitness | null;
     try {
-      project = validateProject(raw.project);
+      const data = program.validate(raw.data);
+      const project = validateProject(raw.project);
+      if (project && data) return { project, data };
     } catch {
       // wire codec 的分配预算也适用于直连回包。
-      project = null;
     }
-    if (project && data) return { project, data };
   }
   throw classifyDirectFailure({ kind: "response", detail: "直连读取程序回包不符合契约" }, "read");
 }

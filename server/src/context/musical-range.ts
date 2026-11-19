@@ -15,9 +15,10 @@ import {
   NOTE_DENSE_PROFILE,
   encodeDense,
 } from "../foundation/dense-codec.js";
-import { readAutomationSnapshot } from "../domains/pitch/parameter-curve.js";
+import { BUILTIN_AUTOMATION_PARAMETERS, readAutomationSnapshot } from "../domains/pitch/parameter-curve.js";
 import { analyzePhonemeResult } from "../domains/notes/phoneme-state.js";
 import {
+  OWNERSHIP,
   PITCH_CONTROL_LIMITS,
   finalizeControlId,
   readPitchControlsForGroup,
@@ -28,13 +29,14 @@ import {
   createHostScope,
   type ExclusiveSession,
   type HostScope,
-  type HostSession,
   type HostValue,
   type SnapshotEntry,
 } from "./snapshot.js";
 import { normalizeVoiceParameters } from "../domains/voice/voice-parameters.js";
 import { codedError } from "../foundation/coded-error.js";
 import { assertKnownKeys } from "../contracts/assert-known-keys.js";
+import { DirectHostSession } from "../host/direct/direct-session.js";
+import { isCaptureError, type RangeCapture } from "../host/direct/read-captures.js";
 import { isRecord } from "../contracts/value-shape.js";
 
 export const RANGE_REQUEST_LIMITS = Object.freeze({
@@ -168,7 +170,7 @@ interface RangePageOptions {
 }
 
 export class RangeSnapshotService {
-  readonly session: ExclusiveSession;
+  readonly session: ExclusiveSession | DirectHostSession;
   readonly now: () => number;
   readonly store: SnapshotStore;
   readonly artifactStore: ArtifactStore | null;
@@ -176,7 +178,7 @@ export class RangeSnapshotService {
   readonly captureLimits: RangeCaptureLimits;
 
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     {
       now = () => Date.now(),
       snapshotService = null,
@@ -209,67 +211,93 @@ export class RangeSnapshotService {
     });
     const input = normalizeRequest(request);
     timer.requestCoordinator();
+    const warnings: RangeWarning[] = input.unsupportedIncludes.map((item) => ({
+      code: "UNSUPPORTED_INCLUDE",
+      message: `include "${item}" is not yet available for range snapshots and was skipped.`,
+    }));
+    if (this.session instanceof DirectHostSession) {
+      return this.session.withExclusive(async (lease) => {
+        timer.acquiredCoordinator();
+        const captured = await timer.measure("hostReadMs", async () => {
+          const { data } = await lease.read("rangeV1", {
+            from: input.from, to: input.to, include: [...input.include],
+            ...(input.trackIndices ? { trackIndices: input.trackIndices } : {}),
+            automationParameters: input.automationParameters,
+            builtinParameters: BUILTIN_AUTOMATION_PARAMETERS,
+            ownedKeys: [OWNERSHIP.ownerKey, OWNERSHIP.controlIdKey, OWNERSHIP.generatorKey, OWNERSHIP.schemaVersionKey],
+            sampling: input.computedPitchSampling,
+            limits: { ...RANGE_CAPTURE_LIMITS, ...this.captureLimits },
+          });
+          if (isCaptureError(data)) throw codedError(data.error.code, data.error.message);
+          return captureRange(rangeFactReader(data), input, warnings, this.captureLimits, data);
+        });
+        return this.storeRangeCapture(captured, input, lease.epoch(), warnings, timer);
+      });
+    }
     return this.session.withExclusive(async (host) => {
       timer.acquiredCoordinator();
       const capture = createHostScope(host);
       try {
-        const warnings: RangeWarning[] = [];
-        for (const item of input.unsupportedIncludes) {
-          warnings.push({
-            code: "UNSUPPORTED_INCLUDE",
-            message: `include "${item}" is not yet available for range snapshots and was skipped.`,
-          });
-        }
         const captured = await timer.measure("hostReadMs", () =>
-          captureRange(capture, host, input, warnings, this.captureLimits)
+          captureRange(capture, input, warnings, this.captureLimits)
         );
-        // token 是内容 hash，不是宿主 revision：相同 token 只说明两次读取内容一致。
-        const snapshotToken = contentToken(captured.data);
-        const stored = await timer.measure("serializationMs", async () =>
-          this.store.create({
-            epoch: host.epoch(),
-            scope: { kind: "range" },
-            observedAt: new Date(this.now()).toISOString(),
-            context: { kind: "range", occurrences: [] },
-          }, (entry) => {
-            prepareStoredRange(entry, captured, input, snapshotToken, warnings, this.artifactStore, this.sessionId);
-          })
-        );
-        if (input.sinceToken && input.sinceToken === snapshotToken) {
-          return {
-            ok: true,
-            status: "no_change",
-            contextId: stored.contextId,
-            snapshotToken,
-            observedAt: stored.observedAt,
-            contextExpiresAt: new Date(stored.expiresAt).toISOString(),
-            consistency: "best-effort",
-            // 不返回 data:null：no_change 已经说明"没有新载荷"，再加一个 null 只是
-            // 第二份同义信息，而且它会挡住 §10.2.1 的根字段折叠（data 必须是对象）。
-            page: {
-              complete: true,
-              nextCursor: null,
-              detailCursor: stored.storeCursor,
-              returned: {
-                notes: 0,
-                attributes: 0,
-                automationPoints: 0,
-                computedPitchFrames: 0,
-                pitchControls: 0,
-              },
-            },
-            ...(stored.artifactRef ? { artifactRef: stored.artifactRef } : {}),
-            warnings,
-            timings: timer.finish(),
-          };
-        }
-        return formatStoredRangePage(stored, stored.rangePages[0], {
-          changedSinceToken: input.sinceToken !== undefined,
-          timings: timer.finish(),
-        });
+        return await this.storeRangeCapture(captured, input, host.epoch(), warnings, timer);
       } finally {
         await capture.releaseAll();
       }
+    });
+  }
+
+  private async storeRangeCapture(
+    captured: Awaited<ReturnType<typeof captureRange>>,
+    input: NormalizedRangeRequest,
+    epoch: number,
+    warnings: RangeWarning[],
+    timer: ServiceTiming
+  ) {
+    // token 是内容 hash，不是宿主 revision：相同 token 只说明两次读取内容一致。
+    const snapshotToken = contentToken(captured.data);
+    const stored = await timer.measure("serializationMs", async () =>
+      this.store.create({
+        epoch,
+        scope: { kind: "range" },
+        observedAt: new Date(this.now()).toISOString(),
+        context: { kind: "range", occurrences: [] },
+      }, (entry) => {
+        prepareStoredRange(entry, captured, input, snapshotToken, warnings, this.artifactStore, this.sessionId);
+      })
+    );
+    if (input.sinceToken && input.sinceToken === snapshotToken) {
+      return {
+        ok: true,
+        status: "no_change",
+        contextId: stored.contextId,
+        snapshotToken,
+        observedAt: stored.observedAt,
+        contextExpiresAt: new Date(stored.expiresAt).toISOString(),
+        consistency: "best-effort",
+        // 不返回 data:null：no_change 已经说明"没有新载荷"，再加一个 null 只是
+        // 第二份同义信息，而且它会挡住 §10.2.1 的根字段折叠（data 必须是对象）。
+        page: {
+          complete: true,
+          nextCursor: null,
+          detailCursor: stored.storeCursor,
+          returned: {
+            notes: 0,
+            attributes: 0,
+            automationPoints: 0,
+            computedPitchFrames: 0,
+            pitchControls: 0,
+          },
+        },
+        ...(stored.artifactRef ? { artifactRef: stored.artifactRef } : {}),
+        warnings,
+        timings: timer.finish(),
+      };
+    }
+    return formatStoredRangePage(stored, stored.rangePages[0], {
+      changedSinceToken: input.sinceToken !== undefined,
+      timings: timer.finish(),
     });
   }
 
@@ -299,12 +327,62 @@ export class RangeSnapshotService {
   }
 }
 
+/** 让范围投影和旧曲线读取器消费本轮采集的事实；这里没有宿主 I/O。 */
+function rangeFactReader(data: Exclude<RangeCapture, { error: object }>): HostScope {
+  const project = Symbol("project");
+  const sv = Symbol("sv");
+  const axis = { getAllMeasureMarks: data.meters, getAllTempoMarks: data.tempos };
+  const tracks = new Map(data.tracks.map((track) => [track.index + 1, track]));
+  const localObject = (value: unknown) => isRecord(value) ? { ...value, __handle__: true } : null;
+  const itemAt = (value: unknown, index: unknown): unknown =>
+    Array.isArray(value) && typeof index === "number" ? value[index - 1] : undefined;
+  const invalid = () => codedError("HOST_DATA_INVALID", "range capture omitted required data");
+  return {
+    async roots() { return { project, sv }; },
+    async index() { return data.quarter; },
+    async releaseAll() {},
+    async call(handle: unknown, method: string, args: unknown[] = []) {
+      if (handle === project) {
+        if (method === "getTimeAxis") return axis;
+        if (method === "getNumTracks") return data.trackCount;
+        if (method === "getTrack" && typeof args[0] === "number" && tracks.has(args[0])) return tracks.get(args[0]);
+      }
+      if (handle === sv && isRecord(args[0])) {
+        const key = method === "getComputedPitchForGroup" ? "pitch" : "phonemes";
+        if (Object.hasOwn(args[0], key)) return args[0][key];
+      }
+      if (!isRecord(handle)) throw invalid();
+      switch (method) {
+        case "getGroupReference": return itemAt(handle.groups, args[0]) ?? Promise.reject(invalid());
+        case "getNote": return itemAt(handle.notes, args[0]) ?? Promise.reject(invalid());
+        case "getNumPitchControls":
+          if (Array.isArray(handle.controls)) return handle.controls.length;
+          throw invalid();
+        case "getPitchControl": return localObject(itemAt(handle.controls, args[0]));
+        case "getParameter": return isRecord(handle.automation) && typeof args[0] === "string"
+          ? localObject(handle.automation[args[0]]) : null;
+        case "getScriptData": return isRecord(handle.scriptData) && typeof args[0] === "string"
+          ? handle.scriptData[args[0]] ?? null : null;
+        case "getTarget": return handle.target ?? Promise.reject(invalid());
+        case "getMixer": return handle.mixer ?? Promise.reject(invalid());
+        default:
+          if (Object.hasOwn(handle, method)) return handle[method];
+          if (["getScale", "getFxParams", "isTemporary", "getPoints"].includes(method)) {
+            throw codedError("UNKNOWN_METHOD", method);
+          }
+          throw invalid();
+      }
+    },
+  };
+}
+
+
 async function captureRange(
   capture: HostScope,
-  host: HostSession,
   input: NormalizedRangeRequest,
   warnings: RangeWarning[],
-  captureLimits: RangeCaptureLimits
+  captureLimits: RangeCaptureLimits,
+  facts?: Exclude<RangeCapture, { error: object }>
 ) {
   const roots = await capture.roots();
   const timeAxis = await capture.call(roots.project, "getTimeAxis", [], {
@@ -337,6 +415,9 @@ async function captureRange(
         `trackIndex ${index} is outside 0-${Math.max(0, trackCount - 1)} (native index ${index + 1})`
       );
     }
+  }
+  if (facts && (facts.fromBlick !== fromBlick || facts.toBlick !== toBlick)) {
+    throw codedError("HOST_DATA_INVALID", "captured range coordinates do not match the time axis");
   }
 
   const tracks: RangeRecord[] = [];
@@ -590,7 +671,6 @@ async function captureRange(
     meterMarks,
     tempoMarks,
     quarterBlick,
-    epoch: host.epoch(),
   };
 }
 

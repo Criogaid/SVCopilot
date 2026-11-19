@@ -24,6 +24,9 @@ import {
 } from "../contracts/processing-policy.js";
 import { isRecord } from "../contracts/value-shape.js";
 
+import { DirectHostSession, type DirectLease } from "../host/direct/direct-session.js";
+import { isCaptureError } from "../host/direct/read-captures.js";
+
 type MutableRecord = Record<string, unknown>;
 type ProcessingKind = "phonemes" | "computedAttributes" | "computedPitch";
 type SleepFunction = (ms: number) => void | Promise<void>;
@@ -110,13 +113,13 @@ export function normalizeProcessingWaitTiming(request: MutableRecord) {
 }
 
 export class ProcessingService {
-  private readonly session: ProcessingSession;
+  private readonly session: ProcessingSession | DirectHostSession;
   private readonly snapshotService: SnapshotService;
   private readonly sleep: SleepFunction;
   private readonly now: () => number;
 
   constructor(
-    session: ProcessingSession,
+    session: ProcessingSession | DirectHostSession,
     snapshotService: SnapshotService,
     { sleepFn = sleep, now = () => Date.now() }: { sleepFn?: SleepFunction; now?: () => number } = {}
   ) {
@@ -133,6 +136,9 @@ export class ProcessingService {
     });
     const options = normalizeRequest(request);
     timer.requestCoordinator();
+    if (this.session instanceof DirectHostSession) {
+      return this.session.withExclusive((lease) => this.waitDirect(lease, options, timer));
+    }
     return this.session.withExclusive(async (host) => {
       timer.acquiredCoordinator();
       let resolved!: ResolvedProcessingContext;
@@ -176,6 +182,42 @@ export class ProcessingService {
         await scope?.releaseAll();
       }
     });
+  }
+
+  private async waitDirect(lease: DirectLease, options: NormalizedProcessingRequest, timer: ServiceTiming) {
+    timer.acquiredCoordinator();
+    const { contextId } = options;
+    if (!contextId) throw codedError("UNSUPPORTED_HOST_CAPABILITY", "raw processing handles require direct maintenance support");
+    const { selected, stored } = await timer.measure("preflightReadMs", async () => {
+      const stored = this.snapshotService.getContext(contextId, lease.epoch());
+      const selected = selectContextOccurrence(stored, contextId, options.occurrence);
+      if (options.kind === "computedPitch") {
+        completeComputedPitchSampling(options, getStoredComputedPitch(stored, selected.occurrence));
+      }
+      return { stored, selected };
+    });
+    const { trackIndex, groupIndex, expectedGroupUuid, occurrence } = selected;
+    const { kind, startBlick, intervalBlick, frames } = options;
+    let groupUuid = expectedGroupUuid;
+    const result = await timer.measure("processingWaitMs", () => pollProcessing(async (expectedNotes) => {
+      const observed = await lease.read("observeProcessingV1", {
+        trackIndex, groupIndex, kind,
+        ...(groupUuid ? { expectedGroupUuid: groupUuid } : {}),
+        ...(expectedNotes === undefined ? {} : { expectedNotes }),
+        ...(startBlick === undefined ? {} : { startBlick }),
+        ...(intervalBlick === undefined ? {} : { intervalBlick }),
+        ...(frames === undefined ? {} : { frames }),
+      });
+      if (observed.epoch !== stored.epoch) throw codedError("STALE_CONTEXT", "the project changed after snapshot capture");
+      if (isCaptureError(observed.data)) throw codedError(observed.data.error.code, observed.data.error.message);
+      groupUuid = observed.data.groupUuid;
+      return { values: observed.data.values, expectedNotes: observed.data.noteCount };
+    }, { ...options, sleepFn: this.sleep, now: this.now }));
+    return {
+      ...result,
+      target: { contextId, ...(occurrence === undefined ? {} : { occurrence }), trackIndex, groupIndex, groupUuid },
+      timings: timer.finish(),
+    };
   }
 }
 
@@ -230,16 +272,32 @@ export function nestedProcessingStatus(
   return "not_ready";
 }
 
-export async function waitForProcessing(
-  host: ProcessingHost,
+type PollOptions = NormalizedProcessingRequest & { sleepFn?: SleepFunction; now?: () => number };
+type ObserveProcessing = (expectedNotes: number | undefined) =>
+  Promise<{ values: unknown; expectedNotes?: number }>;
+
+export async function waitForProcessing(host: ProcessingHost, options: PollOptions & { roots: HostRoots }) {
+  const { roots, group, kind, startBlick, intervalBlick, frames } = options;
+  return pollProcessing(async (expectedNotes) => ({
+    values: await host.call({
+      handle: roots.sv,
+      method: kind === "phonemes" ? "getPhonemesForGroup"
+        : kind === "computedAttributes" ? "getComputedAttributesForGroup" : "getComputedPitchForGroup",
+      args: kind === "computedPitch" ? [group, startBlick, intervalBlick, frames] : [group],
+      resultFormat: "typed-v2",
+      resultShape: "array",
+      ...(kind === "computedPitch" ? { resultLength: frames }
+        : Number.isSafeInteger(expectedNotes) ? { resultLength: expectedNotes } : {}),
+    }),
+  }), options);
+}
+
+async function pollProcessing(
+  observe: ObserveProcessing,
   {
-    roots,
-    group,
     kind,
     expectedNotes,
     requireNonEmpty = false,
-    startBlick,
-    intervalBlick,
     frames,
     minimumObservedFrames = 1,
     includeValues,
@@ -248,7 +306,7 @@ export async function waitForProcessing(
     stablePolls = 1,
     sleepFn = sleep,
     now = () => Date.now(),
-  }: NormalizedProcessingRequest & { roots: HostRoots; sleepFn?: SleepFunction; now?: () => number }
+  }: PollOptions
 ) {
   const startedAt = now();
   const deadline = startedAt + timeoutMs;
@@ -262,17 +320,12 @@ export async function waitForProcessing(
 
   while (true) {
     attempts += 1;
+    const observation = await observe(expectedNotes);
+    lastObservation = observation.values;
+    expectedNotes ??= observation.expectedNotes;
     let conditionReady = false;
     let observationFingerprint: string | null = null;
     if (kind === "phonemes") {
-      lastObservation = await host.call({
-        handle: roots.sv,
-        method: "getPhonemesForGroup",
-        args: [group],
-        resultFormat: "typed-v2",
-        resultShape: "array",
-        ...(Number.isSafeInteger(expectedNotes) ? { resultLength: expectedNotes } : {}),
-      });
       const analysis = analyzePhonemeResult(lastObservation, expectedNotes, {
         includePhonemes: false,
       });
@@ -285,14 +338,6 @@ export async function waitForProcessing(
       conditionReady = readyState !== "pending" && contentReady;
       observationFingerprint = JSON.stringify([analysis.computedItems, lastObservation]);
     } else if (kind === "computedAttributes") {
-      lastObservation = await host.call({
-        handle: roots.sv,
-        method: "getComputedAttributesForGroup",
-        args: [group],
-        resultFormat: "typed-v2",
-        resultShape: "array",
-        ...(Number.isSafeInteger(expectedNotes) ? { resultLength: expectedNotes } : {}),
-      });
       const values = Array.isArray(lastObservation) ? lastObservation : [];
       const observedItems = observedArrayIndices(values).length;
       const ready = typeof expectedNotes === "number" && Number.isSafeInteger(expectedNotes)
@@ -307,14 +352,6 @@ export async function waitForProcessing(
       conditionReady = readyState !== "pending";
       observationFingerprint = JSON.stringify([observedItems, lastObservation]);
     } else {
-      lastObservation = await host.call({
-        handle: roots.sv,
-        method: "getComputedPitchForGroup",
-        args: [group, startBlick, intervalBlick, frames],
-        resultFormat: "typed-v2",
-        resultShape: "array",
-        resultLength: frames,
-      });
       const values = Array.isArray(lastObservation) ? lastObservation : [];
       const returnedFrames = observedArrayIndices(values).length;
       const normalizedValues = Array.from({ length: values.length }, (_, index) =>

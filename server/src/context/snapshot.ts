@@ -8,6 +8,8 @@ import { projectNoteFingerprint } from "../domains/notes/note-fingerprint-reader
 import { toExternalHostIndex } from "../host/protocol/host-index.js";
 import { codedError } from "../foundation/coded-error.js";
 import { isRecord } from "../contracts/value-shape.js";
+import { DirectHostSession, type DirectLease } from "../host/direct/direct-session.js";
+import { isCaptureError, type CapturedGroup } from "../host/direct/read-captures.js";
 
 // 宿主调度器按运行时方法名返回不同形状，此边界无法静态枚举。
 export type HostValue = any;
@@ -389,12 +391,12 @@ function estimateRetainedBytes(entry: SnapshotEntry): number {
 }
 
 export class SnapshotService {
-  readonly session: ExclusiveSession;
+  readonly session: ExclusiveSession | DirectHostSession;
   readonly store: SnapshotStore;
   readonly now: () => number;
 
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     { store = new SnapshotStore(), now = () => Date.now() }: SnapshotServiceOptions = {}
   ) {
     this.session = session;
@@ -418,8 +420,11 @@ export class SnapshotService {
           ? SNAPSHOT_DEFAULT_INCLUDES.selection
           : SNAPSHOT_DEFAULT_INCLUDES.traversal
     );
-
     timer.requestCoordinator();
+    if (this.session instanceof DirectHostSession) {
+      return this.session.withExclusive((lease) => this.readDirectPage(lease, scope, include, pageSize, timer));
+    }
+
     return this.session.withExclusive(async (host) => {
       timer.acquiredCoordinator();
       const capture = createHostScope(host);
@@ -434,15 +439,7 @@ export class SnapshotService {
             observedAt,
             context: { kind: "project" },
             // 跨页只保存位置和纯数据，绝不让 Lua handle 跨请求存活。
-            traversal: {
-              page: 0,
-              emitted: 0,
-              trackCount,
-              trackIndex: 0,
-              groupIndex: 0,
-              noteIndex: 0,
-              trackSummaries: Object.create(null),
-            },
+            traversal: initialProjectTraversal(trackCount),
             include: [...include],
           });
           // 必须等待整页结束；外层 finally 会释放本页登记的全部 handle。
@@ -461,22 +458,80 @@ export class SnapshotService {
                 include
               )
         );
-        const stored = this.store.create({
-          epoch: host.epoch(),
-          scope,
-          observedAt,
-          baseData: captured.baseData,
-          notes: captured.notes,
-          context: captured.context,
-        });
-        const result = await timer.measure("serializationMs", async () =>
-          formatSnapshotPage(stored, 0, pageSize, this.store)
-        );
-        return { ...result, timings: timer.finish() };
+        return await this.storeSnapshotCapture(captured, scope, observedAt, host.epoch(), pageSize, timer);
       } finally {
         await capture.releaseAll();
       }
     });
+  }
+  private async storeSnapshotCapture(
+    captured: ReturnType<typeof formatSelectionCapture> | ReturnType<typeof formatGroupCapture>,
+    scope: NormalizedSnapshotScope,
+    observedAt: string,
+    epoch: number,
+    pageSize: number,
+    timer: ServiceTiming
+  ) {
+    const stored = this.store.create({ epoch, scope, observedAt, ...captured });
+    const result = await timer.measure("serializationMs", async () =>
+      formatSnapshotPage(stored, 0, pageSize, this.store)
+    );
+    return { ...result, timings: timer.finish() };
+  }
+
+  private async readDirectPage(
+    lease: DirectLease,
+    scope: NormalizedSnapshotScope,
+    include: Set<string>,
+    pageSize: number,
+    timer: ServiceTiming,
+    stored?: SnapshotEntry,
+    cursorOffset?: number
+  ) {
+    timer.acquiredCoordinator();
+    if (stored) {
+      this.getContext(stored.contextId, lease.epoch());
+      if (stored.traversal.page !== cursorOffset) throw codedError("STALE_CURSOR", "project cursor has already been consumed");
+    }
+    const position = stored ? {
+      trackIndex: stored.traversal.trackIndex,
+      groupIndex: stored.traversal.groupIndex,
+      noteIndex: stored.traversal.noteIndex,
+    } : undefined;
+    const previousTrack = position && stored?.traversal.trackSummaries[position.trackIndex];
+    const observed = await timer.measure("hostReadMs", () => lease.read("snapshotV1", {
+      scope, include: [...include],
+      limit: scope.kind === "project" ? Math.min(pageSize, MAX_PROJECT_PAGE_ITEMS) : MAX_SNAPSHOT_NOTES,
+      ...(position && stored ? { position, trackCount: stored.traversal.trackCount } : {}),
+      ...(previousTrack ? { trackSummary: previousTrack } : {}),
+    }));
+    if (stored) this.getContext(stored.contextId, observed.epoch);
+    const captured = observed.data;
+    if (isCaptureError(captured)) throw codedError(captured.error.code, captured.error.message);
+    if (captured.kind !== scope.kind) throw codedError("HOST_RESPONSE_UNCERTAIN", "snapshot capture kind does not match request");
+    const observedAt = new Date(this.now()).toISOString();
+    const notes = captured.notes.map((note) => ({
+      ...note, endBlick: note.onsetBlick + note.durationBlick,
+    }));
+    if (captured.kind === "project") {
+      const entry = stored ?? this.store.create({
+        epoch: observed.epoch, scope, observedAt, context: { kind: "project" },
+        traversal: initialProjectTraversal(captured.trackCount), include: [...include],
+      });
+      const tracks = captured.tracks.map((track) => {
+        const { groups, ...summary } = track;
+        entry.traversal.trackSummaries[track.index] = summary;
+        return { ...summary, groups: groups?.map((group) => projectDirectGroup(group, include, false)) ?? [] };
+      });
+      const result = formatProjectCapture(entry, pageSize, this.store, captured.position, tracks, notes, captured.emitted);
+      return { ...result, timings: timer.finish() };
+    }
+    const group = projectDirectGroup(captured.group, include, captured.kind === "selection");
+    const capturedPage = captured.kind === "selection"
+      ? formatSelectionCapture(captured.track, group, notes, include.has("processing")
+        ? summarizeSelectionPhonemes(notes, captured.group.phonemesRaw) : undefined)
+      : formatGroupCapture(captured.trackCount, captured.track, group, notes);
+    return this.storeSnapshotCapture(capturedPage, scope, observedAt, observed.epoch, pageSize, timer);
   }
 
   getContext(contextId: string, epoch: number): SnapshotEntry {
@@ -504,6 +559,11 @@ export class SnapshotService {
         throw codedError("STALE_CURSOR", "project cursor has already been consumed");
       }
       timer.requestCoordinator();
+      if (this.session instanceof DirectHostSession) {
+        return this.session.withExclusive((lease) => this.readDirectPage(
+          lease, { kind: "project" }, new Set<string>(stored.include), pageSize, timer, stored, decoded.offset
+        ));
+      }
       return this.session.withExclusive(async (host) => {
         timer.acquiredCoordinator();
         if (stored.epoch !== host.epoch()) {
@@ -561,29 +621,38 @@ async function captureSelection(capture: HostScope, roots: HostValue, include: S
   for (const note of Array.isArray(selectedNotes) ? selectedNotes : []) {
     notes.push(await readNote(capture, note));
   }
-
-  let processing;
-  if (include.has("processing")) {
-    if (notes.length === 0) {
-      processing = analyzePhonemeResult([], 0);
-    } else {
-      const groupPhonemes = await capture.call(roots.sv, "getPhonemesForGroup", [currentGroup], {
-        resultFormat: "typed-v2",
-        resultShape: "array",
-        resultLength: group.noteCount,
-      });
-      const phonemeValues = Array.isArray(groupPhonemes) ? groupPhonemes : [];
-      const observedGroupIndices = new Set(observedArrayIndices(phonemeValues));
-      const selectedObservedIndices: number[] = [];
-      const selectedPhonemes = notes.map((note, selectedIndex) => {
-        if (observedGroupIndices.has(note.indexInGroup)) selectedObservedIndices.push(selectedIndex);
-        return phonemeValues[note.indexInGroup] ?? null;
-      });
-      processing = analyzePhonemeResult(selectedPhonemes, notes.length, {
-        observedIndices: selectedObservedIndices,
-      });
-    }
+  let rawPhonemes: unknown;
+  if (include.has("processing") && notes.length > 0) {
+    rawPhonemes = await capture.call(roots.sv, "getPhonemesForGroup", [currentGroup], {
+      resultFormat: "typed-v2",
+      resultShape: "array",
+      resultLength: group.noteCount,
+    });
   }
+  return formatSelectionCapture(track, group, notes,
+    include.has("processing") ? summarizeSelectionPhonemes(notes, rawPhonemes) : undefined);
+}
+
+function summarizeSelectionPhonemes(notes: readonly { indexInGroup: number }[], raw: unknown) {
+  if (notes.length === 0) return analyzePhonemeResult([], 0);
+  const values: unknown[] = Array.isArray(raw) ? raw : [];
+  const observed = new Set(observedArrayIndices(values));
+  const observedIndices: number[] = [];
+  const selected = notes.map(({ indexInGroup }, index) => {
+    if (observed.has(indexInGroup)) observedIndices.push(index);
+    return values[indexInGroup] ?? null;
+  });
+  return analyzePhonemeResult(selected, notes.length, { observedIndices });
+}
+
+function formatSelectionCapture(
+  track: TrackSummary,
+  group: GroupSummary,
+  notes: Array<{ indexInGroup: number }>,
+  processing?: ReturnType<typeof analyzePhonemeResult>
+) {
+  const trackIndex = track.index;
+  const groupIndex = group.index;
 
   return {
     baseData: {
@@ -640,7 +709,6 @@ async function captureGroup(
   if (include.has("processing")) {
     group.processing = await readProcessingSummary(capture, roots, groupHandle, group);
   }
-  track.groups = [group];
   if (include.has("notes") && !group.instrumental) {
     const target = await capture.call(groupHandle, "getTarget", [], { inferredType: "NoteGroup" });
     const noteCount = await capture.call(target, "getNumNotes");
@@ -656,11 +724,20 @@ async function captureGroup(
       });
     }
   }
+  return formatGroupCapture(trackCount, track, group, notes);
+}
 
+function formatGroupCapture(
+  trackCount: number,
+  track: TrackSummary,
+  group: GroupSummary,
+  notes: Array<{ indexInGroup: number }>
+) {
+  track.groups = [group];
   const groupContext = {
     kind: "group",
-    trackIndex: scope.trackIndex,
-    groupIndex: scope.groupIndex,
+    trackIndex: track.index,
+    groupIndex: group.index,
     noteIndices: notes.map((note) => note.indexInGroup),
     fingerprints: notes.map(projectNoteFingerprint),
   };
@@ -697,8 +774,6 @@ async function captureProjectPage(
     groupIndex: state.groupIndex,
     noteIndex: state.noteIndex,
   };
-  const startedMidTrack = shadow.groupIndex > 0 || shadow.noteIndex > 0;
-  const startTrackIndex = shadow.trackIndex;
   const include = new Set(stored.include);
   const includeNotes = include.has("notes");
   const effectivePageSize = Math.min(requestedPageSize, MAX_PROJECT_PAGE_ITEMS);
@@ -780,9 +855,29 @@ async function captureProjectPage(
     shadow.groupIndex = 0;
     shadow.noteIndex = 0;
   }
+  return formatProjectCapture(stored, requestedPageSize, store, shadow, pageTracks, notes, emitted);
+}
 
-  // 整页宿主读取全部成功，才提交游标推进；此前任何 await 抛错都会保持游标不变，
-  // 让同一 cursor 的重试从本页页首重新读取。
+function initialProjectTraversal(trackCount: number) {
+  return {
+    page: 0, emitted: 0, trackCount, trackIndex: 0, groupIndex: 0, noteIndex: 0,
+    trackSummaries: Object.create(null),
+  };
+}
+
+function formatProjectCapture(
+  stored: SnapshotEntry,
+  requestedPageSize: number,
+  store: SnapshotStore,
+  shadow: { trackIndex: number; groupIndex: number; noteIndex: number },
+  pageTracks: TrackSummary[],
+  notes: Array<{ indexInGroup: number }>,
+  emitted: number
+) {
+  const state = stored.traversal;
+  const startedMidTrack = state.groupIndex > 0 || state.noteIndex > 0;
+  const startTrackIndex = state.trackIndex;
+  const effectivePageSize = Math.min(requestedPageSize, MAX_PROJECT_PAGE_ITEMS);
   state.trackIndex = shadow.trackIndex;
   state.groupIndex = shadow.groupIndex;
   state.noteIndex = shadow.noteIndex;
@@ -792,7 +887,7 @@ async function captureProjectPage(
   // 单轨可能跨页出现（每页只带它的一部分 group/note）；显式标注让调用方知道必须
   // 按 track index 合并跨页分片，而不是把每页的 groups 当作该轨的全集。
   const endedMidTrack = !complete && (state.groupIndex > 0 || state.noteIndex > 0);
-  const firstTrack = pageTrackMap.get(startTrackIndex);
+  const firstTrack = pageTracks.find((track) => track.index === startTrackIndex);
   if (startedMidTrack && firstTrack) firstTrack.continuedFromPreviousPage = true;
   const lastTrack = pageTracks[pageTracks.length - 1];
   if (endedMidTrack && lastTrack) lastTrack.continuesOnNextPage = true;
@@ -902,21 +997,33 @@ async function readProcessingSummary(
   groupReference: HostValue,
   group: GroupSummary
 ) {
-  if (group.instrumental) {
-    return {
-      state: "not_applicable",
-      expectedNotes: 0,
-      computedItems: 0,
-      nonEmptyPhonemes: 0,
-    };
-  }
+  if (group.instrumental) return summarizeGroupPhonemes(group, null);
   const phonemes = await capture.call(roots.sv, "getPhonemesForGroup", [groupReference], {
     resultFormat: "typed-v2",
     resultShape: "array",
     resultLength: group.noteCount,
   });
+  return summarizeGroupPhonemes(group, phonemes);
+}
+
+function summarizeGroupPhonemes(group: GroupSummary, phonemes: unknown) {
+  if (group.instrumental) {
+    return { state: "not_applicable", expectedNotes: 0, computedItems: 0, nonEmptyPhonemes: 0 };
+  }
   return analyzePhonemeResult(phonemes, group.noteCount);
 }
+
+function projectDirectGroup(raw: CapturedGroup, include: Set<string>, selection: boolean): GroupSummary {
+  const { voiceRaw, phonemesRaw, ...group } = raw;
+  return {
+    ...group,
+    ...(include.has("voiceParameters") ? {
+      voice: { identityStatus: "unobservable", parameters: normalizeVoiceParameters(voiceRaw) },
+    } : {}),
+    ...(include.has("processing") && !selection ? { processing: summarizeGroupPhonemes(group, phonemesRaw) } : {}),
+  };
+}
+
 
 async function readNote(capture: HostScope, note: HostValue) {
   const indexInGroup = toExternalHostIndex(
