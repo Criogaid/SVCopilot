@@ -1,8 +1,13 @@
 // 从 Node（18 以上，无依赖）调用宿主内 MCP 服务器的最小示例。
-// 用法：先启动装了 mcp/dwmapi.dll 的 Synthesizer V，再运行 node mcp/examples/client.mjs
+// 用法：先启动装了 mcp/dwmapi.dll 的 Synthesizer V，再运行
+//   node mcp/examples/client.mjs            只读：读出第一条轨道的音符
+//   node mcp/examples/client.mjs --write    读、算、写：把第一条轨道的音符全部升高一个半音（会修改当前工程，可撤销）
 //
-// 要点：把一次业务操作需要的全部宿主访问写进一段 Lua，一次调用做完，只把结果带回来。
-// 不要像逐个方法调用的桥那样，每读一个字段就往返一次。
+// 做法：碰宿主数据和计算分开。
+//   读：一次调用把需要的数据取出来（在宿主界面线程上，几十毫秒）；
+//   算：在这边的进程里算，不占用宿主，算多久界面都不卡；
+//   写：一次调用把结果写回去，一步撤销。
+// 不要每读写一个字段就往返一次，也不要把耗时的计算写进 Lua。
 
 const ENDPOINT = "http://127.0.0.1:28765/mcp";
 let nextId = 1;
@@ -50,7 +55,7 @@ export function evalLua(source, args = {}) {
   return callTool("sv_eval", { source: `local ARGS = ${luaLiteral(args)}\n${source}` });
 }
 
-// 一次调用读出某条轨道所有音符。SVCopilot 里同类读取以前要几十次往返。
+// 读：一次调用取出某条轨道的所有音符。reference 和 index 是写回时用来找到同一个音符的位置。
 const READ_NOTES = `
 local track = SV:getProject():getTrack(ARGS.track)
 local notes = {}
@@ -59,20 +64,54 @@ for r = 1, track:getNumGroups() do
   local group, offset = reference:getTarget(), reference:getTimeOffset()
   for n = 1, group:getNumNotes() do
     local note = group:getNote(n)
-    notes[#notes + 1] = { onset = note:getOnset() + offset, duration = note:getDuration(),
-                          pitch = note:getPitch(), lyrics = note:getLyrics() }
+    notes[#notes + 1] = { reference = r, index = n, onset = note:getOnset() + offset,
+                          duration = note:getDuration(), pitch = note:getPitch(), lyrics = note:getLyrics() }
   end
 end
 return { track = track:getName(), notes = notes }
 `;
+
+// 写：一次调用写回新音高。计算期间用户可能改过工程，所以先核对每个音符还是读到时的样子，
+// 全部对得上才开始修改；对不上就报错，什么都不改。
+const WRITE_PITCHES = `
+local project = SV:getProject()
+local track = project:getTrack(ARGS.track)
+local targets = {}
+for i, change in ipairs(ARGS.changes) do
+  local reference = change.reference <= track:getNumGroups() and track:getGroupReference(change.reference)
+  local group = reference and reference:getTarget()
+  local note = group and change.index <= group:getNumNotes() and group:getNote(change.index)
+  if not note or note:getPitch() ~= change.from then
+    error("the project changed since it was read; read it again", 0)
+  end
+  targets[i] = note
+end
+project:newUndoRecord()
+for i, change in ipairs(ARGS.changes) do targets[i]:setPitch(change.to) end
+return #targets
+`;
+
+/** 算：纯计算，不碰宿主。这里只是升高一个半音；真实的调校算法放在这个位置。 */
+function transpose(notes, semitones) {
+  return notes.map((note) => ({ reference: note.reference, index: note.index, from: note.pitch, to: note.pitch + semitones }));
+}
 
 if (process.argv[1]?.endsWith("client.mjs")) {
   await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "example", version: "0" } });
   console.log("tools:", (await rpc("tools/list")).tools.map((tool) => tool.name));
   console.log("overview:", JSON.stringify(await callTool("sv_project_overview")));
 
-  const started = performance.now();
+  let started = performance.now();
   const result = await evalLua(READ_NOTES, { track: 1 });
-  console.log("echo:", JSON.stringify(await evalLua("return ARGS", { text: `a"b]]中文`, list: [1, 2.5, true] })));
-  console.log(`track "${result.track}": ${result.notes.length} notes in ${(performance.now() - started).toFixed(1)} ms, one call`);
+  console.log(`read: track "${result.track}", ${result.notes.length} notes in ${(performance.now() - started).toFixed(1)} ms`);
+
+  if (process.argv.includes("--write")) {
+    const changes = transpose(result.notes, 1);
+    started = performance.now();
+    const written = await evalLua(WRITE_PITCHES, { track: 1, changes });
+    console.log(`write: ${written} notes in ${(performance.now() - started).toFixed(1)} ms, one undo step`);
+    // 用同一份旧数据再写一次：工程已经变了，应当被拒绝。
+    const stale = await evalLua(WRITE_PITCHES, { track: 1, changes }).then(() => "accepted", (error) => error.message);
+    console.log("write with stale data:", stale);
+  }
 }
