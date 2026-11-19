@@ -23,7 +23,7 @@
 
 #define MCP_PORT 28765
 #define MCP_PATH "/mcp"
-#define MCP_MAX_REQUEST_BYTES (1024 * 1024)
+#define MCP_MAX_REQUEST_BYTES (16 * 1024 * 1024)
 #define MCP_SERVER_NAME "sv-mcp"
 #define MCP_SERVER_VERSION "0.1.0"
 #define HOST_EXE_NAME L"synthv-studio.exe"
