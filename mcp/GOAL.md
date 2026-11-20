@@ -14,8 +14,8 @@ User's decisions:
 The old `adapter/` and `sdk/` trees are reference material only; do not extend, link or delete them.
 
 What exists and is verified:
-- `mcp/src/sv_mcp.c`: dwmapi export forwarding, UI-thread dispatch (`ui_run`), and MCP over HTTP at http://127.0.0.1:28765/mcp (`initialize`, `ping`, `tools/list`, `tools/call`). Tools are entries in `g_tools`. It contains no host addresses.
-- `mcp/build.bat` builds `mcp/dwmapi.dll` and the fake host `mcp/build/synthv-studio.exe`. `mcp/tests/test_mcp.py` is the offline check and passes.
+- `mcp/server/src/sv_mcp.c`: dwmapi export forwarding, UI-thread dispatch (`ui_run`), and MCP over HTTP at http://127.0.0.1:28765/mcp (`initialize`, `ping`, `tools/list`, `tools/call`). Tools are entries in `g_tools`. It contains no host addresses.
+- `mcp/server/build.bat` builds `mcp/server/dwmapi.dll` and the fake host `mcp/server/build/synthv-studio.exe`. `mcp/server/tests/test_mcp.py` is the offline check and passes.
 - Live on 2.3.0: the DLL copied to `C:\Program Files\Synthesizer V Studio 2 Pro\dwmapi.dll` (no elevation needed) is loaded, the port answers about 1 s after launch, and `sv_host_info` returns productVersion 2.3.0.0 from the UI thread. That DLL is still installed. No host process was running when this file was written; recheck.
 - Python environment: `.venv` (uv, Python 3.12, with frida, capstone, pefile, numpy). Run Python as `PYTHONUTF8=1 .venv/Scripts/python.exe -X utf8 ...`.
 
@@ -44,8 +44,8 @@ Dead end, do not retry: the earlier 2.3.0 attempt tried to find an already activ
 4. Fixed tool `sv_project_overview`: no arguments, read-only. Returns the project file name and, per track, its name and the number of groups and notes. Its Lua lives in the repository and is passed to the internal function; the caller supplies no code.
 5. Developer tool `sv_eval` taking `{ "source": string }`: listed and callable only when the environment variable `SV_MCP_ENABLE_EVAL=1` is set in the host process. When it is not set, the tool is absent from `tools/list` and a call to it is rejected. Its description must state that it runs unrestricted Lua with file access.
 6. Keep it small: only the host locations this path needs, each with a comment stating what it is, how it is resolved, and that it was verified on 2.3.0. No per-method native bindings, no raw model field writes, no dependency on `sdk/` or `adapter/` beyond the vendored yyjson.
-7. Extend `mcp/tests/test_mcp.py` only for behaviour the fake host can exercise: `sv_eval` is hidden and rejected by default, visible when the variable is set, and both Lua-backed tools are refused outside a verified host. Do not assert message strings.
-8. Document in `mcp/README.md` (Chinese): what the DLL does, how to build, install and connect an MCP client, how to add a fixed tool, how to enable `sv_eval` and why it is off by default, the list of version-bound locations, and how to re-verify them after a host update.
+7. Extend `mcp/server/tests/test_mcp.py` only for behaviour the fake host can exercise: `sv_eval` is hidden and rejected by default, visible when the variable is set, and both Lua-backed tools are refused outside a verified host. Do not assert message strings.
+8. Document in `mcp/server/README.md` (Chinese): what the DLL does, how to build, install and connect an MCP client, how to add a fixed tool, how to enable `sv_eval` and why it is off by default, the list of version-bound locations, and how to re-verify them after a host update.
 
 ## Host safety
 
@@ -62,7 +62,7 @@ All of these are observed on a live 2.3.0 host that you started, through the MCP
 - With `SV_MCP_ENABLE_EVAL=1`: `sv_eval` with `return 7` returns 7; a source that raises an error returns `isError: true`, and a following `return 7` still succeeds.
 - With `SV_MCP_ENABLE_EVAL=1`: one source makes an edit through the official API inside an undo record (for example adding a note to a new group on the blank project), and `sv_project_overview` then reflects the change.
 - The host is still alive after these calls, then is terminated by exact PID, and the fixture SHA-256 is unchanged.
-- `mcp/build.bat` and `mcp/tests/test_mcp.py` pass.
+- `mcp/server/build.bat` and `mcp/server/tests/test_mcp.py` pass.
 
 Commit each working milestone locally with explicit paths under `mcp/` only, following the repository commit convention. Do not push.
 

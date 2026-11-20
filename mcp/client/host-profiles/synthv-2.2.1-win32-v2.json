@@ -1,0 +1,385 @@
+{
+  "kind": "svcopilot-host-profile",
+  "schemaVersion": "2.0.0",
+  "profileRevision": 2,
+  "profileId": "synthv-2.2.1-win32-v2",
+  "hostSelector": {
+    "product": "Synthesizer V Studio 2 Pro",
+    "version": "2.2.1",
+    "versionNumber": 131585,
+    "platform": "win32"
+  },
+  "producer": {
+    "probe": "SVLiveProbe",
+    "probeProtocolVersion": 1,
+    "suite": "host-behavior-v2",
+    "suiteVersion": 2,
+    "sanitizerVersion": 2,
+    "readOnly": true
+  },
+  "capturedAt": "2026-08-04T04:32:10.4487041-03:00",
+  "evidenceSha256": "sha256:f831cfdf1bff8eb963ab228b13380d1f85da0c6e2a982eeb8bd3620186f561ff",
+  "constants": {
+    "quarterBlick": 705600000
+  },
+  "semantics": {
+    "occurrence.referenceBoundsIndependentOfNoteBounds": {
+      "status": "confirmed",
+      "value": true,
+      "evidenceIds": [
+        "EV-OCCURRENCE-BOUNDS-1"
+      ]
+    },
+    "computedPitch.coordinateSpace": {
+      "status": "unknown",
+      "reason": "NO_DISCRIMINATING_FINITE_FRAMES",
+      "evidenceIds": [
+        "EV-COMPUTED-PITCH-1"
+      ]
+    },
+    "computedPitch.pendingRepresentation": {
+      "status": "confirmed",
+      "value": "requested_length_null_array",
+      "evidenceIds": [
+        "EV-COMPUTED-PITCH-1"
+      ]
+    },
+    "pitchControl.ordering": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.equalAnchorTieBreak": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.add.returnIndexBase": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.attachedSet.reorders": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.clone.attachedAllowed": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.clone.detachedSourceAllowed": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.clone.detached": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.clone.deepPoints": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.clone.copiesScriptData": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.remove.indexAfterRemove": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.scriptData.missingValue": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "pitchControl.numericStorage": {
+      "status": "not_observable",
+      "reason": "REQUIRES_REVERSIBLE_MUTATION",
+      "evidenceIds": []
+    },
+    "timeAxis.nodeParityMaxDeviationSeconds": {
+      "status": "confirmed",
+      "value": 1.4210854715202004e-14,
+      "evidenceIds": [
+        "EV-TIME-AXIS-H1-1"
+      ]
+    },
+    "timeAxis.tempoRampSupported": {
+      "status": "unknown",
+      "reason": "RAMP_NOT_OBSERVED",
+      "evidenceIds": []
+    },
+    "automation.interpolationSetterAvailability": {
+      "status": "confirmed",
+      "value": "unavailable",
+      "evidenceIds": [
+        "EV-AUTOMATION-INTERPOLATION-SETTER-1"
+      ]
+    },
+    "automation.boundaryInclusion": {
+      "status": "unknown",
+      "reason": "AWAITING_HOST_EVIDENCE",
+      "evidenceIds": []
+    },
+    "pitchControl.getValueAtInterpolationFamily": {
+      "status": "confirmed",
+      "value": {
+        "family": "piecewise_linear",
+        "sampleCount": 13
+      },
+      "evidenceIds": [
+        "EV-T04-H4-1"
+      ]
+    },
+    "pitchSurfaces.pitchDeltaWithPitchControl": {
+      "status": "unknown",
+      "reason": "THREE_SURFACE_CASES_ALL_NULL",
+      "evidenceIds": [
+        "EV-T04-H3A-1"
+      ]
+    },
+    "pitchSurfaces.absoluteMidiToGroupCurveTransform": {
+      "status": "partially_observed",
+      "value": {
+        "mapping": "group_local_plus_occurrence_offsets",
+        "anchorCount": 3,
+        "occurrenceCount": 2
+      },
+      "reason": "GROUP_RELATIVE_MAPPING_READBACK_WITHOUT_COMPUTED_PITCH",
+      "evidenceIds": [
+        "EV-T04-H3B-1"
+      ]
+    },
+    "vibrato.hostEnvelopeWithExplicitPitchDelta": {
+      "status": "confirmed",
+      "value": {
+        "hostEnvelope": "baseline_scale",
+        "explicitPitchDelta": {
+          "vibratoEnv": {
+            "mode": "replace",
+            "value": 0
+          }
+        }
+      },
+      "evidenceIds": [
+        "EV-T04-H2-2"
+      ]
+    },
+    "vibrato.hostEnvelopeWithExplicitPitchControl": {
+      "status": "unknown",
+      "reason": "AWAITING_HOST_EVIDENCE",
+      "evidenceIds": []
+    },
+    "vibrato.noteModulationInteraction": {
+      "status": "unknown",
+      "reason": "ISOLATED_FIXTURE_COMPUTED_PITCH_ALL_NULL",
+      "evidenceIds": [
+        "EV-T04-H2-1"
+      ]
+    },
+    "computedPitch.recomputeLatency": {
+      "status": "unknown",
+      "reason": "RECOMPUTE_LATENCY_UNOBSERVABLE_ALL_NULL",
+      "evidenceIds": [
+        "EV-T04-H5_H6_H8-1"
+      ]
+    },
+    "computedPitch.stabilityAfterWrite": {
+      "status": "unknown",
+      "reason": "RECOMPUTE_LATENCY_UNOBSERVABLE_ALL_NULL",
+      "evidenceIds": [
+        "EV-T04-H5_H6_H8-1"
+      ]
+    },
+    "computedPitch.staleNonEmptyAfterWrite": {
+      "status": "unknown",
+      "reason": "NO_BASELINE_NONEMPTY_COMPUTED_PITCH",
+      "evidenceIds": [
+        "EV-T04-H5_H6_H8-1"
+      ]
+    },
+    "computedPitch.fineFluctuationPresent": {
+      "status": "unknown",
+      "reason": "NO_FINITE_HIGH_DENSITY_COMPUTED_PITCH",
+      "evidenceIds": [
+        "EV-T04-H5_H6_H8-1"
+      ]
+    },
+    "undo.multiCandidateSingleBoundary": {
+      "status": "unknown",
+      "reason": "AWAITING_HUMAN_UNDO_EVIDENCE",
+      "evidenceIds": []
+    }
+  },
+  "evidence": [
+    {
+      "id": "EV-OCCURRENCE-BOUNDS-1",
+      "source": "live_read_only",
+      "scope": "fixture_observation",
+      "supports": [
+        "occurrence.referenceBoundsIndependentOfNoteBounds"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "REFERENCE_BOUNDS_DIVERGE_FROM_NOTE_BOUNDS",
+      "sampleCount": 31
+    },
+    {
+      "id": "EV-COMPUTED-PITCH-1",
+      "source": "live_read_only",
+      "scope": "fixture_observation",
+      "supports": [
+        "computedPitch.coordinateSpace",
+        "computedPitch.pendingRepresentation"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "BOTH_COORDINATES_STABLE_ALL_NULL",
+      "sampleCount": 3,
+      "requestedFrames": 160
+    },
+    {
+      "id": "EV-AUTOMATION-INTERPOLATION-SETTER-1",
+      "source": "official_doc",
+      "scope": "host_version",
+      "supports": [
+        "automation.interpolationSetterAvailability"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "NO_INTERPOLATION_SETTER_IN_API_MANIFEST",
+      "sampleCount": 1
+    },
+    {
+      "id": "EV-TIME-AXIS-H1-1",
+      "source": "live_read_only",
+      "scope": "time_axis_probe",
+      "supports": [
+        "timeAxis.nodeParityMaxDeviationSeconds"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "TIME_AXIS_NODE_PARITY_CONFIRMED",
+      "sampleCount": 600,
+      "timeAxis": {
+        "kind": "svcopilot-time-axis-evidence-summary",
+        "schemaVersion": "1.0.0",
+        "status": "confirmed",
+        "resultCode": "TIME_AXIS_NODE_PARITY_CONFIRMED",
+        "coverage": {
+          "requiredScenarios": [
+            "constant",
+            "tempo_step",
+            "dense_tempo"
+          ],
+          "observedScenarios": [
+            "constant",
+            "tempo_step",
+            "dense_tempo"
+          ],
+          "sampleCountByScenario": {
+            "constant": 200,
+            "tempo_step": 200,
+            "dense_tempo": 200
+          },
+          "completeRequiredScenarios": true
+        },
+        "metrics": {
+          "sampleCount": 600,
+          "nodeParityMaxDeviationSeconds": 1.4210854715202004e-14,
+          "nodeParityMedianDeviationSeconds": 0,
+          "nodeParityP95DeviationSeconds": 7.105427357601002e-15,
+          "nodeParityMaxDeviationBlick": 1,
+          "nodeParityMedianDeviationBlick": 0,
+          "nodeParityP95DeviationBlick": 1,
+          "hostRoundTripMaxDeviationBlick": 1,
+          "hostRoundTripMedianDeviationBlick": 0,
+          "hostRoundTripP95DeviationBlick": 1,
+          "nodeRoundTripMaxDeviationBlick": 0,
+          "nodeRoundTripMedianDeviationBlick": 0,
+          "nodeRoundTripP95DeviationBlick": 0
+        },
+        "t03Disposition": "not_required",
+        "rampSupported": false,
+        "artifactSha256": [
+          "sha256:13866b0afdc2d7c2fbd4905c30dd636b3e5a8d263e69969740c2e3bfc7811955",
+          "sha256:7583781f0fd37ab5a2e3308c7562163681d3925306777581a4ee84581ee143e3",
+          "sha256:796c668467dad8b56ef66218800143a9b92254c8cfce10f5ef1ee237c039d52b"
+        ]
+      }
+    },
+    {
+      "id": "EV-T04-H2-1",
+      "source": "live_reversible_write",
+      "scope": "fixture_observation",
+      "supports": [
+        "vibrato.hostEnvelopeWithExplicitPitchDelta",
+        "vibrato.noteModulationInteraction"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "ISOLATED_FIXTURE_COMPUTED_PITCH_ALL_NULL",
+      "sampleCount": 7
+    },
+    {
+      "id": "EV-T04-H2-2",
+      "source": "live_reversible_write",
+      "scope": "fixture_observation",
+      "supports": [
+        "vibrato.hostEnvelopeWithExplicitPitchDelta"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "HOST_ENVELOPE_ADDITIVE_WITH_EXPLICIT_PITCH_DELTA",
+      "sampleCount": 8
+    },
+    {
+      "id": "EV-T04-H3A-1",
+      "source": "live_reversible_write",
+      "scope": "fixture_observation",
+      "supports": [
+        "pitchSurfaces.pitchDeltaWithPitchControl"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "THREE_SURFACE_CASES_ALL_NULL",
+      "sampleCount": 3
+    },
+    {
+      "id": "EV-T04-H3B-1",
+      "source": "live_reversible_write",
+      "scope": "fixture_observation",
+      "supports": [
+        "pitchSurfaces.absoluteMidiToGroupCurveTransform"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "GROUP_RELATIVE_MAPPING_PARTIAL",
+      "sampleCount": 6
+    },
+    {
+      "id": "EV-T04-H4-1",
+      "source": "live_reversible_write",
+      "scope": "fixture_observation",
+      "supports": [
+        "pitchControl.getValueAtInterpolationFamily"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "PITCH_CONTROL_PIECEWISE_LINEAR",
+      "sampleCount": 13
+    },
+    {
+      "id": "EV-T04-H5_H6_H8-1",
+      "source": "live_reversible_write",
+      "scope": "fixture_observation",
+      "supports": [
+        "computedPitch.recomputeLatency",
+        "computedPitch.stabilityAfterWrite",
+        "computedPitch.staleNonEmptyAfterWrite",
+        "computedPitch.fineFluctuationPresent"
+      ],
+      "oracleVersion": 1,
+      "resultCode": "ISOLATED_FIXTURE_COMPUTED_PITCH_ALL_NULL",
+      "sampleCount": 57
+    }
+  ]
+}

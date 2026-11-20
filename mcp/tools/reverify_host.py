@@ -1,10 +1,10 @@
-"""宿主升级后，重新定位 mcp/src/sv_lua.c 里依赖版本的常量，并与源码里的现值对照。
+"""宿主升级后，重新定位 mcp/server/src/sv_lua.c 里依赖版本的常量，并与源码里的现值对照。
 
 做法：启动一个专用宿主，读出它的内存镜像，然后
   - 版本身份、脚本环境构造函数、虚表、析构和执行入口：由 locate_script_env.py 从镜像里定位；
   - 应用程序单例、它的虚表、文档虚表：在运行中的宿主里搜索。镜像可写区里的某个全局指针，沿
     sv_lua.c 里的对象内偏移走到一个对象 D，且 D 的脚本管理器指回 D，这个指针就是应用程序单例。
-对象内偏移取自 sv_lua.c，本工具不重新推导；偏移变了时搜索会找不到，需要按 mcp/README.md 反汇编核对。
+对象内偏移取自 sv_lua.c，本工具不重新推导；偏移变了时搜索会找不到，需要按 mcp/server/README.md 反汇编核对。
 
 用法：
   python mcp/tools/reverify_host.py            只对照并报告
@@ -26,7 +26,7 @@ from dump_host_image import dump_image, kernel32, open_process, read  # noqa: E4
 from host_session import start_host, stop_host  # noqa: E402
 from locate_script_env import locate  # noqa: E402
 
-SOURCE = ROOT / "mcp" / "src" / "sv_lua.c"
+SOURCE = ROOT / "mcp" / "server" / "src" / "sv_lua.c"
 # 只用于认出文档对象，sv_lua.c 不需要：文档 -> 脚本管理器 -> 文档。
 DOCUMENT_FIELD_SCRIPT_MANAGER = 0x6F8
 MANAGER_FIELD_DOCUMENT = 0x18
@@ -131,7 +131,7 @@ def main():
         print(f"  {'CHANGED' if name in changed else 'same   '} {name}: {show(current[name])}"
               + (f" -> {show(value)}" if name in changed else ""))
     if problem:
-        print(f"NOT LOCATED: application singleton and document vtable ({problem}); see mcp/README.md")
+        print(f"NOT LOCATED: application singleton and document vtable ({problem}); see mcp/server/README.md")
         return 1
     if not changed:
         print("sv_lua.c matches this host.")
@@ -142,8 +142,8 @@ def main():
     for name, value in changed.items():
         text = rewrite(text, name, value)
     SOURCE.write_text(text, encoding="utf-8", newline="\n")
-    subprocess.run(["cmd.exe", "/c", "build.bat"], cwd=ROOT / "mcp", check=True)
-    return subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "mcp" / "tests" / "live_check.py")]).returncode
+    subprocess.run(["cmd.exe", "/c", "build.bat"], cwd=ROOT / "mcp" / "server", check=True)
+    return subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "mcp" / "server" / "tests" / "live_check.py")]).returncode
 
 
 if __name__ == "__main__":
