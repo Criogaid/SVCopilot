@@ -8,10 +8,10 @@
 
 ```powershell
 npm --prefix client ci
-(Resolve-Path client/dist/visual-pitch/mcp.js).Path
+(Resolve-Path client/dist/index.js).Path
 ```
 
-在 AI 客户端添加 stdio MCP 服务，命令填 `node`，参数填上一步的绝对路径。工具名为 `edit_selected_pitch`。原有 PIPE 助手的入口和安装方法见[客户端说明](client/README.md)。
+在 AI 客户端添加 stdio MCP 服务，命令填 `node`，参数填上一步的绝对路径。同一个服务提供 `edit_selected_pitch` 和音乐操作工具。已配置旧路径 `client/dist/visual-pitch/mcp.js` 的客户端仍可使用同一服务。更多用法见[客户端说明](client/README.md)。
 
 ## 代码入口
 

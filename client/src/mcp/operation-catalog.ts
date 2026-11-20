@@ -44,10 +44,6 @@ export const FACADE_ORDER: readonly FacadeGroup[] = [
 
 const FACADE_BY_TOOL = new Map<string, FacadeGroup>([
   // 官方 API 维护复用原有 HostSession 与目录，不属于已验证音乐事务。
-  ["sv_root", "maintenance"],
-  ["sv_call", "maintenance"],
-  ["sv_index", "maintenance"],
-  ["sv_free", "maintenance"],
   ["sv_search_api", "maintenance"],
   ["sv_describe", "maintenance"],
 

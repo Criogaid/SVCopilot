@@ -1,4 +1,3 @@
-import "./helpers/pipe-namespace.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import path from "node:path";
@@ -8,6 +7,7 @@ import { Client } from "../node_modules/@modelcontextprotocol/sdk/dist/esm/clien
 import { StdioClientTransport } from "../node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 
 import { TOOLS } from "../dist/index.js";
+import { enabledTools } from "../dist/mcp/tool-registry.js";
 import {
   DESCRIBE_OPERATION_TOOL,
   MAX_DESCRIBE_BYTES,
@@ -131,14 +131,12 @@ test("resolveOperation refuses unknown and cross-facade operations", () => {
   );
 });
 
-test("maintenance keeps all six official API primitives reachable without a workflow DSL", () => {
+test("maintenance exposes official API catalog search and description", () => {
   const facade = createCompactFacade(TOOLS);
   const maintenance = facade.tools.find((tool) => tool.name === "sv_maintenance");
-  const operations = ["call", "describe_api", "free", "index", "root", "search_api"];
+  const operations = ["describe_api", "search_api"];
   assert.deepEqual(maintenance.inputSchema.properties.operation.enum, operations);
-  assert.equal(maintenance.annotations.readOnlyHint, false);
-  assert.match(maintenance.description, /not verified music transactions/);
-  assert.match(maintenance.description, /Never retry uncertain writes; recapture after raw writes/);
+  assert.equal(maintenance.annotations.readOnlyHint, true);
   for (const operation of operations) {
     assert.equal(facade.resolveOperation("sv_maintenance", operation).facade, "sv_maintenance");
   }
@@ -188,10 +186,6 @@ test("every direct tool invokes its canonical handler binding", async () => {
   const dispatchUrl = pathToFileURL(path.join(path.dirname(serverScript), "mcp", "dispatch.js"));
   const { createToolHandlers } = await import(dispatchUrl.href);
   const expectedBindings = new Map([
-    ["sv_root", ["hostSession", "roots"]],
-    ["sv_call", ["hostSession", "call"]],
-    ["sv_index", ["hostSession", "index"]],
-    ["sv_free", ["hostSession", "free"]],
     ["sv_ping", ["hostSession", "ping"]],
     ["sv_doctor", ["doctorReport", "call"]],
     ["sv_read_artifact", ["artifactStore", "readOffsetPage"]],
@@ -304,7 +298,8 @@ test("tools/list is exactly the facade surface and stays small", async () => {
   const listed = await withClient((client) => client.listTools());
   const bytes = Buffer.byteLength(JSON.stringify(listed.tools), "utf8");
   assert.ok(bytes < MAX_LIST_BYTES, `tools/list must be under ${MAX_LIST_BYTES} bytes; got ${bytes}`);
-  assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), [...EXPECTED_FACADES].sort());
+  assert.deepEqual(listed.tools, enabledTools);
+  assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), [...EXPECTED_FACADES, "edit_selected_pitch"].sort());
   // direct tool 不再出现在清单里；它们只是内部组织单位。
   const names = listed.tools.map((tool) => tool.name);
   assert.ok(!names.includes("sv_patch_notes"));
@@ -315,7 +310,7 @@ test("every operation is reachable through exactly one facade", async () => {
   const listed = await withClient((client) => client.listTools());
   const reachable = new Set();
   for (const tool of listed.tools) {
-    if (tool.name === DESCRIBE_OPERATION_TOOL) continue;
+    if (tool.name === DESCRIBE_OPERATION_TOOL || tool.name === "edit_selected_pitch") continue;
     for (const operation of tool.inputSchema.properties.operation.enum) {
       assert.equal(reachable.has(operation), false, `${operation} is exposed by two facades`);
       reachable.add(operation);
@@ -547,7 +542,7 @@ test("svcopilot://operations catalog matches the served facade tools", async () 
   const catalogFacades = catalog.facades.map((entry) => entry.facade).sort();
   const servedFacades = listed.tools
     .map((tool) => tool.name)
-    .filter((name) => name !== DESCRIBE_OPERATION_TOOL)
+    .filter((name) => name !== DESCRIBE_OPERATION_TOOL && name !== "edit_selected_pitch")
     .sort();
   assert.deepEqual(catalogFacades, servedFacades);
   // catalog 里每个 operation 都必须真的在对应 facade 的 enum 中。
@@ -684,89 +679,15 @@ test("discovery errors stay bounded without reflecting escaped multibyte operati
   });
 });
 
-test("maintenance dispatch preserves native handles, epoch guards and no retry after uncertain writes", async () => {
-  const { EventEmitter } = await import("node:events");
-  const { HostSession } = await import("../dist/host/protocol/host-session.js");
+test("maintenance catalog search and describe do not contact the host", async () => {
   const { registerMcpDispatch } = await import("../dist/mcp/dispatch.js");
-  const { facadeForTool } = await import("../dist/mcp/operation-catalog.js");
-  const commands = [];
-  const bridge = new EventEmitter();
-  bridge.getStatus = () => ({ state: "attached", epoch: 1 });
-  let lyrics = "before";
-  let failureCode = null;
-  bridge.call = async (command) => {
-    commands.push(command);
-    if (command.op === "root") return { project: { __handle__: 1, __type__: "Project" } };
-    if (command.op === "index") return 705600000;
-    if (command.op === "free") return 1;
-    if (command.method === "getHostInfo") return { hostVersion: "2.2.1" };
-    if (command.method === "getTrack") return { __handle__: 2, __type__: "Track" };
-    if (command.method === "getName") return "Maintenance track";
-    if (command.method === "create") return { __handle__: 3, __type__: "Note" };
-    if (command.method === "getLyrics") return lyrics;
-    if (command.method === "setLyrics") {
-      lyrics = command.args[0];
-      if (failureCode) throw Object.assign(new Error("write acknowledgement unavailable"), { code: failureCode });
-      return null;
-    }
-    throw new Error(`unexpected command ${JSON.stringify(command)}`);
-  };
-  const hostSession = new HostSession(bridge, { logger: { error() {} } });
+  const hostSession = new Proxy({}, { get: () => () => { throw new Error("catalog contacted host"); } });
   let dispatch;
   registerMcpDispatch({ setRequestHandler: (_schema, handler) => { dispatch = handler; } }, { hostSession }, () => ({}));
-  const invoke = (name, args) => dispatch({ params: { name, arguments: args } });
-  const call = (tool, args) => invoke(facadeForTool(tool), { operation: operationNameForTool(tool), arguments: args });
-  const value = async (tool, args) => {
-    const result = await call(tool, args);
+  for (const [operation, args] of [["search_api", { query: "getFileName" }], ["describe_api", { class: "Automation", method: "remove" }]]) {
+    const result = await dispatch({ params: { name: "sv_maintenance", arguments: { operation, arguments: args } } });
     assert.notEqual(result.isError, true, JSON.stringify(result));
-    const data = result.structuredContent;
-    return Object.keys(data).length === 1 && Object.hasOwn(data, "result") ? data.result : data;
-  };
-  const roots = await value("sv_root", {});
-  assert.deepEqual({ ...roots.project }, { __handle__: 1, __type__: "Project", __epoch__: 1 });
-  const track = await value("sv_call", { handle: roots.project, method: "getTrack", args: [1] });
-  assert.deepEqual(commands.at(-1), { op: "call", method: "getTrack", args: [1], handle: 1 });
-  assert.equal(await value("sv_call", { handle: track, method: "getName" }), "Maintenance track");
-  assert.equal(await value("sv_index", { field: "QUARTER" }), 705600000);
-  const note = await value("sv_call", { method: "create", args: ["Note"] });
-  await value("sv_call", { handle: note, method: "setLyrics", args: ["after"] });
-  assert.equal(await value("sv_call", { handle: note, method: "getLyrics" }), "after");
-  for (const code of ["HOST_TIMEOUT", "HOST_DETACHED"]) {
-    failureCode = code;
-    const before = commands.length;
-    const failed = await call("sv_call", { handle: note, method: "setLyrics", args: [code] });
-    assert.equal(failed.isError, true);
-    assert.equal(failed.structuredContent.error.code, code);
-    assert.equal(failed.structuredContent.status, "outcome_unknown");
-    assert.equal(failed.structuredContent.effects, "unknown");
-    assert.equal(failed.structuredContent.recovery.retryAllowed, false);
-    assert.equal(commands.length, before + 1, "uncertain raw writes must not retry or compensate");
-    assert.equal(lyrics, code, "the setter took effect before the acknowledgement failed");
   }
-  failureCode = null;
-  for (const handle of [note, track, roots.project]) await value("sv_free", { handle });
-  assert.equal(hostSession.getStatus().knownHandleCount, 0);
-  bridge.emit("attach", { epoch: 2 });
-  const beforeStale = commands.length;
-  for (const tool of ["sv_call", "sv_index", "sv_free"]) {
-    for (const handle of [track, track.__handle__, { __handle__: track.__handle__ }]) {
-      const result = await call(tool, { handle, ...(tool === "sv_call" ? { method: "getName" } : tool === "sv_index" ? { field: "name" } : {}) });
-      assert.equal(result.structuredContent.error.code, "STALE_HANDLE");
-      assert.equal(result.structuredContent.status, "failed");
-      assert.equal(result.structuredContent.effects, "none");
-    }
-  }
-  assert.equal(commands.length, beforeStale, "stale handles fail before PIPE");
-  const fresh = await value("sv_root", {});
-  assert.equal(fresh.project.__epoch__, 2);
-  await value("sv_free", { handle: fresh.project });
-  const beforeDocs = commands.length;
-  const search = await value("sv_search_api", { query: "getFileName" });
-  assert.ok(search.results.some((result) => result.className === "Project"));
-  const description = await value("sv_describe", { class: "Automation", method: "remove" });
-  assert.equal(description.overloads.length, 2);
-  assert.equal(commands.length, beforeDocs, "official documentation must remain local");
-  assert.equal(commands.some((command) => command.method === "newUndoRecord"), false);
 });
 
 test("removed raw workflow and A/B routes fail before any host operation", async () => {
@@ -776,6 +697,7 @@ test("removed raw workflow and A/B routes fail before any host operation", async
   let dispatch;
   registerMcpDispatch({ setRequestHandler: (_schema, handler) => { dispatch = handler; } }, { hostSession }, () => ({}));
   const requests = [
+    ...["root", "call", "index", "free"].map((operation) => ["sv_maintenance", { operation, arguments: {} }, "UNKNOWN_OPERATION"]),
     ["sv_raw", { operation: "root" }, "UNKNOWN_TOOL"],
     ["sv_run", {}, "UNKNOWN_TOOL"],
     ["sv_maintenance", { operation: "run", arguments: { mode: "write", steps: [] } }, "UNKNOWN_OPERATION"],

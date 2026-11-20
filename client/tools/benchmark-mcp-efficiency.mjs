@@ -361,7 +361,7 @@ export async function runBenchmark({
     },
     host: {
       status: "not_collected",
-      scope: "run npm run acceptance:live against a running SynthV host",
+      scope: "offline MCP surface and fixture measurement",
       wallTimeMs: null,
       hostCalls: null,
       bridgeRoundTrips: null,

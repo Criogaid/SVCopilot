@@ -1,7 +1,13 @@
+import { DirectHostSession } from "../../host/direct/direct-session.js";
+import { matchesPhrasePreview, musicalObservationLiteral, type MusicalOperation, type PhraseCommitInput, type PhrasePreview } from "../../host/direct/musical-edit-programs.js";
+import { isCaptureError } from "../../host/direct/read-captures.js";
+import { appendSharedTargetDryRunWarnings, assertSharedTargetConfirmed } from "../../context/context-target.js";
+import { normalizeAttributes } from "./note-fields.js";
 import {
   applyCurvePlan,
   normalizeCurveInput,
   prepareCurvePlan,
+  prepareDirectPhraseCurves,
   readPointsInRange,
   rollbackCurve,
   resolveParameterName,
@@ -12,6 +18,7 @@ import {
   nestedProcessingStatus,
   normalizeProcessingWaitTiming,
   waitForProcessing,
+  waitForDirectProcessing,
 } from "../../execution/processing.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
 import { runChunkedMutation } from "../../execution/chunked-mutation.js";
@@ -107,11 +114,7 @@ interface InsertedNote extends Record<string, unknown> {
   pitch: number;
 }
 
-type StructureOperation =
-  | { op: "insert"; note: InsertedNote }
-  | { op: "delete"; noteIndex: number }
-  | { op: "split"; noteIndex: number; atBlick: number; secondLyrics: string }
-  | { op: "merge"; notes: number[]; lyricsJoin: string };
+type StructureOperation = MusicalOperation;
 
 interface PhraseInput {
   target: PhraseTargetInput;
@@ -256,10 +259,13 @@ interface RollbackStep extends Record<string, unknown> {
 
 type ServiceTimings = ReturnType<ServiceTiming["finish"]>;
 
+type PhraseSummary = Pick<PreparedPhrase, "cloneUuid" | "curvePlans" | "notePlan" | "structurePlan" | "voice" | "finalNoteCount" | "preflightMode">;
+type PhraseResultTarget = Pick<PhraseResolved, "occurrence" | "originalTargetUuid" | "projectTargetOccurrences" | "knownTargetOccurrenceCount" | "mutatesSharedTarget">;
+
 interface PhraseSuccessOptions {
   input: PhraseInput;
-  resolved: PhraseResolved;
-  prepared: PreparedPhrase;
+  resolved: PhraseResultTarget;
+  prepared: PhraseSummary;
   status: string;
   effects: string;
   boundaryCalls: number;
@@ -276,19 +282,19 @@ interface PhraseFailureOptions {
   effects: string;
   boundaryCalls: number;
   rollback: Record<string, unknown>;
-  prepared: PreparedPhrase | null;
+  prepared: PhraseSummary | null;
   warnings: Warning[];
   timings: ServiceTimings;
 }
 
 export class PhraseEditService {
-  readonly session: ExclusiveSession;
+  readonly session: ExclusiveSession | DirectHostSession;
   readonly snapshotService: SnapshotService;
   readonly sleep?: SleepFunction;
   readonly now: () => number;
 
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     snapshotService: SnapshotService,
     { sleepFn, now = () => Date.now() }: PhraseServiceOptions = {}
   ) {
@@ -317,7 +323,9 @@ export class PhraseEditService {
       return validationFailure(error, timer.finish());
     }
     timer.requestCoordinator();
-    return this.session.withExclusive(async (host) => {
+    const session = this.session;
+    if (session instanceof DirectHostSession) return this.editDirect(session, input, timer);
+    return session.withExclusive(async (host) => {
       timer.acquiredCoordinator();
       const capture = createHostScope(host);
       let boundaryCalls = 0;
@@ -707,6 +715,181 @@ export class PhraseEditService {
         await capture.releaseAll();
       }
     });
+  }
+
+  private async editDirect(session: DirectHostSession, input: PhraseInput, timer: ServiceTiming) {
+    let prepared: PhraseSummary | null = null;
+    const warnings: Warning[] = [];
+    const noRollback = { attempted: false, verified: null };
+    const fail = (error: unknown, status = "failed", effects = "none", boundaryCalls = 0, rollback: Record<string, unknown> = noRollback) =>
+      phraseFailure({ atomicity: phraseAtomicity(input), error, status, effects, boundaryCalls, rollback, prepared, warnings, timings: timer.finish() });
+    try {
+      return await session.withExclusive(async (lease) => {
+        timer.acquiredCoordinator();
+        const epoch = lease.epoch();
+        const source = { kind: "snapshot" as const, stored: asPhraseStored(this.snapshotService.getContext(input.target.contextId, epoch)) };
+        const scope = resolveMutationScope({ source, occurrence: input.target.occurrence, expectedEpoch: epoch, requireCapturedNotes: false });
+        const occurrence = scope.occurrence as PhraseOccurrence;
+        const { trackIndex, groupIndex, targetGroupUuid } = occurrence;
+        if (!targetGroupUuid) throw codedError("INVALID_TARGET", "instrumental occurrences cannot be edited as phrases");
+        if (input.target.expectedGroupUuid !== undefined && input.target.expectedGroupUuid !== targetGroupUuid) {
+          throw codedError("STALE_CONTEXT", "the requested group UUID does not match the captured occurrence");
+        }
+        const path = { trackIndex, groupIndex };
+        const needsNotes = input.notePatches.length > 0 || input.structureOperations.length > 0;
+        const needsSharedTarget = needsNotes || input.curves.length > 0;
+        const scan = needsSharedTarget && !input.dryRun;
+        const noteIndices = new Set(input.notePatches.map(({ note }) => note));
+        const claimed = new Set<number>();
+        for (const operation of input.structureOperations) {
+          for (const index of operationNoteIndexes(operation)) {
+            if (claimed.has(index)) throw codedError("DUPLICATE_NOTE_INDEX", `note index is used by multiple structure operations: ${index}`);
+            noteIndices.add(index);
+            claimed.add(index);
+          }
+        }
+        for (const index of noteIndices) {
+          if (!scope.noteByIndex.has(index)) throw codedError("NOTE_NOT_IN_CONTEXT", `note ${index} is not part of this occurrence`, { got: index });
+        }
+        const simplify = input.curves.some((curve) => curve.simplifyThreshold !== undefined);
+        const indices = (!input.dryRun && needsNotes || simplify) ? [...scope.noteByIndex.keys()] : [...noteIndices];
+        const attributes = Object.fromEntries(input.notePatches.filter(({ set, expected }) =>
+          Object.hasOwn(set, "attributes") || Object.hasOwn(expected ?? {}, "attributes")).map(({ note }) => [String(note), true] as const));
+        const { data, project, epoch: observedEpoch } = await timer.measure("preflightReadMs", () =>
+          lease.read("readPhraseV1", { path, expectedUuid: targetGroupUuid, indices, attributes, scan, voice: input.voicePatch !== undefined }));
+        if (isCaptureError(data)) throw codedError(data.error.code, data.error.message);
+        if (observedEpoch !== epoch || data.group.targetGroupUuid !== targetGroupUuid
+          || (typeof occurrence.timeOffsetBlick === "number" && occurrence.timeOffsetBlick !== data.group.timeOffsetBlick)
+          || (typeof occurrence.pitchOffsetSemitone === "number" && occurrence.pitchOffsetSemitone !== data.group.pitchOffsetSemitone)
+          || data.notes.length !== indices.length || data.notes.some((note, position) =>
+            !jsonEqual(projectNoteFingerprint(note), projectNoteFingerprint(scope.noteByIndex.get(indices[position])))
+            || Object.hasOwn(note, "attributes") !== Object.hasOwn(attributes, String(note.indexInGroup)))
+          || (input.voicePatch !== undefined && !Object.hasOwn(data, "voice"))) {
+          throw codedError("STALE_CONTEXT", "the phrase target or notes changed after snapshot capture");
+        }
+        const projectTargetOccurrences = data.occurrences.map(({ trackIndex, groupIndex, timeOffsetBlick }) =>
+          ({ trackIndex, groupIndex, timeOffsetBlick }));
+        const knownTargetOccurrenceCount = Math.max(projectTargetOccurrences.length, occurrence.sharedTargetOccurrences?.length ?? 0);
+        if (scan) assertSharedTargetConfirmed(occurrence, input.target, projectTargetOccurrences);
+        else if (needsSharedTarget) appendSharedTargetDryRunWarnings({ contextKind: "range", occurrence }, input.target, warnings);
+        const resolved = { occurrence, originalTargetUuid: targetGroupUuid, projectTargetOccurrences, knownTargetOccurrenceCount,
+          mutatesSharedTarget: scan };
+
+        const noteByIndex = new Map(data.notes.map((note) => [note.indexInGroup, note]));
+        const writes: PhraseCommitInput["writes"] = [];
+        const notePlan = await planNotePatches(input.notePatches, async (note, field) => {
+          const observed = noteByIndex.get(note);
+          if (!observed) throw codedError("STALE_CONTEXT", `note ${note} no longer exists`);
+          const fingerprint: Record<string, unknown> = projectNoteFingerprint(observed);
+          return field === "attributes" ? normalizeAttributes(observed.attributes) : fingerprint[field];
+        }, async (note, field, requested, planned) => {
+          writes.push({ note, field, value: field === "attributes" ? requested : planned,
+            expected: musicalObservationLiteral(planned) });
+          return planned;
+        });
+        const originalVoice = normalizeVoiceParameters(data.voice);
+        const voice = planVoicePatch(isRecord(originalVoice) ? originalVoice : null, input.voicePatch);
+        const curveCapture = input.curves.length === 0 ? null : await timer.measure("preflightReadMs", () =>
+          prepareDirectPhraseCurves(lease, input.target, input.curves, { epoch, snapshotService: this.snapshotService }));
+        if (curveCapture && (curveCapture.epoch !== epoch || !jsonEqual(curveCapture.group, data.group))) {
+          throw codedError("STALE_CONTEXT", "the phrase target changed between note and Automation captures");
+        }
+        const curvePlans = curveCapture?.plans.map(requireCurvePlan) ?? [];
+        const initialNoteCount = data.group.noteCount;
+        const finalNoteCount = initialNoteCount + input.structureOperations.reduce((delta, operation) =>
+          delta + (operation.op === "merge" ? 1 - operation.notes.length : operation.op === "delete" ? -1 : 1), 0);
+        const model = input.structureOperations.length > 0 && hasCompleteGroupCapture(occurrence, initialNoteCount)
+          ? planStructureOperationsInMemory(occurrence.noteFingerprints, notePlan.diff, input.structureOperations) : null;
+        const structurePlan: StructurePlan = model ?? {
+          operations: input.structureOperations.map((op) => ({ ...op })), initialNoteCount, finalNoteCount, countScope: "target_group",
+        };
+        const hasChanges = writes.length > 0 || input.structureOperations.length > 0 || voice.changed || simplify
+          || curvePlans.some((plan) => !jsonEqual(plan.journal, plan.planned));
+        const notes = new Map(curveCapture?.notes.map((note) => [note.indexInGroup, note]));
+        for (const note of data.notes) notes.set(note.indexInGroup, note.attributes === undefined ? note
+          : { ...note, attributes: musicalObservationLiteral(note.attributes) });
+        const commitInput: PhraseCommitInput = structuredClone({
+          path, project, group: data.group, notes: [...notes.values()], ...(scan ? { occurrences: data.occurrences } : {}),
+          allowShared: input.target.allowSharedTargetMutation, atomic: input.atomic, operations: input.structureOperations,
+          expectedNoteCount: finalNoteCount, writes, plans: curveCapture?.writes ?? [], maxPoints: MAX_CURVE_VERIFY_POINTS,
+          ...(curveCapture ? { onsetBlick: curveCapture.onsetBlick, ...(curveCapture.time ? { time: curveCapture.time } : {}) } : {}),
+          ...(voice.changed ? { voice: { before: musicalObservationLiteral(voice.before), after: musicalObservationLiteral(voice.planned) } } : {}),
+        } satisfies PhraseCommitInput);
+        const summary: PhraseSummary = {
+          cloneUuid: null, curvePlans, notePlan, structurePlan, voice, finalNoteCount,
+          preflightMode: model ? "live_structural_model" : "live_non_structural",
+        };
+        prepared = summary;
+        const recordPreview = (preview: PhrasePreview) => {
+          summary.cloneUuid = preview.cloneUuid ?? null;
+          if (!preview.cloneUuid) return;
+          summary.preflightMode = "detached_note_group";
+          summary.structurePlan = { ...structurePlan, operations: preview.operations, finalNoteCount: preview.finalNoteCount };
+          for (const plan of curvePlans) plan.verification = { attempted: true, passed: true, phase: "detached_preflight" };
+        };
+        const success = (status: string, effects = "none", boundaryCalls = 0, processing: ProcessingObservation | null = null,
+          verification?: PhraseVerification) =>
+          phraseSuccess({ input, resolved, prepared: summary, status, effects, boundaryCalls, processing, verification, warnings, timings: timer.finish() });
+        if (input.dryRun) {
+          if ((input.structureOperations.length > 0 && !model) || simplify) {
+            const observed = await timer.measure("detachedPrepareMs", () => lease.read("previewPhraseV1", commitInput));
+            if (isCaptureError(observed.data)) throw codedError(observed.data.error.code, observed.data.error.message);
+            if (observed.epoch !== epoch || !matchesPhrasePreview(observed.data, commitInput)) {
+              throw codedError("STALE_CONTEXT", "the detached phrase plan did not match the requested target and operations");
+            }
+            recordPreview(observed.data);
+          }
+          return success("dry_run");
+        }
+        if (!hasChanges) return success("no_change");
+        const invalidate = () => this.snapshotService.store.invalidateGroup(epoch,
+          needsSharedTarget ? { ...path, targetGroupUuid } : path, input.target.contextId);
+        const commit = () => lease.commit("commitPhraseV1", commitInput);
+        let report: Awaited<ReturnType<typeof commit>>;
+        try {
+          report = await timer.measure("hostWriteMs", commit);
+        } catch (error) {
+          if (!isUnknownHostOutcomeError(error)) throw error;
+          invalidate();
+          return fail(error, "outcome_unknown", "unknown");
+        }
+        if (report.status === "rejected") throw codedError(report.error.code, report.error.message);
+        invalidate();
+        recordPreview(report.preview);
+        if (report.closeError !== undefined) warnings.push({ code: "UNDO_BOUNDARY_CLOSE_FAILED", message: report.closeError });
+        if (report.status !== "verified") {
+          const error = codedError(report.error.code, report.error.message);
+          if (report.status === "partial") return fail(error, "partial", "may_remain", report.boundaries);
+          const reverted = report.status === "reverted";
+          return fail(error, reverted ? "rolled_back" : "rollback_failed", reverted ? "reverted" : "may_remain", report.boundaries, {
+            attempted: true, verified: reverted, outcomeUnknown: false, evidence: { steps: report.restored },
+            ...(report.restoreError ? { error: report.restoreError } : {}),
+          });
+        }
+        for (const plan of curvePlans) plan.verification = { attempted: true, passed: true, phase: "commit_readback" };
+        let processing: ProcessingObservation | null = null;
+        if (input.waitFor !== "none") {
+          const kind = input.waitFor;
+          try {
+            processing = await timer.measure("processingWaitMs", () => waitForDirectProcessing(lease, epoch,
+              { ...path, expectedGroupUuid: targetGroupUuid }, {
+                kind, expectedNotes: finalNoteCount, requireNonEmpty: false, includeValues: true,
+                minimumObservedFrames: 1, stablePolls: 1, timeoutMs: input.timeoutMs, pollIntervalMs: input.pollIntervalMs,
+                sleepFn: this.sleep, now: this.now,
+              }));
+            warnings.push(...processing.warnings);
+          } catch (error) {
+            processing = { ok: false, status: "processing_observation_failed", data: { state: "unknown", evidence: null },
+              error: failureEvidence(error), warnings: [] };
+            warnings.push({ code: "PROCESSING_OBSERVATION_FAILED", message: error instanceof Error ? error.message : String(error) });
+          }
+        }
+        return success("succeeded", "verified", report.boundaries, processing,
+          { attempted: true, passed: true, phase: "commit_readback", evidence: { ...report.verification } });
+      });
+    } catch (error) {
+      return fail(error);
+    }
   }
 }
 
@@ -1341,25 +1524,34 @@ async function applyNotePatches(
     baselineByNote?: Map<number, FingerprintProjection>;
   } = {}
 ): Promise<NotePlan> {
+  return planNotePatches(patches, async (index, field) => {
+    const note = notesByIndex.get(index);
+    if (!note) throw codedError("NOTE_NOT_IN_CONTEXT", `note ${index} is not part of this occurrence`, { got: index });
+    const baseline: Record<string, unknown> = baselineByNote.get(index) ?? {};
+    return Object.hasOwn(baseline, field) ? baseline[field] : readNoteField(capture, note, field);
+  }, write ? async (index, field, requested, planned) => {
+    const note = notesByIndex.get(index);
+    // setAttributes 只更新给定字段，完整的 planned 用来验证读回。
+    await writeNoteField(capture, note, field, field === "attributes" ? requested : planned);
+    const observed = await readNoteField(capture, note, field);
+    if (!noteFieldEqual(field, observed, planned)) {
+      throw codedError("DETACHED_PREPARATION_FAILED", `note ${index}.${field} did not read back`);
+    }
+    return observed;
+  } : undefined);
+}
+
+async function planNotePatches(
+  patches: NotePatch[],
+  read: (note: number, field: string) => Promise<unknown>,
+  write?: (note: number, field: string, requested: unknown, planned: unknown) => Promise<unknown>,
+): Promise<NotePlan> {
   const diff: NoteDiff[] = [];
   for (const patch of patches) {
-    const note = notesByIndex.get(patch.note);
-    if (!note) {
-      throw codedError(
-        "NOTE_NOT_IN_CONTEXT",
-        `note ${patch.note} is not part of this occurrence`,
-        { got: patch.note }
-      );
-    }
-    const baseline: Record<string, unknown> = baselineByNote.get(patch.note) ?? {};
     const values = new Map<string, unknown>();
     const readCurrent = async (field: string): Promise<unknown> => {
-      if (values.has(field)) return values.get(field);
-      const observed = Object.hasOwn(baseline, field)
-        ? baseline[field]
-        : await readNoteField(capture, note, field);
-      values.set(field, observed);
-      return observed;
+      if (!values.has(field)) values.set(field, await read(patch.note, field));
+      return values.get(field);
     };
     for (const [field, expected] of Object.entries(patch.expected ?? {})) {
       const observed = await readCurrent(field);
@@ -1372,19 +1564,7 @@ async function applyNotePatches(
       const before = await readCurrent(field);
       const planned = patchedNoteFieldValue(field, before, requested);
       if (noteFieldEqual(field, before, planned)) continue;
-      let observed = planned;
-      if (write) {
-        // setAttributes 按官方契约只更新给定字段；完整 planned 仅用于读回验证，
-        // 不能把 typed-v2 的特殊数字信封随旧属性一起写回。
-        await writeNoteField(capture, note, field, field === "attributes" ? requested : planned);
-        observed = await readNoteField(capture, note, field);
-        if (!noteFieldEqual(field, observed, planned)) {
-          throw codedError(
-            "DETACHED_PREPARATION_FAILED",
-            `note ${patch.note}.${field} did not read back`
-          );
-        }
-      }
+      const observed = write ? await write(patch.note, field, requested, planned) : planned;
       values.set(field, observed);
       diff.push({ note: patch.note, field, before, after: observed });
     }
@@ -1895,7 +2075,7 @@ function phraseSuccess(options: PhraseSuccessOptions) {
   };
 }
 
-function preflightVerificationPhase(prepared: PreparedPhrase): string {
+function preflightVerificationPhase(prepared: PhraseSummary): string {
   return prepared.preflightMode === "detached_note_group"
     ? "detached_preflight"
     : "live_preflight";
@@ -1935,7 +2115,7 @@ function phraseFailure(options: PhraseFailureOptions) {
 // 保留 diff、丢弃逐点 resolvedPositions/plannedPoints，不是任意取舍：diff 有界于
 // operation cap（模型据它判断"改了什么"），而逐点展开会随曲线长度线性增长且没有
 // 上限。让调用方选形状会让同一个 operation 有三种契约，模型必须先猜该要哪一种。
-function phraseChanges(prepared: PreparedPhrase, _shape?: unknown) {
+function phraseChanges(prepared: PhraseSummary, _shape?: unknown) {
   const curves = prepared.curvePlans.map((plan) => ({
     parameter: plan.typeName,
     points: plan.planned.length,

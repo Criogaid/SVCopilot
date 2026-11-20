@@ -5,6 +5,9 @@ import { decodeWireValue } from "../protocol/wire-codec.js";
 import { NOTE_FIELD_FLOAT_TOLERANCE, NOTE_FIELD_SPECS } from "../../domains/notes/note-fields.js";
 import { decodeNoteCommit, decodeNoteEdit, encodeNoteCommitInput, isNoteCommitInput, isNoteEditInput, type NoteCommitInput, type NoteCommitReport, type NoteEditCapture, type NoteEditInput } from "./note-edit-programs.js";
 import { decodePitchCapture, decodeSelectedPitch, decodePitchCommit, isPitchCommitInput, isPitchReadInput, PITCH_LOCALS, type PitchCapture, type PitchCommitInput, type PitchCommitReport, type PitchReadInput, type SelectedPitchCapture } from "./pitch-control-programs.js";
+import { decodeAutomationCommit, decodeAutomationRead, isAutomationCommitInput, isAutomationReadInput, type AutomationCommitInput, type AutomationCommitReport, type AutomationRead, type AutomationReadInput } from "./automation-programs.js";
+import { uiReadPrograms, uiWritePrograms, type UiReadInputs, type UiReadOutputs, type UiWriteInputs, type UiWriteOutputs } from "./ui-music-programs.js";
+import { musicalReadPrograms, musicalWritePrograms, type MusicalReadInputs, type MusicalReadOutputs, type MusicalWriteInputs, type MusicalWriteOutputs } from "./musical-edit-programs.js";
 import { encodeLuaLiteral } from "./lua-literal.js";
 import { decodeRange, isRangeInput, type RangeCapture, type RangeInput, decodeProcessing, decodeSnapshot, isProcessingInput, isSnapshotInput, type ProcessingCapture, type ProcessingInput, type SnapshotCapture, type SnapshotInput } from "./read-captures.js";
 import type { DirectHttpTransport } from "./transport-http.js";
@@ -14,9 +17,10 @@ export type ProjectWitness = Readonly<{
   mainGroups: readonly Readonly<{ trackIndex: number; uuid: string }>[];
 }>;
 
-interface ReadInput {
+interface ReadInput extends UiReadInputs, MusicalReadInputs {
   hostIdentityV1: Readonly<Record<string, never>>;
   readNoteEditV1: NoteEditInput;
+  readAutomationV1: AutomationReadInput;
   readPitchControlsV1: PitchReadInput;
   readSelectedPitchV1: Readonly<Record<string, never>>;
   snapshotV1: SnapshotInput;
@@ -24,9 +28,10 @@ interface ReadInput {
   observeProcessingV1: ProcessingInput;
 }
 
-interface ReadOutput {
+interface ReadOutput extends UiReadOutputs, MusicalReadOutputs {
   hostIdentityV1: Readonly<{ hostName: string; hostVersion: string }>;
   readNoteEditV1: NoteEditCapture;
+  readAutomationV1: AutomationRead;
   readPitchControlsV1: PitchCapture;
   readSelectedPitchV1: SelectedPitchCapture;
   snapshotV1: SnapshotCapture;
@@ -39,10 +44,11 @@ export type { ReadInput, ReadOutput };
 
 type ReadResult<K extends ReadProgramId> = Readonly<{ project: ProjectWitness; data: ReadOutput[K] }>;
 
-export interface WriteInput { commitNotePatchV1: NoteCommitInput; commitPitchControlsV1: PitchCommitInput }
-export interface WriteOutput { commitNotePatchV1: NoteCommitReport; commitPitchControlsV1: PitchCommitReport }
+export interface WriteInput extends UiWriteInputs, MusicalWriteInputs { commitNotePatchV1: NoteCommitInput; commitAutomationV1: AutomationCommitInput; commitPitchControlsV1: PitchCommitInput }
+export interface WriteOutput extends UiWriteOutputs, MusicalWriteOutputs { commitNotePatchV1: NoteCommitReport; commitAutomationV1: AutomationCommitReport; commitPitchControlsV1: PitchCommitReport }
 export type WriteProgramId = keyof WriteInput;
 
+const AUTOMATION_CAPTURE_ASSET = "automation-capture-v1.lua";
 const COMMON_ASSET = "common-v1.lua";
 const TARGET_ASSET = "target-v1.lua";
 const PITCH_SHAPE_ASSET = "pitch-control-shape-v1.lua";
@@ -60,6 +66,13 @@ const writePrograms: { [K in WriteProgramId]: {
   validate: (raw: unknown, input: WriteInput[K]) => WriteOutput[K] | null;
   accepts: (value: unknown) => boolean;
 } } = {
+  ...uiWritePrograms,
+  ...musicalWritePrograms(NOTE_FIELDS_SOURCE),
+  commitAutomationV1: {
+    assets: [TARGET_ASSET, "compare-v1.lua", "transaction-v1.lua", AUTOMATION_CAPTURE_ASSET, "automation-mutation-v1.lua", "automation-v1.lua"],
+    staticLocals: "", encode: (input) => encodeLuaLiteral(structuredClone(input)),
+    version: 1, validate: decodeAutomationCommit, accepts: isAutomationCommitInput,
+  },
   commitNotePatchV1: {
     assets: [TARGET_ASSET, "compare-v1.lua", "transaction-v1.lua", "note-patch-v1.lua"],
     staticLocals: NOTE_FIELDS_SOURCE,
@@ -75,13 +88,16 @@ const writePrograms: { [K in WriteProgramId]: {
 };
 const programs: { [K in ReadProgramId]: { asset: string; dependencies?: readonly string[]; staticLocals?: string; version: number;
   validate: (value: unknown) => ReadOutput[K] | null; accepts: (value: unknown) => boolean } } = {
+  ...uiReadPrograms,
+  ...musicalReadPrograms(NOTE_FIELDS_SOURCE),
   hostIdentityV1: { asset: "host-identity-v1.lua", version: 1, validate: validateHostIdentity,
     accepts: (value) => isPlainRecord(value) && Reflect.ownKeys(value).length === 0 },
+  readAutomationV1: { asset: "read-automation-v1.lua", dependencies: [TARGET_ASSET, "compare-v1.lua", AUTOMATION_CAPTURE_ASSET], version: 1, validate: decodeAutomationRead, accepts: isAutomationReadInput },
   readNoteEditV1: { asset: "read-note-edit-v1.lua", dependencies: [TARGET_ASSET], version: 1, validate: decodeNoteEdit, accepts: isNoteEditInput },
   readPitchControlsV1: { asset: "read-pitch-controls-v1.lua", dependencies: PITCH_READ_ASSETS, staticLocals: PITCH_LOCALS, version: 1, validate: decodePitchCapture, accepts: isPitchReadInput },
   readSelectedPitchV1: { asset: "read-selected-pitch-v1.lua", dependencies: PITCH_READ_ASSETS, staticLocals: PITCH_LOCALS, version: 1,
     validate: decodeSelectedPitch, accepts: (value) => isPlainRecord(value) && Reflect.ownKeys(value).length === 0 },
-  rangeV1: { asset: "range-v1.lua", dependencies: [PITCH_SHAPE_ASSET], version: 1, validate: decodeRange, accepts: isRangeInput },
+  rangeV1: { asset: "range-v1.lua", dependencies: [PITCH_SHAPE_ASSET, AUTOMATION_CAPTURE_ASSET], version: 1, validate: decodeRange, accepts: isRangeInput },
   snapshotV1: { asset: "snapshot-v1.lua", version: 1, validate: decodeSnapshot, accepts: isSnapshotInput },
   observeProcessingV1: { asset: "processing-v1.lua", version: 1, validate: decodeProcessing, accepts: isProcessingInput },
 };

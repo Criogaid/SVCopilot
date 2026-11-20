@@ -36,35 +36,11 @@ import { VOCAL_CONTEXT_BUDGET_POLICY, VOCAL_CONTEXT_SECTIONS } from "../context/
 import { MAX_PROJECT_PAGE_ITEMS, MAX_SNAPSHOT_NOTES, SNAPSHOT_INCLUDE_KINDS, SNAPSHOT_PAGE_SIZE_POLICY, SNAPSHOT_SCOPE_KINDS } from "../context/snapshot.js";
 import { MAX_STYLE_PROFILE_TARGETS, STYLE_PROFILE_LABEL_POLICY, STYLE_PROFILE_INCLUDES } from "../domains/analysis/style-profile.js";
 import { createCompactFacade } from "./compact-facade.js";
+import { editSelectedPitchTool } from "../visual-pitch/mcp.js";
 import type { ToolDefinition } from "./operation-catalog.js";
 import { dedupeSchema } from "../contracts/schema-defs.js";
 type JsonRecord = Record<string, unknown>;
 
-const HANDLE_SCHEMA = {
-  anyOf: [
-    { type: "integer", minimum: 1 },
-    {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        __handle__: { type: "integer", minimum: 1 },
-        __type__: { type: "string" },
-        __epoch__: { type: "integer", minimum: 0 },
-      },
-      required: ["__handle__"],
-    },
-  ],
-};
-const JSON_ARGUMENT_SCHEMA = {
-  anyOf: [
-    { type: "null" },
-    { type: "boolean" },
-    { type: "number" },
-    { type: "string" },
-    { type: "array" },
-    { type: "object" },
-  ],
-};
 const MUSICAL_BEAT_SCHEMA = {
   anyOf: [
     { type: "number", minimum: 1 },
@@ -512,60 +488,6 @@ function planExecutionPropertiesFor(targetTool: string) {
 // 严格 schema，并由门禁校验它与 root-envelope/result-status 同源。
 export const TOOLS: ToolDefinition[] = [
   {
-    name: "sv_root",
-    description:
-      "Get handles to the root SynthV objects for explicit API maintenance.",
-    inputSchema: { type: "object", properties: {}, required: [] },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
-  },
-  {
-    name: "sv_call",
-    description:
-      'Call one official SynthV method for maintenance. Omit handle for global SV; pass returned epoch-bound handle objects unchanged. Preserves host-native indexing and semantics. Uncertain host errors return outcome_unknown with recovery, not proof of zero effects.',
-    inputSchema: {
-      type: "object",
-      properties: {
-        handle: {
-          ...HANDLE_SCHEMA,
-          description: "Target handle integer or epoch-bound handle object; omit for global SV.",
-        },
-        method: { type: "string", minLength: 1 },
-        args: {
-          type: "array",
-          items: JSON_ARGUMENT_SCHEMA,
-          default: [],
-          description:
-            "Ordered JSON arguments. Preserve native types: use 1 for a numeric index, not the string \"1\"; handles are objects with __handle__.",
-        },
-      },
-      required: ["method"],
-    },
-  },
-  {
-    name: "sv_index",
-    description: "Read a field or constant on global SV or a handle using dot access.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        handle: HANDLE_SCHEMA,
-        field: { type: "string", minLength: 1 },
-      },
-      required: ["field"],
-    },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
-  },
-  {
-    name: "sv_free",
-    description:
-      "Release a maintenance handle that is no longer needed; returned handles remain caller-owned until freed or the host epoch ends.",
-    inputSchema: {
-      type: "object",
-      properties: { handle: HANDLE_SCHEMA },
-      required: ["handle"],
-    },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
-  },
-  {
     name: "sv_ping",
     description: 'End-to-end health check; returns "pong" when the SynthV bridge loop is alive.',
     inputSchema: { type: "object", properties: {}, required: [] },
@@ -603,7 +525,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: "sv_doctor",
     description:
-      "Read-only installation doctor: interface and protocol versions, loaded-vs-staging Lua bridge hashes and declared ops, pipe paths, negotiated capabilities, manifest state, active tool profile, and store counts. Never connects to the host or writes anything; reports detached state honestly instead of guessing.",
+      "Read-only direct-host diagnostic: connection state, API catalog, available tools, host profiles, and store counts. Does not connect to the host.",
     inputSchema: { type: "object", additionalProperties: false, properties: {}, required: [] },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
   },
@@ -689,15 +611,6 @@ export const TOOLS: ToolDefinition[] = [
           description:
             "0-based occurrence ordinal from sv_snapshot_range; optional only when the range contains exactly one vocal occurrence.",
         },
-        group: {
-          type: "object",
-          properties: {
-            __handle__: { type: "integer", minimum: 1 },
-            __type__: { type: "string" },
-            __epoch__: { type: "integer", minimum: 0 },
-          },
-          required: ["__handle__"],
-        },
         kind: { enum: PROCESSING_KINDS },
         expectedNotes: {
           type: "integer",
@@ -742,6 +655,7 @@ export const TOOLS: ToolDefinition[] = [
         ...PROCESSING_WAIT_TIMING_SCHEMA_PROPERTIES,
         stablePolls: { type: "integer", minimum: 1, maximum: 10 },
       },
+      required: ["contextId"],
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
   },
@@ -2565,6 +2479,17 @@ export const TOOLS: ToolDefinition[] = [
           description: "The recovery payload from sv_start_audition (version 1).",
           properties: {
             version: { const: 1 },
+            project: {
+              type: "object", additionalProperties: false, required: ["fileName", "mainGroups"],
+              properties: {
+                fileName: { type: "string" },
+                mainGroups: { type: "array", items: { type: "object", additionalProperties: false,
+                  required: ["trackIndex", "uuid"], properties: {
+                    trackIndex: { type: "integer", minimum: 0 }, uuid: { type: "string", minLength: 1 },
+                  },
+                } },
+              },
+            },
             savedPlayheadSeconds: { type: "number", minimum: 0 },
             savedStatus: { enum: AUDITION_PLAYBACK_STATUSES },
             mixerChanges: {
@@ -2582,7 +2507,7 @@ export const TOOLS: ToolDefinition[] = [
               },
             },
           },
-          required: ["version", "savedPlayheadSeconds", "savedStatus", "mixerChanges"],
+          required: ["version", "project", "savedPlayheadSeconds", "savedStatus", "mixerChanges"],
         },
       },
       required: ["recovery"],
@@ -2679,4 +2604,4 @@ for (const tool of TOOLS) {
 // 没有 profile 选择层——多套 profile 需要维护 N 份「哪些工具可达」的真相，而收益
 // 只是元数据体积，facade 已经解决了后者。
 export const compactFacade = createCompactFacade(TOOLS);
-export const enabledTools = compactFacade.tools;
+export const enabledTools = [...compactFacade.tools, editSelectedPitchTool];

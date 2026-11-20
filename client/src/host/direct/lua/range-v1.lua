@@ -54,45 +54,22 @@ end
 
 local function rangeAutomation(target, voice, offset, from, to, remaining)
   local curves, used = {}, 0
-  local available = {}
-  for _, name in ipairs(ARGS.builtinParameters) do available[name:lower()] = name end
-  if type(voice) == "table" and type(voice.vocalModeParams) == "table" then
-    for name in pairs(voice.vocalModeParams) do
-      if type(name) == "string" then
-        local parameter = "vocalMode_" .. name
-        available[parameter:lower()] = parameter
-      end
-    end
-  end
+  local available = automationNames(ARGS.builtinParameters, voice)
   for _, wanted in ipairs(ARGS.automationParameters) do
     local name = available[wanted:lower()]
     if name and not curves[name] then
       local curve = target:getParameter(name)
       if curve then
-        local definition, typeName = curve:getDefinition(), curve:getType()
-        local method = curve:getInterpolationMethod()
-        local inside, before, after = {}, {}, {}
-        local support = tostring(method):lower() == "cubic" and 2 or 1
-        local low, high = from - offset, to - offset
-        for _, point in ipairs(curve:getAllPoints()) do
-          local at, value = point[1], point[2]
-          if type(at) == "number" and type(value) == "number" and math.abs(at) < math.huge and math.abs(value) < math.huge then
-            if at >= low and at <= high then
-              inside[#inside + 1] = point
-              if #inside + used > remaining then return nil, name, remaining - used end
-            else
-              local side = at < low and before or after
-              side[#side + 1] = point
-              table.sort(side, function(a, b) return a[1] < b[1] end)
-              if #side > support then table.remove(side, at < low and 1 or #side) end
-            end
-          end
+        local metadata = automationMetadata(curve)
+        local window = captureAutomationWindow(curve, from - offset, to - offset, remaining - used, metadata.method, true)
+        if window.nextFromBlick then return nil, name, remaining - used end
+        used = used + #window.points
+        local points = {}
+        for _, list in ipairs({ window.points, window.support }) do
+          for _, point in ipairs(list) do points[#points + 1] = { point.blick, point.value } end
         end
-        used = used + #inside
-        for _, point in ipairs(before) do inside[#inside + 1] = point end
-        for _, point in ipairs(after) do inside[#inside + 1] = point end
-        curves[name] = { getDefinition = encodeValue(definition), getType = typeName,
-          getInterpolationMethod = method, getAllPoints = captureSequence(inside, #inside) }
+        curves[name] = { getDefinition = encodeValue(metadata.definition), getType = metadata.typeName,
+          getInterpolationMethod = metadata.method, getAllPoints = captureSequence(points, #points) }
       end
     end
   end

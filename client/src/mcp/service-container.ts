@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DirectHostSession } from "../host/direct/direct-session.js";
-import { HostSession } from "../host/protocol/host-session.js";
+import { fileURLToPath } from "node:url";
 import { AuditionService } from "../domains/audition/audition.js";
 import { BakeComputedPitchService } from "../domains/notes/bake-computed-pitch.js";
 import { ComputedPitchCompareService } from "../domains/pitch/computed-pitch-compare.js";
@@ -24,58 +24,41 @@ import { SelectionService } from "../context/selection.js";
 import { VocalContextAnalysisService } from "../context/vocal-context.js";
 import { SnapshotService } from "../context/snapshot.js";
 import { StyleProfileService } from "../domains/analysis/style-profile.js";
-import { PipeRelay } from "../host/protocol/transport-pipe.js";
 import { VoiceProfileService } from "../domains/voice/voice-profile.js";
 import { ArtifactStore } from "../artifacts/artifact-store.js";
 import { PlanExecutionLedger } from "../execution/plan-ledger.js";
 import { loadRuntimeHostProfiles, selectRuntimeHostProfile } from "../host/protocol/runtime-host-profile.js";
 
 
-type JsonRecord = Record<string, unknown>;
-type RuntimeHostProfile = { profileId: string; evidenceSha256: string; hostSelector: JsonRecord };
-type HostStatus = { state?: unknown; [key: string]: unknown };
-
-export function createServiceContainer(hostProfileDir: string) {
-  const bridge = new PipeRelay();
-  const hostSession = new HostSession(bridge);
+export function createDirectServiceContainer(
+  hostSession = new DirectHostSession(),
+  { now = Date.now, serverSessionId = `sess_${randomUUID()}`,
+    hostProfileDir = fileURLToPath(new URL("../../host-profiles/", import.meta.url)) }: {
+    now?: () => number; serverSessionId?: string; hostProfileDir?: string;
+  } = {},
+) {
   const runtimeHostProfiles = loadRuntimeHostProfiles(hostProfileDir);
-  // ArtifactStore 与 SnapshotStore 分离：artifact 是只读数据，可跨 context 过期后继续读取。
-  // 使用进程级 session id 让同一 server 实例内的 tool/resource 共享 artifact。
-  const serverSessionId = `sess_${randomUUID()}`;
+  const planOptions = { sessionId: serverSessionId, now };
 
-  const snapshotService = new SnapshotService(hostSession);
+  const snapshotService = new SnapshotService(hostSession, { now });
   // Plan 执行 ledger：同一个 planRef 至多 commit 一次（§4.3.1）。挂在 ArtifactStore 上，
   // 因为 seal 是"计划开始存在"的唯一时刻，登记放在别处就会漏掉某条封存路径。
   const planLedger = new PlanExecutionLedger();
   const artifactStore = new ArtifactStore({ planLedger });
   const processingService = new ProcessingService(hostSession, snapshotService);
-  const notePatchService = new NotePatchService(hostSession, snapshotService, {
-    artifactStore,
-    sessionId: serverSessionId,
-  });
-  const rangeSnapshotService = new RangeSnapshotService(hostSession, {
-    snapshotService,
-    artifactStore,
-    sessionId: serverSessionId,
-  });
-  const parameterCurveService = new ParameterCurveService(hostSession, {
-    snapshotService,
-    artifactStore,
-    sessionId: serverSessionId,
-  });
-  const noteStructureService = new NoteStructureService(hostSession, snapshotService, {
-    artifactStore,
-    sessionId: serverSessionId,
-  });
+  const mutationOptions = { artifactStore, ...planOptions };
+  const rangeOptions = { snapshotService, ...mutationOptions };
+  const notePatchService = new NotePatchService(hostSession, snapshotService, mutationOptions);
+  const rangeSnapshotService = new RangeSnapshotService(hostSession, rangeOptions);
+  const parameterCurveService = new ParameterCurveService(hostSession, rangeOptions);
+  const noteStructureService = new NoteStructureService(hostSession, snapshotService, mutationOptions);
   const pitchControlPatchService = new PitchControlPatchService(
-    hostSession,
-    snapshotService,
-    { artifactStore, sessionId: serverSessionId }
+    hostSession, snapshotService, mutationOptions
   );
   const bakeComputedPitchService = new BakeComputedPitchService(
     hostSession,
     snapshotService,
-    pitchControlPatchService
+    pitchControlPatchService, { now }
   );
   const auditionService = new AuditionService(hostSession);
   const voiceProfileService = new VoiceProfileService(hostSession);
@@ -130,15 +113,14 @@ export function createServiceContainer(hostProfileDir: string) {
   });
   const selectionService = new SelectionService(hostSession, { snapshotService });
 
-  function selectProfileForHostStatus(host: HostStatus): RuntimeHostProfile | null {
-    return selectRuntimeHostProfile(runtimeHostProfiles, {
-      ...host,
-      platform: process.platform,
-    }) as RuntimeHostProfile | null;
+  function selectProfileForHostStatus(host: ReturnType<DirectHostSession["getStatus"]>) {
+    return selectRuntimeHostProfile(runtimeHostProfiles, host.state === "attached" ? {
+      hostProduct: host.identity.hostName, hostVersion: host.identity.hostVersion, platform: process.platform,
+    } : null);
   }
 
   return {
-    bridge,
+    backend: "direct" as const,
     hostSession,
     runtimeHostProfiles,
     serverSessionId,
@@ -168,32 +150,6 @@ export function createServiceContainer(hostProfileDir: string) {
     pitchGesturePlanService,
     selectionService,
     selectProfileForHostStatus,
-  };
-}
-
-export type ServiceContainer = ReturnType<typeof createServiceContainer>;
-
-export function createDirectServiceContainer(
-  hostSession = new DirectHostSession(),
-  { now = () => Date.now(), serverSessionId = `sess_${randomUUID()}` }: {
-    now?: () => number;
-    serverSessionId?: string;
-  } = {}
-) {
-  const snapshotService = new SnapshotService(hostSession, { now });
-  const artifactStore = new ArtifactStore({ planLedger: new PlanExecutionLedger() });
-  const pitchControlPatchService = new PitchControlPatchService(hostSession, snapshotService, { artifactStore, sessionId: serverSessionId, now });
-  return {
-    backend: "direct" as const,
-    pitchControlPatchService,
-    bakeComputedPitchService: new BakeComputedPitchService(hostSession, snapshotService, pitchControlPatchService, { now }),
-    notePatchService: new NotePatchService(hostSession, snapshotService, { artifactStore, sessionId: serverSessionId, now }),
-    hostSession,
-    snapshotService,
-    artifactStore,
-    serverSessionId,
-    rangeSnapshotService: new RangeSnapshotService(hostSession, { snapshotService, artifactStore, sessionId: serverSessionId, now }),
-    processingService: new ProcessingService(hostSession, snapshotService, { now }),
   };
 }
 

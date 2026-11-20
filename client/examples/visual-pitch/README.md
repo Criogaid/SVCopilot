@@ -23,14 +23,14 @@
 
    ```powershell
    npm --prefix client ci
-   (Resolve-Path client/dist/visual-pitch/mcp.js).Path
+   (Resolve-Path client/dist/index.js).Path
    ```
 
 3. 在 AI 客户端的 MCP 设置里添加 stdio 服务，名称填 `svcopilot-visual-pitch`，命令填 `node`，参数填上一步打印的完整文件路径。保存并重新连接后，工具列表会出现 `edit_selected_pitch`。
 4. 打开 SynthV 工程，双击人声组进入钢琴卷帘。选中三个音符，让最后一个音留出明显的尾部。保持选区，在 AI 对话里依次发送上表的三句话。每次等待新的图片后再发下一句。
 5. 对比第二张图下半部，橙色菱形标出修改前的控件点，蓝色圆点标出修改后的控件点。第三张图的下半部会切到首音。想换一个深度或时长，可以直接在下一句里指定音分数或占音符的比例。
 
-这个入口发布一个音乐工具。AI 根据中文上下文决定手势和参数，写入后从宿主重新读取音符和控件。从仓库根目录运行 `node client/dist/visual-pitch/mcp.js` 即可启动同一个 stdio 入口，等待客户端请求。
+这个入口同时提供可视音高工具和音乐操作工具。AI 根据中文上下文决定手势和参数，写入后从宿主重新读取音符和控件。从仓库根目录运行 `node client/dist/index.js` 即可启动同一个 stdio 入口，等待客户端请求。
 
 ## 复现同一句旋律的三张图
 

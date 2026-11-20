@@ -10,26 +10,25 @@ import { TECHNIQUE_IR_MODEL_VERSION, TECHNIQUE_IR_SCHEMA_VERSION, TECHNIQUE_IR_T
 import { musicWorkflowGuideIndex, musicWorkflowGuideRecipe, musicWorkflowGuideRecipeIds } from "./workflow-guide.js";
 import { MAX_PROJECT_PAGE_ITEMS, MAX_SNAPSHOT_NOTES } from "../context/snapshot.js";
 import { MAX_PATCHES } from "../domains/notes/note-patch.js";
-import { resolvePipePaths } from "../host/protocol/transport-pipe.js";
-import { MAX_PIPE_FRAME_BYTES } from "../host/protocol/pipe-frame.js";
+import { DIRECT_MAX_FRAME_BYTES } from "../host/direct/transport-http.js";
 import { DEFAULT_ARTIFACT_PAGE_BYTES, MAX_ARTIFACT_DIRECT_READ_BYTES, MAX_ARTIFACT_PAGE_BYTES, MIN_ARTIFACT_PAGE_BYTES, artifactReference, artifactResourceView } from "../artifacts/artifact-store.js";
 import { DESCRIBE_OPERATION_TOOL } from "./compact-facade.js";
 import { jsonContentHash } from "../contracts/schema-identity.js";
 import { terminologyCatalog, terminologyEntry } from "./terminology.js";
-import { collectDoctorReport, summarizeHostProfiles } from "../host/protocol/doctor.js";
-import type { ServiceContainer } from "./service-container.js";
-import { TOOLS, compactFacade, enabledTools } from "./tool-registry.js";
+import { collectDirectDoctorReport, summarizeHostProfiles } from "../host/protocol/doctor.js";
+import type { DirectServiceContainer } from "./service-container.js";
+import { TOOLS, compactFacade } from "./tool-registry.js";
 
 type JsonRecord = Record<string, unknown>;
 type CodedErrorRecord = { code?: unknown; details?: unknown; message?: unknown };
-type RuntimeHostProfile = { profileId: string; evidenceSha256: string; hostSelector: JsonRecord };
+type RuntimeHostProfile = { evidenceSha256: string; profileId?: unknown };
 type HostStatus = { state?: unknown; [key: string]: unknown };
 
 type ResourceRuntimeOptions = {
   interfaceVersion: string;
   moduleDir: string;
   hostProfileDir: string;
-  container: ServiceContainer;
+  container: DirectServiceContainer;
 };
 
 function errorRecord(error: unknown): CodedErrorRecord {
@@ -41,10 +40,8 @@ export function registerMcpResources(
   options: ResourceRuntimeOptions
 ): { doctorReport: () => unknown } {
   const INTERFACE_VERSION = options.interfaceVersion;
-  const moduleDir = options.moduleDir;
   const HOST_PROFILE_DIR = options.hostProfileDir;
   const {
-    bridge,
     hostSession,
     runtimeHostProfiles,
     serverSessionId,
@@ -373,13 +370,13 @@ export function registerMcpResources(
           },
         },
         acceptedHostProfiles: runtimeHostProfiles.map((profile) => ({
-          profileId: profile.profileId,
+          profileId: typeof profile.profileId === "string" ? profile.profileId : null,
           hostSelector: profile.hostSelector,
         })),
         perception: "human_only",
       },
       limits: {
-        maxFrameBytes: MAX_PIPE_FRAME_BYTES,
+        maxFrameBytes: DIRECT_MAX_FRAME_BYTES,
         maxQueuedCalls: 64,
         maxWorkflowSteps: 128,
         maxSnapshotPageSize: 200,
@@ -401,7 +398,7 @@ export function registerMcpResources(
         singleInFlight: true,
       },
       interfaces: {
-        maintenance: ["sv_root", "sv_call", "sv_index", "sv_free", "sv_search_api", "sv_describe"],
+        maintenance: ["sv_search_api", "sv_describe"],
         workflow: ["sv_snapshot", "sv_snapshot_range", "sv_wait_for_processing"],
         music: [
           "sv_patch_notes",
@@ -531,11 +528,8 @@ export function registerMcpResources(
   function doctorReport() {
     const host = hostSession.getStatus();
     const profile = selectProfileForHostStatus(host);
-    return collectDoctorReport({
+    const common = {
       interfaceVersion: INTERFACE_VERSION,
-      moduleDir,
-      protoVersion: bridge.proto,
-      pipePaths: resolvePipePaths(),
       host,
       manifest: {
         available: apiManifestAvailable,
@@ -545,7 +539,7 @@ export function registerMcpResources(
       // profile 列表与运行时选择共享目录；不精确匹配时 planner 仍保持 fail-closed。
       surface: {
         facades: compactFacade.toolNames,
-        facadeCount: enabledTools.length,
+        facadeCount: compactFacade.toolNames.length,
         operationCount: compactFacade.operationCount,
       },
       stores: {
@@ -559,7 +553,8 @@ export function registerMcpResources(
       },
       hostProfiles: summarizeHostProfiles(HOST_PROFILE_DIR),
       runtimeHostProfile: summarizeRuntimeHostProfile(profile, host),
-    });
+    };
+    return collectDirectDoctorReport(common);
   }
 
   function summarizeRuntimeHostProfile(
@@ -569,13 +564,12 @@ export function registerMcpResources(
     if (profile) {
       return {
         status: "matched",
-        profileId: profile.profileId,
+        profileId: typeof profile.profileId === "string" ? profile.profileId : null,
         evidenceSha256: profile.evidenceSha256,
       };
     }
     return {
       status: host.state === "attached" ? "unmatched" : "not_evaluated",
-      profileId: null,
       evidenceSha256: null,
     };
   }

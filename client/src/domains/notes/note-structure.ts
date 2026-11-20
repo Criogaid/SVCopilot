@@ -1,13 +1,24 @@
+import { DirectHostSession, type DirectLease } from "../../host/direct/direct-session.js";
+import type { MusicalOperation } from "../../host/direct/musical-edit-programs.js";
+import { isCaptureError } from "../../host/direct/read-captures.js";
+import { projectNoteFingerprint } from "./note-fingerprint-reader.js";
 import {
   appendSharedTargetDryRunWarnings,
   ensureSharedTargetConfirmed,
   resolveContextTarget,
+  assertSharedTargetConfirmed,
+  contextGroupNoteCount,
+  requireGroupContext,
+  resolveRangeTargetScope,
+  selectRangeFingerprints,
+  type ContextSource,
 } from "../../context/context-target.js";
 import {
   MUTATION_PROCESSING_WAIT_KINDS,
   nestedProcessingStatus,
   normalizeProcessingWaitTiming,
   waitForProcessing,
+  waitForDirectProcessing,
 } from "../../execution/processing.js";
 import { preparePlanExecution } from "../../execution/plan-reference.js";
 import { dryRunFromAction } from "../../execution/mutation-action.js";
@@ -18,7 +29,7 @@ import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
 import { toExternalHostIndex } from "../../host/protocol/host-index.js";
 import { rollbackError, undoEvidence } from "../../contracts/transaction-evidence.js";
 import type { ExclusiveSession, SnapshotService } from "../../context/snapshot.js";
-import type { RangeOccurrence } from "../../context/scope-source.js";
+import type { NoteFingerprint, RangeOccurrence, ScopeSource } from "../../context/scope-source.js";
 import type { NoteFingerprintRecord } from "./note-fingerprint-reader.js";
 import type { ArtifactStore } from "../../artifacts/artifact-store.js";
 import { NOTE_FIELD_SPECS } from "./note-patch.js";
@@ -94,6 +105,8 @@ type StructureResolved = Awaited<ReturnType<typeof resolveContextTarget>> & {
   fingerprints: NoteFingerprintRecord[];
   occurrence?: RangeOccurrence;
 };
+
+type StructurePlanningTarget = Pick<StructureResolved, "fingerprints" | "notes" | "occurrence" | "groupNoteCount">;
 
 interface PlannedDelete extends DeleteOperation {
   position: number;
@@ -177,7 +190,7 @@ export function normalizeNoteLyricsJoin(value: unknown, label: string): LyricsJo
 }
 
 export class NoteStructureService {
-  readonly session: ExclusiveSession;
+  readonly session: ExclusiveSession | DirectHostSession;
   readonly snapshotService: SnapshotService;
   readonly sleep?: SleepFunction;
   readonly now: () => number;
@@ -185,7 +198,7 @@ export class NoteStructureService {
   readonly sessionId: string | null;
 
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     snapshotService: SnapshotService,
     { sleepFn, now = () => Date.now(), artifactStore = null, sessionId = null }: StructureServiceOptions = {}
   ) {
@@ -207,7 +220,10 @@ export class NoteStructureService {
     const resolvedRequest = planExecution.request;
     const planScopeSource = planExecution.scopeSource;
     const input = normalizeRequest(resolvedRequest);
-    const result = await planExecution.run(() => this.session.withExclusive(async (host) => {
+    const session = this.session;
+    const result = await planExecution.run<Record<string, unknown>>(() => session instanceof DirectHostSession
+      ? this.restructureDirect(session, input, planScopeSource)
+      : session.withExclusive(async (host) => {
       let resolved: StructureResolved | undefined;
       let boundaryCalls = 0;
       let writeAttempted = false;
@@ -463,6 +479,128 @@ export class NoteStructureService {
     return result;
   }
 
+  private async restructureDirect(
+    session: DirectHostSession,
+    input: StructureInput,
+    planSource: Extract<ContextSource, { kind: "plan_capsule" }> | null,
+  ) {
+    const startedAt = this.now();
+    const atomicity = input.atomic ? "verified_compensation" : "none";
+    const warnings: Warning[] = [];
+    const noRollback = { attempted: false, verified: null };
+    const timing = () => ({ elapsedMs: this.now() - startedAt });
+    try {
+      return await session.withExclusive(async (lease) => {
+        const epoch = lease.epoch();
+        const source: ContextSource = planSource ?? {
+          kind: "snapshot", stored: this.snapshotService.getContext(input.contextId, epoch),
+        };
+        const capture = await captureStructureTarget(lease, source, input);
+        const { path, data, project, resolved } = capture;
+        const initialNoteCount = data.group.noteCount;
+        const plan = buildPlan(input, resolved, initialNoteCount);
+        if (plan.mismatches.length > 0) {
+          return {
+            ...failedResult("EXPECTED_MISMATCH", "One or more expected values did not match the current note state.", "none"),
+            atomicity, data: { mismatches: plan.mismatches, plannedOperations: [] }, rollback: noRollback,
+          };
+        }
+        const expectedNoteCount = initialNoteCount + plan.noteCountDelta;
+        const plannedOperations = plan.summaries;
+        if (input.dryRun) {
+          appendSharedTargetDryRunWarnings(resolved, input, warnings);
+          return {
+            ok: true, status: "dry_run", effects: "none", atomicity,
+            data: { initialNoteCount, expectedNoteCount, plannedOperations, appliedOperations: [] },
+            rollback: noRollback, undo: undoEvidence(0), verification: { attempted: false, passed: null },
+            warnings, timing: timing(),
+          };
+        }
+        if (resolved.contextKind === "range") assertSharedTargetConfirmed(resolved.occurrence, input, data.occurrences);
+        const invalidate = () => this.snapshotService.store.invalidateGroup(epoch, { ...path, ...data.group }, input.contextId);
+        const commit = () => lease.commit("commitNoteStructureV1", {
+          path, project, group: data.group, notes: data.notes,
+          ...(resolved.contextKind === "range" ? { occurrences: data.occurrences } : {}),
+          allowShared: input.allowSharedTargetMutation, atomic: input.atomic, expectedNoteCount,
+          operations: plan.operations.map((operation): MusicalOperation => {
+            if (operation.op === "insert") return { op: "insert", note: { ...operation.note } };
+            if (operation.op === "merge") return { op: "merge", notes: operation.notes, lyricsJoin: operation.lyricsJoin };
+            if (operation.op === "split") return { op: "split", noteIndex: operation.noteIndex,
+              atBlick: operation.atBlick, secondLyrics: operation.secondLyrics };
+            return { op: "delete", noteIndex: operation.noteIndex };
+          }),
+        });
+        let report: Awaited<ReturnType<typeof commit>>;
+        try {
+          report = await commit();
+        } catch (error) {
+          if (!isUnknownHostOutcomeError(error)) throw error;
+          invalidate();
+          return {
+            ...failedResult(errorCode(error), error instanceof Error ? error.message : String(error), "unknown"),
+            status: "outcome_unknown", atomicity, data: { plannedOperations, appliedOperations: [] },
+            rollback: noRollback, warnings, timing: timing(),
+          };
+        }
+        if (report.status === "rejected") throw codedError(report.error.code, report.error.message);
+        invalidate();
+        if (report.closeError !== undefined) warnings.push({ code: "UNDO_BOUNDARY_CLOSE_FAILED", message: report.closeError });
+        const undo = undoEvidence(report.boundaries);
+        const appliedOperations = report.operations;
+        const verification = report.verification && {
+          attempted: true,
+          passed: report.status === "verified",
+          evidence: { ...report.verification, expectedNoteCount },
+        };
+        if (report.status !== "verified") {
+          const reverted = report.status === "reverted";
+          return {
+            ...failedResult(report.error.code, report.error.message, reverted ? "reverted" : "may_remain"),
+            status: report.status === "partial" ? "partial" : reverted ? "rolled_back" : "rollback_failed",
+            atomicity, data: { plannedOperations, appliedOperations }, undo,
+            rollback: report.status === "partial" ? noRollback : {
+              attempted: true, verified: reverted, ...(report.restoreError ? { error: report.restoreError } : {}),
+            },
+            ...(verification ? { verification } : {}), warnings, timing: timing(),
+          };
+        }
+        let processing: ProcessingObservation | null = null;
+        if (input.waitFor !== "none") {
+          try {
+            processing = await waitForDirectProcessing(lease, epoch, { ...path, expectedGroupUuid: data.group.targetGroupUuid }, {
+              kind: input.waitFor, expectedNotes: expectedNoteCount, requireNonEmpty: false,
+              includeValues: true, minimumObservedFrames: 1, stablePolls: 1,
+              timeoutMs: input.timeoutMs, pollIntervalMs: input.pollIntervalMs, sleepFn: this.sleep, now: this.now,
+            });
+            warnings.push(...processing.warnings);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            processing = {
+              ok: false, status: "processing_observation_failed",
+              data: { state: "unknown", attempts: null, elapsedMs: null, evidence: null },
+              error: { code: errorCode(error), message }, warnings: [],
+            };
+            warnings.push({ code: "PROCESSING_OBSERVATION_FAILED", message });
+          }
+        }
+        return {
+          ok: true, status: "succeeded", effects: "verified", atomicity, undo, verification,
+          rollback: noRollback, warnings, timing: timing(),
+          data: {
+            initialNoteCount, finalNoteCount: report.verification.observedNoteCount, plannedOperations, appliedOperations,
+            ...(processing ? { processing: { status: nestedProcessingStatus(processing), ...processing.data,
+              ...(processing.error ? { error: processing.error } : {}) } } : {}),
+          },
+        };
+      });
+    } catch (error) {
+      return {
+        ...failedResult(errorCode(error), error instanceof Error ? error.message : String(error), "none", errorDetails(error)),
+        atomicity, data: { appliedOperations: [] }, rollback: noRollback, warnings,
+      };
+    }
+  }
+
   async _closeBoundary(
     scope: StructureScope,
     resolved: StructureResolved,
@@ -481,9 +619,52 @@ export class NoteStructureService {
   }
 }
 
+async function captureStructureTarget(lease: DirectLease, source: ContextSource, input: StructureInput) {
+  const epoch = lease.epoch();
+  let expected: NoteFingerprint[];
+  let expectedUuid: unknown, trackIndex: unknown, groupIndex: unknown, offset: unknown, pitchOffset: unknown;
+  let occurrence: RangeOccurrence | undefined;
+  let contextKind: string;
+  let groupNoteCount: number;
+  if (source.kind === "plan_capsule" || source.stored.context.kind === "range") {
+    const scope = resolveRangeTargetScope(source as ScopeSource, input.occurrence, epoch, true);
+    occurrence = scope.occurrence;
+    ({ targetGroupUuid: expectedUuid, trackIndex, groupIndex, timeOffsetBlick: offset, pitchOffsetSemitone: pitchOffset } = occurrence);
+    expected = selectRangeFingerprints(scope, { noteIndicesInGroup: operationNoteIndexList(input) });
+    contextKind = "range";
+    groupNoteCount = scope.groupNoteCount;
+  } else {
+    const context = requireGroupContext(source, input.occurrence);
+    ({ trackIndex, groupIndex, fingerprints: expected, kind: contextKind } = context.context);
+    const group = context.baseData.group ?? context.baseData.tracks?.[0]?.groups?.[0];
+    ({ uuid: expectedUuid, timeOffsetBlick: offset, pitchOffsetSemitone: pitchOffset } = group ?? {});
+    groupNoteCount = contextGroupNoteCount(context, expected.length) ?? expected.length;
+  }
+  if (typeof trackIndex !== "number" || typeof groupIndex !== "number" || typeof expectedUuid !== "string") {
+    throw codedError("INVALID_CONTEXT", "context has no stable vocal target locator");
+  }
+  const path = { trackIndex, groupIndex };
+  const { data, epoch: observedEpoch, project } = await lease.read("readNoteEditV1", {
+    path, expectedUuid, indices: expected.map((note) => note.indexInGroup), attributes: {},
+  });
+  if (isCaptureError(data)) throw codedError(data.error.code, data.error.message);
+  if (observedEpoch !== epoch || data.group.targetGroupUuid !== expectedUuid
+    || (typeof offset === "number" && offset !== data.group.timeOffsetBlick)
+    || (typeof pitchOffset === "number" && pitchOffset !== data.group.pitchOffsetSemitone)
+    || data.notes.length !== expected.length || data.notes.some((note, index) =>
+      !deepEqual(projectNoteFingerprint(note), projectNoteFingerprint(expected[index])))) {
+    throw codedError("STALE_CONTEXT", "the target or notes changed after snapshot capture");
+  }
+  const fingerprints = data.notes.map((note): NoteFingerprintRecord => ({ ...note }));
+  return {
+    path, project, data,
+    resolved: { occurrence, contextKind, fingerprints, notes: data.notes, groupNoteCount },
+  };
+}
+
 function buildPlan(
   input: StructureInput,
-  resolved: StructureResolved,
+  resolved: StructurePlanningTarget,
   initialNoteCount: number
 ): StructurePlan {
   const mismatches: Array<Record<string, unknown>> = [];
@@ -846,7 +1027,7 @@ function operationNoteIndexList(input: StructureInput): number[] {
 function resolveOpNoteIndex(
   noteIndex: number,
   _input: StructureInput,
-  resolved: StructureResolved,
+  resolved: StructurePlanningTarget,
   operationIndex: number
 ): number {
   const position = resolved.fingerprints.findIndex(
@@ -854,7 +1035,7 @@ function resolveOpNoteIndex(
   );
   if (position < 0) {
     const groupNoteCount =
-      resolved.occurrence?.groupNoteCount ?? resolved.fingerprints.length;
+      resolved.groupNoteCount ?? resolved.occurrence?.groupNoteCount ?? resolved.fingerprints.length;
     if (noteIndex >= groupNoteCount) {
       throw codedError(
         "NOTE_INDEX_OUT_OF_RANGE",
@@ -941,9 +1122,9 @@ function normalizeOperation(op: unknown, index: number): StructureOperation {
         onsetBlick: note.onsetBlick,
         durationBlick: note.durationBlick,
         pitch: note.pitch,
-        lyrics: note.lyrics,
-        phonemesOverride: note.phonemesOverride,
-        languageOverride: note.languageOverride,
+        ...(note.lyrics !== undefined ? { lyrics: note.lyrics } : {}),
+        ...(note.phonemesOverride !== undefined ? { phonemesOverride: note.phonemesOverride } : {}),
+        ...(note.languageOverride !== undefined ? { languageOverride: note.languageOverride } : {}),
       },
     };
   }

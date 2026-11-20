@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { ExecutionCoordinator } from "../dist/execution/execution-coordinator.js";
-import { HostSession } from "../dist/host/protocol/host-session.js";
 import { NotePatchService } from "../dist/domains/notes/note-patch.js";
 import {
   normalizeProcessingWaitTiming,
@@ -183,37 +181,6 @@ test("typed wire values preserve empty and sparse arrays, maps, nil, and handle 
     __epoch__: 7,
   });
 });
-
-test("HostSession rejects epoch-bound handles after the bridge reconnects", async () => {
-  class FakeBridge extends EventEmitter {
-    getStatus() {
-      return { state: "listening", epoch: 0 };
-    }
-
-    async call(command) {
-      if (command.op === "root") return { project: { __handle__: 1, __type__: "Project" } };
-      if (command.op === "call" && command.method === "getHostInfo") {
-        return { hostName: "Synthesizer V Studio 2 Pro", hostVersion: "2.2.1" };
-      }
-      if (command.op === "call" && command.method === "getFileName") return "test.svp";
-      throw new Error(`unsupported command: ${command.op}.${command.method ?? ""}`);
-    }
-  }
-
-  const bridge = new FakeBridge();
-  const session = new HostSession(bridge, { logger: { error() {} } });
-  bridge.emit("attach", { epoch: 1 });
-  const roots = await session.roots();
-  assert.equal(roots.project.__epoch__, 1);
-  assert.equal(session.getStatus().hostProduct, "Synthesizer V Studio 2 Pro");
-  bridge.emit("attach", { epoch: 2 });
-  assert.equal(session.getStatus().hostProduct, null);
-  await assert.rejects(
-    session.call({ handle: roots.project, method: "getFileName", args: [] }),
-    (error) => error.code === "STALE_HANDLE"
-  );
-});
-
 
 test("phoneme readiness distinguishes legal empty values from unfinished shape", async () => {
   const phonemes = [
@@ -669,45 +636,6 @@ test("ProcessingService resolves single and explicit range occurrences", async (
   assert.equal(noteGetterCalls, 0);
 });
 
-test("HostSession classifies stable host failures", async () => {
-  class ErrorBridge extends EventEmitter {
-    getStatus() {
-      return { state: "listening", epoch: 1 };
-    }
-
-    async call(command) {
-      if (command.op === "root") return { project: { __handle__: 1, __type__: "Project" } };
-      if (command.op === "call" && command.method === "getHostInfo") {
-        return { hostVersion: "2.2.1" };
-      }
-      if (command.op === "index") throw new Error("no such field: MISSING");
-      if (command.method === "missing") throw new Error("no such method: missing");
-      if (command.method === "released") throw new Error("unknown handle: 99");
-      if (command.method === "getTrack") throw new Error("index out of range: 100");
-      throw new Error("unclassified native failure");
-    }
-  }
-
-  const session = new HostSession(new ErrorBridge(), { logger: { error() {} } });
-  const roots = await session.roots();
-  await assert.rejects(
-    session.call({ handle: roots.project, method: "missing" }),
-    (error) => error.code === "UNKNOWN_METHOD"
-  );
-  await assert.rejects(
-    session.index({ handle: roots.project, field: "MISSING" }),
-    (error) => error.code === "UNKNOWN_FIELD"
-  );
-  await assert.rejects(
-    session.call({ handle: 99, method: "released" }),
-    (error) => error.code === "UNKNOWN_HANDLE"
-  );
-  await assert.rejects(
-    session.call({ handle: roots.project, method: "getTrack", args: [100] }),
-    (error) => error.code === "INDEX_OUT_OF_RANGE"
-  );
-});
-
 test("group snapshot reports caller and native indices for out-of-range targets", async () => {
   const model = createSynthModel();
   const snapshots = new SnapshotService({ withExclusive: (task) => task(model.host) });
@@ -1129,134 +1057,23 @@ function handle(id, type) {
   return { __handle__: id, __type__: type, __epoch__: 1 };
 }
 
-test("HostSession rejects epoch-less handles after any reconnect", async () => {
-  class FakeBridge extends EventEmitter {
-    getStatus() {
-      return { state: "listening", epoch: 0 };
-    }
-
-    async call(command) {
-      if (command.op === "root") return { project: { __handle__: 1, __type__: "Project" } };
-      if (command.op === "call" && command.method === "getHostInfo") {
-        return { hostVersion: "2.2.1" };
-      }
-      if (command.op === "call" && command.method === "getFileName") return "test.svp";
-      throw new Error(`unsupported command: ${command.op}.${command.method ?? ""}`);
-    }
-  }
-
-  const bridge = new FakeBridge();
-  const session = new HostSession(bridge, { logger: { error() {} } });
-  bridge.emit("attach", { epoch: 1 });
-  const roots = await session.roots();
-  // 重连前只有一个 epoch，裸 handle 无歧义，仍然放行。
-  assert.equal(
-    await session.call({ handle: roots.project.__handle__, method: "getFileName", args: [] }),
-    "test.svp"
-  );
-
-  bridge.emit("attach", { epoch: 2 });
-  const fresh = await session.roots();
-  // 重连后新桥会把低位 id 重新分配给别的对象；无 __epoch__ 的 handle 无法自证来源，
-  // 必须整体拒绝，否则会静默操作错对象。
-  await assert.rejects(
-    session.call({ handle: 1, method: "getFileName", args: [] }),
-    (error) => error.code === "STALE_HANDLE"
-  );
-  await assert.rejects(
-    session.call({ handle: { __handle__: 1 }, method: "getFileName", args: [] }),
-    (error) => error.code === "STALE_HANDLE"
-  );
-  // 服务器返回的完整 handle（带当前 __epoch__）照常工作。
-  assert.equal(
-    await session.call({ handle: fresh.project, method: "getFileName", args: [] }),
-    "test.svp"
-  );
-});
-
-test("host scopes release epoch-bound handles after a reconnect", async () => {
-  class FakeBridge extends EventEmitter {
-    constructor() {
-      super();
-      this.epoch = 0;
-      this.freed = [];
-    }
-
-    getStatus() {
-      return { state: "listening", epoch: this.epoch };
-    }
-
-    async call(command) {
-      if (command.op === "root") {
-        return { project: { __handle__: 1, __type__: "Project" } };
-      }
-      if (command.op === "call" && command.method === "getHostInfo") {
-        return { hostVersion: "2.2.1" };
-      }
-      if (command.op === "call" && command.method === "getTimeAxis") {
-        return { __handle__: 2, __type__: "TimeAxis" };
-      }
-      if (command.op === "free") {
-        this.freed.push(command.handle);
-        return true;
-      }
-      throw new Error(`unsupported command: ${command.op}.${command.method ?? ""}`);
-    }
-  }
-
-  const bridge = new FakeBridge();
-  const session = new HostSession(bridge, { logger: { error() {} } });
-  bridge.epoch = 1;
-  bridge.emit("attach", { epoch: 1 });
-  bridge.epoch = 2;
-  bridge.emit("attach", { epoch: 2 });
-
-  await session.withExclusive(async (host) => {
-    const scope = createHostScope(host);
-    const roots = await scope.roots();
-    await scope.call(roots.project, "getTimeAxis", [], { inferredType: "TimeAxis" });
-    await scope.releaseAll();
-  });
-
-  assert.deepEqual(bridge.freed, [2, 1]);
-  assert.equal(session.getStatus().knownHandleCount, 0);
-});
-
-test("runtime-confirmed undocumented calls suppress only their manifest advisory", async () => {
-  const advisories = [];
-  const bridge = {
-    getStatus: () => ({ state: "attached", epoch: 1 }),
-    on() {},
-    async call(command) {
-      if (command.op === "root") {
-        return { project: { __handle__: 1, __type__: "Project" } };
-      }
-      if (command.op === "call" && command.method === "getHostInfo") {
-        return { hostVersion: "2.2.1" };
-      }
-      if (command.op === "call" && command.method === "create") {
-        return { __handle__: 2, __type__: "TrackMixer" };
-      }
-      if (command.op === "call" && command.method === "getFxParams") return {};
-      throw new Error(`unsupported command: ${command.op}.${command.method ?? ""}`);
+test("host scopes release epoch-bound model handles in reverse order", async () => {
+  const project = { ...handle(1, "Project"), __epoch__: 2 };
+  const axis = { ...handle(2, "TimeAxis"), __epoch__: 2 };
+  const freed = [];
+  const scope = createHostScope({
+    roots: async () => ({ project }),
+    call: async ({ handle: input, method }) => {
+      assert.deepEqual(input, project);
+      assert.equal(method, "getTimeAxis");
+      return axis;
     },
-  };
-  const session = new HostSession(bridge, {
-    logger: { error: (message) => advisories.push(message) },
+    free: async (value) => { freed.push(value); },
   });
-  await session.roots();
-  const mixer = await session.call({ method: "create", args: ["TrackMixer"] });
-
-  await session.call({
-    handle: mixer,
-    method: "getFxParams",
-    runtimeConfirmed: true,
-  });
-  assert.deepEqual(advisories, []);
-
-  await session.call({ handle: mixer, method: "getFxParams" });
-  assert.equal(advisories.length, 1);
-  assert.match(advisories[0], /UNKNOWN_METHOD/);
+  const roots = await scope.roots();
+  await scope.call(roots.project, "getTimeAxis", [], { inferredType: "TimeAxis" });
+  await scope.releaseAll();
+  assert.deepEqual(freed, [axis, project]);
 });
 
 test("typed-v2 decoding caps aggregate declared array allocation", () => {
@@ -1418,26 +1235,4 @@ test("sv_wait_for_processing validates expectedNotes, frames, and observation bo
     }),
     (error) => error.code === "INVALID_ARGUMENTS"
   );
-});
-
-test("HostSession validates nested argument handle epochs without rewriting numeric data", async () => {
-  class FakeBridge extends EventEmitter {
-    commands = [];
-    getStatus() { return { epoch: 1 }; }
-    async call(command) { this.commands.push(command); return null; }
-  }
-  const bridge = new FakeBridge();
-  const session = new HostSession(bridge, { logger: { error() {} } });
-  bridge.emit("attach", { epoch: 2 });
-  for (const value of [
-    { __handle__: 7, __epoch__: 1, __type__: "NoteGroupReference" },
-    { nested: [{ __handle__: 7, __epoch__: 1 }] },
-    { nested: { __handle__: 7 } },
-  ]) {
-    await assert.rejects(session.call({ method: "runtimeProbe", args: [value] }), { code: "STALE_HANDLE" });
-  }
-  assert.equal(bridge.commands.length, 0);
-  const args = [{ nested: [{ __handle__: 7, __epoch__: 2 }] }, 7, { value: 7 }];
-  await session.call({ method: "runtimeProbe", args });
-  assert.deepEqual(bridge.commands[0].args, args);
 });

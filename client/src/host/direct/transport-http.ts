@@ -8,9 +8,8 @@ import {
   type DirectTool,
 } from "../protocol/host-outcome.js";
 
-const ENDPOINT = "http://127.0.0.1:28765/mcp";
-const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
-const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
+export const DIRECT_ENDPOINT = "http://127.0.0.1:28765/mcp";
+export const DIRECT_MAX_FRAME_BYTES = 16 * 1024 * 1024;
 const LUA_EXECUTED_META_KEY = "sv-mcp/luaExecuted";
 
 export type DirectResponseMetrics = Readonly<{ method: string; tool?: string; requestBytes: number; responseBytes: number }>;
@@ -24,7 +23,7 @@ export class DirectHttpTransport {
 
   constructor({ testEndpoint, onResponse }: { testEndpoint?: string; onResponse?: (metrics: DirectResponseMetrics) => void } = {}) {
     this.onResponse = onResponse;
-    this.endpoint = new URL(testEndpoint ?? ENDPOINT);
+    this.endpoint = new URL(testEndpoint ?? DIRECT_ENDPOINT);
     if (this.endpoint.protocol !== "http:" || this.endpoint.hostname !== "127.0.0.1"
       || this.endpoint.username || this.endpoint.password
       || this.endpoint.pathname !== "/mcp" || this.endpoint.search || this.endpoint.hash) {
@@ -60,7 +59,7 @@ export class DirectHttpTransport {
     const headerBytes = Buffer.byteLength(
       "POST /mcp HTTP/1.1\r\n" + Object.entries(headers).map(([key, value]) => key + ": " + value + "\r\n").join("") + "\r\n",
     );
-    if (bodyBytes + headerBytes > MAX_REQUEST_BYTES) {
+    if (bodyBytes + headerBytes > DIRECT_MAX_FRAME_BYTES) {
       throw fail({ kind: "local", code: "FRAME_TOO_LARGE", detail: "直连请求超过 16 MiB（含 HTTP 头）" });
     }
     const remainingMs = deadline - performance.now();
@@ -103,13 +102,13 @@ export class DirectHttpTransport {
           finish({ kind: "response", detail: "直连宿主回包不是 JSON" });
           return;
         }
-        if (Number(response.headers["content-length"]) > MAX_RESPONSE_BYTES) {
+        if (Number(response.headers["content-length"]) > DIRECT_MAX_FRAME_BYTES) {
           finish({ kind: "response", detail: "直连宿主回包超过大小限制" });
           return;
         }
         response.on("data", (chunk: Buffer) => {
           size += chunk.length;
-          if (size > MAX_RESPONSE_BYTES) {
+          if (size > DIRECT_MAX_FRAME_BYTES) {
             finish({ kind: "response", detail: "直连宿主回包超过大小限制" });
           } else {
             chunks.push(chunk);

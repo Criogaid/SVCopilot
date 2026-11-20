@@ -10,11 +10,21 @@ import { createPhraseModel, fullRequest } from "./helpers/phrase-edit-host.mjs";
 import { createStructureModel } from "./helpers/note-structure-host.mjs";
 import { createBenchHost } from "./helpers/bulk-bench-host.mjs";
 import { createStoredRange } from "./helpers/stored-range-fixture.mjs";
-import { createSurfacePitchHost, openSurface, QUARTER as Q } from "./helpers/host-baseline-surface.mjs";
-import { jsonBytes } from "./helpers/host-request-trace.mjs";
+import { createSurfacePitchHost, openDirectSurface, openSurface, QUARTER as Q } from "./helpers/host-baseline-surface.mjs";
+import { listenFakeDirectHost } from "./helpers/fake-direct-host.mjs";
 import { MAX_PATCHES } from "../dist/domains/notes/note-patch.js";
 import { MAX_SNAPSHOT_NOTES } from "../dist/context/snapshot.js";
-import { MAX_PIPE_FRAME_BYTES } from "../dist/host/protocol/pipe-frame.js";
+import { DirectHostSession } from "../dist/host/direct/direct-session.js";
+import { DIRECT_MAX_FRAME_BYTES } from "../dist/host/direct/transport-http.js";
+
+const jsonBytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+const retiredCases = new Set([
+  ...["root", "call", "index", "free"].map((operation) => `read-plan/${operation}/default`),
+  "read-plan/wait_processing/raw-group",
+]);
+const retainedCases = Object.keys(baseline.cases).filter((key) => !retiredCases.has(key));
+const directCases = ["ping", "doctor", "search_api", "describe_api", "sv_describe", "generate_harmony"]
+  .map((operation) => `read-plan/${operation}/default`);
 
 const rangeArgs = {
   scope: { kind: "range", from: { bar: 1 }, to: { bar: 3 } },
@@ -47,32 +57,26 @@ function resolvePlan(surface, result) {
   return artifactStore.resolve({ artifactId: planRef, expectedKind: "plan", sessionId: serverSessionId }).payload;
 }
 
-// 每个 case 都通过 MCP SDK 和生产 dispatcher。fixture 只替换其下的宿主 I/O。
-async function runSurfaceCases(dispatcher, fixtures) {
-  for (const [fixtureName, makeHost, scenario] of fixtures) {
-    const model = makeHost();
-    const surface = await openSurface(model.model ?? model);
-    const caseOf = (operation, args = {}, variant = "default") => dispatcher(surface, fixtureName, operation, args, variant);
-    try {
-      await scenario(caseOf, model, surface);
-    } finally {
-      await surface.close();
-    }
-  }
+function baselineCaller(surface, visited, fixture) {
+  return async (operation, args = {}, variant = "default") => {
+    const key = `${fixture}/${operation}/${variant}`;
+    const expected = baseline.cases[key]?.result;
+    assert.ok(expected && !visited.has(key), key);
+    visited.add(key);
+    const response = await surface.callTool(operation, args);
+    const result = response.structuredContent;
+    assert.deepEqual(
+      [result.status ?? null, result.effects ?? null, result.error?.code ?? null, response.isError === true],
+      expected,
+      `${key}: ${JSON.stringify(result.error ?? {})}`,
+    );
+    assert.ok(jsonBytes(response) <= (response.isError ? ERROR_MAX_BYTES : COMPACT_MAX_BYTES), key);
+    return { ...result, ...result.data };
+  };
 }
 
 const fixtures = [
-  ["read-plan", createSurfacePitchHost, async (caseOf, model, surface) => {
-    assert.equal((await caseOf("ping")).result, "pong");
-    await caseOf("doctor");
-    const roots = await caseOf("root");
-    assert.equal((await caseOf("call", { handle: roots.project, method: "getNumTracks" })).result, 1);
-    assert.equal((await caseOf("index", { field: "QUARTER" })).result, Q);
-    assert.equal((await caseOf("free", { handle: roots.project })).result, true);
-    await caseOf("search_api", { query: "getPitch", limit: 4 });
-    await caseOf("describe_api", { class: "Note", method: "getPitch" });
-    await caseOf("sv_describe", { operations: ["patch_notes"] });
-
+  ["read-plan", createSurfacePitchHost, async (caseOf, _model, surface) => {
     await caseOf("snapshot", { scope: { kind: "selection" }, include: ["notes", "voiceParameters", "processing"] }, "selection");
     const group = await caseOf("snapshot", {
       scope: { kind: "group", trackIndex: 0, groupIndex: 0 }, include: ["notes"], pageSize: 1,
@@ -91,7 +95,6 @@ const fixtures = [
     const target = { contextId, occurrence: 0 };
     const wait = await caseOf("wait_processing", { ...target, kind: "phonemes", stablePolls: 2, pollIntervalMs: 20 });
     assert.equal(wait.attempts, 2);
-    await caseOf("wait_processing", { group: model.handles.group, kind: "phonemes", expectedNotes: 3 }, "raw-group");
     const range = { fromBlick: 0, toBlick: 2 * Q };
     await caseOf("get_parameter_curve", { target, parameter: "pitchDelta", range });
 
@@ -104,17 +107,6 @@ const fixtures = [
     await caseOf("plan_expression", { ...target, gestures: [{ type: "hairpin", from: 0, to: 2, amounts: { breathiness: 0.1 } }] });
     const lyricPlan = await caseOf("align_lyrics", { ...target, lyrics: "ひかり", language: "japanese" });
     await caseOf("quantize_notes", { ...target, grid: { division: "1/16" } });
-    const stored = surface.container.snapshotService.store.get(contextId);
-    const harmony = createStoredRange(surface.container.snapshotService.store, {
-      uuid: "harmony-source", quarterBlick: Q, noteFingerprints: stored.context.occurrences[0].noteFingerprints,
-    });
-    harmony.context.occurrences.push({
-      occurrence: 1, trackIndex: 1, groupIndex: 0, targetGroupUuid: "harmony-target",
-      timeOffsetBlick: 0, pitchOffsetSemitone: 0, sharedTargetOccurrences: [1], noteFingerprints: [],
-    });
-    await caseOf("generate_harmony", {
-      contextId: harmony.contextId, targetOccurrence: 1, harmony: { interval: "third_below", key: { tonic: "C", mode: "major" } },
-    });
     const gesture = await caseOf("plan_pitch_gesture", {
       ...target, retainCorrectionTarget: true, gestures: [{ type: "transition", from: 0, to: 1, width: { seconds: 0.2 }, curve: { family: "linear" } }],
     });
@@ -191,7 +183,11 @@ const fixtures = [
     await caseOf("stop", { auditionId });
     await caseOf("get", { auditionId }, "stopped");
     await caseOf("stop", { auditionId }, "stopped");
-    await caseOf("restore", { recovery });
+    // 参考模型的 start 不运行直连项目采集，这里提供公开恢复契约要求的见证。
+    const project = { fileName: "audition-fixture.svp", mainGroups: [] };
+    model.playhead = 0;
+    await caseOf("restore", { recovery: { ...recovery, project } });
+    assert.equal(model.playhead, recovery.savedPlayheadSeconds);
     assert.equal(model.status, "stopped");
     assert.deepEqual(model.solo, [false, true, false]);
   }],
@@ -250,77 +246,87 @@ fixtures.push(["payload-boundaries", () => createBenchHost({ noteCount: MAX_SNAP
   await caseOf("patch_notes", { ...common, lyrics: { lyrics: [...lyrics, "a"] } }, "too-many-lyrics");
 }]);
 
-test("public tool discovery, operation schemas and budgets match the baseline", async () => {
-  const surface = await openSurface(createSurfacePitchHost());
-  try {
-    const { tools } = await surface.client.listTools();
-    const names = tools.map((tool) => tool.name);
-    const resource = async (name) => JSON.parse((await surface.client.readResource({ uri: `svcopilot://${name}` })).contents[0].text);
-    const catalog = await resource("operations");
-    const operations = catalog.facades.flatMap(({ facade, operations }) => operations.map(({ operation, schemaHash }) => [facade, operation, schemaHash]));
-    for (const [facade, operation, expectedHash] of operations) {
-      const response = await surface.callTool("sv_describe", { operations: [operation] });
-      const [entry] = response.structuredContent.data.operations;
-      assert.equal(entry.tool, facade);
-      assert.equal(entry.operation, operation);
-      assert.equal(entry.schemaHash, expectedHash);
-      assert.equal(jsonContentHash(entry.inputSchema), expectedHash);
-      assert.ok(jsonBytes(response) <= MAX_DESCRIBE_BYTES, operation);
-    }
-    const { limits, interfaces } = await resource("capabilities");
-    const { activeEntries, activeBytes, ...artifactLimits } = limits.artifacts;
-    const budgets = {
-      ...limits, artifacts: artifactLimits,
-      artifactPage: interfaces.artifact.pageBytes,
-      artifactRead: interfaces.artifact.directReadMaxBytes,
-      compact: COMPACT_MAX_BYTES, error: ERROR_MAX_BYTES,
-      describeBytes: MAX_DESCRIBE_BYTES, describeBatch: MAX_DESCRIBE_OPERATIONS,
-    };
-    assert.deepEqual({
-      names, budgets,
-      toolSchemasHash: jsonContentHash(tools.map(({ name, inputSchema }) => [name, inputSchema])),
-      operationsHash: jsonContentHash(operations),
-    }, baseline.contract);
-    const covered = new Set(Object.keys(baseline.cases).map((key) => key.split("/")[1]));
-    assert.deepEqual(covered, new Set([...operations.map(([, operation]) => operation), "sv_describe"]));
-    assert.equal(surface.requests.length, 0);
-  } finally {
-    await surface.close();
+test("direct public discovery preserves operations, schemas and budgets", async (t) => {
+  const fake = await listenFakeDirectHost([{ result: {} }]);
+  const session = new DirectHostSession({ testEndpoint: fake.endpoint });
+  t.after(async () => { await session.close(); await fake.close(); });
+  const surface = await openDirectSurface(session);
+  t.after(() => surface.close());
+
+  const { tools } = await surface.client.listTools();
+  assert.deepEqual(tools.map((tool) => tool.name), [...baseline.contract.names, "edit_selected_pitch"]);
+  const resource = async (name) => JSON.parse((await surface.client.readResource({ uri: `svcopilot://${name}` })).contents[0].text);
+  const catalog = await resource("operations");
+  const operations = catalog.facades.flatMap(({ facade, operations }) => operations.map(({ operation, schemaHash }) => [facade, operation, schemaHash]));
+  assert.deepEqual(new Set([...operations.map(([, operation]) => operation), "sv_describe"]),
+    new Set(retainedCases.map((key) => key.split("/")[1])));
+  assert.equal(new Set(operations.map(([, operation]) => operation)).size, operations.length);
+  for (const [facade, operation, expectedHash] of operations) {
+    const response = await surface.callTool("sv_describe", { operations: [operation] });
+    const [entry] = response.structuredContent.data.operations;
+    assert.equal(entry.tool, facade);
+    assert.equal(entry.operation, operation);
+    assert.equal(entry.schemaHash, expectedHash);
+    assert.equal(jsonContentHash(entry.inputSchema), expectedHash);
+    assert.ok(jsonBytes(response) <= MAX_DESCRIBE_BYTES, operation);
   }
+  const { limits, interfaces } = await resource("capabilities");
+  const { activeEntries, activeBytes, ...artifactLimits } = limits.artifacts;
+  assert.deepEqual({
+    ...limits, artifacts: artifactLimits,
+    artifactPage: interfaces.artifact.pageBytes,
+    artifactRead: interfaces.artifact.directReadMaxBytes,
+    compact: COMPACT_MAX_BYTES, error: ERROR_MAX_BYTES,
+    describeBytes: MAX_DESCRIBE_BYTES, describeBatch: MAX_DESCRIBE_OPERATIONS,
+  }, { ...baseline.contract.budgets, maxFrameBytes: DIRECT_MAX_FRAME_BYTES });
+
+  const visited = new Set();
+  const caseOf = baselineCaller(surface, visited, "read-plan");
+  const doctor = await caseOf("doctor");
+  assert.equal(doctor.transport.type, "http");
+  assert.equal(doctor.host.state, "detached");
+  await caseOf("search_api", { query: "getPitch", limit: 4 });
+  await caseOf("describe_api", { class: "Note", method: "getPitch" });
+  await caseOf("sv_describe", { operations: ["patch_notes"] });
+
+  const { notes } = createSurfacePitchHost();
+  const harmony = createStoredRange(surface.container.snapshotService.store, {
+    uuid: "harmony-source", quarterBlick: Q,
+    noteFingerprints: notes.map(({ state }, indexInGroup) => ({
+      indexInGroup, onsetBlick: state.onset, durationBlick: state.duration, pitch: state.pitch, lyrics: state.lyrics,
+      phonemesOverride: state.phonemes, languageOverride: state.language, detuneCents: state.detune,
+    })),
+  });
+  harmony.context.occurrences.push({
+    occurrence: 1, trackIndex: 1, groupIndex: 0, targetGroupUuid: "harmony-target",
+    timeOffsetBlick: 0, pitchOffsetSemitone: 0, sharedTargetOccurrences: [1], noteFingerprints: [],
+  });
+  const harmonyPlan = await caseOf("generate_harmony", {
+    contextId: harmony.contextId, targetOccurrence: 1, harmony: { interval: "third_below", key: { tonic: "C", mode: "major" } },
+  });
+  const { operations: inserts } = resolvePlan(surface, harmonyPlan).mutationRequest;
+  assert.deepEqual(inserts.map(({ op, note }) => [op, note.pitch, note.lyrics]), [
+    ["insert", 57, "a"], ["insert", 59, "i"], ["insert", 60, "u"],
+  ]);
+  assert.equal(fake.requests.length, 0);
+  assert.equal((await caseOf("ping")).result, "pong");
+  assert.deepEqual(fake.requests.map(({ json }) => json.method), ["ping"]);
+  assert.deepEqual(visited, new Set(directCases));
+
+  const rawGroup = await surface.callTool("wait_processing", { group: { __handle__: 1000 }, kind: "phonemes" });
+  assert.equal(rawGroup.structuredContent.error.code, "INVALID_ARGUMENTS");
+  assert.equal(fake.requests.length, 1);
 });
 
-test("all public operations run through the baseline fixtures", async () => {
+test("musical workflows preserve baseline outcomes through the reference model", async (t) => {
   const visited = new Set();
-  await runSurfaceCases(async (surface, fixture, operation, args, variant) => {
-    const key = `${fixture}/${operation}/${variant}`;
-    const expected = baseline.cases[key];
-    assert.ok(expected && !visited.has(key), key);
-    visited.add(key);
-    const start = surface.requests.length;
-    const response = await surface.callTool(operation, args);
-    const result = response.structuredContent;
-    const trace = surface.requests.slice(start);
-    const sum = (prop) => trace.reduce((bytes, entry) => bytes + entry[prop], 0);
-    const lease = result.diagnostics?.hostCalls?.total;
-    assert.deepEqual({
-      result: [result.status ?? null, result.effects ?? null, result.error?.code ?? null, response.isError === true],
-      host: [trace.length, sum("requestBytes"), sum("responseBytes")],
-      traceHash: trace.length ? jsonContentHash(trace.map(({ op, method, category, failed }) => [op, method ?? null, category, failed])) : null,
-      ...(lease === undefined ? {} : { lease }),
-    }, expected, key);
-    if (lease !== undefined) {
-      const { byMethod } = result.diagnostics.hostCalls;
-      const identities = trace.filter((entry) => entry.method === "getHostInfo").length;
-      assert.equal(trace.length, lease + identities, key);
-      assert.equal(byMethod.$roots?.count, identities, key);
-      assert.equal(byMethod.$free?.count, trace.filter((entry) => entry.op === "free").length, key);
-    }
-    for (const entry of trace) {
-      assert.ok(Math.max(entry.requestBytes, entry.responseBytes) <= MAX_PIPE_FRAME_BYTES, key);
-    }
-    const budget = response.isError ? ERROR_MAX_BYTES : COMPACT_MAX_BYTES;
-    assert.ok(jsonBytes(response) <= budget, key);
-    return { ...result, ...result.data };
-  }, fixtures);
-  assert.deepEqual(visited, new Set(Object.keys(baseline.cases)));
+  for (const [fixtureName, makeHost, scenario] of fixtures) {
+    await t.test(fixtureName, async (t) => {
+      const model = makeHost();
+      const surface = await openSurface(model.model ?? model);
+      t.after(() => surface.close());
+      await scenario(baselineCaller(surface, visited, fixtureName), model, surface);
+    });
+  }
+  assert.deepEqual(visited, new Set(retainedCases.filter((key) => !directCases.includes(key))));
 });

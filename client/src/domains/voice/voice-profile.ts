@@ -1,3 +1,5 @@
+import { DirectHostSession } from "../../host/direct/direct-session.js";
+import { requireUiCapture } from "../../host/direct/ui-music-programs.js";
 import {
   createHostScope,
   type ExclusiveSession,
@@ -22,11 +24,27 @@ interface SharedTargetGroup {
   sharedOutsideClone: boolean;
 }
 
+const CLONE_SHARES_NOTE_GROUPS = {
+  code: "CLONE_SHARES_NOTE_GROUPS",
+  message: "The cloned track's group references share NoteGroup targets with the template; structural or note edits on the clone mutate the template too. A visual track clone is not an isolated musical-data fork.",
+};
+const CLONE_POSTCONDITION_FAILED = {
+  code: "POSTCONDITION_FAILED",
+  message: "The cloned track did not match the template after read-back.",
+  outcome: "partial",
+  retryable: false,
+};
+
+function describeVoice(raw: unknown) {
+  const voice = normalizeVoiceParameters(raw);
+  return { identityStatus: "unobservable", parameters: voice, vocalModeNames: getVocalModeNames(voice) };
+}
+
 export class VoiceProfileService {
-  session: ExclusiveSession;
+  session: ExclusiveSession | DirectHostSession;
   now: () => number;
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     { now = () => Date.now() }: { now?: () => number } = {}
 ) {
     this.session = session;
@@ -35,6 +53,20 @@ export class VoiceProfileService {
 
   async getProfile(request: unknown) {
     const input = normalizeProfileRequest(request);
+    if (this.session instanceof DirectHostSession) {
+      return this.session.withExclusive(async (host) => {
+        const { data } = await host.read("readVoiceV1", {
+          mode: "profile", trackIndex: input.trackIndex,
+          ...(input.groupIndex === undefined ? {} : { groupIndex: input.groupIndex }),
+        });
+        const profile = requireUiCapture(data);
+        if (profile.kind !== "profile") throw codedError("HOST_CALL_FAILED", "expected voice profile read-back");
+        const groups = profile.groups.map((group) => group.instrumental
+          ? { index: group.index, instrumental: true, voice: null }
+          : { index: group.index, instrumental: false, isMain: group.isMain, voice: describeVoice(group.voice) });
+        return this.describeProfile(input.trackIndex, profile.name, profile.groupCount, groups);
+      });
+    }
     return this.session.withExclusive(async (host) => {
       const capture = createHostScope(host);
       try {
@@ -59,48 +91,117 @@ export class VoiceProfileService {
             groups.push({ index: groupIndex, instrumental: true, voice: null });
             continue;
           }
-          const voice = normalizeVoiceParameters(
-            await capture.call(reference, "getVoice", [], {
-              resultFormat: "typed-v2",
-            })
-          );
-          const vocalModeNames = getVocalModeNames(voice);
+          const voice = describeVoice(await capture.call(reference, "getVoice", [], { resultFormat: "typed-v2" }));
           groups.push({
             index: groupIndex,
             instrumental: false,
             isMain: await capture.call(reference, "isMain"),
-            voice: {
-              identityStatus: "unobservable",
-              parameters: voice,
-              vocalModeNames,
-            },
+            voice,
           });
         }
-        return {
-          ok: true,
-          status: "succeeded",
-          observedAt: new Date(this.now()).toISOString(),
-          data: {
-            trackIndex: input.trackIndex,
-            trackName: track.name,
-            groupCount,
-            groups,
-            capabilities: {
-              singerIdentity: "unobservable",
-              installedCatalog: "unobservable",
-              assignment: "unobservable",
-            },
-          },
-          warnings: [],
-        };
+        return this.describeProfile(input.trackIndex, track.name, groupCount, groups);
       } finally {
         await capture.releaseAll();
       }
     });
   }
 
+  private describeProfile(trackIndex: number, trackName: string, groupCount: number, groups: Record<string, unknown>[]) {
+    return {
+      ok: true,
+      status: "succeeded",
+      observedAt: new Date(this.now()).toISOString(),
+      data: {
+        trackIndex,
+        trackName,
+        groupCount,
+        groups,
+        capabilities: {
+          singerIdentity: "unobservable",
+          installedCatalog: "unobservable",
+          assignment: "unobservable",
+        },
+      },
+      warnings: [],
+    };
+  }
+
+  private cloneTrackDirect(session: DirectHostSession, input: ReturnType<typeof normalizeCloneRequest>) {
+    return session.withExclusive(async (host) => {
+      const startedAt = this.now();
+      const warnings: Warning[] = [];
+      const failed = (error: { code: string; message: string }, status: "failed" | "partial" | "outcome_unknown",
+        boundaryCallsCompleted = 0, newTrackIndex: number | null = null) => ({
+        ok: false,
+        status,
+        effects: status === "outcome_unknown" ? "unknown" : status === "partial" ? "may_remain" : "none",
+        error: { ...error, outcome: status === "outcome_unknown" ? "unknown" : status === "partial" ? "partial" : "unchanged", retryable: false },
+        data: { templateTrackIndex: input.templateTrackIndex, newTrackIndex },
+        undo: { boundaryCallsCompleted, expectedUserUndoSteps: null, automaticRollback: false },
+        verification: { attempted: false, passed: null },
+        warnings,
+      });
+      try {
+        const { project, data } = await host.read("readVoiceV1", { mode: "template", trackIndex: input.templateTrackIndex });
+        const observed = requireUiCapture(data);
+        if (observed.kind !== "template") throw codedError("HOST_CALL_FAILED", "expected template track read-back");
+
+        const report = await host.commit("commitCloneTrackV1", {
+          project, trackIndex: input.templateTrackIndex, template: observed.template,
+          ...(input.name === undefined ? {} : { name: input.name }),
+        });
+        if (report.status === "rejected") return failed(report.error, "failed");
+        if (report.closeError) warnings.push({ code: "UNDO_BOUNDARY_CLOSE_FAILED", message: report.closeError });
+        if (report.status === "partial") return failed(report.error, "partial", report.boundaries, report.newTrackIndex ?? null);
+
+        const { trackCountAfter, newTrackIndex, observedName, observedGroupCount } = report;
+        const trackCountBefore = observed.template.trackCount;
+        const verified = report.status === "verified";
+        const sharedTargetGroups = report.sharedTargetGroups ?? null;
+        const isIsolatedEditableTarget = sharedTargetGroups && !sharedTargetGroups.some((group) => group.sharedOutsideClone);
+        if (report.scanError) warnings.push({ code: "SHARED_TARGET_SCAN_FAILED", message: report.scanError });
+        if (isIsolatedEditableTarget === false) warnings.push(CLONE_SHARES_NOTE_GROUPS);
+        return {
+          ok: verified,
+          status: verified ? "succeeded" : "verification_failed",
+          effects: verified ? "verified" : "may_remain",
+          ...(verified ? {} : { error: CLONE_POSTCONDITION_FAILED }),
+          data: {
+            templateTrackIndex: input.templateTrackIndex,
+            newTrackIndex,
+            trackCountBefore,
+            trackCountAfter,
+            name: observedName,
+            groupCount: observedGroupCount,
+            identityPreservation: "host_opaque",
+            sharedTargetGroups,
+            isIsolatedEditableTarget,
+          },
+          undo: {
+            boundaryCallsCompleted: report.boundaries,
+            expectedUserUndoSteps: report.boundaries === 2 ? 1 : null,
+            automaticRollback: false,
+          },
+          verification: {
+            attempted: true,
+            passed: verified,
+            evidence: { trackCountBefore, trackCountAfter, observedName, observedGroupCount },
+          },
+          warnings,
+          timing: { elapsedMs: this.now() - startedAt },
+        };
+      } catch (error) {
+        return failed({
+          code: errorCode(error) ?? "HOST_CALL_FAILED",
+          message: error instanceof Error ? error.message : String(error),
+        }, isUnknownHostOutcomeError(error) ? "outcome_unknown" : "failed");
+      }
+    });
+  }
+
   async cloneTrackFromTemplate(request: unknown) {
     const input = normalizeCloneRequest(request);
+    if (this.session instanceof DirectHostSession) return this.cloneTrackDirect(this.session, input);
     return this.session.withExclusive(async (host) => {
       const capture = createHostScope(host);
       let boundaryCalls = 0;
@@ -193,11 +294,7 @@ export class VoiceProfileService {
             }
             sharedTargetGroups.sort((left, right) => left.groupIndex - right.groupIndex);
             if (!isIsolatedEditableTarget) {
-              warnings.push({
-                code: "CLONE_SHARES_NOTE_GROUPS",
-                message:
-                  "The cloned track's group references share NoteGroup targets with the template; structural or note edits on the clone mutate the template too. A visual track clone is not an isolated musical-data fork.",
-              });
+              warnings.push(CLONE_SHARES_NOTE_GROUPS);
             }
           } catch (scanError) {
             sharedTargetGroups = null;
@@ -216,12 +313,7 @@ export class VoiceProfileService {
           ...(verified
             ? {}
             : {
-                error: {
-                  code: "POSTCONDITION_FAILED",
-                  message: "The cloned track did not match the template after read-back.",
-                  outcome: "partial",
-                  retryable: false,
-                },
+                error: CLONE_POSTCONDITION_FAILED,
               }),
           data: {
             templateTrackIndex: input.templateTrackIndex,

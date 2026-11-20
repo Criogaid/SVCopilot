@@ -8,7 +8,7 @@ import { codedError } from "../foundation/coded-error.js";
 import { encodeToolError as toolError, encodeToolResult as toolResult } from "./mcp-result-encoder.js";
 import { readArtifactOffsetPage } from "../artifacts/artifact-read.js";
 import { DESCRIBE_OPERATION_TOOL } from "./compact-facade.js";
-import type { DirectServiceContainer, ServiceContainer } from "./service-container.js";
+import type { DirectServiceContainer } from "./service-container.js";
 import { TOOLS, compactFacade } from "./tool-registry.js";
 
 type JsonRecord = Record<string, unknown>;
@@ -30,12 +30,10 @@ function caughtToolError(error: unknown, status: "failed" | "outcome_unknown" = 
 }
 
 export function createToolHandlers(
-  container: ServiceContainer | DirectServiceContainer,
+  container: DirectServiceContainer,
   doctorReport: () => unknown
 ): ReadonlyMap<string, ToolHandler> {
-  if ("backend" in container) return createDirectToolHandlers(container, doctorReport);
   const {
-    hostSession,
     notePatchService,
     computedPitchCompareService,
     pitchTechniqueAnalysisService,
@@ -60,14 +58,6 @@ export function createToolHandlers(
   } = container;
   const shared = sharedReadHandlers(container, doctorReport);
   const toolHandlers = new Map<string, ToolHandler>([
-    ["sv_root", () => hostSession.roots()],
-    ["sv_call", (args) => hostSession.call({
-      handle: args.handle,
-      method: args.method,
-      args: args.args ?? [],
-    })],
-    ["sv_index", (args) => hostSession.index({ handle: args.handle, field: args.field })],
-    ["sv_free", (args) => hostSession.free(args.handle)],
     ["sv_ping", shared.sv_ping],
     ["sv_doctor", shared.sv_doctor],
     ["sv_read_artifact", shared.sv_read_artifact],
@@ -109,7 +99,7 @@ export function createToolHandlers(
 }
 
 function sharedReadHandlers(
-  container: Pick<ServiceContainer | DirectServiceContainer,
+  container: Pick<DirectServiceContainer,
     "hostSession" | "artifactStore" | "serverSessionId" | "snapshotService" | "rangeSnapshotService" | "processingService">,
   doctorReport: () => unknown
 ) {
@@ -140,23 +130,11 @@ function sharedReadHandlers(
   } satisfies Record<string, ToolHandler>;
 }
 
-function createDirectToolHandlers(container: DirectServiceContainer, doctorReport: () => unknown) {
-  const handlers = new Map<string, ToolHandler>(Object.entries(sharedReadHandlers(container, doctorReport)));
-  handlers.set("sv_patch_notes", (args) => container.notePatchService.patchNotes(args));
-  handlers.set("sv_patch_pitch_controls", (args) => container.pitchControlPatchService.patch(args));
-  handlers.set("sv_bake_computed_pitch", (args) => container.bakeComputedPitchService.bake(args));
-  for (const { name } of TOOLS) {
-    if (!handlers.has(name)) handlers.set(name, () => {
-      throw codedError("UNSUPPORTED_HOST_CAPABILITY", "operation has not migrated to the direct host");
-    });
-  }
-  return handlers;
-}
-
 export function registerMcpDispatch(
   server: Server,
-  container: ServiceContainer | DirectServiceContainer,
-  doctorReport: () => unknown
+  container: DirectServiceContainer,
+  doctorReport: () => unknown,
+  visual?: { name: string; call: (args: Record<string, unknown>) => Promise<import("@modelcontextprotocol/sdk/types.js").CallToolResult> },
 ): void {
   const toolHandlers = createToolHandlers(container, doctorReport);
 
@@ -172,6 +150,7 @@ export function registerMcpDispatch(
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const requestedName = request.params.name;
+    if (visual && requestedName === visual.name) return visual.call(request.params.arguments ?? {});
     // facade 是唯一 surface；direct tool 名不再可调用，否则 tools/list 与实际可达
     // 集合就会分叉，模型也无从知道哪一套名字才算契约。
     if (!compactFacade.isFacadeTool(requestedName)) {

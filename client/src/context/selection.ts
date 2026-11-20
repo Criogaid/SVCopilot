@@ -1,3 +1,4 @@
+import { DirectHostSession } from "../host/direct/direct-session.js";
 import { assertKnownKeys } from "../contracts/assert-known-keys.js";
 import {
   createHostScope,
@@ -75,12 +76,12 @@ const PROVENANCE = Object.freeze({
 });
 
 export class SelectionService {
-  readonly session: ExclusiveSession;
+  readonly session: ExclusiveSession | DirectHostSession;
   readonly snapshotService: SnapshotLookup;
   readonly now: () => number;
 
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     { snapshotService, now = () => Date.now() }: SelectionServiceOptions = {}
   ) {
     if (!snapshotService) throw new Error("SelectionService requires the SnapshotService");
@@ -91,9 +92,27 @@ export class SelectionService {
 
   async setSelection(request: unknown) {
     const input = normalizeRequest(request);
+    const warnings: SelectionWarning[] = [];
+    if (this.session instanceof DirectHostSession) {
+      return this.session.withExclusive(async (host) => {
+        const { positions, expectedGroupUuid, epoch } = this.resolveSelection(input, warnings);
+        const observed = await host.read("hostIdentityV1", {});
+        if (epoch !== undefined && epoch !== observed.epoch) {
+          throw codedError("STALE_CONTEXT", "the selection context belongs to a different host epoch");
+        }
+        const result = await host.commit("applySelectionV1", {
+          project: observed.project, operation: input.operation, positions,
+          ...(expectedGroupUuid === undefined ? {} : { expectedGroupUuid }),
+        });
+        if (result.status === "rejected") {
+          throw codedError(result.error.code, result.error.message, result.expectedGroupUuid === undefined
+            ? undefined : { expectedGroupUuid: result.expectedGroupUuid, observedGroupUuid: result.observedGroupUuid });
+        }
+        return this.describeSelection(input, warnings, positions, result.before, result.after, result.notes, result.hostResults);
+      });
+    }
     return this.session.withExclusive(async (host) => {
       const scope = createHostScope(host);
-      const warnings: SelectionWarning[] = [];
       try {
         const roots = await scope.roots();
         const selection = await scope.call(roots.mainEditor, "getSelection", [], {
@@ -107,48 +126,71 @@ export class SelectionService {
         });
 
         const before = await readSelectedIndices(scope, selection);
-        const positions =
-          input.operation === "clear"
-            ? []
-            : await resolvePositions(this, input, scope, target, warnings);
+        const { positions, expectedGroupUuid } = this.resolveSelection(input, warnings);
+        if (input.operation !== "clear") {
+          const noteCount: number = await scope.call(target, "getNumNotes");
+          if (expectedGroupUuid !== undefined) {
+            const observedGroupUuid: string = await scope.call(target, "getUUID");
+            if (observedGroupUuid !== expectedGroupUuid) {
+              throw codedError(
+                "CURRENT_GROUP_MISMATCH",
+                `the note context targets group ${expectedGroupUuid}, but the current editor group is ${observedGroupUuid}; open the captured group and retry`,
+                { expectedGroupUuid, observedGroupUuid }
+              );
+            }
+          }
+          for (const position of positions) {
+            if (position >= noteCount) {
+              throw codedError("NOTE_INDEX_OUT_OF_RANGE",
+                `note index ${position} is outside the current group's ${noteCount} note(s); the group changed after the snapshot — re-snapshot and retry`);
+            }
+          }
+        }
 
         const hostResults = await applyOperation(scope, selection, target, input, positions);
         const after = await readSelectedIndices(scope, selection);
 
-        // 唯一可信的判定：读回比较。宿主 boolean 只作为对照证据。
-        const changed = !sameIndices(before, after);
-        const hostClaimedChange = hostResults.some((entry) => entry.hostReturn === true);
-        if (hostClaimedChange !== changed) {
-          warnings.push({
-            code: "HOST_RETURN_DISAGREES_WITH_READBACK",
-            message: `The host return value(s) claimed change=${hostClaimedChange} but reading the selection back showed change=${changed}. The read-back is authoritative; SynthV is known to mutate selection state while returning false.`,
-          });
-        }
-
         const notes = await describeNotes(scope, target, after);
-        return {
-          ok: true,
-          status: "succeeded",
-          observedAt: new Date(this.now()).toISOString(),
-          operation: input.operation,
-          changed,
-          data: {
-            before: { indexInGroup: before, count: before.length },
-            after: { indexInGroup: after, count: after.length },
-            notes,
-            requestedPositions: positions,
-            hostResults,
-          },
-          // selection 不进 Undo：这不是"我们选择不记录"，而是宿主本就不为它建 Undo。
-          undo: { recordCreated: false, reason: "selection_is_ui_state" },
-          verification: { attempted: true, passed: true, method: "selection_read_back" },
-          provenance: PROVENANCE,
-          warnings,
-        };
+        return this.describeSelection(input, warnings, positions, before, after, notes, hostResults);
       } finally {
         await scope.releaseAll();
       }
     });
+  }
+  private resolveSelection(input: SelectionRequest, warnings: SelectionWarning[]) {
+    return input.operation === "clear" ? { positions: [], expectedGroupUuid: undefined, epoch: undefined }
+      : resolvePositions(this, input, warnings);
+  }
+
+  private describeSelection(input: SelectionRequest, warnings: SelectionWarning[], positions: number[],
+    before: number[], after: number[], notes: readonly Record<string, HostValue>[], hostResults: HostResult[]) {
+    // 读回差异是 changed 的证据，宿主 boolean 只作为对照。
+    const changed = !sameIndices(before, after);
+    const hostClaimedChange = hostResults.some((entry) => entry.hostReturn === true);
+    if (hostClaimedChange !== changed) {
+      warnings.push({
+        code: "HOST_RETURN_DISAGREES_WITH_READBACK",
+        message: `The host return value(s) claimed change=${hostClaimedChange} but reading the selection back showed change=${changed}. The read-back is authoritative; SynthV is known to mutate selection state while returning false.`,
+      });
+    }
+    return {
+      ok: true,
+      status: "succeeded",
+      observedAt: new Date(this.now()).toISOString(),
+      operation: input.operation,
+      changed,
+      data: {
+        before: { indexInGroup: before, count: before.length },
+        after: { indexInGroup: after, count: after.length },
+        notes,
+        requestedPositions: positions,
+        hostResults,
+      },
+      undo: { recordCreated: false, reason: "selection_is_ui_state" },
+      verification: { attempted: true, passed: true, method: "selection_read_back" },
+      provenance: PROVENANCE,
+      warnings,
+    };
   }
 }
 
@@ -213,14 +255,13 @@ async function describeNotes(scope: HostScope, target: HostValue, indices: numbe
 
 // ---------- 目标解析 ----------
 
-async function resolvePositions(
+function resolvePositions(
   service: SelectionService,
   input: Exclude<SelectionRequest, { operation: "clear" }>,
-  scope: HostScope,
-  target: HostValue,
   warnings: SelectionWarning[]
-): Promise<number[]> {
-  const noteCount = await scope.call(target, "getNumNotes") as number;
+) {
+  let expectedGroupUuid: string | undefined;
+  let epoch: number | undefined;
   const positions: number[] = [];
   if (input.contextId !== undefined) {
     const stored = service.snapshotService.store.get(input.contextId);
@@ -264,16 +305,8 @@ async function resolvePositions(
         "the supplied notes do not identify exactly one target NoteGroup"
       );
     }
-    const expectedGroupUuid = expectedGroupUuids.values().next().value;
-    const observedGroupUuid = await scope.call(target, "getUUID") as string;
-    if (observedGroupUuid !== expectedGroupUuid) {
-      const error = codedError(
-        "CURRENT_GROUP_MISMATCH",
-        `the note context targets group ${expectedGroupUuid}, but the current editor group is ${observedGroupUuid}; open the captured group and retry`
-      );
-      error.details = { expectedGroupUuid, observedGroupUuid };
-      throw error;
-    }
+    expectedGroupUuid = expectedGroupUuids.values().next().value ?? undefined;
+    epoch = stored.epoch;
   } else {
     positions.push(...input.indexInGroup);
   }
@@ -284,16 +317,7 @@ async function resolvePositions(
       message: "Duplicate note targets were collapsed; each note is selected or removed once.",
     });
   }
-  for (const position of unique) {
-    if (position >= noteCount) {
-      // 结构在快照之后变了：宁可失败，也不能悄悄选中另一个音符。
-      throw codedError(
-        "NOTE_INDEX_OUT_OF_RANGE",
-        `note index ${position} is outside the current group's ${noteCount} note(s); the group changed after the snapshot — re-snapshot and retry`
-      );
-    }
-  }
-  return unique;
+  return { positions: unique, expectedGroupUuid, epoch };
 }
 
 // context 内的引用一律是组内 index（§3.1）。本服务只作用于宿主"当前编辑组"，

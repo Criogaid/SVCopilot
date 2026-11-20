@@ -237,36 +237,18 @@ test("error details cannot override identity and oversized diagnostics stay boun
   }
 });
 
-test("maintenance uncertainty preserves identity and recovery within the final error budget", async () => {
-  for (const code of ["HOST_TIMEOUT", "HOST_DETACHED"]) {
-    for (const text of ["acknowledgement lost", "x".repeat(10000), "\u0001".repeat(10000), "甲".repeat(10000)]) {
-      let dispatch;
-      let attempts = 0;
-      registerMcpDispatch({ setRequestHandler(_schema, callback) { dispatch = callback; } }, {
-        hostSession: { call: async () => {
-          attempts += 1;
-          throw Object.assign(new Error(text), { code, details: {
-            code: "FORGED", message: "forged", status: "succeeded", effects: "none",
-            recovery: { retryAllowed: true }, detail: text,
-          } });
-        } },
-      }, () => ({}));
-      const result = await dispatch({ params: { name: "sv_maintenance", arguments: {
-        operation: "call", arguments: { method: "setLyrics", args: ["after"] },
-      } } });
-      assert.equal(attempts, 1);
-      assert.equal(result.isError, true);
-      assertStatusEnvelope(result.structuredContent);
-      const envelope = result.structuredContent;
-      assert.equal(envelope.status, "outcome_unknown");
-      assert.equal(envelope.effects, "unknown");
-      assert.equal(envelope.error.code, code);
-      assert.ok(envelope.error.message.startsWith(text.slice(0, 20)));
-      assert.equal(envelope.recovery.retryAllowed, false);
-      assert.match(envelope.recovery.message, /Do not retry.*Inspect host state.*recapture/);
-      assert.equal(envelope.error.truncated, text.length > 100 ? true : undefined);
-      assert.ok(!JSON.stringify(envelope).includes("\ufffd"));
-      assert.ok(measureToolEnvelope(result).envelopeUtf8Bytes <= ERROR_MAX_BYTES);
-    }
-  }
+test("removed maintenance write returns a bounded error without contacting the host", async () => {
+  let dispatch;
+  let attempts = 0;
+  registerMcpDispatch({ setRequestHandler(_schema, callback) { dispatch = callback; } }, {
+    hostSession: { call: async () => { attempts += 1; } },
+  }, () => ({}));
+  const result = await dispatch({ params: { name: "sv_maintenance", arguments: {
+    operation: "call", arguments: { method: "setLyrics", args: ["after"] },
+  } } });
+  assert.equal(attempts, 0);
+  assert.equal(result.isError, true);
+  assertStatusEnvelope(result.structuredContent);
+  assert.equal(result.structuredContent.error.code, "UNKNOWN_OPERATION");
+  assert.ok(measureToolEnvelope(result).envelopeUtf8Bytes <= ERROR_MAX_BYTES);
 });

@@ -6,6 +6,13 @@ import {
   type HostScope,
   type HostValue,
 } from "../../context/snapshot.js";
+import {
+  AUDITION_PLAYBACK_STATUSES, PLAYHEAD_EPSILON_SECONDS, isDirectAuditionRecovery, isPlaybackStatus,
+  requireUiCapture, type DirectAuditionRecovery, type MixerChange,
+  type PlaybackObservation, type PlaybackStatus,
+} from "../../host/direct/ui-music-programs.js";
+import type { ProjectWitness } from "../../host/direct/programs.js";
+import { DirectHostSession } from "../../host/direct/direct-session.js";
 import { ServiceTiming } from "../../foundation/service-timing.js";
 import { codedError } from "../../foundation/coded-error.js";
 import { isUnknownHostOutcomeError } from "../../host/protocol/host-outcome.js";
@@ -13,15 +20,13 @@ import { isRecord } from "../../contracts/value-shape.js";
 
 // MCP 无法听到声音：audition 只驱动宿主播放，感知判断永远属于人。
 // Node 崩溃可能遗留 solo/mute，因此 start 返回可跨重启使用的 recovery payload。
-const PLAYHEAD_EPSILON_SECONDS = 1e-6;
-export const AUDITION_PLAYBACK_STATUSES = Object.freeze(["stopped", "playing", "looping"] as const);
+export { AUDITION_PLAYBACK_STATUSES };
 export const AUDITION_START_REQUEST_POLICY = Object.freeze({
   loop: Object.freeze({ default: false }),
   autoStop: Object.freeze({ default: false }),
   restore: Object.freeze({ default: true }),
   stopToleranceMs: Object.freeze({ minimum: 0, maximum: 2_000, default: 100 }),
 });
-type PlaybackStatus = (typeof AUDITION_PLAYBACK_STATUSES)[number];
 type TimerHandle = ReturnType<typeof setTimeout>;
 type Warning = { code: string; message: string; [key: string]: unknown };
 type AuditionState =
@@ -55,18 +60,12 @@ interface MixerTarget {
   previousSolo: boolean;
 }
 
-interface MixerChange {
-  trackIndex: number;
-  field: "solo";
-  previousValue: boolean;
-  setValue: boolean;
-}
-
 interface RecoveryPayload {
   version: 1;
   savedPlayheadSeconds: number;
   savedStatus: PlaybackStatus;
   mixerChanges: MixerChange[];
+  project?: ProjectWitness;
 }
 
 interface TransitionEntry {
@@ -125,17 +124,21 @@ type RestoreResult =
   | { status: "stale_epoch" }
   | ServiceResult;
 
-const PLAYBACK_STATUS_SET = new Set(AUDITION_PLAYBACK_STATUSES);
+
+const HOST_LOOP_REGION_WARNING = {
+  code: "HOST_LOOP_REGION_ACTIVE",
+  message: "Playback entered looping mode because the host loop region is active.",
+};
 
 export class AuditionService {
-  readonly session: ExclusiveSession;
+  readonly session: ExclusiveSession | DirectHostSession;
   readonly now: () => number;
   readonly setTimeout: (callback: () => unknown, delay: number) => TimerHandle;
   readonly clearTimeout: (timer: TimerHandle) => void;
   readonly auditions: Map<string, AuditionRecord>;
 
   constructor(
-    session: ExclusiveSession,
+    session: ExclusiveSession | DirectHostSession,
     {
       now = () => Date.now(),
       setTimeoutFn = (callback, delay) => setTimeout(callback, delay),
@@ -154,207 +157,267 @@ export class AuditionService {
     const input = normalizeStartRequest(request);
     pruneTerminalAuditions(this.auditions, 63);
     timer.requestCoordinator();
+    if (this.session instanceof DirectHostSession) {
+      return this.session.withExclusive(async (host) => {
+        timer.acquiredCoordinator();
+        const { fromBlick, toBlick, soloTrackIndices, loop } = input;
+        const range = { fromBlick, toBlick, soloTrackIndices };
+        const observed = await host.read("readAuditionV1", { mode: "start", ...range });
+        this.assertNoActiveAudition(observed.epoch);
+        const expected = requireUiCapture(observed.data);
+        if (expected.kind !== "start") throw codedError("HOST_CALL_FAILED", "expected audition preparation read-back");
+        const { kind: _kind, ...facts } = expected;
+        const { fromSeconds, toSeconds } = facts;
+        let report;
+        try {
+          report = await host.commit("commitAuditionV1", { project: observed.project, loop, ...range, expected: facts });
+        } catch (error) {
+          if (!isUnknownHostOutcomeError(error)) throw error;
+          return {
+            ok: false,
+            status: "outcome_unknown",
+            effects: "unknown",
+            error: { code: errorCode(error, "HOST_CALL_FAILED"), message: errorMessage(error), outcome: "unknown", retryable: false },
+            data: {
+              rollback: { attempted: false, verified: null },
+              restoration: [],
+              recovery: {
+                version: 1, project: observed.project, savedPlayheadSeconds: facts.playheadSeconds,
+                savedStatus: facts.playbackStatus, mixerChanges: facts.mixerChanges,
+              },
+            },
+            warnings: [],
+            timings: finishAuditionTiming(timer),
+          };
+        }
+        if (report.status === "rejected") throw codedError(report.error.code, report.error.message);
+        if (report.status !== "verified") {
+          const reverted = report.status === "reverted";
+          return {
+            ok: false,
+            status: reverted ? "rolled_back" : "rollback_failed",
+            effects: reverted ? "reverted" : "may_remain",
+            error: { ...report.error, outcome: reverted ? "unchanged" : "partial", retryable: false },
+            data: {
+              rollback: { attempted: true, verified: reverted },
+              restoration: report.restoration,
+              recovery: report.recovery,
+            },
+            warnings: [],
+            timings: finishAuditionTiming(timer),
+          };
+        }
+        return this.rememberStart(input, report.recovery, fromSeconds, toSeconds, report.playbackStatus,
+          this.now(), observed.epoch, timer);
+      });
+    }
     return this.session.withExclusive(async (host) => {
       timer.acquiredCoordinator();
-      // 同一时间只允许一个 audition：停止其中一个会覆盖另一个的播放/mixer 状态。
-      for (const [existingId, existing] of this.auditions) {
-        if (existing.epoch !== host.epoch()) {
-          if (existing.timer) this.clearTimeout(existing.timer);
-          this.auditions.delete(existingId);
-          continue;
-        }
-        if (isTerminalAuditionState(existing.state)) continue;
-        throw codedError(
-          "AUDITION_ACTIVE",
-          `audition ${existingId} is still active; stop it before starting another`
-        );
+      this.assertNoActiveAudition(host.epoch());
+      const started = await this.startLegacy(host, input);
+      if ("failure" in started && started.failure) return { ...started.failure, timings: finishAuditionTiming(timer) };
+      return this.rememberStart(input, started.recovery, started.fromSeconds, started.toSeconds, started.status,
+        started.playbackStartedAt, host.epoch(), timer);
+    });
+  }
+
+  private assertNoActiveAudition(epoch: number) {
+    // 同一时间只允许一个 audition：停止其中一个会覆盖另一个的播放/mixer 状态。
+    for (const [existingId, existing] of this.auditions) {
+      if (existing.epoch !== epoch) {
+        if (existing.timer) this.clearTimeout(existing.timer);
+        this.auditions.delete(existingId);
+        continue;
       }
-      const capture = createHostScope(host);
-      try {
-        const roots = await capture.roots();
-        const timeAxis = await capture.call(roots.project, "getTimeAxis", [], {
-          inferredType: "TimeAxis",
-        });
-        const trackCount = await capture.call(roots.project, "getNumTracks");
-        for (const index of input.soloTrackIndices) {
-          if (index >= trackCount) {
-            throw codedError(
-              "TRACK_INDEX_OUT_OF_RANGE",
-              `trackIndex ${index} is outside 0-${Math.max(0, trackCount - 1)} (native index ${index + 1})`
-            );
-          }
-        }
+      if (isTerminalAuditionState(existing.state)) continue;
+      throw codedError(
+        "AUDITION_ACTIVE",
+        `audition ${existingId} is still active; stop it before starting another`
+      );
+    }
+  }
 
-        // 先完成全部读取和换算，再触碰任何宿主状态；mutation 阶段失败时做补偿。
-        const savedPlayheadSeconds = await capture.call(roots.playback, "getPlayhead");
-        const savedStatus = await capture.call(roots.playback, "getStatus");
-        const fromSeconds = await capture.call(timeAxis, "getSecondsFromBlick", [input.fromBlick]);
-        const toSeconds = await capture.call(timeAxis, "getSecondsFromBlick", [input.toBlick]);
-        const mixerTargets: MixerTarget[] = [];
-        for (const trackIndex of input.soloTrackIndices) {
-          const track = await capture.call(roots.project, "getTrack", [trackIndex + 1], {
-            inferredType: "Track",
-          });
-          const mixer = await capture.call(track, "getMixer", [], { inferredType: "TrackMixer" });
-          mixerTargets.push({
-            trackIndex,
-            mixer,
-            previousSolo: await capture.call(mixer, "isSolo"),
-          });
-        }
-
-        const mixerChanges: MixerChange[] = [];
-        const warnings: Warning[] = [];
-        let status;
-        let playbackStartedAt;
-        try {
-          // 官方 seek 在播放中会立即续播，严格位置读回前必须先进入 stopped。
-          if (savedStatus !== "stopped") {
-            await capture.call(roots.playback, "stop", []);
-            const observedStoppedStatus = await capture.call(roots.playback, "getStatus");
-            if (observedStoppedStatus !== "stopped") {
-              throw codedError(
-                "POSTCONDITION_FAILED",
-                `playback did not stop before audition seek; observed ${observedStoppedStatus}`
-              );
-            }
-          }
-          for (const target of mixerTargets) {
-            // setter 超时也可能已生效，先记录显式恢复所需的原值。
-            mixerChanges.push({
-              trackIndex: target.trackIndex,
-              field: "solo",
-              previousValue: target.previousSolo,
-              setValue: true,
-            });
-            if (target.previousSolo !== true) {
-              await capture.call(target.mixer, "setSolo", [true]);
-            }
-            const observedSolo = await capture.call(target.mixer, "isSolo");
-            if (observedSolo !== true) {
-              throw codedError(
-                "POSTCONDITION_FAILED",
-                `track ${target.trackIndex} did not enter solo state during audition startup`
-              );
-            }
-          }
-          await capture.call(roots.playback, "seek", [fromSeconds]);
-          const observedStartPlayhead = await capture.call(roots.playback, "getPlayhead");
-          if (Math.abs(observedStartPlayhead - fromSeconds) > PLAYHEAD_EPSILON_SECONDS) {
-            throw codedError(
-              "POSTCONDITION_FAILED",
-              `playhead did not reach the audition start (${fromSeconds}); observed ${observedStartPlayhead}`
-            );
-          }
-          if (input.loop) {
-            await capture.call(roots.playback, "loop", [fromSeconds, toSeconds]);
-          } else {
-            await capture.call(roots.playback, "play", []);
-          }
-          playbackStartedAt = this.now();
-          // getStatus 也在补偿段内：此时播放/solo 已生效，读取失败同样不能残留状态。
-          status = await capture.call(roots.playback, "getStatus");
-          const statusAccepted = input.loop
-            ? status === "looping"
-            : status === "playing" || status === "looping";
-          if (!statusAccepted) {
-            throw codedError(
-              "POSTCONDITION_FAILED",
-              `audition playback did not start; observed ${status}`
-            );
-          }
-          if (!input.loop && status === "looping") {
-            warnings.push({
-              code: "HOST_LOOP_REGION_ACTIVE",
-              message: "Playback entered looping mode because the host loop region is active.",
-            });
-          }
-        } catch (error) {
-          // 启动中途失败：尽力恢复已改的 solo 和 playhead，不留下部分 audition 状态。
-          const compensation = await this._compensateStartFailure(
-            capture,
-            roots,
-            mixerTargets,
-            mixerChanges,
-            savedPlayheadSeconds,
-            savedStatus,
-            error
+  private async startLegacy(host: Parameters<Parameters<ExclusiveSession["withExclusive"]>[0]>[0], input: StartInput) {
+    const capture = createHostScope(host);
+    try {
+      const roots = await capture.roots();
+      const timeAxis = await capture.call(roots.project, "getTimeAxis", [], {
+        inferredType: "TimeAxis",
+      });
+      const trackCount = await capture.call(roots.project, "getNumTracks");
+      for (const index of input.soloTrackIndices) {
+        if (index >= trackCount) {
+          throw codedError(
+            "TRACK_INDEX_OUT_OF_RANGE",
+            `trackIndex ${index} is outside 0-${Math.max(0, trackCount - 1)} (native index ${index + 1})`
           );
-          return { ...compensation, timings: finishAuditionTiming(timer) };
         }
+      }
 
-        const auditionId = `aud_${randomUUID()}`;
-        const recovery: RecoveryPayload = {
-          version: 1,
+      // 先完成全部读取和换算，再触碰任何宿主状态；mutation 阶段失败时做补偿。
+      const savedPlayheadSeconds = await capture.call(roots.playback, "getPlayhead");
+      const savedStatus = await capture.call(roots.playback, "getStatus");
+      const fromSeconds = await capture.call(timeAxis, "getSecondsFromBlick", [input.fromBlick]);
+      const toSeconds = await capture.call(timeAxis, "getSecondsFromBlick", [input.toBlick]);
+      const mixerTargets: MixerTarget[] = [];
+      for (const trackIndex of input.soloTrackIndices) {
+        const track = await capture.call(roots.project, "getTrack", [trackIndex + 1], {
+          inferredType: "Track",
+        });
+        const mixer = await capture.call(track, "getMixer", [], { inferredType: "TrackMixer" });
+        mixerTargets.push({
+          trackIndex,
+          mixer,
+          previousSolo: await capture.call(mixer, "isSolo"),
+        });
+      }
+
+      const mixerChanges: MixerChange[] = [];
+      let status;
+      let playbackStartedAt;
+      try {
+        // 官方 seek 在播放中会立即续播，严格位置读回前必须先进入 stopped。
+        if (savedStatus !== "stopped") {
+          await capture.call(roots.playback, "stop", []);
+          const observedStoppedStatus = await capture.call(roots.playback, "getStatus");
+          if (observedStoppedStatus !== "stopped") {
+            throw codedError(
+              "POSTCONDITION_FAILED",
+              `playback did not stop before audition seek; observed ${observedStoppedStatus}`
+            );
+          }
+        }
+        for (const target of mixerTargets) {
+          // setter 超时也可能已生效，先记录显式恢复所需的原值。
+          mixerChanges.push({
+            trackIndex: target.trackIndex,
+            field: "solo",
+            previousValue: target.previousSolo,
+            setValue: true,
+          });
+          if (target.previousSolo !== true) {
+            await capture.call(target.mixer, "setSolo", [true]);
+          }
+          const observedSolo = await capture.call(target.mixer, "isSolo");
+          if (observedSolo !== true) {
+            throw codedError(
+              "POSTCONDITION_FAILED",
+              `track ${target.trackIndex} did not enter solo state during audition startup`
+            );
+          }
+        }
+        await capture.call(roots.playback, "seek", [fromSeconds]);
+        const observedStartPlayhead = await capture.call(roots.playback, "getPlayhead");
+        if (Math.abs(observedStartPlayhead - fromSeconds) > PLAYHEAD_EPSILON_SECONDS) {
+          throw codedError(
+            "POSTCONDITION_FAILED",
+            `playhead did not reach the audition start (${fromSeconds}); observed ${observedStartPlayhead}`
+          );
+        }
+        if (input.loop) {
+          await capture.call(roots.playback, "loop", [fromSeconds, toSeconds]);
+        } else {
+          await capture.call(roots.playback, "play", []);
+        }
+        playbackStartedAt = this.now();
+        // getStatus 也在补偿段内：此时播放/solo 已生效，读取失败同样不能残留状态。
+        status = await capture.call(roots.playback, "getStatus");
+        const statusAccepted = input.loop
+          ? status === "looping"
+          : status === "playing" || status === "looping";
+        if (!statusAccepted) {
+          throw codedError(
+            "POSTCONDITION_FAILED",
+            `audition playback did not start; observed ${status}`
+          );
+        }
+      } catch (error) {
+        // 启动中途失败：尽力恢复已改的 solo 和 playhead，不留下部分 audition 状态。
+        const compensation = await this._compensateStartFailure(
+          capture,
+          roots,
+          mixerTargets,
+          mixerChanges,
           savedPlayheadSeconds,
           savedStatus,
-          mixerChanges,
-        };
-        const createdAt = this.now();
-        const plannedStopAt = input.autoStop
-          ? playbackStartedAt + Math.max(0, (toSeconds - fromSeconds) * 1000)
-          : null;
-        const audition: AuditionRecord = {
-          id: auditionId,
-          createdAt,
-          epoch: host.epoch(),
-          recovery,
-          range: { fromBlick: input.fromBlick, toBlick: input.toBlick, fromSeconds, toSeconds },
-          loop: input.loop,
-          autoStop: input.autoStop,
-          restore: input.restore,
-          stopToleranceMs: input.stopToleranceMs,
-          endPolicy: input.loop ? "host_loop" : input.autoStop ? "auto_stop" : "caller_stop",
-          state: "playing",
-          transitionHistory: [
-            { state: "scheduled", at: createdAt },
-            { state: "playing", at: createdAt },
-          ],
-          plannedStopAt,
-          playbackStartedAt,
-          timerFiredAt: null,
-          stopRequestedAt: null,
-          hostDispatchAt: null,
-          hostStoppedAt: null,
-          stoppedPlayheadSeconds: null,
-          terminalResult: null,
-          completionPromise: null,
-          timer: null,
-        };
-        this.auditions.set(auditionId, audition);
-        if (input.autoStop && plannedStopAt !== null) {
-          const delay = Math.max(0, plannedStopAt - this.now());
-          audition.timer = this.setTimeout(() => this._completeAutoStop(auditionId), delay);
-        }
-
-        return {
-          ok: true,
-          status: "succeeded",
-          data: {
-            auditionId,
-            playbackStatus: status,
-            range: { fromBlick: input.fromBlick, toBlick: input.toBlick, fromSeconds, toSeconds },
-            loop: input.loop,
-            autoStop: input.autoStop,
-            restore: input.restore,
-            state: audition.state,
-            terminal: false,
-            transitionHistory: audition.transitionHistory,
-            endPolicy: audition.endPolicy,
-            plannedStopAt,
-            playbackStartedAt,
-            soloTrackIndices: input.soloTrackIndices,
-            // 调用方应保存 recovery；server 重启后可用 sv_restore_audition 恢复。
-            recovery,
-            perception: "human_only",
-          },
-          warnings,
-          timings: finishAuditionTiming(timer),
-        };
-      } finally {
-        await capture.releaseAll();
+          error
+        );
+        return { failure: compensation };
       }
-    });
+
+      return { recovery: { version: 1 as const, savedPlayheadSeconds, savedStatus, mixerChanges }, fromSeconds,
+        toSeconds, status, playbackStartedAt };
+    } finally {
+      await capture.releaseAll();
+    }
+  }
+
+  private rememberStart(input: StartInput, recovery: RecoveryPayload, fromSeconds: number, toSeconds: number,
+    status: PlaybackStatus, playbackStartedAt: number, epoch: number, timer: ServiceTiming) {
+    const warnings: Warning[] = [];
+    if (!input.loop && status === "looping") warnings.push(HOST_LOOP_REGION_WARNING);
+    const auditionId = `aud_${randomUUID()}`;
+    const createdAt = this.now();
+    const plannedStopAt = input.autoStop
+      ? playbackStartedAt + Math.max(0, (toSeconds - fromSeconds) * 1000)
+      : null;
+    const audition: AuditionRecord = {
+      id: auditionId,
+      createdAt,
+      epoch,
+      recovery,
+      range: { fromBlick: input.fromBlick, toBlick: input.toBlick, fromSeconds, toSeconds },
+      loop: input.loop,
+      autoStop: input.autoStop,
+      restore: input.restore,
+      stopToleranceMs: input.stopToleranceMs,
+      endPolicy: input.loop ? "host_loop" : input.autoStop ? "auto_stop" : "caller_stop",
+      state: "playing",
+      transitionHistory: [
+        { state: "scheduled", at: createdAt },
+        { state: "playing", at: createdAt },
+      ],
+      plannedStopAt,
+      playbackStartedAt,
+      timerFiredAt: null,
+      stopRequestedAt: null,
+      hostDispatchAt: null,
+      hostStoppedAt: null,
+      stoppedPlayheadSeconds: null,
+      terminalResult: null,
+      completionPromise: null,
+      timer: null,
+    };
+    this.auditions.set(auditionId, audition);
+    if (input.autoStop && plannedStopAt !== null) {
+      const delay = Math.max(0, plannedStopAt - this.now());
+      audition.timer = this.setTimeout(() => this._completeAutoStop(auditionId), delay);
+    }
+
+    return {
+      ok: true,
+      status: "succeeded",
+      data: {
+        auditionId,
+        playbackStatus: status,
+        range: { fromBlick: input.fromBlick, toBlick: input.toBlick, fromSeconds, toSeconds },
+        loop: input.loop,
+        autoStop: input.autoStop,
+        restore: input.restore,
+        state: audition.state,
+        terminal: false,
+        transitionHistory: audition.transitionHistory,
+        endPolicy: audition.endPolicy,
+        plannedStopAt,
+        playbackStartedAt,
+        soloTrackIndices: input.soloTrackIndices,
+        // 调用方应保存 recovery；server 重启后可用 sv_restore_audition 恢复。
+        recovery,
+        perception: "human_only",
+      },
+      warnings,
+      timings: finishAuditionTiming(timer),
+    };
   }
 
   async _compensateStartFailure(
@@ -518,10 +581,10 @@ export class AuditionService {
     audition.stoppedPlayheadSeconds = result.data.observedBeforeStop?.playheadSeconds ?? null;
     const observedUserStop =
       stoppedByUser || result.data.observedBeforeStop?.playbackStatus === "stopped";
-    const terminalState = observedUserStop
-      ? "stopped_by_user"
-      : result.status === "restore_failed"
-        ? "restore_failed"
+    const terminalState = result.status === "restore_failed"
+      ? "restore_failed"
+      : observedUserStop
+        ? "stopped_by_user"
         : audition.restore
           ? "restored"
           : "stopped";
@@ -569,43 +632,54 @@ export class AuditionService {
       return { ...completed, timings: finishAuditionTiming(timer) };
     }
     timer.requestCoordinator();
-    const observed = await this.session.withExclusive(async (host) => {
-      timer.acquiredCoordinator();
-      const capture = createHostScope(host);
-      try {
-        const { playheadSeconds, status } = await timer.measure("hostReadMs", async () => {
-          const roots = await capture.roots();
-          return {
-            playheadSeconds: await capture.call(roots.playback, "getPlayhead"),
-            status: await capture.call(roots.playback, "getStatus"),
-          };
-        });
-        return {
-          ok: true,
-          status: "succeeded",
-          data: {
-            auditionId,
-            playbackStatus: status,
-            playheadSeconds,
-            range: audition.range,
-            loop: audition.loop,
-            autoStop: audition.autoStop,
-            state: audition.state,
-            terminal: false,
-            transitionHistory: audition.transitionHistory,
-            endPolicy: audition.endPolicy,
-            plannedStopAt: audition.plannedStopAt,
-            elapsedMs: this.now() - audition.createdAt,
-            staleEpoch: audition.epoch !== host.epoch(),
-            perception: "human_only",
-          },
-          warnings: [],
-          timings: timer.finish(),
-        };
-      } finally {
-        await capture.releaseAll();
-      }
-    });
+    const describeObserved = ({ playheadSeconds, playbackStatus: status }: PlaybackObservation, epoch: number) => {
+      return {
+        ok: true,
+        status: "succeeded",
+        data: {
+          auditionId,
+          playbackStatus: status,
+          playheadSeconds,
+          range: audition.range,
+          loop: audition.loop,
+          autoStop: audition.autoStop,
+          state: audition.state,
+          terminal: false,
+          transitionHistory: audition.transitionHistory,
+          endPolicy: audition.endPolicy,
+          plannedStopAt: audition.plannedStopAt,
+          elapsedMs: this.now() - audition.createdAt,
+          staleEpoch: audition.epoch !== epoch,
+          perception: "human_only",
+        },
+        warnings: [],
+        timings: timer.finish(),
+      };
+    };
+    const observed = this.session instanceof DirectHostSession
+      ? await this.session.withExclusive(async (host) => {
+        timer.acquiredCoordinator();
+        const { data, epoch } = await timer.measure("hostReadMs", () => host.read("readAuditionV1", { mode: "playback" }));
+        const playback = requireUiCapture(data);
+        if (playback.kind !== "playback") throw codedError("HOST_CALL_FAILED", "expected playback read-back");
+        return describeObserved(playback, epoch);
+      })
+      : await this.session.withExclusive(async (host) => {
+        timer.acquiredCoordinator();
+        const capture = createHostScope(host);
+        try {
+          const playback = await timer.measure("hostReadMs", async () => {
+            const roots = await capture.roots();
+            return {
+              playheadSeconds: await capture.call(roots.playback, "getPlayhead"),
+              playbackStatus: await capture.call(roots.playback, "getStatus"),
+            };
+          });
+          return describeObserved(playback, host.epoch());
+        } finally {
+          await capture.releaseAll();
+        }
+      });
     if (
       audition.autoStop &&
       observed.data.playbackStatus === "stopped" &&
@@ -736,14 +810,15 @@ export class AuditionService {
       });
     } catch (error) {
       // 逃生通道的恢复失败同样要结构化并交还 payload 供重试，不能裸抛 INTERNAL_ERROR。
+      const unknown = isUnknownHostOutcomeError(error);
       return {
         ok: false,
         status: "restore_failed",
-        effects: "may_remain",
+        effects: unknown ? "unknown" : "may_remain",
         error: {
           code: errorCode(error, "HOST_CALL_FAILED"),
           message: error instanceof Error ? error.message : String(error),
-          outcome: "partial",
+          outcome: unknown ? "unknown" : "partial",
           retryable: false,
         },
         data: { recovery, terminal: true, perception: "human_only" },
@@ -807,6 +882,12 @@ export class AuditionService {
       onAcquired = null,
     }: RestoreOptions = {}
   ): Promise<RestoreResult> {
+    if (this.session instanceof DirectHostSession) {
+      if (!isDirectAuditionRecovery(recovery)) {
+        throw codedError("INVALID_ARGUMENTS", "direct audition recovery requires a project witness from sv_start_audition");
+      }
+      return this.restoreDirect(this.session, recovery, { expectedEpoch, restoreState, preserveObservedStop, onAcquired });
+    }
     return this.session.withExclusive(async (host) => {
       onAcquired?.();
       // stop 携带 audition 的 epoch；sv_restore_audition 是显式逃生通道，不带该约束。
@@ -823,29 +904,7 @@ export class AuditionService {
         await capture.call(roots.playback, "stop", []);
         const stoppedStatus = await capture.call(roots.playback, "getStatus");
         const hostStoppedAt = this.now();
-        if (!restoreState) {
-          const playbackStopped = stoppedStatus === "stopped";
-          return {
-            ok: playbackStopped,
-            status: playbackStopped ? "stopped" : "restore_failed",
-            effects: playbackStopped ? "verified" : "may_remain",
-            data: {
-              playbackStatus: stoppedStatus,
-              playbackStopped,
-              observedBeforeStop,
-              hostStoppedAt,
-              restoration: [],
-            },
-            warnings: playbackStopped
-              ? []
-              : [
-                  {
-                    code: "RESTORE_INCOMPLETE",
-                    message: `Playback did not stop; observed status ${stoppedStatus}.`,
-                  },
-                ],
-          };
-        }
+        if (!restoreState) return describeStop(stoppedStatus, observedBeforeStop, hostStoppedAt);
         const restoration: Array<Record<string, unknown> & { restored: boolean; reason?: string }> = [];
         for (const change of recovery.mixerChanges) {
           const track = await capture.call(roots.project, "getTrack", [change.trackIndex + 1], {
@@ -890,66 +949,134 @@ export class AuditionService {
           roots.playback,
           expectedPlaybackStatus
         );
-        const playbackStatus = playbackState.observed;
-        const playbackStopped = playbackStatus === "stopped";
-        const skippedUserChanges = restoration.filter((entry) => entry.reason === "user_modified");
-        const failedRestores = restoration.filter(
-          (entry) => !entry.restored && entry.reason !== "user_modified"
-        );
-        const allRestored =
-          failedRestores.length === 0 && playheadRestored && playbackState.restored;
-        const warnings: Warning[] = [];
-        if (skippedUserChanges.length > 0) {
-          warnings.push({
-            code: "RESTORE_SKIPPED_USER_CHANGES",
-            message:
-              "Some mixer fields were changed after the audition started and were left untouched.",
-          });
-        }
-        if (userStopPreserved) {
-          warnings.push({
-            code: "USER_STOP_PRESERVED",
-            message: "Playback remains stopped because the user stopped the automatic audition.",
-          });
-        }
-        if (!allRestored) {
-          warnings.push({
-            code: "RESTORE_INCOMPLETE",
-            message: !playbackState.restored
-              ? `Playback state did not restore to ${expectedPlaybackStatus}; observed ${playbackStatus}.`
-              : !playheadRestored
-                ? "The playhead did not read back at the saved position."
-                : "One or more mixer fields did not read back as their pre-audition values.",
-          });
-        }
-        return {
-          ok: allRestored,
-          status: allRestored
-            ? skippedUserChanges.length > 0
-              ? "partially_restored"
-              : "succeeded"
-            : "restore_failed",
-          effects: allRestored ? "verified" : "may_remain",
-          data: {
-            playbackStatus,
-            playbackStopped,
-            playbackStateRestored: playbackState.restored,
-            savedPlaybackStatus: recovery.savedStatus,
-            expectedPlaybackStatus,
-            userStopPreserved,
-            observedBeforeStop,
-            hostStoppedAt,
-            playheadSeconds,
-            playheadRestored,
-            restoration,
-          },
-          warnings,
-        };
+        return describeRestore(recovery, observedBeforeStop, hostStoppedAt, restoration, playheadSeconds,
+          playheadRestored, playbackState, expectedPlaybackStatus, userStopPreserved);
       } finally {
         await capture.releaseAll();
       }
     });
   }
+
+  private restoreDirect(session: DirectHostSession, recovery: DirectAuditionRecovery, options: RestoreOptions): Promise<RestoreResult> {
+    return session.withExclusive(async (host) => {
+      options.onAcquired?.();
+      if (options.expectedEpoch !== undefined && host.epoch() !== options.expectedEpoch) return { status: "stale_epoch" };
+      const report = await host.commit("restoreAuditionV1", {
+        ...recovery, restoreState: options.restoreState ?? true, preserveObservedStop: options.preserveObservedStop ?? false,
+      });
+      const hostStoppedAt = this.now();
+      if (report.status !== "verified") {
+        if (report.status === "rejected" && report.reason === "project_changed" && options.expectedEpoch !== undefined) {
+          return { status: "stale_epoch" };
+        }
+        throw codedError(report.error.code, report.error.message);
+      }
+      const { stoppedStatus, observedBeforeStop, restored } = report;
+      if (!restored) return withRecoveryOnFailure(describeStop(stoppedStatus, observedBeforeStop, hostStoppedAt), recovery);
+      const userStopPreserved = options.preserveObservedStop === true && observedBeforeStop.playbackStatus === "stopped";
+      const expected = userStopPreserved ? "stopped" : recovery.savedStatus;
+      const playbackState = { observed: restored.playbackStatus, restored: restored.playbackStatus === expected };
+      const playheadRestored = Math.abs(restored.playheadSeconds - recovery.savedPlayheadSeconds) <= PLAYHEAD_EPSILON_SECONDS;
+      return withRecoveryOnFailure(describeRestore(recovery, observedBeforeStop, hostStoppedAt, restored.restoration,
+        restored.playheadSeconds, playheadRestored, playbackState, expected, userStopPreserved), recovery);
+    });
+  }
+}
+
+function withRecoveryOnFailure(result: ServiceResult, recovery: DirectAuditionRecovery): ServiceResult {
+  return result.ok ? result : { ...result, data: { ...result.data, recovery } };
+}
+
+function describeStop(stoppedStatus: PlaybackStatus, observedBeforeStop: PlaybackObservation, hostStoppedAt: number): ServiceResult {
+  const playbackStopped = stoppedStatus === "stopped";
+  return {
+    ok: playbackStopped,
+    status: playbackStopped ? "stopped" : "restore_failed",
+    effects: playbackStopped ? "verified" : "may_remain",
+    data: {
+      playbackStatus: stoppedStatus,
+      playbackStopped,
+      observedBeforeStop,
+      hostStoppedAt,
+      restoration: [],
+    },
+    warnings: playbackStopped
+      ? []
+      : [
+          {
+            code: "RESTORE_INCOMPLETE",
+            message: `Playback did not stop; observed status ${stoppedStatus}.`,
+          },
+        ],
+  };
+}
+
+function describeRestore(
+  recovery: RecoveryPayload,
+  observedBeforeStop: PlaybackObservation,
+  hostStoppedAt: number,
+  restoration: { restored: boolean; reason?: string }[],
+  playheadSeconds: number,
+  playheadRestored: boolean,
+  playbackState: { observed: PlaybackStatus; restored: boolean },
+  expectedPlaybackStatus: PlaybackStatus,
+  userStopPreserved: boolean
+): ServiceResult {
+  const playbackStatus = playbackState.observed;
+  const playbackStopped = playbackStatus === "stopped";
+  const skippedUserChanges = restoration.filter((entry) => entry.reason === "user_modified");
+  const failedRestores = restoration.filter(
+    (entry) => !entry.restored && entry.reason !== "user_modified"
+  );
+  const allRestored =
+    failedRestores.length === 0 && playheadRestored && playbackState.restored;
+  const warnings: Warning[] = [];
+  if (skippedUserChanges.length > 0) {
+    warnings.push({
+      code: "RESTORE_SKIPPED_USER_CHANGES",
+      message:
+        "Some mixer fields were changed after the audition started and were left untouched.",
+    });
+  }
+  if (userStopPreserved) {
+    warnings.push({
+      code: "USER_STOP_PRESERVED",
+      message: "Playback remains stopped because the user stopped the automatic audition.",
+    });
+  }
+  if (!allRestored) {
+    warnings.push({
+      code: "RESTORE_INCOMPLETE",
+      message: !playbackState.restored
+        ? `Playback state did not restore to ${expectedPlaybackStatus}; observed ${playbackStatus}.`
+        : !playheadRestored
+          ? "The playhead did not read back at the saved position."
+          : "One or more mixer fields did not read back as their pre-audition values.",
+    });
+  }
+  return {
+    ok: allRestored,
+    status: allRestored
+      ? skippedUserChanges.length > 0
+        ? "partially_restored"
+        : "succeeded"
+      : "restore_failed",
+    effects: allRestored ? "verified" : "may_remain",
+    data: {
+      playbackStatus,
+      playbackStopped,
+      playbackStateRestored: playbackState.restored,
+      savedPlaybackStatus: recovery.savedStatus,
+      expectedPlaybackStatus,
+      userStopPreserved,
+      observedBeforeStop,
+      hostStoppedAt,
+      playheadSeconds,
+      playheadRestored,
+      restoration,
+    },
+    warnings,
+  };
 }
 
 async function restoreSavedPlaybackState(
@@ -1079,14 +1206,15 @@ function finishAuditionTiming(timer: ServiceTiming) {
 }
 
 function autoStopFailure(audition: AuditionRecord, cause: unknown): ServiceResult {
+  const unknown = isUnknownHostOutcomeError(cause);
   return {
     ok: false,
     status: "restore_failed",
-    effects: "may_remain",
+    effects: unknown ? "unknown" : "may_remain",
     error: {
       code: errorCode(cause, "HOST_CALL_FAILED"),
       message: cause instanceof Error ? cause.message : String(cause),
-      outcome: "partial",
+      outcome: unknown ? "unknown" : "partial",
       retryable: false,
     },
     data: {
@@ -1105,14 +1233,15 @@ function autoStopFailure(audition: AuditionRecord, cause: unknown): ServiceResul
 // 显式 stop 的恢复中途抛错：与 autoStopFailure 同构的结构化终态（含 recovery 逃生通道），
 // 只是没有 autoStop 计时段。
 function explicitStopFailure(audition: AuditionRecord, cause: unknown): ServiceResult {
+  const unknown = isUnknownHostOutcomeError(cause);
   return {
     ok: false,
     status: "restore_failed",
-    effects: "may_remain",
+    effects: unknown ? "unknown" : "may_remain",
     error: {
       code: errorCode(cause, "HOST_CALL_FAILED"),
       message: cause instanceof Error ? cause.message : String(cause),
-      outcome: "partial",
+      outcome: unknown ? "unknown" : "partial",
       retryable: false,
     },
     data: {
@@ -1135,6 +1264,12 @@ function recoveryEquals(left: unknown, right: unknown): boolean {
   if (left.version !== right.version) return false;
   if (left.savedPlayheadSeconds !== right.savedPlayheadSeconds) return false;
   if (left.savedStatus !== right.savedStatus) return false;
+  if (left.project !== undefined || right.project !== undefined) {
+    if (!isDirectAuditionRecovery(left) || !isDirectAuditionRecovery(right)) return false;
+    if (left.project.fileName !== right.project.fileName || left.project.mainGroups.length !== right.project.mainGroups.length
+      || !left.project.mainGroups.every((group, index) => group.trackIndex === right.project.mainGroups[index].trackIndex
+        && group.uuid === right.project.mainGroups[index].uuid)) return false;
+  }
   const leftChanges = Array.isArray(left.mixerChanges) ? left.mixerChanges : [];
   const rightChanges = Array.isArray(right.mixerChanges) ? right.mixerChanges : [];
   return (
@@ -1171,6 +1306,10 @@ function pruneTerminalAuditions(
   }
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function errorCode(error: unknown, fallback: string): string {
   return isRecord(error) && typeof error.code === "string" ? error.code : fallback;
 }
@@ -1179,9 +1318,6 @@ function isNonNegativeSafeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function isPlaybackStatus(value: unknown): value is PlaybackStatus {
-  return AUDITION_PLAYBACK_STATUSES.some((status) => status === value);
-}
 
 function isMixerChange(value: unknown): value is MixerChange {
   return isRecord(value)
@@ -1198,7 +1334,6 @@ function isRecoveryPayload(value: unknown): value is RecoveryPayload {
     && Number.isFinite(value.savedPlayheadSeconds)
     && value.savedPlayheadSeconds >= 0
     && isPlaybackStatus(value.savedStatus)
-    && PLAYBACK_STATUS_SET.has(value.savedStatus)
     && Array.isArray(value.mixerChanges)
     && value.mixerChanges.every(isMixerChange);
 }

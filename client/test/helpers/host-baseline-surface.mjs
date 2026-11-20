@@ -5,10 +5,9 @@ import { ListToolsRequestSchema } from "../../node_modules/@modelcontextprotocol
 import { INTERFACE_VERSION } from "../../dist/index.js";
 import { registerMcpDispatch } from "../../dist/mcp/dispatch.js";
 import { registerMcpResources } from "../../dist/mcp/resources.js";
-import { createServiceContainer } from "../../dist/mcp/service-container.js";
+import { createDirectServiceContainer } from "../../dist/mcp/service-container.js";
 import { compactFacade, enabledTools } from "../../dist/mcp/tool-registry.js";
 import { fileURLToPath } from "node:url";
-import { traceHostBridge } from "./host-request-trace.mjs";
 import { createPitchHostModel } from "./pitch-host.mjs";
 
 const moduleDir = fileURLToPath(new URL("../../dist/", import.meta.url));
@@ -48,54 +47,38 @@ export function createSurfacePitchHost() {
   return model;
 }
 
-// 现有领域模型说 lease 契约。这层让真实 HostSession 对模型运行旧命令协议。
-function toWire(value, typed = false) {
-  if (value === null || value === undefined) return typed ? { $sv: "nil" } : value ?? undefined;
-  if (Array.isArray(value)) {
-    if (!typed) return value.map((item) => toWire(item));
-    return { $sv: "array", length: value.length, entries: value.map((item, i) => [i, toWire(item, true)]) };
-  }
-  if (typeof value !== "object") return value;
-  if (Object.hasOwn(value, "__handle__")) {
-    const { __handle__: id, __type__: type } = value;
-    return typed ? { $sv: "handle", id, type } : { __handle__: id, __type__: type };
-  }
-  const entries = Object.entries(value).map(([key, nested]) => [key, toWire(nested, typed)]);
-  return typed ? { $sv: "map", entries } : Object.fromEntries(entries);
-}
-
-function modelBridge(host) {
-  return {
-    getStatus: () => ({ state: "attached", epoch: 1, proto: 2 }),
-    supportsOp: (op) => host.supportsOp?.(op) === true,
-    async call(command) {
-      const { op, handle, method, field, args, resultFormat } = command;
-      const target = handle === undefined ? undefined : { __handle__: handle };
-      if (op === "root") return toWire(await host.roots());
-      if (op === "ping") return "pong";
-      if (op === "free") {
-        await host.free(target);
-        return true;
-      }
-      if (op === "index") return toWire(await host.index({ handle: target, field }));
-      if (op === "call") {
-        if (method === "getHostInfo") return {
-          hostName: "Synthesizer V Studio 2 Pro", hostVersion: "2.2.1", hostVersionNumber: 131585,
-        };
-        return toWire(await host.call({ handle: target, method, args }), resultFormat === "typed-v2");
-      }
-      if (host.supportsOp?.(op)) return toWire(await host.bulk(command));
-      throw new Error(`Unexpected bridge opcode ${op}`);
+// 参考模型直接实现领域服务的 lease 契约。记录进入 lease 的次数，以验证缓存读取不访问宿主。
+export async function openSurface({ host }) {
+  const requests = [];
+  let epoch = 1;
+  const getStatus = () => ({
+    state: "attached", epoch,
+    identity: { hostName: "Synthesizer V Studio 2 Pro", hostVersion: "2.2.1" },
+  });
+  const lease = {
+    roots: () => host.roots(),
+    call: (request) => host.call(request),
+    index: (request) => host.index(request),
+    free: (handle) => host.free(handle),
+    supportsOp: (operation) => host.supportsOp?.(operation) === true,
+    bulk: (request) => host.bulk(request),
+    status: getStatus,
+    epoch: () => epoch,
+  };
+  const session = {
+    getStatus,
+    async withExclusive(work) {
+      requests.push(epoch);
+      return work(lease);
     },
   };
+  const surface = await openDirectSurface(session);
+  return Object.assign(surface, { requests, advanceEpoch: () => { epoch++; } });
 }
 
-export async function openSurface(model) {
-  const container = createServiceContainer(hostProfileDir);
-  const trace = traceHostBridge(modelBridge(model.host));
-  // PipeRelay 从未 init。真实容器仍使用同一个 HostSession、store、ledger 和 validators。
-  Object.assign(container.bridge, trace.proxy);
-  container.bridge.emit("attach", { epoch: 1 });
+// 与生产入口相同的 MCP dispatcher、资源和服务容器，宿主由调用方显式提供。
+export async function openDirectSurface(session) {
+  const container = createDirectServiceContainer(session, { hostProfileDir });
   const server = new Server({ name: "baseline", version: INTERFACE_VERSION }, {
     capabilities: { tools: {}, resources: {} },
   });
@@ -107,7 +90,7 @@ export async function openSurface(model) {
   await server.connect(serverTransport);
   await client.connect(clientTransport);
   return {
-    client, container, requests: trace.requests,
+    client, container,
     callTool(operation, args) {
       if (operation === "sv_describe") return client.callTool({ name: operation, arguments: args });
       const { facade: name } = compactFacade.catalog(INTERFACE_VERSION).facades.find((entry) =>

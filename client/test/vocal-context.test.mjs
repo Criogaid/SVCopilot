@@ -623,14 +623,13 @@ test("large specialist evidence is retrievable before the representative cap", a
 });
 
 test("wired analysis facade retrieves all escaped multibyte specialist evidence through artifact pages", async (t) => {
-  const { createServiceContainer } = await import("../dist/mcp/service-container.js");
+  const { createDirectServiceContainer } = await import("../dist/mcp/service-container.js");
   const { registerMcpDispatch } = await import("../dist/mcp/dispatch.js");
   const { REPRESENTATIVE_LIST_MAX_ITEMS: cap, COMPACT_MAX_BYTES } = await import("../dist/foundation/response-budget.js");
   const { contentHash } = await import("../dist/foundation/canonical-json.js");
-  const { fileURLToPath } = await import("node:url");
-  const container = createServiceContainer(fileURLToPath(new URL("../host-profiles", import.meta.url)));
+  const container = createDirectServiceContainer();
   let hostCalls = 0;
-  for (const method of ["call", "index", "roots", "free"]) {
+  for (const method of ["withExclusive", "ping"]) {
     container.hostSession[method] = async () => { hostCalls += 1; throw new Error("analysis must not access host"); };
   }
   const count = cap + 11;

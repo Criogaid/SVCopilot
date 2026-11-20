@@ -4,7 +4,6 @@
 // server 发起覆盖成功/失败/分析/规划/事务各类信封的调用，逐个检查根级字段是否已在
 // root-envelope.js 登记。新服务往根上加字段时，这个测试立即失败——而不是等到某个
 // 客户端发现契约变了。
-import "./helpers/pipe-namespace.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import path from "node:path";

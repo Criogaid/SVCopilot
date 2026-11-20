@@ -1,9 +1,7 @@
-import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
-import { promisify } from "node:util";
 
 import {
   compileHostBehaviorProfile,
@@ -15,14 +13,9 @@ import { evaluateTimeAxisProbe } from "./lib/time-axis-evidence.mjs";
 import { normalizeTempoMarks } from "../dist/foundation/musical-time.js";
 import { terminologyDictionary } from "../dist/mcp/terminology.js";
 
-const execFileAsync = promisify(execFile);
-const DEFAULT_PROBE_CLI = process.env.APPDATA
-  ? path.join(process.env.APPDATA, "Dreamtonics", "Synthesizer V Studio 2", "scripts", "SVLiveProbe", "sv-live-probe.mjs")
-  : null;
-
-async function main(args = process.argv.slice(2)) {
+function main(args = process.argv.slice(2)) {
   const options = parseArgs(args);
-  const capture = options.directEvidence ? readDirectEvidence(options.directEvidence) : await runLegacyProbes(options);
+  const capture = readDirectEvidence(options.directEvidence);
   const timeAxisReports = options.timeAxisEvidence.map((input) =>
     JSON.parse(readFileSync(path.resolve(input), "utf8"))
   );
@@ -103,75 +96,6 @@ function readDirectEvidence(input) {
   };
 }
 
-async function runLegacyProbes(options) {
-  const selectedProbe = options.probeCli ?? DEFAULT_PROBE_CLI;
-  if (!selectedProbe) throw new Error("SV Live Probe CLI not specified and APPDATA is unavailable; pass --probe-cli");
-  const probeCli = path.resolve(selectedProbe);
-  if (!existsSync(probeCli)) {
-    throw new Error(`SV Live Probe CLI not found: ${probeCli}`);
-  }
-
-  const hostEnvelope = await runProbe(probeCli, ["host"]);
-  const groupsEnvelope = await runProbe(probeCli, ["groups", "--max-groups", "2048"]);
-  const selected = selectPitchOccurrence(groupsEnvelope);
-  const pitchEnvelope = await runProbe(probeCli, [
-    "pitch",
-    "--track",
-    String(selected.trackIndex),
-    "--group",
-    String(selected.groupIndex),
-    "--frames",
-    String(options.frames),
-    "--repeat",
-    String(options.repeat),
-    "--delay-ms",
-    String(options.delayMs),
-  ]);
-  return { hostEnvelope, groupsEnvelope, pitchEnvelope };
-}
-
-async function runProbe(probeCli, args) {
-  const { stdout } = await execFileAsync(process.execPath, [probeCli, ...args], {
-    encoding: "utf8",
-    maxBuffer: 2 * 1024 * 1024,
-    windowsHide: true,
-  });
-  return JSON.parse(stdout);
-}
-
-function selectPitchOccurrence(groupsEnvelope) {
-  const groups = groupsEnvelope?.result?.groups;
-  if (!Array.isArray(groups)) throw new Error("SV Live Probe groups response is malformed");
-  const candidates = groups.filter(
-    (item) =>
-      item &&
-      item.instrumental !== true &&
-      Number.isSafeInteger(item.noteCount) &&
-      item.noteCount > 0 &&
-      Number.isSafeInteger(item.trackIndex) &&
-      Number.isSafeInteger(item.groupIndex)
-  );
-  candidates.sort((a, b) => scorePitchCandidate(b) - scorePitchCandidate(a));
-  if (candidates.length === 0) {
-    throw new Error("no non-empty vocal occurrence is available for computed-pitch observation");
-  }
-  return candidates[0];
-}
-
-function scorePitchCandidate(item) {
-  let score = 0;
-  if (item.timeOffsetBlick !== 0) score += 4;
-  if (item.pitchOffset !== 0) score += 2;
-  if (
-    Number.isSafeInteger(item.referenceOnsetBlick) &&
-    Number.isSafeInteger(item.targetFirstNoteOnsetBlick) &&
-    item.referenceOnsetBlick !== item.timeOffsetBlick + item.targetFirstNoteOnsetBlick
-  ) {
-    score += 1;
-  }
-  return score;
-}
-
 function resolveOutputPath(explicit, profileId) {
   if (explicit) return path.resolve(explicit);
   const root =
@@ -190,11 +114,8 @@ function parseArgs(args) {
   const options = {
     output: null,
     baseline: null,
-    probeCli: null,
+    directEvidence: null,
     force: false,
-    frames: 160,
-    repeat: 3,
-    delayMs: 250,
     timeAxisEvidence: [],
   };
   for (let index = 0; index < args.length; index += 1) {
@@ -210,30 +131,22 @@ function parseArgs(args) {
       index += 1;
       continue;
     }
-    if (["--output", "--baseline", "--probe-cli", "--direct-evidence"].includes(arg)) {
+    if (["--output", "--baseline", "--direct-evidence"].includes(arg)) {
       const value = args[index + 1];
       if (!value) throw new Error(`${arg} requires a value`);
       options[arg.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value;
       index += 1;
       continue;
     }
-    if (["--frames", "--repeat", "--delay-ms"].includes(arg)) {
-      const value = Number(args[index + 1]);
-      const minimum = arg === "--delay-ms" ? 0 : arg === "--repeat" ? 2 : 1;
-      if (!Number.isSafeInteger(value) || value < minimum) {
-        throw new Error(`${arg} requires an integer >= ${minimum}`);
-      }
-      const key = arg === "--delay-ms" ? "delayMs" : arg.slice(2);
-      options[key] = value;
-      index += 1;
-      continue;
-    }
     throw new Error(`unknown argument: ${arg}`);
   }
+  if (!options.directEvidence) throw new Error("--direct-evidence is required");
   return options;
 }
 
-main().catch((error) => {
+try {
+  main();
+} catch (error) {
   console.error(`[host-profile] ${error.message}`);
   process.exitCode = 1;
-});
+}

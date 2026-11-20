@@ -2,9 +2,9 @@
 
 SV Copilot 在 AI 客户端与 Synthesizer V 之间处理音乐编辑。AI 通过 stdio 调用它的工具。可视音高入口作为 MCP 客户端连接宿主，读取选区、修改音高控件，再返回写入后的曲线图。
 
-在 SV2 仓库根目录运行 `npm --prefix client ci`，把 AI 客户端的 stdio 命令设为 `node`，参数填 `client/dist/visual-pitch/mcp.js` 的绝对路径。选中一句音符后，可以先说“把最后一个音的尾部轻轻往下收”，看图再说“晚一点，幅度减半”。[三轮中文示例与读回图](examples/visual-pitch/README.md)
+在 SV2 仓库根目录运行 `npm --prefix client ci`，把 AI 客户端的 stdio 命令设为 `node`，参数填 `client/dist/index.js` 的绝对路径。选中一句音符后，可以先说“把最后一个音的尾部轻轻往下收”，看图再说“晚一点，幅度减半”。[三轮中文示例与读回图](examples/visual-pitch/README.md)
 
-下面介绍原有的 PIPE 综合助手。它使用独立入口，支持读取音符、歌词和参数、预演和提交。
+同一个入口还提供读取音符、歌词和参数、预演和提交的音乐工具。
 
 ## 准备
 
@@ -32,15 +32,12 @@ winget install --id Git.Git -e
 
 安装后关闭 PowerShell，再重新打开。`node --version` 显示的第一个数字必须不小于 `22`。
 
-## 启用 PIPE 综合助手
+## 构建服务
 
-在 SV2 仓库根目录打开 PowerShell。构建应用后，只需把 SynthV 要加载的脚本复制到用户脚本目录。
+在 SV2 仓库根目录打开 PowerShell，构建应用并取得入口路径。
 
 ```powershell
 npm --prefix client ci
-$scriptDir = Join-Path $env:APPDATA "Dreamtonics\Synthesizer V Studio 2\scripts\SV Copilot"
-New-Item -ItemType Directory -Path $scriptDir -Force | Out-Null
-Copy-Item client/staging/StartSynthVCopilotPipe.lua (Join-Path $scriptDir "StartSynthVCopilot.lua") -Force
 (Resolve-Path client/dist/index.js).Path
 ```
 
@@ -81,9 +78,7 @@ Copy-Item client/staging/StartSynthVCopilotPipe.lua (Join-Path $scriptDir "Start
 1. 打开 Synthesizer V Studio 2 和要编辑的工程。
 2. 先保存工程，重要工程建议另存一个副本。
 3. 启动配置好 SV Copilot 的 AI 客户端。
-4. 在 SynthV 中点击 **Scripts → Rescan**。
-5. 点击 **Scripts → SV Copilot → Start SV Copilot (pipe)**。
-6. 对 AI 说：“检查 SV Copilot 连接。”连接正常时会得到 `pong`。
+4. 确认 SynthV 已启用本机宿主服务，然后对 AI 说：“检查 SV Copilot 连接。”
 
 ## 可以直接这样说
 
@@ -103,16 +98,13 @@ Copy-Item client/staging/StartSynthVCopilotPipe.lua (Join-Path $scriptDir "Start
 - 一次高层修改通常只占一个用户 Undo，发现不满意可以撤销。
 - 不要自动重试 `outcome_unknown`、`partial` 或恢复失败。出现这些状态时先停止，让 AI 重新读取工程并确认实际结果。
 - AI 可以控制试听，但听不到声音。自然度、咬字、音色和情绪必须由你自己听。
+- 需要显式恢复试听时，传回本次 `start` 返回的完整 `recovery`。直连版本用其中的 `project` 核对工程身份，旧 PIPE 会话保存的恢复记录缺少这个字段。
 
 ## 开发与维护
 
 日常音乐编辑使用 `sv_read`、`sv_plan`、`sv_edit`；和声目标可用 `sv_edit` 的 `clone_track` 从现有模板准备。基本试听保留 `sv_audition` 的 `start/get/stop/restore`，自动 A/B 编排已移除。
 
-`sv_maintenance` 集中官方 API 的 `search_api/describe_api/root/call/index/free`，参数仍由 `sv_describe` 发现。它在工具目录中可见，是明确的开发维护边界，不是权限隔离或另一套运行模式。原 `sv_raw` 与 `run` 工作流已移除，没有兼容别名。
-
-例如先以 `sv_maintenance` 调用 `{"operation":"search_api","arguments":{"query":"getFileName"}}`，再查 `describe_api` 的 `{"class":"Project","method":"getFileName"}`；`root` 返回的完整带 epoch 句柄可传给 `call`，用完通过 `free` 释放。保持宿主原生索引和参数类型，重连后重新获取句柄。
-
-原始 `call` 可以写入，但不提供音乐事务的 dry-run、Undo 分组、读回验证、回滚或 Context 自动失效保证。不要自动重试不确定的写入；任何原始写入或不确定结果后重新捕获 Context，不能继续使用旧快照。
+`sv_maintenance` 提供官方 API 的 `search_api` 和 `describe_api`。例如先搜索 `{"operation":"search_api","arguments":{"query":"getFileName"}}`，再用 `describe_api` 查询 `{"class":"Project","method":"getFileName"}`。参数可通过 `sv_describe` 发现。
 
 Retry eligibility follows the transaction status. Error details for phrase, curve, and pitch-control edits do not carry a separate retry flag; an uncertain write must be inspected before further edits.
 
@@ -130,16 +122,12 @@ Harmony `sustain` uses the first eligible source lyric after the target offset. 
 
 ## 常见问题
 
-### 找不到 SV Copilot 脚本
-
-重新执行安装命令中的 `Copy-Item`，然后在 SynthV 点击 **Scripts → Rescan**。
-
 ### 连接检查没有返回 pong
 
 确认：
 
 1. AI 客户端已经重启并加载 MCP 配置。
-2. SynthV 中已经运行 **Start SV Copilot (pipe)**。
+2. SynthV 已启用本机宿主服务。
 3. MCP 配置中的 `client/dist/index.js` 路径存在。
 
 也可以在 `client` 目录运行连接诊断。
@@ -168,8 +156,6 @@ SV Copilot 会在证据不足时拒绝修改，不会猜测宿主行为。让 AI
 npm --prefix client ci
 ```
 
-如果桥接脚本有更新，再执行一次安装部分的 `Copy-Item`，然后在 SynthV 中 Rescan。
-
 ## 开发者命令
 
 新检出需要使用旧助手的 API 搜索或运行完整测试时，可在 `client` 依次执行 `npm run download:sv-api` 和 `npm run parse:sv-api`。下载的官方文档和生成的索引保存在本地 `api-docs/`。Lua 离线测试使用 PATH 中的 `lua`，也可以把 `LUA_BIN` 设为 Lua 5.4 可执行文件的完整路径。
@@ -183,3 +169,11 @@ npm run doctor
 ```
 
 第三方依赖和许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 串行实机验收
+
+从仓库根目录执行。启动器会在当前没有 SynthV 工程会话时启动一个专用空白工程，使用同一条合成旋律检查歌词计划、音符和曲线写回、乐句、声线读取及试听恢复。检查结果和夹具清理读回写入 `client/tools/out/music-acceptance/acceptance.json`。
+
+```powershell
+python -X utf8 client/tools/direct-host-session.py --host-session-dir tools -- node client/tools/visual-pitch-demo.mjs --owned-acceptance client/tools/out/music-acceptance
+```

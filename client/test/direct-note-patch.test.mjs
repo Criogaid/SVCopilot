@@ -234,7 +234,7 @@ async function setup(t, { initialPhonemes = null } = {}) {
     t.after(() => pipe.close());
     pipe.container.notePatchService.now = now;
     return Object.assign((operation, args) => pipe.callTool(operation, args).then(callData), {
-      advanceEpoch: () => pipe.container.bridge.emit("attach", { epoch: pipe.container.hostSession.getStatus().epoch + 1 }),
+      advanceEpoch: pipe.advanceEpoch,
       requests: pipe.requests,
     });
   };

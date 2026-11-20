@@ -60,7 +60,7 @@ const FACADE_DESCRIPTIONS: Record<FacadeGroup, string> = {
   edit: "Commit a verified mutation to the project or editor state.",
   audition: "Non-blocking human playback with stop and recovery.",
   artifact: "Read or release an immutable artifact lease.",
-  maintenance: "Development/maintenance only: official API lookup and raw host calls, not verified music transactions. Never retry uncertain writes; recapture after raw writes. Free returned handles.",
+  maintenance: "Search and describe the official SynthV API catalog.",
 };
 
 /**

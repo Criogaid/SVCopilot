@@ -1032,6 +1032,7 @@ const RECIPES: Recipe[] = [
       arguments: {
         recovery: {
           version: 1,
+          project: { fileName: "", mainGroups: [{ trackIndex: 0, uuid: "<from start recovery>" }] },
           savedPlayheadSeconds: 0,
           savedStatus: "stopped",
           mixerChanges: [
@@ -1062,7 +1063,7 @@ const DEFAULT_WORKFLOW = [
 const TOOL_SELECTION = {
   preferHighLevel:
     "Use verified music operations for editing. Official API exploration belongs to the explicit sv_maintenance boundary, not a daily editing fallback.",
-  maintenanceSafety: "Raw calls have no verified transaction or automatic Context invalidation. Uncertain calls return outcome_unknown/unknown with recovery; do not retry, inspect host state and recapture. After detach, reacquire epoch-bound handles. This facade remains tools/list-visible, not access-isolated.",
+  maintenanceSafety: "API catalog search and descriptions are read-only.",
   byNeed: [
     { need: "See project structure", tool: "sv_snapshot", scope: "kind:\"project\"" },
     { need: "Capture an editable phrase", tool: "sv_snapshot_range" },

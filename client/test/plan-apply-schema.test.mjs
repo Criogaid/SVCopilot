@@ -1,4 +1,3 @@
-import "./helpers/pipe-namespace.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -772,7 +771,7 @@ test("dense codec vocabularies and limits own runtime validation and served sche
   assert.doesNotMatch(serviceSource, /\b(?:MAX_COLUMNS|MAX_ROWS|MAX_CELLS)\b/);
 });
 
-test("served lyric assignment requires explicit context while processing permits a direct group", async () => {
+test("served lyric assignment and processing use explicit snapshot contexts", async () => {
   const schemas = await fetchServedSchemas([
     "sv_wait_for_processing",
     "sv_patch_notes",
@@ -788,7 +787,7 @@ test("served lyric assignment requires explicit context while processing permits
   assert.equal(validateWait({ contextId: "ctx_test" }), true, JSON.stringify(validateWait.errors));
   assert.equal(
     validateWait({ group: { __handle__: 1, __type__: "NoteGroupReference" } }),
-    true,
+    false,
     JSON.stringify(validateWait.errors)
   );
   const validateLyrics = compile(schemas.sv_patch_notes);
@@ -3497,8 +3496,11 @@ test("audition playback statuses and start options have one runtime and schema o
 
   const sourceDir = path.resolve(testDir, "..", "src");
   const serviceSource = readFileSync(path.join(sourceDir, "domains/audition/audition.ts"), "utf8");
-  assert.match(serviceSource, /new Set\(AUDITION_PLAYBACK_STATUSES\)/);
-  assert.match(serviceSource, /PLAYBACK_STATUS_SET\.has\((?:recovery|value)\.savedStatus\)/);
+  const directSource = readFileSync(path.join(sourceDir, "host/direct/ui-music-programs.ts"), "utf8");
+  assert.match(directSource, /AUDITION_PLAYBACK_STATUSES\.some\(/);
+  assert.match(directSource, /isPlaybackStatus\(value\.savedStatus\)/);
+  assert.match(serviceSource, /isPlaybackStatus\(value\.savedStatus\)/);
+  assert.match(serviceSource, /isDirectAuditionRecovery\(recovery\)/);
   const normalizerSource = serviceSource.slice(
     serviceSource.indexOf("function normalizeStartRequest"),
     serviceSource.indexOf("function autoStopTiming")

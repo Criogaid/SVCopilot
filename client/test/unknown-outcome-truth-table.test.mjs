@@ -154,21 +154,3 @@ test("RUN_TIMEOUT stays out of the shared module", () => {
   // RUN_TIMEOUT 在宿主调用前由 workflow 本地生成，不能误报成“宿主可能已写入”。
   assert.equal(isUnknownHostOutcomeError(codedError("RUN_TIMEOUT", "workflow timeout elapsed")), false);
 });
-
-test("every host error reaching these predicates already carries a structured code", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const source = await readFile(
-    new URL("../src/host/protocol/host-session.ts", import.meta.url),
-    "utf8"
-  );
-  assert.match(
-    source,
-    /catch \(error\) \{\s*throw classifyHostError\(error\);/,
-    "_bridgeCall must keep funnelling every host error through classifyHostError"
-  );
-  assert.match(
-    source,
-    /return codedError\(match\?\.\[0\] \?\? "HOST_CALL_FAILED", message\)/,
-    "classifyHostError must keep attaching a code to every error it returns"
-  );
-});

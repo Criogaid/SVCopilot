@@ -63,6 +63,7 @@ export const LEGACY_ROOT_FIELDS = Object.freeze({
   versions: "sv_status(doctor) -> data",
   bridge: "sv_status(doctor) -> data",
   transport: "sv_status(doctor) -> data",
+  host: "sv_status(doctor)：直连宿主状态 -> data",
   manifest: "sv_status(doctor) -> data",
   surface: "sv_status(doctor) -> data",
   stores: "sv_status(doctor) -> data",
@@ -130,16 +131,11 @@ export function classifyRootField(field: string): "contract" | "legacy" | "viola
 
 /**
  * 下列 operation 直接透出宿主值或文档对象，没有事务信封。
- * 维护 call 可以写入，不能从缺少 status 推断写入成功或已验证。
  *
  * 登记而不是忽略：这张表让「还欠几个」可数，B2 的信封迁移每完成一个就删一行。
  */
 export const STATUSLESS_OPERATIONS = Object.freeze({
   ping: "宿主 pong 标量；B2 包成 {status, data:{pong:true}}",
-  root: "sv_maintenance：宿主 root handle 图，直接透出",
-  call: "sv_maintenance：宿主返回值直接透出，不是已验证事务",
-  index: "sv_maintenance：宿主字段值直接透出",
-  free: "sv_maintenance：宿主释放计数直接透出",
   search_api: "sv_maintenance：官方文档搜索结果",
   describe_api: "sv_maintenance：官方 API 类描述",
 });
