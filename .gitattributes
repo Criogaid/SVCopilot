@@ -1,3 +1,0 @@
-# Captured requests, raw tool output and evidence indexes are hash-addressed.
-# Preserve their exact bytes across Windows/Linux checkouts.
-captures/** -text

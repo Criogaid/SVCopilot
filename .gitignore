@@ -1,50 +1,16 @@
-# Binaries & build artifacts
+# Local build output
 *.exe
 *.dll
-*.o
-*.a
 *.obj
-sdk/lib/*.a
-sdk/lib/*.dll
-sdk/tests/*.exe
-adapter/*.dll
-adapter/dwmapi.dll*
-adapter/version.dll*
+*.o
+/server/build/
 
-# Captures stay local by default; allow only catalogue inputs and restore index.
-# See docs/CAPTURE_STORAGE.md.
-/captures/*
-!/captures/thunk-tables.json
-!/captures/thunk-arities.json
-!/captures/thunk-returns.json
-!/captures/source-index.json
-
-# Historical prose snapshots and agent-local state remain local.
-/docs/archive/**
-!/docs/archive/2026-10-18-inherited-records/
-!/docs/archive/2026-10-18-inherited-records/README.md
-/.serena/
-
-# Memory dumps and raw targets
-*.dmp
-*.bin
-
-# Python runtime
+# Python, editor and agent state
 __pycache__/
 *.py[cod]
-
-# Editor and agent harness artifacts
+.venv/
 .pi/
+.serena/
 .agent-tools/
 .vscode/
 .idea/
-
-# IDA databases (too large for git)
-*.i64
-*.id0
-*.id1
-*.nam
-*.til
-
-# Python virtual environment
-.venv/
