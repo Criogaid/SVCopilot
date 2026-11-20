@@ -85,9 +85,18 @@ local function newSV()
     if spec.scriptData["$sv"] == "map" then spec.scriptData = {} end
     controls[#controls + 1] = makeControl(spec)
   end
-  local note = object({ getIndexInParent = 1, getOnset = 0, getDuration = state.quarter,
-    getPitch = state.notePitch, getLyrics = "a", getPhonemes = "", getLanguageOverride = "", getDetune = 0 })
-  local group = object({ getUUID = state.uuid, getName = "Group", getNumNotes = 1, getNote = note })
+  local notes = {}
+  local group = object({ getUUID = state.uuid, getName = "Group" })
+  local groupEnd = state.notes and 0 or 4 * state.quarter
+  local specs = state.notes or {{ onset = 0, duration = state.quarter, pitch = state.notePitch, detune = 0 }}
+  for i, spec in ipairs(specs) do
+    notes[i] = object({ getIndexInParent = i, getParent = group, getOnset = spec.onset,
+      getDuration = spec.duration, getPitch = spec.pitch, getLyrics = spec.lyrics or "a",
+      getPhonemes = "", getLanguageOverride = "", getDetune = spec.detune })
+    groupEnd = math.max(groupEnd, spec.onset + spec.duration)
+  end
+  function group:getNumNotes() return #notes end
+  function group:getNote(i) return assert(notes[i]) end
   function group:getNumPitchControls() return #controls end
   function group:getPitchControl(i) return assert(controls[i]) end
   function group:addPitchControl(control)
@@ -102,18 +111,23 @@ local function newSV()
     assert(table.remove(controls, i), "invalid control index")
     if state.fault == "remove-threw" and mutations == 1 then error("remove detached then threw") end
   end
-  local reference = object({ getTarget = group, isInstrumental = false, isMain = true,
-    getTimeOffset = state.offset, getPitchOffset = 2, getOnset = state.offset, getEnd = state.offset + 4 * state.quarter })
-  local other = object({ getTarget = group, isInstrumental = false, isMain = false,
-    getTimeOffset = state.offset + 4 * state.quarter, getPitchOffset = 0,
-    getOnset = state.offset + 4 * state.quarter, getEnd = state.offset + 8 * state.quarter })
-  local track = object({ getName = "Vocal", getNumGroups = state.shared and 2 or 1 })
+  local reference = object({ getTarget = group, isInstrumental = false, isMain = true, getIndexInParent = 1,
+    getTimeOffset = state.offset, getPitchOffset = state.pitchOffset or 2,
+    getOnset = state.offset, getEnd = state.offset + groupEnd })
+  local other = object({ getTarget = group, isInstrumental = false, isMain = false, getIndexInParent = 2,
+    getTimeOffset = state.offset + groupEnd, getPitchOffset = 0,
+    getOnset = state.offset + groupEnd, getEnd = state.offset + 2 * groupEnd })
+  local track = object({ getName = "Vocal", getNumGroups = state.shared and 2 or 1, getIndexInParent = 1 })
   function track:getGroupReference(i) return assert(({ reference, other })[i]) end
+  local selected = {}
+  for i, noteIndex in ipairs(state.selectedNoteIndices or {}) do selected[i] = group:getNote(noteIndex) end
+  local selection = object({ getSelectedNotes = selected })
+  local editor = object({ getCurrentTrack = track, getCurrentGroup = reference, getSelection = selection })
   local axis = object({ getAllMeasureMarks = {{ position = 0, positionBlick = 0, numerator = 4, denominator = 4 }},
     getAllTempoMarks = {{ position = 0, positionSeconds = 0, bpm = 120 }} })
   local project = object({ getTrack = track, getNumTracks = 1, getTimeAxis = axis, getFileName = state.fileName })
   function project:newUndoRecord() boundaries = boundaries + 1 end
-  return { QUARTER = state.quarter, getProject = function() return project end,
+  return { QUARTER = state.quarter, getProject = function() return project end, getMainEditor = function() return editor end,
     getHostInfo = function() return { hostName = "fixture", hostVersion = "2.3.0" } end,
     create = function(_, kind) return makeControl({
       kind = kind == "PitchControlCurve" and "curve" or "point", pitch = 60, position = 0, points = {}, scriptData = {},

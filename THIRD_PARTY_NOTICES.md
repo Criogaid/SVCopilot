@@ -10,6 +10,8 @@
 |---|---:|---|---|
 | `@modelcontextprotocol/sdk` | `1.29.0` | MIT | MCP server、stdio transport 与协议类型 |
 | `ajv` | `8.20.0` | MIT | 公开 operation 输入 schema 校验 |
+| `chart.js` | `4.5.1` | MIT | 可视音高原型的音符与控件坐标图 |
+| `@napi-rs/canvas` | `0.1.90` | MIT | 在 Node 中将图表渲染为 PNG |
 
 `server/package-lock.json` 记录完整传递依赖闭包、精确版本、来源和完整性散列；各 npm 包随附的
 许可证元数据和许可证文件是分发时的权威文本。本项目没有为音高拟合新增第三方运行时依赖：

@@ -4,7 +4,7 @@ import { classifyDirectFailure } from "../protocol/host-outcome.js";
 import { decodeWireValue } from "../protocol/wire-codec.js";
 import { NOTE_FIELD_FLOAT_TOLERANCE, NOTE_FIELD_SPECS } from "../../domains/notes/note-fields.js";
 import { decodeNoteCommit, decodeNoteEdit, encodeNoteCommitInput, isNoteCommitInput, isNoteEditInput, type NoteCommitInput, type NoteCommitReport, type NoteEditCapture, type NoteEditInput } from "./note-edit-programs.js";
-import { decodePitchCapture, decodePitchCommit, isPitchCommitInput, isPitchReadInput, PITCH_LOCALS, type PitchCapture, type PitchCommitInput, type PitchCommitReport, type PitchReadInput } from "./pitch-control-programs.js";
+import { decodePitchCapture, decodeSelectedPitch, decodePitchCommit, isPitchCommitInput, isPitchReadInput, PITCH_LOCALS, type PitchCapture, type PitchCommitInput, type PitchCommitReport, type PitchReadInput, type SelectedPitchCapture } from "./pitch-control-programs.js";
 import { encodeLuaLiteral } from "./lua-literal.js";
 import { decodeRange, isRangeInput, type RangeCapture, type RangeInput, decodeProcessing, decodeSnapshot, isProcessingInput, isSnapshotInput, type ProcessingCapture, type ProcessingInput, type SnapshotCapture, type SnapshotInput } from "./read-captures.js";
 import type { DirectHttpTransport } from "./transport-http.js";
@@ -18,6 +18,7 @@ interface ReadInput {
   hostIdentityV1: Readonly<Record<string, never>>;
   readNoteEditV1: NoteEditInput;
   readPitchControlsV1: PitchReadInput;
+  readSelectedPitchV1: Readonly<Record<string, never>>;
   snapshotV1: SnapshotInput;
   rangeV1: RangeInput;
   observeProcessingV1: ProcessingInput;
@@ -27,6 +28,7 @@ interface ReadOutput {
   hostIdentityV1: Readonly<{ hostName: string; hostVersion: string }>;
   readNoteEditV1: NoteEditCapture;
   readPitchControlsV1: PitchCapture;
+  readSelectedPitchV1: SelectedPitchCapture;
   snapshotV1: SnapshotCapture;
   rangeV1: RangeCapture;
   observeProcessingV1: ProcessingCapture;
@@ -45,6 +47,7 @@ const COMMON_ASSET = "common-v1.lua";
 const TARGET_ASSET = "target-v1.lua";
 const PITCH_SHAPE_ASSET = "pitch-control-shape-v1.lua";
 const PITCH_FACTS_ASSET = "pitch-control-facts-v1.lua";
+const PITCH_READ_ASSETS = [TARGET_ASSET, PITCH_SHAPE_ASSET, PITCH_FACTS_ASSET, "pitch-group-read-v1.lua"];
 const NOTE_FIELDS_SOURCE = "local NOTE_FIELDS = " + encodeLuaLiteral(Object.fromEntries(
   NOTE_FIELD_SPECS.map(({ field, ...spec }) => [field, spec])
 )) + "\nlocal NOTE_FLOAT_TOLERANCE = " + encodeLuaLiteral(NOTE_FIELD_FLOAT_TOLERANCE) + "\n";
@@ -75,7 +78,9 @@ const programs: { [K in ReadProgramId]: { asset: string; dependencies?: readonly
   hostIdentityV1: { asset: "host-identity-v1.lua", version: 1, validate: validateHostIdentity,
     accepts: (value) => isPlainRecord(value) && Reflect.ownKeys(value).length === 0 },
   readNoteEditV1: { asset: "read-note-edit-v1.lua", dependencies: [TARGET_ASSET], version: 1, validate: decodeNoteEdit, accepts: isNoteEditInput },
-  readPitchControlsV1: { asset: "read-pitch-controls-v1.lua", dependencies: [TARGET_ASSET, PITCH_SHAPE_ASSET, PITCH_FACTS_ASSET], staticLocals: PITCH_LOCALS, version: 1, validate: decodePitchCapture, accepts: isPitchReadInput },
+  readPitchControlsV1: { asset: "read-pitch-controls-v1.lua", dependencies: PITCH_READ_ASSETS, staticLocals: PITCH_LOCALS, version: 1, validate: decodePitchCapture, accepts: isPitchReadInput },
+  readSelectedPitchV1: { asset: "read-selected-pitch-v1.lua", dependencies: PITCH_READ_ASSETS, staticLocals: PITCH_LOCALS, version: 1,
+    validate: decodeSelectedPitch, accepts: (value) => isPlainRecord(value) && Reflect.ownKeys(value).length === 0 },
   rangeV1: { asset: "range-v1.lua", dependencies: [PITCH_SHAPE_ASSET], version: 1, validate: decodeRange, accepts: isRangeInput },
   snapshotV1: { asset: "snapshot-v1.lua", version: 1, validate: decodeSnapshot, accepts: isSnapshotInput },
   observeProcessingV1: { asset: "processing-v1.lua", version: 1, validate: decodeProcessing, accepts: isProcessingInput },

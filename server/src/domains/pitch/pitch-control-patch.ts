@@ -28,7 +28,7 @@ import {
 import { waitForDirectProcessing } from "../../execution/processing.js";
 import { DirectHostSession, type DirectLease } from "../../host/direct/direct-session.js";
 import {
-  expectedPitchControlCount, pitchScriptMap, pitchWriteMismatch,
+  expectedPitchControlCount, newPitchControlWrite, pitchScriptMap, pitchWriteMismatch,
   type PitchCommitInput, type PitchVerification, type PitchWrite,
 } from "../../host/direct/pitch-control-programs.js";
 import { assertAnchoredPitchNote, assertPitchOffsets, capturePitchEdit, requirePitchOccurrence, type CapturedPitchEdit } from "./pitch-control-capture.js";
@@ -750,13 +750,7 @@ function toPitchWrite(plan: OperationPlan, newControlId: () => string): PitchWri
     const { generator, ...definition } = plan.control;
     const controlId = newControlId();
     plan.createdControlId = controlId;
-    const scriptData = [
-      { key: OWNERSHIP.ownerKey, value: OWNERSHIP.ownerValue },
-      { key: OWNERSHIP.controlIdKey, value: controlId },
-      { key: OWNERSHIP.generatorKey, value: generator },
-      { key: OWNERSHIP.schemaVersionKey, value: PITCH_CONTROL_SCHEMA_VERSION },
-    ].sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-    return { op: "add", definition, scriptData };
+    return newPitchControlWrite(controlId, generator, definition);
   }
   const index = plan.targetControl.indexInGroup;
   if (plan.op === "delete") return { op: "delete", index };

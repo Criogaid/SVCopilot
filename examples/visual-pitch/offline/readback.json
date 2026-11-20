@@ -1,0 +1,318 @@
+{
+  "source": "offline",
+  "capturedAt": "2026-11-20T02:18:23.777Z",
+  "edits": [
+    {
+      "instruction": "把最后一个音的尾部轻轻往下收。",
+      "image": "01-tail.png",
+      "gesture": "tail_fall",
+      "operation": "add",
+      "controlId": "pc_73576ca9-8fc7-463a-b2b7-6739868047de",
+      "target": {
+        "indexInGroup": 3,
+        "fromBeat": 5,
+        "toBeat": 7,
+        "midi": 66
+      },
+      "selectedOrdinal": 3,
+      "previous": null,
+      "current": {
+        "fromBeat": 6.5,
+        "toBeat": 7,
+        "startCents": 0,
+        "endCents": -40.00000000000057
+      },
+      "verifiedNotes": 3,
+      "preservedControls": 1,
+      "chart": {
+        "source": "offline",
+        "title": "尾音下滑 · 选区第 3 个音",
+        "summary": "音符范围 5–7 拍。控件 6.5–7 拍，末端 -40 音分。",
+        "notes": [
+          {
+            "indexInGroup": 0,
+            "fromBeat": 2,
+            "toBeat": 3,
+            "midi": 62
+          },
+          {
+            "indexInGroup": 2,
+            "fromBeat": 3.5,
+            "toBeat": 4.5,
+            "midi": 64.15
+          },
+          {
+            "indexInGroup": 3,
+            "fromBeat": 5,
+            "toBeat": 7,
+            "midi": 66
+          }
+        ],
+        "targetIndex": 3,
+        "before": [],
+        "after": [
+          {
+            "beat": 6.5,
+            "midi": 66
+          },
+          {
+            "beat": 6.625,
+            "midi": 65.9375
+          },
+          {
+            "beat": 6.75,
+            "midi": 65.8
+          },
+          {
+            "beat": 6.875,
+            "midi": 65.6625
+          },
+          {
+            "beat": 7,
+            "midi": 65.6
+          }
+        ],
+        "unchanged": [
+          [
+            {
+              "beat": 3.75,
+              "midi": 64.15
+            },
+            {
+              "beat": 3.875,
+              "midi": 64.30000000000001
+            },
+            {
+              "beat": 4,
+              "midi": 64.15
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "instruction": "再晚一点开始，幅度减半。",
+      "image": "02-later-shallower.png",
+      "gesture": "tail_fall",
+      "operation": "update",
+      "controlId": "pc_73576ca9-8fc7-463a-b2b7-6739868047de",
+      "target": {
+        "indexInGroup": 3,
+        "fromBeat": 5,
+        "toBeat": 7,
+        "midi": 66
+      },
+      "selectedOrdinal": 3,
+      "previous": {
+        "fromBeat": 6.5,
+        "toBeat": 7,
+        "startCents": 0,
+        "endCents": -40.00000000000057
+      },
+      "current": {
+        "fromBeat": 6.75,
+        "toBeat": 7,
+        "startCents": 0,
+        "endCents": -20.000000000000284
+      },
+      "verifiedNotes": 3,
+      "preservedControls": 1,
+      "chart": {
+        "source": "offline",
+        "title": "尾音下滑 · 选区第 3 个音",
+        "summary": "改前 6.5–7 拍，末端 -40 音分。改后 6.75–7 拍，末端 -20 音分。",
+        "notes": [
+          {
+            "indexInGroup": 0,
+            "fromBeat": 2,
+            "toBeat": 3,
+            "midi": 62
+          },
+          {
+            "indexInGroup": 2,
+            "fromBeat": 3.5,
+            "toBeat": 4.5,
+            "midi": 64.15
+          },
+          {
+            "indexInGroup": 3,
+            "fromBeat": 5,
+            "toBeat": 7,
+            "midi": 66
+          }
+        ],
+        "targetIndex": 3,
+        "before": [
+          {
+            "beat": 6.5,
+            "midi": 66
+          },
+          {
+            "beat": 6.625,
+            "midi": 65.9375
+          },
+          {
+            "beat": 6.75,
+            "midi": 65.8
+          },
+          {
+            "beat": 6.875,
+            "midi": 65.6625
+          },
+          {
+            "beat": 7,
+            "midi": 65.6
+          }
+        ],
+        "after": [
+          {
+            "beat": 6.75,
+            "midi": 66
+          },
+          {
+            "beat": 6.8125,
+            "midi": 65.96875
+          },
+          {
+            "beat": 6.875,
+            "midi": 65.9
+          },
+          {
+            "beat": 6.9375,
+            "midi": 65.83125
+          },
+          {
+            "beat": 7,
+            "midi": 65.8
+          }
+        ],
+        "unchanged": [
+          [
+            {
+              "beat": 3.75,
+              "midi": 64.15
+            },
+            {
+              "beat": 3.875,
+              "midi": 64.30000000000001
+            },
+            {
+              "beat": 4,
+              "midi": 64.15
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "instruction": "给第一个音加一个短的上滑起音。",
+      "image": "03-scoop.png",
+      "gesture": "onset_scoop",
+      "operation": "add",
+      "controlId": "pc_8839fcd7-6765-441e-b62a-d44813639ef4",
+      "target": {
+        "indexInGroup": 0,
+        "fromBeat": 2,
+        "toBeat": 3,
+        "midi": 62
+      },
+      "selectedOrdinal": 1,
+      "previous": null,
+      "current": {
+        "fromBeat": 2,
+        "toBeat": 2.2,
+        "startCents": -50,
+        "endCents": 0
+      },
+      "verifiedNotes": 3,
+      "preservedControls": 2,
+      "chart": {
+        "source": "offline",
+        "title": "起音上滑 · 选区第 1 个音",
+        "summary": "音符范围 2–3 拍。控件 2–2.2 拍，从 -50 音分升至 0 音分。",
+        "notes": [
+          {
+            "indexInGroup": 0,
+            "fromBeat": 2,
+            "toBeat": 3,
+            "midi": 62
+          },
+          {
+            "indexInGroup": 2,
+            "fromBeat": 3.5,
+            "toBeat": 4.5,
+            "midi": 64.15
+          },
+          {
+            "indexInGroup": 3,
+            "fromBeat": 5,
+            "toBeat": 7,
+            "midi": 66
+          }
+        ],
+        "targetIndex": 0,
+        "before": [],
+        "after": [
+          {
+            "beat": 2,
+            "midi": 61.5
+          },
+          {
+            "beat": 2.05,
+            "midi": 61.578125
+          },
+          {
+            "beat": 2.1,
+            "midi": 61.75
+          },
+          {
+            "beat": 2.15,
+            "midi": 61.921875
+          },
+          {
+            "beat": 2.2,
+            "midi": 62
+          }
+        ],
+        "unchanged": [
+          [
+            {
+              "beat": 3.75,
+              "midi": 64.15
+            },
+            {
+              "beat": 3.875,
+              "midi": 64.30000000000001
+            },
+            {
+              "beat": 4,
+              "midi": 64.15
+            }
+          ],
+          [
+            {
+              "beat": 6.75,
+              "midi": 66
+            },
+            {
+              "beat": 6.8125,
+              "midi": 65.96875
+            },
+            {
+              "beat": 6.875,
+              "midi": 65.9
+            },
+            {
+              "beat": 6.9375,
+              "midi": 65.83125
+            },
+            {
+              "beat": 7,
+              "midi": 65.8
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}

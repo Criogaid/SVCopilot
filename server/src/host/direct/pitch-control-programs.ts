@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { isNonNegativeSafeInteger as isIndex } from "../../domains/notes/note-fields.js";
 import {
   computeControlFingerprint, extractOwnedValues, normalizeCurvePoints, OWNERSHIP, PITCH_ABS_EPSILON,
-  PITCH_CONTROL_LIMITS, PITCH_REL_EPSILON, pitchDefinitionMatches, type PitchDefinition,
+  PITCH_CONTROL_LIMITS, PITCH_REL_EPSILON, PITCH_CONTROL_SCHEMA_VERSION, pitchDefinitionMatches, type PitchDefinition,
 } from "../../domains/pitch/pitch-control.js";
 import { decodeWireValue } from "../protocol/wire-codec.js";
 import { encodeLuaLiteral } from "./lua-literal.js";
@@ -22,10 +22,29 @@ export type PitchFacts = {
   sampled?: Array<number | null>;
 };
 export type PitchCapture = CaptureError | PitchFacts;
+export type SelectedPitchCapture = CaptureError | { quarterBlick: number; path: GroupPath; facts: PitchFacts };
+
+export function decodeSelectedPitch(value: unknown): SelectedPitchCapture | null {
+  if (isCaptureError(value)) return value;
+  if (!isRecord(value) || !isIndex(value.quarterBlick) || value.quarterBlick === 0 || !isPath(value.path)) return null;
+  const facts = decodePitchCapture(value.facts);
+  if (!facts || isCaptureError(facts) || facts.notes.length === 0) return null;
+  return { quarterBlick: value.quarterBlick, path: value.path, facts };
+}
 export type PitchWrite =
   | { op: "add"; definition: PitchDefinition; scriptData: ScriptDataEntry[] }
   | { op: "delete"; index: number }
   | { op: "update"; index: number; definition: PitchDefinition; setPosition: boolean; setPitch: boolean; setPoints: boolean };
+export function newPitchControlWrite(controlId: string, generator: string, definition: PitchDefinition): Extract<PitchWrite, { op: "add" }> {
+  const scriptData = [
+    { key: OWNERSHIP.ownerKey, value: OWNERSHIP.ownerValue },
+    { key: OWNERSHIP.controlIdKey, value: controlId },
+    { key: OWNERSHIP.generatorKey, value: generator },
+    { key: OWNERSHIP.schemaVersionKey, value: PITCH_CONTROL_SCHEMA_VERSION },
+  ].sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+  return { op: "add", definition, scriptData };
+}
+
 export type PitchCommitInput = Omit<PitchFacts, "sampled"> & {
   path: GroupPath; project: ProjectWitness; allowShared: boolean; writes: PitchWrite[];
   sampleWitness?: PitchSampling & { values: Array<number | null> };

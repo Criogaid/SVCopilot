@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node --enable-source-maps dist/index.js",
+    "visual-pitch": "node dist/visual-pitch/mcp.js",
     "test": "node --test --test-concurrency=1 ../test",
     "smoke:mcp": "node ../test/mcp-client-smoke.mjs",
     "doctor": "node ../tools/doctor-cli.mjs",
@@ -39,7 +40,9 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
-    "ajv": "^8.17.1"
+    "@napi-rs/canvas": "0.1.90",
+    "ajv": "^8.17.1",
+    "chart.js": "4.5.1"
   },
   "engines": {
     "node": ">=22.0.0"
