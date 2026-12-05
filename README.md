@@ -36,7 +36,9 @@
 |---|---|
 | [server/](server/README.md) | 进程内 MCP 服务（C / Lua）与离线、实机测试 |
 | [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
+| [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
+| [.agents/skills/sv2-host-upgrade/SKILL.md](.agents/skills/sv2-host-upgrade/SKILL.md) | SynthV 宿主版本升级适配工作区技能 |
 | [COMPLIANCE.md](COMPLIANCE.md) | 互操作与合规说明 |
 
 历史版本归档分支：
