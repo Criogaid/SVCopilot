@@ -13,8 +13,7 @@ python -X utf8 server/tests/test_mcp.py
 
 构建产物为 `server/dwmapi.dll`。离线检查会启动假宿主验证 MCP 握手、工具目录、版本校验与错误处理；运行前请确保 `127.0.0.1:28765` 端口空闲。
 
-## 实机检查与示例
+## 实机检查与文档
 
 - 串行实机检查（需先关闭现有 SynthV 进程）：`python -X utf8 server/tests/live_check.py`
-- 最小 Node 调用示例：[examples/client.mjs](examples/client.mjs)
 - 官方 `SV.*` Lua API 速查：[../docs/sv-lua-api.md](../docs/sv-lua-api.md)

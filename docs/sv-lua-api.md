@@ -8,6 +8,7 @@ Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through 
 - Return JSON-encodable Lua values only: `nil`, `boolean`, finite `number`, valid UTF-8 `string`, sequential array tables, or string-keyed object tables (max nesting depth 32; `NaN` / `±inf` become `null`).
 - The script environment is torn down as soon as `sv_eval` returns. Do not use `SV:setTimeout` or `*Async` callbacks.
 - Before modifying the project, call `SV:getProject():newUndoRecord()` once so the entire edit is one undo step.
+- Do not call `addNote` on a track's embedded `main` group (`ref:isMain() == true`); create a `NoteGroup`, add notes to it, register it via `project:addNoteGroup(group)`, and attach a `NoteGroupReference` to the track.
 - Keep heavy computation outside Lua: read data in one `sv_eval` call, compute externally, then verify expected state and write back in one `sv_eval` call.
 
 ## Coordinates & Units
