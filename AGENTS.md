@@ -1,7 +1,6 @@
-# SV2 pitch editing
+# SV2 Host MCP Server
 
-- Follow the user workflow in `client/examples/visual-pitch/README.md`. The AI calls the Node application over stdio. The application reads and edits the selection through the SynthV service over loopback HTTP.
-- Draw control shapes from host read-back. Keep the project's beat coordinates distinct from group-local positions, and label computed pitch separately when used.
-- Revisions update the same gesture using its observed control points. Preserve unrelated notes and controls. Use the fixed musical operations and the existing host transaction semantics.
-- Run offline tests with `npm --prefix client test`. Set `LUA_BIN` to a Lua 5.4 executable when it is outside PATH. The client guide documents the official API test data.
-- Use the owned-host launcher in `tools/` and a disposable fixture for serial live checks. Avoid mouse or keyboard automation and preserve user projects and sessions.
+- `server/` provides the in-process Streamable HTTP MCP server for Synthesizer V Studio 2 Pro (`2.3.1.0`) at `http://127.0.0.1:28765/mcp` (`sv_host_info`, `sv_project_overview`, `sv_eval`, `sv_list_singers`, `sv_set_singer`).
+- When writing `sv_eval` Lua scripts, follow `docs/sv-lua-api.md`: keep group-local coordinates distinct from project offsets, call `SV:getProject():newUndoRecord()` before mutations, return JSON-encodable values, and do not use async callbacks (`SV:setTimeout`, `*Async`).
+- Build `server/dwmapi.dll` with `cmd /c "cd server && build.bat"` and run offline protocol tests with `python -X utf8 server/tests/test_mcp.py`.
+- Use `tools/host_session.py` (`python -X utf8 server/tests/live_check.py`) for serial live checks. Only operate on the owned host process; avoid UI automation and never disturb existing user SynthV sessions or projects.

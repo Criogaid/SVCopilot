@@ -1,24 +1,44 @@
-# SV2 · 用中文调 SynthV 的音高
+# SV2 · Synthesizer V Studio 2 宿主 MCP 服务
 
-在 Synthesizer V Studio 2 Pro 的钢琴卷帘中选中一句音符，对 AI 说“把最后一个音的尾部轻轻往下收”。看到曲线后继续说“再晚一点开始，幅度减半”，就能修改刚才的尾音。[中文示例与三张实机读回图](client/examples/visual-pitch/README.md)
+在 Synthesizer V Studio 2 Pro 进程内提供本机 Streamable HTTP MCP 服务（`http://127.0.0.1:28765/mcp`），让 AI 直接通过 `sv_eval` 执行官方 `SV.*` Lua 脚本操控工程。
 
-## 启动
+## 暴露的工具
 
-准备 Windows、Node.js 22 或更高版本，以及启用了本机宿主服务的 SynthV。在仓库根目录打开 PowerShell，构建客户端并取得入口路径。
-
-```powershell
-npm --prefix client ci
-(Resolve-Path client/dist/index.js).Path
-```
-
-在 AI 客户端添加 stdio MCP 服务，命令填 `node`，参数填上一步的绝对路径。同一个服务提供 `edit_selected_pitch` 和音乐操作工具。已配置旧路径 `client/dist/visual-pitch/mcp.js` 的客户端仍可使用同一服务。更多用法见[客户端说明](client/README.md)。
-
-## 代码入口
-
-| 目录 | 维护内容 |
+| 工具 | 说明 |
 |---|---|
-| [client/](client/README.md) | 音乐手势、连续修改、绘图、离线测试和示例 |
-| [server/](server/README.md) | SynthV 进程内的 MCP 服务与协议测试 |
-| [tools/](tools/) | 供服务端测试和客户端实机示例共用的专用宿主启动器 |
+| `sv_host_info` | 只读，返回宿主进程 PID、UI 线程 ID、路径、版本与基址 |
+| `sv_project_overview` | 只读，返回当前工程文件名及各轨道名称、分组数、音符数 |
+| `sv_eval` | 在宿主 UI 线程执行任意官方 `SV.*` Lua 脚本，返回值自动编码为 JSON |
+| `sv_list_singers` | 只读，列出本机已安装的歌手声库以及当前工程各轨道绑定的声库 |
+| `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
 
-独立原生 SDK 与研究工作区的已提交版本可通过本地 Git 分支 `archive/sv2-native-pre-product` 查看。项目使用范围见[合规说明](COMPLIANCE.md)。
+## 构建与接入
+
+准备 Windows、x64 MinGW GCC 和 Python 3。
+
+1. 构建 `server/dwmapi.dll` 并跑离线协议测试：
+
+   ```powershell
+   cmd /c "cd server && build.bat"
+   python -X utf8 server/tests/test_mcp.py
+   ```
+
+2. 关闭现有 SynthV 后，将 `server/dwmapi.dll` 复制到 `synthv-studio.exe` 同目录，再启动 Synthesizer V Studio 2 Pro。
+3. 在支持 Streamable HTTP 的 AI 客户端中直接配置 MCP URL：
+
+   ```text
+   http://127.0.0.1:28765/mcp
+   ```
+
+## 目录结构
+
+| 路径 | 内容 |
+|---|---|
+| [server/](server/README.md) | 进程内 MCP 服务（C / Lua）与离线、实机测试 |
+| [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
+| [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
+| [COMPLIANCE.md](COMPLIANCE.md) | 互操作与合规说明 |
+
+历史版本归档分支：
+- `archive/full-client`：移除 `client/` 前的完整 TypeScript 调声客户端
+- `archive/sv2-native-pre-product`：早期独立原生 SDK 与研究工作区

@@ -1,0 +1,79 @@
+# Synthesizer V Studio 2 Lua Reference for `sv_eval`
+
+Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through the `sv_eval` MCP tool at `http://127.0.0.1:28765/mcp`.
+
+## Execution Contract
+
+- `sv_eval` runs Lua synchronously on the SynthV UI thread with the official `SV` global available.
+- Return JSON-encodable Lua values only: `nil`, `boolean`, finite `number`, valid UTF-8 `string`, sequential array tables, or string-keyed object tables (max nesting depth 32; `NaN` / `±inf` become `null`).
+- The script environment is torn down as soon as `sv_eval` returns. Do not use `SV:setTimeout` or `*Async` callbacks.
+- Before modifying the project, call `SV:getProject():newUndoRecord()` once so the entire edit is one undo step.
+- Keep heavy computation outside Lua: read data in one `sv_eval` call, compute externally, then verify expected state and write back in one `sv_eval` call.
+
+## Coordinates & Units
+
+- **1-based indexing**: Lua methods (`getTrack`, `getGroupReference`, `getNote`, `getPitchControl`, `getNoteGroup`) are 1-based.
+- **Time unit**: `SV.QUARTER` = `705600000` blicks (1 quarter note). Convert with `SV:quarter2Blick(q)`, `SV:blick2Quarter(b)`, or `project:getTimeAxis():getSecondsFromBlick(b)` / `getBlickFromSeconds(s)`.
+- **Group-local vs. project coordinates**:
+  - `Note:getOnset()`, `PitchControlPoint:getPosition()`, `PitchControlCurve:getPosition()`, and `Automation` timestamps are **group-local** blicks.
+  - Project time = `localBlick + reference:getTimeOffset()`.
+  - Project pitch (MIDI semitones) = `note:getPitch() + reference:getPitchOffset()` (+ `note:getDetune() / 100`).
+- **PitchControlCurve points**: `getPoints()` / `setPoints(points)` use `{{timeFromAnchorBlick, pitchFromAnchorSemitone}, ...}` relative to the curve's own `getPosition()` (blicks) and `getPitch()` (semitones).
+
+## Creatable Types (`SV:create(typeName)`)
+
+`Note`, `Automation`, `PitchControlPoint`, `PitchControlCurve`, `NoteGroup`, `NoteGroupReference`, `TrackMixer`, `Track`, `TimeAxis`, `Project`, `WidgetValue`.
+
+## Core Official API
+
+- **`SV`**:
+  - Accessors: `getProject()`, `getMainEditor()`, `getArrangement()`, `getPlayback()`, `getHostInfo()`, `getHostClipboard()`, `setHostClipboard(text)`
+  - Analysis: `getComputedPitchForGroup(groupRef, blickStart, blickInterval, numFrames)`, `getComputedAttributesForGroup(groupRef, ...)`, `getPhonemesForGroup(groupRef)`
+  - Math: `QUARTER`, `quarter2Blick(q)`, `blick2Quarter(b)`, `seconds2Blick(s, bpm)`, `blick2Seconds(b, bpm)`, `blickRoundTo(b, interval)`, `pitch2freq(p)`, `freq2Pitch(f)`
+  - Factory: `create(typeName)`
+- **`Project`**: `getFileName()`, `getDuration()`, `getTimeAxis()`, `newUndoRecord()`, `getNumTracks()`, `getTrack(i)`, `addTrack(track)`, `removeTrack(i)`, `getNumNoteGroupsInLibrary()`, `getNoteGroup(i)`, `addNoteGroup(group)`, `removeNoteGroup(i)`
+- **`Track`**: `getName()`, `setName(s)`, `getDisplayColor()`, `setDisplayColor(hex)`, `getMixer()`, `getNumGroups()`, `getGroupReference(i)`, `addGroupReference(ref)`, `removeGroupReference(i)`, `isBounced()`, `setBounced(b)`, `clone()`
+- **`NoteGroupReference`**: `getTarget()`, `setTarget(group)`, `isMain()`, `isInstrumental()`, `isMuted()`, `setMuted(b)`, `getOnset()`, `getDuration()`, `getEnd()`, `getTimeOffset()`, `setTimeOffset(b)`, `setTimeRange(onset, dur)`, `getPitchOffset()`, `setPitchOffset(semi)`, `getVoice()`, `setVoice(tbl)`, `clone()`
+- **`NoteGroup`**: `getUUID()`, `getName()`, `setName(s)`, `getNumNotes()`, `getNote(i)`, `addNote(note)`, `removeNote(i)`, `getNumPitchControls()`, `getPitchControl(i)`, `addPitchControl(ctrl)`, `removePitchControl(i)`, `getParameter(typeName)`, `clone()`
+- **`Note`**: `getOnset()`, `setOnset(b)`, `getDuration()`, `setDuration(b)`, `getEnd()`, `setTimeRange(onset, dur)`, `getPitch()`, `setPitch(midi)`, `getDetune()`, `setDetune(cents)`, `getLyrics()`, `setLyrics(s)`, `getPhonemes()`, `setPhonemes(s)`, `getLanguageOverride()`, `setLanguageOverride(s)`, `getMusicalType()`, `setMusicalType(s)`, `getPitchAutoMode()`, `setPitchAutoMode(mode)`, `getAttributes()`, `setAttributes(tbl)`, `getRetakes()`, `clone()`
+- **`PitchControlPoint`**: `getPosition()`, `setPosition(b)`, `getPitch()`, `setPitch(semi)`
+- **`PitchControlCurve`**: `getPosition()`, `setPosition(b)`, `getPitch()`, `setPitch(semi)`, `getPoints()`, `setPoints(pts)`, `getValueAt(b)`
+- **`Automation`**: `getType()`, `getDefinition()`, `getInterpolationMethod()`, `get(b)`, `getLinear(b)`, `getPoints(begin, end)`, `getAllPoints()`, `add(b, v)`, `remove(b)`, `remove(begin, end)`, `removeAll()`, `simplify(begin, end, threshold)`
+- **`MainEditorView`**: `getCurrentTrack()`, `getCurrentGroup()`, `getSelection()`, `getNavigation()`
+- **`TrackInnerSelectionState`**: `getSelectedNotes()`, `getSelectedGroups()`, `getSelectedPitchControls()`, `getSelectedPoints()`, `hasSelectedNotes()`, `selectNote(n)`, `unselectNote(n)`, `clearNotes()`, `clearAll()`
+- **`PlaybackControl`**: `play()`, `pause()`, `stop()`, `loop(begin, end)`, `seek(seconds)`, `getPlayhead()`, `getStatus()`
+- **`TimeAxis`**: `getSecondsFromBlick(b)`, `getBlickFromSeconds(s)`, `getMeasureAt(b)`, `getAllTempoMarks()`, `getTempoMarkAt(b)`, `addTempoMark(b, bpm)`, `removeTempoMark(b)`, `getAllMeasureMarks()`, `getMeasureMarkAt(m)`, `addMeasureMark(m, num, den)`, `removeMeasureMark(m)`
+- **Common on `ScriptableNestedObject`**: `getParent()`, `getIndexInParent()`, `getScriptData(k)`, `setScriptData(k, v)`, `hasScriptData(k)`, `removeScriptData(k)`, `getScriptDataKeys()`, `clearScriptData()`
+
+## Standard `Automation` Parameter Names (`group:getParameter(typeName)`)
+
+| `typeName` | Range | Units / Meaning | Default |
+|---|---|---|---|
+| `pitchDelta` | `-1200 .. 1200` | cents | `0` |
+| `vibratoEnv` | `0 .. 2` | multiplier | `1` |
+| `loudness` | `-48 .. 12` | dB | `0` |
+| `tension` | `-1.0 .. 1.0` | Tense <-> Relaxed | `0` |
+| `breathiness` | `-1.0 .. 1.0` | Breathy <-> Clean | `0` |
+| `voicing` | `0.0 .. 1.0` | Voiced <-> Unvoiced | `1` |
+| `gender` | `-1.0 .. 1.0` | Masculine <-> Feminine | `0` |
+| `vocalMode_<Name>` | `0 .. 150` | Vocal mode strength | `0` |
+
+## Minimal Example: Inspect & Edit Selected Notes
+
+```lua
+local editor = SV:getMainEditor()
+local ref = editor:getCurrentGroup()
+if not ref or ref:isInstrumental() then error("select a vocal group", 0) end
+local notes = editor:getSelection():getSelectedNotes()
+local out = {}
+for i, n in ipairs(notes) do
+  out[i] = {
+    index = n:getIndexInParent(),
+    onsetBeat = (n:getOnset() + ref:getTimeOffset()) / SV.QUARTER,
+    durationBeat = n:getDuration() / SV.QUARTER,
+    pitch = n:getPitch() + ref:getPitchOffset(),
+    lyrics = n:getLyrics(),
+  }
+end
+return out
+```

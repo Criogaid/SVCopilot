@@ -83,13 +83,18 @@ def check_protocol(host):
 def main():
     with FakeHost() as host:
         check_protocol(host)
-        assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval"]
-        # 假宿主不是核对过的版本，Lua 工具必须拒绝而不是去调用宿主地址
+        assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval", "sv_list_singers", "sv_set_singer"]
+        # 假宿主不是核对过的版本，宿主工具必须拒绝而不是去调用宿主地址
         refused = call("sv_project_overview")["result"]
         assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False
         assert call("sv_eval", {"source": "return 7"})["result"]["isError"] is True
         assert call("sv_eval", {"source": 7})["result"]["isError"] is True
         assert call("sv_eval", {"source": "return 7", "extra": 1})["result"]["isError"] is True
+        assert call("sv_list_singers")["result"]["isError"] is True
+        assert call("sv_list_singers", {"extra": 1})["result"]["isError"] is True
+        assert call("sv_set_singer", {"trackIndex": 1, "singer": "Mai 2"})["result"]["isError"] is True
+        assert call("sv_set_singer", {"trackIndex": 0, "singer": "Mai 2"})["result"]["isError"] is True
+        assert call("sv_set_singer", {"trackIndex": 1})["result"]["isError"] is True
         assert host.poll() is None
     print("mcp offline check: passed")
 

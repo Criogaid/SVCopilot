@@ -6,8 +6,8 @@
  *   env->vtable[9](env, &source); 出错则 env->vtable[0](env, 1)。
  * 这里把 runner 换成本模块的观察者，用它接收编译和运行错误。
  *
- * 下面每个位置都是相对主模块基址的 RVA（2.3.0 启用了 ASLR），在 Synthesizer V Studio 2 Pro
- * 2.3.0.0 上核对过；verify_host() 在第一次调用前逐项比对，任何一项不符就拒绝执行。
+ * 下面每个位置都是相对主模块基址的 RVA（启用了 ASLR），在 Synthesizer V Studio 2 Pro
+ * 2.3.1.0 上核对过；sv_host_verify() 在第一次调用前逐项比对，任何一项不符就拒绝执行。
  * 核对过的宿主版本见 server/README.md。
  */
 
@@ -18,24 +18,24 @@
 #include <string.h>
 #include "sv_lua.h"
 
-/* ---- 版本身份：内存中 PE 头的两个字段 ---- */
-#define HOST_PE_TIMESTAMP   0x6ae80b86u
-#define HOST_SIZE_OF_IMAGE  0x02d56000u
+/* ---- 版本身份：内存中 PE 头的两个字段（2.3.1.0） ---- */
+#define HOST_PE_TIMESTAMP   0x6b0ee1b8u
+#define HOST_SIZE_OF_IMAGE  0x02d74000u
 
 /* ---- 宿主位置（RVA） ---- */
-/* Lua 脚本环境构造函数 env*(env*, document*)。由唯一引用字符串 "SV" 的函数定位。 */
-#define RVA_LUA_ENV_CTOR      0x009e2f10u
+/* Lua 脚本环境构造函数 env*(env*, document*)。由引用字符串 "SV" 的函数定位。 */
+#define RVA_LUA_ENV_CTOR      0x009f4f50u
 /* Lua 脚本环境虚表。构造函数在 +0x33 处的 lea 指向它。 */
-#define RVA_LUA_ENV_VTABLE    0x014c9868u
+#define RVA_LUA_ENV_VTABLE    0x014dc888u
 /* 虚表槽 0：析构 void*(env*, flags)，flags 第 0 位为 0 时只析构不释放内存。 */
-#define RVA_LUA_ENV_DTOR      0x009e31a0u
+#define RVA_LUA_ENV_DTOR      0x009f51e0u
 /* 虚表槽 9：编译并执行源码 void(env*, const String* source)。 */
-#define RVA_LUA_ENV_RUN       0x009e33e0u
+#define RVA_LUA_ENV_RUN       0x009f5420u
 /* 应用程序单例指针（全局变量）及其虚表。 */
-#define RVA_APP_INSTANCE      0x017f1210u
-#define RVA_APP_VTABLE        0x014f02f8u
+#define RVA_APP_INSTANCE      0x01804440u
+#define RVA_APP_VTABLE        0x01503330u
 /* 工程文档对象（脚本环境构造函数的第二个参数）的虚表。 */
-#define RVA_DOCUMENT_VTABLE   0x014bcfd0u
+#define RVA_DOCUMENT_VTABLE   0x014cffd0u
 
 #define ENV_SLOT_DTOR 0
 #define ENV_SLOT_RUN  9
@@ -77,11 +77,15 @@ typedef struct {
 
 static uintptr_t g_base;
 
-static bool readable(const void* address, size_t size) {
+bool sv_host_readable(const void* address, size_t size) {
     MEMORY_BASIC_INFORMATION info;
     if (!address || !VirtualQuery(address, &info, sizeof(info))) return false;
     if (info.State != MEM_COMMIT || (info.Protect & (PAGE_NOACCESS | PAGE_GUARD))) return false;
     return (uintptr_t)address + size <= (uintptr_t)info.BaseAddress + info.RegionSize;
+}
+
+static bool readable(const void* address, size_t size) {
+    return sv_host_readable(address, size);
 }
 
 static bool bytes_match(uint32_t rva, const uint8_t* expected, size_t size) {
@@ -101,7 +105,7 @@ static bool vtable_matches(void) {
 }
 
 /** 返回 NULL 表示宿主与核对过的版本一致；否则返回说明不一致之处的静态文本。 */
-static const char* verify_host(void) {
+const char* sv_host_verify(void) {
     static const char* problem;
     static bool done;
     if (done) return problem;
@@ -110,16 +114,24 @@ static const char* verify_host(void) {
     const IMAGE_DOS_HEADER* dos = (const IMAGE_DOS_HEADER*)g_base;
     const IMAGE_NT_HEADERS64* nt = (const IMAGE_NT_HEADERS64*)(g_base + (uint32_t)dos->e_lfanew);
     if (nt->FileHeader.TimeDateStamp != HOST_PE_TIMESTAMP || nt->OptionalHeader.SizeOfImage != HOST_SIZE_OF_IMAGE) {
-        problem = "This host build is not the verified Synthesizer V Studio 2 Pro 2.3.0.0 build; Lua execution is disabled.";
+        problem = "This host build is not the verified Synthesizer V Studio 2 Pro 2.3.1.0 build; native host tools are disabled.";
     } else if (!bytes_match(RVA_LUA_ENV_CTOR, BYTES_CTOR, sizeof(BYTES_CTOR))
                || !bytes_match(RVA_LUA_ENV_RUN, BYTES_RUN, sizeof(BYTES_RUN))
                || !bytes_match(RVA_LUA_ENV_DTOR, BYTES_DTOR, sizeof(BYTES_DTOR))) {
-        problem = "Host code at a script-environment location does not match the verified bytes; Lua execution is disabled.";
+        problem = "Host code at a script-environment location does not match the verified bytes; native host tools are disabled.";
     } else if (!vtable_matches()) {
-        problem = "The host script-environment vtable does not match the verified layout; Lua execution is disabled.";
+        problem = "The host script-environment vtable does not match the verified layout; native host tools are disabled.";
     }
     done = true;
     return problem;
+}
+
+uintptr_t sv_host_base(void) {
+    return g_base;
+}
+
+static const char* verify_host(void) {
+    return sv_host_verify();
 }
 
 static bool has_vtable(const void* object, uint32_t vtable_rva) {
@@ -127,7 +139,7 @@ static bool has_vtable(const void* object, uint32_t vtable_rva) {
 }
 
 /** 最近创建的工程窗口的文档；没有可用文档时返回 NULL。多个窗口时不区分哪个在前台。 */
-static void* current_document(void) {
+void* sv_host_document(void) {
     const uint8_t* app = *(const uint8_t* const*)(g_base + RVA_APP_INSTANCE);
     if (!has_vtable(app, RVA_APP_VTABLE) || !readable(app, APP_FIELD_WINDOW_COUNT + sizeof(int32_t))) return NULL;
     void* const* holders = *(void* const* const*)(app + APP_FIELD_WINDOWS);
@@ -139,6 +151,10 @@ static void* current_document(void) {
     if (!readable(window, WINDOW_FIELD_DOCUMENT + sizeof(void*))) return NULL;
     void* document = *(void* const*)(window + WINDOW_FIELD_DOCUMENT);
     return has_vtable(document, RVA_DOCUMENT_VTABLE) ? document : NULL;
+}
+
+static void* current_document(void) {
+    return sv_host_document();
 }
 
 /* ---- 观察者：接收宿主报告的脚本错误（只在界面线程、sv_lua_run 调用期间使用） ---- */

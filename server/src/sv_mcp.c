@@ -20,6 +20,7 @@
 #include <string.h>
 #include "yyjson.h"
 #include "sv_lua.h"
+#include "sv_voice.h"
 
 #define MCP_PORT 28765
 #define MCP_PATH "/mcp"
@@ -348,6 +349,85 @@ static ToolResult tool_eval(yyjson_val* arguments) {
     return run_lua_tool(yyjson_get_str(source));
 }
 
+/* ---- Native voice / singer tools ---- */
+
+typedef struct {
+    bool is_set;
+    int track_index;
+    int group_index;
+    const char* singer;
+    bool has_language_override;
+    const char* language_override;
+    SvVoiceResult result;
+} VoiceCall;
+
+static void voice_call_on_ui(void* param) {
+    VoiceCall* call = (VoiceCall*)param;
+    if (call->is_set) {
+        call->result = sv_voice_set_singer(call->track_index, call->group_index, call->singer,
+                                           call->has_language_override, call->language_override);
+    } else {
+        call->result = sv_voice_list_singers();
+    }
+}
+
+static ToolResult tool_list_singers(yyjson_val* arguments) {
+    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments) != 0)) {
+        return tool_error("Invalid arguments: sv_list_singers takes no parameters.");
+    }
+    VoiceCall call = { 0 };
+    if (!ui_run(voice_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, false };
+    return result;
+}
+
+static bool valid_json_cstr(yyjson_val* val) {
+    return yyjson_is_str(val) && strlen(yyjson_get_str(val)) == yyjson_get_len(val);
+}
+
+static ToolResult tool_set_singer(yyjson_val* arguments) {
+    if (!yyjson_is_obj(arguments)) {
+        return tool_error("Invalid arguments: expected an object with \"trackIndex\" and \"singer\".");
+    }
+    yyjson_val* track_val = yyjson_obj_get(arguments, "trackIndex");
+    yyjson_val* singer_val = yyjson_obj_get(arguments, "singer");
+    yyjson_val* group_val = yyjson_obj_get(arguments, "groupIndex");
+    yyjson_val* lang_val = yyjson_obj_get(arguments, "languageOverride");
+
+    size_t expected = 2 + (group_val ? 1 : 0) + (lang_val ? 1 : 0);
+    if (!yyjson_is_int(track_val) || !valid_json_cstr(singer_val) || yyjson_obj_size(arguments) != expected) {
+        return tool_error("Invalid arguments: expected \"trackIndex\" (1-based integer), \"singer\" (string), and optional \"groupIndex\" / \"languageOverride\".");
+    }
+    int64_t track_index = yyjson_get_sint(track_val);
+    int64_t group_index = 1;
+    if (group_val) {
+        if (!yyjson_is_int(group_val)) return tool_error("Invalid arguments: \"groupIndex\" must be a 1-based integer.");
+        group_index = yyjson_get_sint(group_val);
+    }
+    if (track_index < 1 || track_index > 4096 || group_index < 1 || group_index > 65536) {
+        return tool_error("Invalid arguments: trackIndex and groupIndex must be positive 1-based integers.");
+    }
+    if (lang_val && !valid_json_cstr(lang_val)) {
+        return tool_error("Invalid arguments: \"languageOverride\" must be a string without NUL characters.");
+    }
+
+    VoiceCall call = {
+        .is_set = true,
+        .track_index = (int)track_index,
+        .group_index = (int)group_index,
+        .singer = yyjson_get_str(singer_val),
+        .has_language_override = lang_val != NULL,
+        .language_override = lang_val ? yyjson_get_str(lang_val) : NULL,
+    };
+    if (!ui_run(voice_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, false };
+    return result;
+}
+
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
@@ -367,6 +447,21 @@ static const Tool g_tools[] = {
       "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"}},"
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },
+    { "sv_list_singers",
+      "List installed local Synthesizer V singers (voicebanks) and each track's effective bound database. Read-only.",
+      "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      tool_list_singers },
+    { "sv_set_singer",
+      "Change the singer (voice database) on a 1-based trackIndex (and optional 1-based groupIndex, default 1 = main group) "
+      "with undo support. Pass singer=\"\" on an extra group to clear its override and inherit the track's main singer. "
+      "Optionally set languageOverride (e.g. \"mandarin\", \"english\", \"japanese\", or \"\").",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
+      "\"singer\":{\"type\":\"string\"},"
+      "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1},"
+      "\"languageOverride\":{\"type\":\"string\"}"
+      "},\"required\":[\"trackIndex\",\"singer\"],\"additionalProperties\":false}",
+      tool_set_singer },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
 

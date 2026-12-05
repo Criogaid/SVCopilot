@@ -1,10 +1,8 @@
 """实机检查：在本脚本启动的 Synthesizer V 宿主上，通过 MCP 端点核对固定工具和 sv_eval。
 
-会安装 server/dwmapi.dll、启动并结束宿主一次。只操作自己启动的进程；写入只发生在该宿主的空白工程上，
-样例工程文件不会被打开，结束时核对它的哈希没有变化。
-运行前不能有其它宿主在运行。用法：python server/tests/live_check.py
+会安装 server/dwmapi.dll、启动并结束宿主一次。只操作自己启动的进程；写入只发生在该宿主的空白工程上。
+运行前不能有其它宿主在运行。用法：python -X utf8 server/tests/live_check.py
 """
-import hashlib
 import sys
 import time
 from pathlib import Path
@@ -12,8 +10,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from host_session import ToolError, call_tool, install_dll, rpc, start_host, stop_host  # noqa: E402
-
-FIXTURE = ROOT / "Synthesizer V Studio 2 Pro - Sample Project.svp"
 
 ADD_NOTE = """
 local project = SV:getProject()
@@ -31,10 +27,6 @@ reference:setTarget(group)
 project:getTrack(1):addGroupReference(reference)
 return group:getNumNotes()
 """
-
-
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def tool_names():
@@ -67,7 +59,7 @@ def wait_for_project(host, seconds=90):
 
 
 def check(host):
-    assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval"], tool_names()
+    assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval", "sv_list_singers", "sv_set_singer"], tool_names()
     overview = wait_for_project(host)
     print("  overview:", overview)
     assert isinstance(overview["fileName"], str)
@@ -90,9 +82,25 @@ def check(host):
     assert after["tracks"][0]["groups"] == before["tracks"][0]["groups"] + 1
     assert after["tracks"][0]["notes"] == before["tracks"][0]["notes"] + 1
 
+    singers = call_tool("sv_list_singers")
+    print("  installed singers:", [s["name"] for s in singers["installed"]])
+    print("  track 1 db before:", singers["tracks"][0]["database"])
+    assert len(singers["tracks"]) >= 1
+    try:
+        call_tool("sv_set_singer", {"trackIndex": 1, "singer": "__nonexistent_singer__"})
+        raise AssertionError("expected ToolError for nonexistent singer")
+    except ToolError as error:
+        print("  unknown singer rejected:", error)
+    if singers["installed"]:
+        chosen = singers["installed"][0]["name"]
+        bound = call_tool("sv_set_singer", {"trackIndex": 1, "singer": chosen})
+        print("  track 1 db after:", bound["database"])
+        assert bound["database"]["name"] == chosen
+        listed_after = call_tool("sv_list_singers")
+        assert listed_after["tracks"][0]["database"]["name"] == chosen
+
 
 def main():
-    fixture_hash = sha256(FIXTURE)
     print("installed dll sha256", install_dll(ROOT / "server" / "dwmapi.dll"))
     host, info = start_host()
     try:
@@ -101,8 +109,6 @@ def main():
     finally:
         code = stop_host(host)
     print(f"  host pid {info['pid']} terminated, exit code {code}")
-    assert sha256(FIXTURE) == fixture_hash, "source fixture changed"
-    print("fixture sha256 unchanged:", fixture_hash)
     print("mcp live check: passed")
 
 

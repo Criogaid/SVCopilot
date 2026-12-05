@@ -1,13 +1,14 @@
-/** 在宿主自带的 Lua 脚本引擎里执行源码。宿主地址只出现在 sv_lua.c。 */
+/** Execute Lua source in the host script engine and share verified host identity/document helpers. */
 #ifndef SV_LUA_H
 #define SV_LUA_H
 
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 /**
- * text 由 malloc 分配，调用者释放。ok 为真时是结果的 JSON 文本，否则是错误信息。
- * executed 为假表示源码确定没有交给宿主执行（版本未核对、没有工程窗口等）；为真而 ok 为假时，
- * 源码可能已经执行了一部分。
+ * text is malloc-allocated and owned by the caller. ok=true means JSON result text;
+ * otherwise error message text. executed=false guarantees no Lua ran in the host.
  */
 typedef struct {
     char* text;
@@ -15,11 +16,15 @@ typedef struct {
     bool executed;
 } SvLuaResult;
 
+/** Verify the running host matches the verified Synthesizer V Studio 2 Pro build. Returns NULL if ok. */
+const char* sv_host_verify(void);
+uintptr_t sv_host_base(void);
+bool sv_host_readable(const void* address, size_t size);
+void* sv_host_document(void);
+
 /**
- * 新建一个宿主 Lua 脚本环境，执行 source（UTF-8，以 NUL 结尾），然后销毁环境。
- * 必须在宿主界面线程调用。源码里可以使用官方 `SV` API，`return` 的值作为结果。
- * 宿主不是已核对过的版本、或没有打开的工程窗口时不执行，返回错误。
- * 环境在返回前销毁，所以源码不能依赖 SV:setTimeout 等事后回调。
+ * Create a fresh host Lua environment, run source (UTF-8, NUL-terminated), and destroy it.
+ * Must be called on the host UI thread.
  */
 SvLuaResult sv_lua_run(const char* source);
 
