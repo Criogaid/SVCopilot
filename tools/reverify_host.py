@@ -5,7 +5,9 @@ Workflow:
     other host is already listening), dumps the unpacked in-memory module image, and locates:
       * sv_lua.c: PE timestamp/size, LuaEnv ctor/vtable/dtor/run + bytes, App singleton/vtable, Document vtable.
       * sv_voice.c: empty String text, String::fromUTF8, ~DBInfo, NoteGroupReference resolve/set DB,
-        VoiceDbManager slot/vtable, DBVersion::populateDBInfo + bytes.
+        reference edit/undo path (begin/notify/end edit, vtable, newUndoRecord), vocalModeInherited offset,
+        VoiceDbManager slot/vtable, DBVersion::populateDBInfo + bytes, DBVersion vocal-mode name
+        getter (vtable slot, StringArray field offset) + bytes.
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
   - With --write, rewrites changed constants in sv_lua.c / sv_voice.c, rebuilds server/dwmapi.dll,
@@ -323,6 +325,115 @@ def locate_voice_constants(idx):
             found["BYTES_STRING_UTF8"] = idx.image[b[0]:b[0] + 16]
     if "RVA_STRING_FROM_UTF8" not in found:
         problems.append("RVA_STRING_FROM_UTF8 not found")
+
+    # 6. Group-reference edit/undo path used by Lua setVoice (largest "setVoice" function):
+    #    beginRefEdit(track, idx) bumps an edit depth and allocates a 0x210-byte reference snapshot,
+    #    notifyChange(ref, 1) follows `mov dl, 1`, endRefEdit(track, idx, -1, 1) follows `mov r9b, 1`.
+    sv_fn = setvoice_fns[0] if setvoice_fns else None
+    begin_edit = notify = end_edit = None
+    if sv_fn:
+        s, e = idx.fn_bounds(sv_fn)
+        for _, t in idx.find_calls_in(s, e):
+            ts, te = idx.fn_bounds(t)
+            if re.match(rb".{0,24}\xff\x81..\x00\x00", idx.image[ts:ts + 0x30], re.S) and b"\xb9\x10\x02\x00\x00" in idx.image[ts:te]:
+                begin_edit = t
+                break
+        body = idx.image[s:e]
+        m_notify = re.search(rb"\xb2\x01[\x48\x49]\x8b[\xc0-\xff]\xe8(....)", body, re.S)
+        if m_notify:
+            call_rva = s + m_notify.end() - 5
+            notify = call_rva + 5 + struct.unpack("<i", m_notify.group(1))[0]
+        for m_end in re.finditer(rb"\x41\xb1\x01.{0,12}?\xe8(....)", body, re.S):
+            call_rva = s + m_end.end() - 5
+            target = call_rva + 5 + struct.unpack("<i", m_end.group(1))[0]
+            tb = idx.fn_bounds(target)
+            if notify and tb and tb[0] == target and any(ct == notify for _, ct in idx.find_calls_in(*tb)):
+                end_edit = target
+                break
+    for name, bytes_name, rva in (("RVA_TRACK_BEGIN_REF_EDIT", "BYTES_BEGIN_REF_EDIT", begin_edit),
+                                  ("RVA_REF_NOTIFY_CHANGE", "BYTES_NOTIFY_CHANGE", notify),
+                                  ("RVA_TRACK_END_REF_EDIT", "BYTES_END_REF_EDIT", end_edit)):
+        if rva is None:
+            problems.append(f"{name} not found")
+        else:
+            found[name] = rva
+            found[bytes_name] = idx.image[rva:rva + 16]
+
+    # 7. NoteGroupReference vtable: the snapshot copy constructor called by beginRefEdit stores it first
+    #    (`lea rax, [rip+vt]; mov [rcx], rax`). Slot +0x40 forwards newUndoRecord up the parent chain.
+    if begin_edit:
+        bs, be = idx.fn_bounds(begin_edit)
+        alloc = idx.image.find(b"\xb9\x10\x02\x00\x00", bs, be)
+        after = [t for p, t in idx.find_calls_in(bs, be) if alloc >= 0 and p >= alloc + 5]
+        for t in after:
+            cs, ce = idx.fn_bounds(t)
+            m_vt = re.search(rb"\x48\x8d\x05(....)\x48\x89\x01", idx.image[cs:cs + 0x80], re.S)
+            if m_vt:
+                vt = cs + m_vt.start() + 7 + struct.unpack("<i", m_vt.group(1))[0]
+                found["RVA_REF_VTABLE"] = vt
+                undo = idx.qword_rva(vt + 0x40)
+                found["RVA_REF_NEW_UNDO_RECORD"] = undo
+                found["BYTES_NEW_UNDO_RECORD"] = idx.image[undo:undo + 16]
+                break
+    if "RVA_REF_VTABLE" not in found:
+        problems.append("RVA_REF_VTABLE / RVA_REF_NEW_UNDO_RECORD not found")
+
+    # 8. vocalModeInherited byte offset inside NoteGroupReference = voice struct offset (ref serializer:
+    #    `lea rdx, [r13+disp32]` right before calling the voice serializer) + byte read before the key.
+    inh_refs = [r for s_ in idx.find_exact_strings("vocalModeInherited") for r in idx.find_rip_refs(s_)]
+    for r in inh_refs:
+        m_byte = None
+        for m_byte in re.finditer(rb"\x41\x0f\xb6\x45(.)", idx.image[r - 0x40:r], re.S):
+            pass
+        if not m_byte:
+            continue
+        voice_ser = idx.fn_bounds(r)[0]
+        for p, caller in idx.find_callers(voice_ser):
+            m_off = re.search(rb"\x49\x8d\x95(....)", idx.image[p - 16:p], re.S)
+            if caller and m_off and any(idx.fn_bounds(x) and idx.fn_bounds(x)[0] == caller
+                                        for s_ in idx.find_exact_strings("blickOffset") for x in idx.find_rip_refs(s_)):
+                found["REF_FIELD_MODE_INHERITED"] = struct.unpack("<i", m_off.group(1))[0] + m_byte.group(1)[0]
+                break
+        if "REF_FIELD_MODE_INHERITED" in found:
+            break
+    if "REF_FIELD_MODE_INHERITED" not in found:
+        problems.append("REF_FIELD_MODE_INHERITED not found")
+
+    # 9. DB version vocal-mode name getter. The Voice panel refresh (references "Vocal Mode") calls
+    #    `mov rax,[rsi]; lea rdx,[rbp+d8]; mov rcx,rsi; call [rax+slot]` on the looked-up version; the
+    #    implementation copies a StringArray member (`mov r8d,[rcx+count]; mov rdx,[rcx+data]; ... call copy`).
+    #    A sibling slot right before it is another StringArray getter of the same shape.
+    slot = None
+    for s_ in idx.find_exact_strings("Vocal Mode"):
+        for r in idx.find_rip_refs(s_):
+            b = idx.fn_bounds(r)
+            m_slot = b and re.search(rb"\x48\x8b\x06\x48\x8d\x55.\x48\x8b\xce\xff\x50(.)", idx.image[b[0]:b[1]], re.S)
+            if m_slot:
+                slot = m_slot.group(1)[0]
+                break
+        if slot is not None:
+            break
+    getter_pat = re.compile(rb"\x40\x53\x48\x83\xec\x20\x33\xc0\x48\x8b\xda\x48\x89\x02\x48\x89\x42\x08"
+                            rb"\x44\x8b\x41(.)\x48\x8b\x51(.)\x48\x8b\xcb\xe8", re.S)
+    getters = {m.start(): m for m in getter_pat.finditer(idx.image, idx.text_va, idx.text_end)}
+    for g, m in getters.items() if slot is not None else ():
+        needle = struct.pack("<Q", idx.image_base + g)
+        pos = idx.image.find(needle)
+        while pos >= 0:
+            vt = pos - slot
+            if (pos % 8 == 0 and idx.qword_rva(pos - 8) in getters
+                    and not idx.text_va <= idx.qword_rva(vt - 8) < idx.text_end
+                    and all(idx.text_va <= idx.qword_rva(q) < idx.text_end for q in range(vt, pos, 8))):
+                break
+            pos = idx.image.find(needle, pos + 1)
+        if pos >= 0 and m.group(1)[0] == m.group(2)[0] + 0x0c:
+            found["RVA_DB_VERSION_VOCAL_MODES"] = g
+            found["BYTES_VOCAL_MODES"] = idx.image[g:m.end() - 1]
+            found["DB_VERSION_SLOT_VOCAL_MODES"] = slot
+            found["DB_VERSION_FIELD_VOCAL_MODES"] = m.group(2)[0]
+            break
+    if "RVA_DB_VERSION_VOCAL_MODES" not in found:
+        problems.append("RVA_DB_VERSION_VOCAL_MODES not found")
 
     return found, problems
 

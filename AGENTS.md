@@ -1,13 +1,13 @@
 # SV2 开发规范（AGENTS.md）
 
-本项目是 **Synthesizer V Studio 2 Pro**（当前已核对 `2.3.1.0`）的极简进程内 Streamable HTTP MCP 服务端，监听 `http://127.0.0.1:28765/mcp`，直接暴露 5 个工具：`sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`。
+本项目是 **Synthesizer V Studio 2 Pro**（当前已核对 `2.3.1.0`）的极简进程内 Streamable HTTP MCP 服务端，监听 `http://127.0.0.1:28765/mcp`，直接暴露 6 个工具：`sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`。
 
 ## 1. 架构边界与反膨胀原则
 
 - **技术栈约束**：仅使用 **C（MinGW x64）+ Lua（宿主内置引擎）+ Python 3（仅标准库）**。不引入 Node/TypeScript 客户端层、构建链或第三方运行时依赖。
 - **能力优先走 `sv_eval`**：凡是官方 `SV.*` Lua API 已支持的能力（音符、歌词、音高控件、自动化曲线、选区、试听、轨道结构等），由 AI 通过 `sv_eval` 自由编写 Lua 脚本完成，**不要**为这些能力堆砌固定工具、planner、facade 或复杂信封。
 - **新增固定工具的准入门槛**：仅当满足以下之一时才允许在 `server/` 中新增 MCP 工具：
-  1. 官方 `SV.*` Lua API 确实未暴露该能力（例如 `sv_list_singers`、`sv_set_singer`）；
+  1. 官方 `SV.*` Lua API 确实未暴露该能力（例如 `sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`）；
   2. 高频只读探针需要零脚本构造的稳定接口（例如 `sv_host_info`、`sv_project_overview`）。
 
 ## 2. 模块职责
@@ -16,7 +16,7 @@
 |---|---|
 | `server/src/sv_mcp.c` | `dwmapi.dll` 导出转发、宿主 UI 线程派发、本机 HTTP/JSON-RPC MCP 协议与工具分发。**严禁出现任何宿主 RVA 或对象偏移**。 |
 | `server/src/sv_lua.{h,c}` | 宿主 PE 版本核对、文档对象定位、Lua 环境构造/执行/销毁；向原生模块提供 `sv_host_verify`、`sv_host_base`、`sv_host_readable`、`sv_host_document`。 |
-| `server/src/sv_voice.{h,c}` | 2.3.1.0 原生 `VoiceDbManager` 枚举与 `NoteGroupReference` 5 字段 `DBInfo` 读写（带撤销）。 |
+| `server/src/sv_voice.{h,c}` | 2.3.1.0 原生 `VoiceDbManager` 枚举（含各声库的声线模式名列表）、`NoteGroupReference` 5 字段 `DBInfo` 读写与 `vocalModeInherited` 读写（均带撤销）。 |
 | `server/lua/` | 构建时通过 `.incbin` 嵌入 DLL 的固定 Lua 脚本（修改后必须重新构建）。 |
 | `server/tests/` | `test_mcp.py`（假宿主离线协议与拒访测试）、`live_check.py`（专用宿主实机验收）。 |
 | `tools/` | `host_session.py`（专用宿主生命周期与 DLL 安装）、`reverify_host.py`（版本升级自动重定位）。严禁引入非标准库依赖。 |
@@ -26,7 +26,7 @@
 ## 3. 原生 C 与宿主互操作规范
 
 - **版本与字节强校验**：任何原生宿主调用前必须经过 `sv_host_verify()`（PE `TimeDateStamp` + `SizeOfImage` + 关键函数前导字节）并用 `sv_host_readable()` 防护每次解引用；假宿主或未核对版本一律返回 `isError: true`，绝不猜测地址。
-- **UI 线程与所有权纪律**：所有宿主对象读写与调用必须在 `ui_run()` 派发的 UI 线程内完成。调用原生函数前必须经反汇编确认对象布局与内存所有权（例如 `RVA_REF_SET_DB` 固定消耗调用方传入的 5 个 String；`RVA_REF_RESOLVE_DB` 返回的 `HostDbInfo` 由调用方调用 `RVA_DB_INFO_DTOR` 释放；访问 `VoiceDbManager` 必须持有 `TryEnterCriticalSection`）。
+- **UI 线程与所有权纪律**：所有宿主对象读写与调用必须在 `ui_run()` 派发的 UI 线程内完成。调用原生函数前必须经反汇编确认对象布局与内存所有权（例如 `RVA_REF_SET_DB` 固定消耗调用方传入的 5 个 String；`RVA_REF_RESOLVE_DB` 返回的 `HostDbInfo` 由调用方调用 `RVA_DB_INFO_DTOR` 释放；访问 `VoiceDbManager` 必须持有 `TryEnterCriticalSection`；改分组引用字段必须走宿主自己的 `newUndoRecord` → `RVA_TRACK_BEGIN_REF_EDIT` → 写入 → `RVA_REF_NOTIFY_CHANGE` → `RVA_TRACK_END_REF_EDIT(undo=1)` 序列，且仅在轨道编辑深度为 0 时进入）。
 - **参数校验**：工具入口必须校验 JSON 类型、未知键、数值范围与字符串 NUL 字节，非法参数在进入 UI 线程前即返回错误。
 - **编译洁癖**：`server/build.bat` 开启 `-Wall -Wextra`，修改后必须零警告通过。
 - **合规边界**：严格遵守 `COMPLIANCE.md`，仅做正版宿主互操作，不触碰或绕过授权/DRM/账号凭据，不分发商业声库。

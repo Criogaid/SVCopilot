@@ -1,4 +1,4 @@
-/** Native singer inventory and database binding for Synthesizer V Studio 2 Pro 2.3.1.0. */
+/** Native singer inventory, database binding and vocal-mode inheritance for Synthesizer V Studio 2 Pro 2.3.1.0. */
 #ifndef SV_VOICE_H
 #define SV_VOICE_H
 
@@ -10,7 +10,7 @@ typedef struct {
     bool ok;
 } SvVoiceResult;
 
-/** List installed local singers and each track's effective bound database. Must run on UI thread. */
+/** List installed local singers (with their vocal-mode names) and each track's effective bound database. Must run on UI thread. */
 SvVoiceResult sv_voice_list_singers(void);
 
 /**
@@ -19,5 +19,12 @@ SvVoiceResult sv_voice_list_singers(void);
  */
 SvVoiceResult sv_voice_set_singer(int track_index, int group_index, const char* singer_name,
                                   bool has_language_override, const char* language_override);
+
+/**
+ * Read or set NoteGroupReference vocalModeInherited on a 1-based trackIndex. group_index=0 lists every
+ * group of the track; otherwise it addresses one group (1 = main). inherited=-1 only reads; 0/1 sets the
+ * flag as one undo step and broadcasts the change. Must run on UI thread.
+ */
+SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited);
 
 #endif

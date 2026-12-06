@@ -1,6 +1,6 @@
 # SynthV 宿主 MCP 服务
 
-`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers` 和 `sv_set_singer`。
+`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer` 和 `sv_vocal_mode_inheritance`。
 
 ## 构建与检查
 

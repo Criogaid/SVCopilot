@@ -9,8 +9,9 @@
 | `sv_host_info` | 只读，返回宿主进程 PID、UI 线程 ID、路径、版本与基址 |
 | `sv_project_overview` | 只读，返回当前工程文件名及各轨道名称、分组数、音符数 |
 | `sv_eval` | 在宿主 UI 线程执行任意官方 `SV.*` Lua 脚本，返回值自动编码为 JSON |
-| `sv_list_singers` | 只读，列出本机已安装的歌手声库以及当前工程各轨道绑定的声库 |
+| `sv_list_singers` | 只读，列出本机已安装的歌手声库（含每个声库支持的声线模式名 `vocalModes`）以及当前工程各轨道绑定的声库 |
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
+| `sv_vocal_mode_inheritance` | 读取或设置分组是否继承轨道声线模式（`vocalModeInherited`，Lua 无法读写；支持撤销） |
 
 ## 构建与接入
 

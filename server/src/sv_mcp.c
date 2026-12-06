@@ -351,19 +351,24 @@ static ToolResult tool_eval(yyjson_val* arguments) {
 
 /* ---- Native voice / singer tools ---- */
 
+typedef enum { VOICE_LIST_SINGERS, VOICE_SET_SINGER, VOICE_MODE_INHERITANCE } VoiceOp;
+
 typedef struct {
-    bool is_set;
+    VoiceOp op;
     int track_index;
     int group_index;
     const char* singer;
     bool has_language_override;
     const char* language_override;
+    int inherited;
     SvVoiceResult result;
 } VoiceCall;
 
 static void voice_call_on_ui(void* param) {
     VoiceCall* call = (VoiceCall*)param;
-    if (call->is_set) {
+    if (call->op == VOICE_MODE_INHERITANCE) {
+        call->result = sv_voice_vocal_mode_inheritance(call->track_index, call->group_index, call->inherited);
+    } else if (call->op == VOICE_SET_SINGER) {
         call->result = sv_voice_set_singer(call->track_index, call->group_index, call->singer,
                                            call->has_language_override, call->language_override);
     } else {
@@ -375,7 +380,7 @@ static ToolResult tool_list_singers(yyjson_val* arguments) {
     if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments) != 0)) {
         return tool_error("Invalid arguments: sv_list_singers takes no parameters.");
     }
-    VoiceCall call = { 0 };
+    VoiceCall call = { .op = VOICE_LIST_SINGERS };
     if (!ui_run(voice_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -414,12 +419,51 @@ static ToolResult tool_set_singer(yyjson_val* arguments) {
     }
 
     VoiceCall call = {
-        .is_set = true,
+        .op = VOICE_SET_SINGER,
         .track_index = (int)track_index,
         .group_index = (int)group_index,
         .singer = yyjson_get_str(singer_val),
         .has_language_override = lang_val != NULL,
         .language_override = lang_val ? yyjson_get_str(lang_val) : NULL,
+    };
+    if (!ui_run(voice_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, false };
+    return result;
+}
+
+static ToolResult tool_vocal_mode_inheritance(yyjson_val* arguments) {
+    if (!yyjson_is_obj(arguments)) {
+        return tool_error("Invalid arguments: expected an object with \"trackIndex\".");
+    }
+    yyjson_val* track_val = yyjson_obj_get(arguments, "trackIndex");
+    yyjson_val* group_val = yyjson_obj_get(arguments, "groupIndex");
+    yyjson_val* inherited_val = yyjson_obj_get(arguments, "inherited");
+    size_t expected = 1 + (group_val ? 1 : 0) + (inherited_val ? 1 : 0);
+    if (!yyjson_is_int(track_val) || yyjson_obj_size(arguments) != expected) {
+        return tool_error("Invalid arguments: expected \"trackIndex\" (1-based integer) and optional \"groupIndex\" / \"inherited\".");
+    }
+    if (group_val && !yyjson_is_int(group_val)) {
+        return tool_error("Invalid arguments: \"groupIndex\" must be a 1-based integer.");
+    }
+    if (inherited_val && !yyjson_is_bool(inherited_val)) {
+        return tool_error("Invalid arguments: \"inherited\" must be a boolean.");
+    }
+    if (inherited_val && !group_val) {
+        return tool_error("Invalid arguments: \"inherited\" requires \"groupIndex\".");
+    }
+    int64_t track_index = yyjson_get_sint(track_val);
+    int64_t group_index = group_val ? yyjson_get_sint(group_val) : 0;
+    if (track_index < 1 || track_index > 4096 || (group_val && (group_index < 1 || group_index > 65536))) {
+        return tool_error("Invalid arguments: trackIndex and groupIndex must be positive 1-based integers.");
+    }
+
+    VoiceCall call = {
+        .op = VOICE_MODE_INHERITANCE,
+        .track_index = (int)track_index,
+        .group_index = (int)group_index,
+        .inherited = inherited_val ? (yyjson_get_bool(inherited_val) ? 1 : 0) : -1,
     };
     if (!ui_run(voice_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
@@ -448,7 +492,7 @@ static const Tool g_tools[] = {
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },
     { "sv_list_singers",
-      "List installed local Synthesizer V singers (voicebanks) and each track's effective bound database. Read-only.",
+      "List installed local Synthesizer V singers (voicebanks) with the vocal-mode names each one supports (the keys valid in setVoice vocalModeParams; null if unavailable) and each track's effective bound database. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_list_singers },
     { "sv_set_singer",
@@ -462,6 +506,18 @@ static const Tool g_tools[] = {
       "\"languageOverride\":{\"type\":\"string\"}"
       "},\"required\":[\"trackIndex\",\"singer\"],\"additionalProperties\":false}",
       tool_set_singer },
+    { "sv_vocal_mode_inheritance",
+      "Read or set whether groups inherit the track's vocal modes (the project file's vocalModeInherited). "
+      "Lua getVoice/setVoice cannot see or clear this flag: a group whose own vocalModeParams were written by "
+      "setVoice still inherits and its own modes are ignored until inherited=false. Pass trackIndex alone to "
+      "list every group of the track (groupIndex is 1-based, 1 = main group, same order as Track:getGroupReference); "
+      "add groupIndex to read one group; add inherited to set it as one undo step.",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
+      "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1},"
+      "\"inherited\":{\"type\":\"boolean\"}"
+      "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
+      tool_vocal_mode_inheritance },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
 

@@ -1,9 +1,12 @@
 /**
- * Native singer listing and undoable database binding for Synthesizer V Studio 2 Pro 2.3.1.0.
+ * Native singer listing, undoable database binding and vocal-mode inheritance for
+ * Synthesizer V Studio 2 Pro 2.3.1.0.
  *
- * Official SV.* Lua APIs do not expose singer database enumeration or binding; NoteGroupReference's
- * getVoice/setVoice only cover acoustic parameters. This module accesses the verified 2.3.1.0
- * VoiceDbManager and NoteGroupReference 5-field DBInfo helpers on the host UI thread.
+ * Official SV.* Lua APIs do not expose singer database enumeration, a voicebank's vocal-mode names
+ * or binding; NoteGroupReference's getVoice/setVoice only cover acoustic parameters and never read
+ * or clear the per-group vocalModeInherited flag. This module accesses the verified 2.3.1.0
+ * VoiceDbManager (including each ready version's vocal-mode name list), NoteGroupReference 5-field
+ * DBInfo helpers and the reference edit/undo path on the host UI thread.
  */
 
 #include <windows.h>
@@ -25,6 +28,12 @@
 #define RVA_VOICE_DB_MANAGER_SLOT   0x01809988u
 #define RVA_VOICE_DB_MANAGER_VTABLE 0x014d24c0u
 #define RVA_DB_VERSION_POPULATE_DB  0x008d2a00u
+#define RVA_DB_VERSION_VOCAL_MODES  0x008caf70u
+#define RVA_REF_VTABLE              0x014e4ab8u
+#define RVA_REF_NEW_UNDO_RECORD     0x00c23900u
+#define RVA_TRACK_BEGIN_REF_EDIT    0x00aead60u
+#define RVA_REF_NOTIFY_CHANGE       0x00ae8bb0u
+#define RVA_TRACK_END_REF_EDIT      0x00aeae40u
 
 /* ---- Verified 2.3.1.0 object offsets ---- */
 #define DOCUMENT_FIELD_PROJECT      0x2ae8
@@ -41,6 +50,13 @@
 #define DB_ENTRY_ACCESS_BYTES       0x0160
 #define DB_VERSION_FIELD_KEY        0x0028
 #define DB_VERSION_ACCESS_BYTES     0x0034
+#define DB_VERSION_SLOT_VOCAL_MODES 0x0068
+#define DB_VERSION_FIELD_VOCAL_MODES 0x0070
+#define TRACK_FIELD_REF_EDIT_DEPTH  0x0648
+#define REF_FIELD_IS_MAIN           0x0050
+#define REF_FIELD_MODE_INHERITED    0x0114
+#define REF_FIELD_EDIT_SNAPSHOT     0x0208
+#define REF_ACCESS_BYTES            0x0210
 
 static const uint8_t BYTES_RESOLVE_DB[] = {
     0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x6c,0x24,0x20,0x48,0x89,0x54,0x24,0x10,0x56 };
@@ -48,10 +64,22 @@ static const uint8_t BYTES_SET_DB[] = {
     0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x6c,0x24,0x20,0x48,0x89,0x54,0x24,0x10,0x56 };
 static const uint8_t BYTES_POPULATE_DB[] = {
     0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x6c,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x57 };
+/* Returns a copy of the juce::StringArray at DB_VERSION_FIELD_VOCAL_MODES (data +0x70, count +0x7c). */
+static const uint8_t BYTES_VOCAL_MODES[] = {
+    0x40,0x53,0x48,0x83,0xec,0x20,0x33,0xc0,0x48,0x8b,0xda,0x48,0x89,0x02,0x48,0x89,
+    0x42,0x08,0x44,0x8b,0x41,0x7c,0x48,0x8b,0x51,0x70,0x48,0x8b,0xcb };
 static const uint8_t BYTES_DB_DTOR[] = {
     0x48,0x89,0x5c,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xec,0x20,0x48 };
 static const uint8_t BYTES_STRING_UTF8[] = {
     0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x48,0x89,0x7c,0x24,0x20,0x41 };
+static const uint8_t BYTES_NEW_UNDO_RECORD[] = {
+    0x48,0x8b,0x49,0x28,0x48,0x85,0xc9,0x74,0x07,0x48,0x8b,0x01,0x48,0xff,0x60,0x40 };
+static const uint8_t BYTES_BEGIN_REF_EDIT[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xec,0x20,0x4c };
+static const uint8_t BYTES_NOTIFY_CHANGE[] = {
+    0x40,0x53,0x41,0x54,0x41,0x56,0x48,0x83,0xec,0x60,0x4c,0x8b,0xf1,0x0f,0xb6,0xda };
+static const uint8_t BYTES_END_REF_EDIT[] = {
+    0x44,0x88,0x4c,0x24,0x20,0x44,0x89,0x44,0x24,0x18,0x89,0x54,0x24,0x10,0x48,0x89 };
 
 typedef struct {
     const char* name;
@@ -72,6 +100,14 @@ typedef HostDbInfo* (*RefResolveDbFn)(void* ref, HostDbInfo* out);
 typedef void (*RefSetDbFn)(void* ref, HostDbInfo* in_consumed, uint8_t undo_flag);
 typedef void (*VersionPopulateDbFn)(void* version, HostDbInfo* out);
 typedef bool (*VersionIsReadyFn)(void* version);
+/* Forwards up the parent chain to the project's newUndoRecord (same call as the UI's slider drag start). */
+typedef void (*RefNewUndoRecordFn)(void* ref);
+/* Increments track edit depth and stores a heap copy of the reference at REF_FIELD_EDIT_SNAPSHOT. */
+typedef void (*TrackBeginRefEditFn)(void* track, int32_t host_index);
+/* Diffs the reference against its snapshot (including the voice struct) and broadcasts a change event. */
+typedef void (*RefNotifyChangeFn)(void* ref, uint8_t final_change);
+/* Pushes an undo action built from snapshot + current copies, frees the snapshot, decrements edit depth. */
+typedef void (*TrackEndRefEditFn)(void* track, int32_t host_index, int32_t unused_minus_one, uint8_t undoable);
 
 static SvVoiceResult voice_error(const char* message) {
     SvVoiceResult r = { _strdup(message), false };
@@ -92,6 +128,7 @@ static const char* verify_voice_host(void) {
     if (!voice_bytes_match(RVA_REF_RESOLVE_DB, BYTES_RESOLVE_DB, sizeof(BYTES_RESOLVE_DB))
         || !voice_bytes_match(RVA_REF_SET_DB, BYTES_SET_DB, sizeof(BYTES_SET_DB))
         || !voice_bytes_match(RVA_DB_VERSION_POPULATE_DB, BYTES_POPULATE_DB, sizeof(BYTES_POPULATE_DB))
+        || !voice_bytes_match(RVA_DB_VERSION_VOCAL_MODES, BYTES_VOCAL_MODES, sizeof(BYTES_VOCAL_MODES))
         || !voice_bytes_match(RVA_DB_INFO_DTOR, BYTES_DB_DTOR, sizeof(BYTES_DB_DTOR))
         || !voice_bytes_match(RVA_STRING_FROM_UTF8, BYTES_STRING_UTF8, sizeof(BYTES_STRING_UTF8))) {
         voice_problem = "Host code at a voice-database location does not match verified 2.3.1.0 bytes.";
@@ -136,7 +173,7 @@ static bool copy_host_str(const char* src, char* dst, size_t cap) {
     return true;
 }
 
-static void add_db_json(yyjson_mut_doc* doc, yyjson_mut_val* parent, const char* key, const HostDbInfo* info) {
+static yyjson_mut_val* add_db_json(yyjson_mut_doc* doc, yyjson_mut_val* parent, const char* key, const HostDbInfo* info) {
     char buf[512];
     yyjson_mut_val* obj = key ? yyjson_mut_obj_add_obj(doc, parent, key) : yyjson_mut_arr_add_obj(doc, parent);
     const char* fields[5] = { info->name, info->language, info->language_override, info->backend_type, info->version };
@@ -145,6 +182,7 @@ static void add_db_json(yyjson_mut_doc* doc, yyjson_mut_val* parent, const char*
         if (!copy_host_str(fields[i], buf, sizeof(buf))) buf[0] = '\0';
         yyjson_mut_obj_add_strcpy(doc, obj, names[i], buf);
     }
+    return obj;
 }
 
 static bool get_project_tracks(void*** out_tracks, int32_t* out_count) {
@@ -178,6 +216,33 @@ static bool version_is_ready(void* version) {
     if (!sv_host_readable((const void*)vtable, 2 * sizeof(uintptr_t))) return false;
     VersionIsReadyFn fn = *(const VersionIsReadyFn*)(vtable + sizeof(uintptr_t));
     return fn && fn(version);
+}
+
+/* Vocal-mode names of a ready version, read in place from the StringArray its virtual getter copies
+   (the list the Voice panel builds its mode sliders from). null when the version's class has another getter. */
+static yyjson_mut_val* vocal_modes_json(yyjson_mut_doc* doc, const uint8_t* version) {
+    uintptr_t base = sv_host_base();
+    if (!sv_host_readable(version, DB_VERSION_FIELD_VOCAL_MODES + sizeof(HostArrayHeader))) return yyjson_mut_null(doc);
+    uintptr_t vtable = *(const uintptr_t*)version;
+    if (!sv_host_readable((const void*)(vtable + DB_VERSION_SLOT_VOCAL_MODES), sizeof(uintptr_t))
+        || *(const uintptr_t*)(vtable + DB_VERSION_SLOT_VOCAL_MODES) != base + RVA_DB_VERSION_VOCAL_MODES) {
+        return yyjson_mut_null(doc);
+    }
+    HostArrayHeader modes;
+    memcpy(&modes, version + DB_VERSION_FIELD_VOCAL_MODES, sizeof(modes));
+    if (modes.count < 0 || modes.count > 256 || modes.capacity < modes.count
+        || (modes.count && (!modes.data || !sv_host_readable((const void*)modes.data,
+                                                             (size_t)modes.count * sizeof(const char*))))) {
+        return yyjson_mut_null(doc);
+    }
+    yyjson_mut_val* arr = yyjson_mut_arr(doc);
+    for (int32_t i = 0; i < modes.count; i++) {
+        char buf[256];
+        if (copy_host_str(((const char* const*)modes.data)[i], buf, sizeof(buf))) {
+            yyjson_mut_arr_add_strcpy(doc, arr, buf);
+        }
+    }
+    return arr;
 }
 
 /* Iterate ready installed versions under VoiceDbManager lock. If match_name != NULL, fills out_match and stops. */
@@ -242,7 +307,8 @@ static bool scan_installed(yyjson_mut_doc* doc, yyjson_mut_val* arr,
                 }
                 db_info_destroy(&info);
             } else {
-                add_db_json(doc, arr, NULL, &info);
+                yyjson_mut_val* item = add_db_json(doc, arr, NULL, &info);
+                yyjson_mut_obj_add_val(doc, item, "vocalModes", vocal_modes_json(doc, (const uint8_t*)selected));
                 db_info_destroy(&info);
             }
         }
@@ -375,4 +441,132 @@ SvVoiceResult sv_voice_set_singer(int track_index, int group_index, const char* 
     yyjson_mut_doc_free(doc);
     SvVoiceResult result = { text, text != NULL };
     return result;
+}
+
+/* ---- Vocal mode inheritance (NoteGroupReference voice.vocalModeInherited) ---- */
+
+static const char* verify_inherit_host(void) {
+    const char* problem = sv_host_verify();
+    if (problem) return problem;
+    static const char* inherit_problem;
+    static bool done;
+    if (done) return inherit_problem;
+    if (!voice_bytes_match(RVA_REF_NEW_UNDO_RECORD, BYTES_NEW_UNDO_RECORD, sizeof(BYTES_NEW_UNDO_RECORD))
+        || !voice_bytes_match(RVA_TRACK_BEGIN_REF_EDIT, BYTES_BEGIN_REF_EDIT, sizeof(BYTES_BEGIN_REF_EDIT))
+        || !voice_bytes_match(RVA_REF_NOTIFY_CHANGE, BYTES_NOTIFY_CHANGE, sizeof(BYTES_NOTIFY_CHANGE))
+        || !voice_bytes_match(RVA_TRACK_END_REF_EDIT, BYTES_END_REF_EDIT, sizeof(BYTES_END_REF_EDIT))) {
+        inherit_problem = "Host code at a group-reference edit location does not match verified 2.3.1.0 bytes.";
+    }
+    done = true;
+    return inherit_problem;
+}
+
+/* Returns the NoteGroupReference only when the whole object is readable and its vtable is the verified one. */
+static uint8_t* resolve_verified_ref(uint8_t* track, int group_index) {
+    uint8_t* ref = (uint8_t*)resolve_group_ref(track, group_index);
+    if (!ref || !sv_host_readable(ref, REF_ACCESS_BYTES)) return NULL;
+    if (*(const uintptr_t*)ref != sv_host_base() + RVA_REF_VTABLE) return NULL;
+    return ref;
+}
+
+static int32_t track_extra_ref_count(const uint8_t* track) {
+    return *(const int32_t*)(track + TRACK_FIELD_EXTRA_REF_COUNT);
+}
+
+static void add_track_name(yyjson_mut_doc* doc, yyjson_mut_val* obj, const uint8_t* track) {
+    char track_name[512];
+    const char* raw_name = *(const char* const*)(track + TRACK_FIELD_NAME);
+    if (!copy_host_str(raw_name, track_name, sizeof(track_name))) track_name[0] = '\0';
+    yyjson_mut_obj_add_strcpy(doc, obj, "trackName", track_name);
+}
+
+static SvVoiceResult finish_json(yyjson_mut_doc* doc) {
+    char* text = yyjson_mut_write(doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL);
+    yyjson_mut_doc_free(doc);
+    SvVoiceResult result = { text, text != NULL };
+    return result;
+}
+
+static bool ref_edit_idle(const uint8_t* track, const uint8_t* ref) {
+    return *(const int32_t*)(track + TRACK_FIELD_REF_EDIT_DEPTH) == 0
+        && *(void* const*)(ref + REF_FIELD_EDIT_SNAPSHOT) == NULL;
+}
+
+/* Same sequence as the host's group vocal-mode slider and Lua setVoice: (optionally) a new undo record,
+   snapshot, write, change broadcast (voice struct diff covers this byte), undoable commit. Without a new
+   record the change joins the undo record that is currently open, e.g. the one an sv_eval script opened. */
+static void write_inherited(uint8_t* track, uint8_t* ref, int group_index, bool inherited, bool new_record) {
+    uintptr_t base = sv_host_base();
+    int32_t host_index = group_index - 1;
+    if (new_record) ((RefNewUndoRecordFn)(base + RVA_REF_NEW_UNDO_RECORD))(ref);
+    ((TrackBeginRefEditFn)(base + RVA_TRACK_BEGIN_REF_EDIT))(track, host_index);
+    ref[REF_FIELD_MODE_INHERITED] = inherited ? 1 : 0;
+    ((RefNotifyChangeFn)(base + RVA_REF_NOTIFY_CHANGE))(ref, 1);
+    ((TrackEndRefEditFn)(base + RVA_TRACK_END_REF_EDIT))(track, host_index, -1, 1);
+}
+
+SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited) {
+    const char* problem = verify_inherit_host();
+    if (problem) return voice_error(problem);
+
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!get_project_tracks(&tracks, &track_count)) {
+        return voice_error("No open Synthesizer V project is available.");
+    }
+    if (track_index < 1 || track_index > track_count) {
+        return voice_error("trackIndex is out of range (1-based).");
+    }
+    uint8_t* track = (uint8_t*)tracks[track_index - 1];
+    if (!track || !sv_host_readable(track, TRACK_FIELD_REF_EDIT_DEPTH + sizeof(int32_t))) {
+        return voice_error("The track object is not readable.");
+    }
+
+    yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = yyjson_mut_obj(doc);
+    yyjson_mut_doc_set_root(doc, root);
+    yyjson_mut_obj_add_int(doc, root, "trackIndex", track_index);
+    add_track_name(doc, root, track);
+
+    if (group_index == 0) {
+        int32_t extra = track_extra_ref_count(track);
+        if (extra < 0 || extra > 65535) {
+            yyjson_mut_doc_free(doc);
+            return voice_error("The track group list is not readable.");
+        }
+        yyjson_mut_val* groups = yyjson_mut_obj_add_arr(doc, root, "groups");
+        for (int g = 1; g <= extra + 1; g++) {
+            uint8_t* ref = resolve_verified_ref(track, g);
+            if (!ref) {
+                yyjson_mut_doc_free(doc);
+                return voice_error("A group reference does not match the verified 2.3.1.0 layout.");
+            }
+            yyjson_mut_val* item = yyjson_mut_arr_add_obj(doc, groups);
+            yyjson_mut_obj_add_int(doc, item, "groupIndex", g);
+            yyjson_mut_obj_add_bool(doc, item, "isMain", ref[REF_FIELD_IS_MAIN] != 0);
+            yyjson_mut_obj_add_bool(doc, item, "vocalModeInherited", ref[REF_FIELD_MODE_INHERITED] != 0);
+        }
+        return finish_json(doc);
+    }
+
+    uint8_t* ref = resolve_verified_ref(track, group_index);
+    if (!ref) {
+        yyjson_mut_doc_free(doc);
+        return voice_error("groupIndex is out of range (1-based; 1 is the track main group) or the reference does not match the verified layout.");
+    }
+    bool before = ref[REF_FIELD_MODE_INHERITED] != 0;
+    bool changed = false;
+    if (inherited >= 0 && (inherited != 0) != before) {
+        if (!ref_edit_idle(track, ref)) {
+            yyjson_mut_doc_free(doc);
+            return voice_error("The track has a group edit in progress; retry after the current edit finishes.");
+        }
+        write_inherited(track, ref, group_index, inherited != 0, true);
+        changed = true;
+    }
+    yyjson_mut_obj_add_int(doc, root, "groupIndex", group_index);
+    yyjson_mut_obj_add_bool(doc, root, "isMain", ref[REF_FIELD_IS_MAIN] != 0);
+    yyjson_mut_obj_add_bool(doc, root, "vocalModeInherited", ref[REF_FIELD_MODE_INHERITED] != 0);
+    yyjson_mut_obj_add_bool(doc, root, "changed", changed);
+    return finish_json(doc);
 }
