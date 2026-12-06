@@ -13,6 +13,7 @@
 | `sv_list_singers` | 只读，列出本机已安装的歌手声库（含每个声库支持的声线模式名 `vocalModes`）以及当前工程各轨道绑定的声库 |
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
 | `sv_vocal_mode_inheritance` | 读取或设置分组是否继承轨道声线模式（`vocalModeInherited`，Lua 无法读写；支持撤销）。`sv_eval` 脚本内可直接调用 `SVMCP.setVocalModeInherited(ref, inherited)`，并入脚本的撤销记录 |
+| `sv_save_project` | 用宿主自己的“保存”保存当前工程（Lua 无法保存）。不带 `path` 存回当前文件；带绝对 `.svp` 路径则另存并切换到新文件，覆盖其他已有文件需 `overwrite=true` |
 
 ## 构建与接入
 
@@ -38,7 +39,7 @@
 |---|---|
 | [server/](server/README.md) | 进程内 MCP 服务（C / Lua）与离线、实机测试 |
 | [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
-| [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` RVA 并构建验收 |
+| [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
 | [docs/sv-tuning-guide.md](docs/sv-tuning-guide.md) | 从参考工程统计出的 SV2 调教规则与自检清单 |
 | [.agents/skills/sv2-host-upgrade/SKILL.md](.agents/skills/sv2-host-upgrade/SKILL.md) | SynthV 宿主版本升级适配工作区技能 |

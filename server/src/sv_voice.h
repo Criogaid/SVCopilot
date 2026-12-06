@@ -39,4 +39,13 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
 /** Read vocalModeInherited of one group: 1 or 0, or -1 when the host, track or group cannot be verified. UI thread. */
 int sv_voice_read_inherited(int track_index, int group_index);
 
+/** The host's shared empty juce::String text, or NULL when the host string helpers are not verified. */
+const char* sv_host_empty_string(void);
+
+/**
+ * New host juce::String text holding a copy of the UTF-8 text (the shared empty text for ""), owned by the
+ * caller as one reference, or NULL when the host string helpers are not verified. UI thread.
+ */
+const char* sv_host_string_from_utf8(const char* text);
+
 #endif

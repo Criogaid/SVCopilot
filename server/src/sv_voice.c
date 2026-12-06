@@ -161,6 +161,14 @@ static const char* host_string_from_utf8(const char* text) {
     return out;
 }
 
+const char* sv_host_empty_string(void) {
+    return verify_voice_host() ? NULL : host_empty_string();
+}
+
+const char* sv_host_string_from_utf8(const char* text) {
+    return verify_voice_host() ? NULL : host_string_from_utf8(text);
+}
+
 /* Safely copy a NUL-terminated host string into a bounded buffer. */
 static bool copy_host_str(const char* src, char* dst, size_t cap) {
     if (!src || !cap) return false;

@@ -21,6 +21,7 @@
 #include "yyjson.h"
 #include "sv_lua.h"
 #include "sv_voice.h"
+#include "sv_project.h"
 
 #define MCP_PORT 28765
 #define MCP_PATH "/mcp"
@@ -557,6 +558,48 @@ static ToolResult tool_vocal_mode_inheritance(yyjson_val* arguments) {
     return result;
 }
 
+typedef struct {
+    const char* path;
+    bool overwrite;
+    SvProjectResult result;
+} SaveCall;
+
+static void save_call_on_ui(void* param) {
+    SaveCall* call = (SaveCall*)param;
+    call->result = sv_project_save(call->path, call->overwrite);
+}
+
+static ToolResult tool_save_project(yyjson_val* arguments) {
+    if (arguments && !yyjson_is_obj(arguments)) {
+        return tool_error("Invalid arguments: expected an object with optional \"path\" and \"overwrite\".");
+    }
+    yyjson_val* path_val = arguments ? yyjson_obj_get(arguments, "path") : NULL;
+    yyjson_val* overwrite_val = arguments ? yyjson_obj_get(arguments, "overwrite") : NULL;
+    size_t expected = (path_val ? 1 : 0) + (overwrite_val ? 1 : 0);
+    if (arguments && yyjson_obj_size(arguments) != expected) {
+        return tool_error("Invalid arguments: sv_save_project accepts only \"path\" and \"overwrite\".");
+    }
+    if (path_val && (!valid_json_cstr(path_val) || yyjson_get_len(path_val) == 0)) {
+        return tool_error("Invalid arguments: \"path\" must be a non-empty string without NUL characters.");
+    }
+    if (overwrite_val && !yyjson_is_bool(overwrite_val)) {
+        return tool_error("Invalid arguments: \"overwrite\" must be a boolean.");
+    }
+    if (overwrite_val && !path_val) {
+        return tool_error("Invalid arguments: \"overwrite\" requires \"path\".");
+    }
+
+    SaveCall call = {
+        .path = path_val ? yyjson_get_str(path_val) : NULL,
+        .overwrite = overwrite_val && yyjson_get_bool(overwrite_val),
+    };
+    if (!ui_run(save_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, false };
+    return result;
+}
+
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
@@ -611,6 +654,17 @@ static const Tool g_tools[] = {
       "\"inherited\":{\"type\":\"boolean\"}"
       "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
       tool_vocal_mode_inheritance },
+    { "sv_save_project",
+      "Save the open project through Synthesizer V's own File > Save. Without path it saves to the project's current "
+      "file (fails if the project was never saved). With path (absolute, ending in .svp, in an existing folder) it "
+      "saves there and the project then points at that file, like Save As; an existing file other than the current "
+      "one is replaced only with overwrite=true. Returns {path, savedAs}. If the host writes nothing it may show its "
+      "own \"Save Failed\" message, and the project keeps its previous path.",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"path\":{\"type\":\"string\",\"minLength\":1},"
+      "\"overwrite\":{\"type\":\"boolean\"}"
+      "},\"additionalProperties\":false}",
+      tool_save_project },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
 

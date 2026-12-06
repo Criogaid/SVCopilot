@@ -1,4 +1,4 @@
-"""Locate and verify version-dependent host constants for server/src/sv_lua.c and server/src/sv_voice.c.
+"""Locate and verify version-dependent host constants for server/src/sv_lua.c, sv_voice.c and sv_project.c.
 
 Workflow:
   - By default, launches an owned blank SynthV host via tools/host_session.py (refusing if any
@@ -8,9 +8,11 @@ Workflow:
         reference edit/undo path (begin/notify/end edit, vtable, newUndoRecord), vocalModeInherited offset,
         VoiceDbManager slot/vtable, DBVersion::populateDBInfo + bytes, DBVersion vocal-mode name
         getter (vtable slot, StringArray field offset) + bytes.
+      * sv_project.c: Document::save (+ project offset), the recovery-folder getter, operator delete,
+        the project's file field.
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
-  - With --write, rewrites changed constants in sv_lua.c / sv_voice.c, rebuilds server/dwmapi.dll,
+  - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c, rebuilds server/dwmapi.dll,
     and runs server/tests/test_mcp.py and (unless --image is set) server/tests/live_check.py.
 
 Usage:
@@ -33,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LUA_SOURCE = ROOT / "server" / "src" / "sv_lua.c"
 VOICE_SOURCE = ROOT / "server" / "src" / "sv_voice.c"
+PROJECT_SOURCE = ROOT / "server" / "src" / "sv_project.c"
 
 sys.path.insert(0, str(ROOT / "tools"))
 from host_session import start_host, stop_host  # noqa: E402
@@ -479,6 +482,46 @@ def find_application(process, base, idx, lua_offsets):
     return {"RVA_APP_INSTANCE": inst, "RVA_APP_VTABLE": app_vt, "RVA_DOCUMENT_VTABLE": doc_vt}, None
 
 
+def locate_project_constants(idx):
+    """sv_project.c: Document::save, the recovery-folder getter, operator delete and the project file field."""
+    found, problems = {}, []
+    msg = "Projects cannot be saved to the recovery folder. Please select another location."
+    fns = {idx.fn_bounds(r)[0] for s_ in idx.find_exact_strings(msg) for r in idx.find_rip_refs(s_) if idx.fn_bounds(r)}
+    if len(fns) != 1:
+        return found, [f"Document::save not found (functions referencing the recovery-folder message: {len(fns)})"]
+    save = fns.pop()
+    ss, se = idx.fn_bounds(save)
+    m_doc = re.search(rb"\x4c\x8b\xb9(....)", idx.image[ss:ss + 0x40], re.S)
+    if not m_doc:
+        return found, ["Document::save: no `mov r15, [rcx+DOCUMENT_FIELD_PROJECT]` in its prologue"]
+    found["RVA_DOCUMENT_SAVE"] = save
+    found["BYTES_DOCUMENT_SAVE"] = idx.image[save:ss + m_doc.end()]
+    found["DOCUMENT_FIELD_PROJECT"] = struct.unpack("<i", m_doc.group(1))[0]
+    m_file = re.search(rb"\x49\x8d\x8f(....)", idx.image[ss:se], re.S)
+    if m_file:
+        found["PROJECT_FIELD_FILE"] = struct.unpack("<i", m_file.group(1))[0]
+    else:
+        problems.append("PROJECT_FIELD_FILE not found (`lea rcx, [r15+disp32]` in Document::save)")
+    calls = idx.find_calls_in(ss, se)
+    recovery_fns = {idx.fn_bounds(r)[0] for s_ in idx.find_exact_strings("recovery")
+                    for r in idx.find_rip_refs(s_) if idx.fn_bounds(r)}
+    if calls and calls[0][1] in recovery_fns:
+        rf = calls[0][1]
+        found["RVA_RECOVERY_FOLDER"] = rf
+        found["BYTES_RECOVERY_FOLDER"] = idx.image[rf:rf + 16]
+    else:
+        problems.append("RVA_RECOVERY_FOLDER not found (first call in Document::save, referencing \"recovery\")")
+    # First String release: `lock xadd [rcx],eax; dec eax; cmp eax,r14d; jne +5; call operator delete`.
+    m_free = re.search(rb"\xf0\x0f\xc1\x01\xff\xc8\x41\x3b\xc6\x75\x05\xe8(....)", idx.image[ss:se], re.S)
+    if m_free:
+        free_rva = ss + m_free.end() + struct.unpack("<i", m_free.group(1))[0]
+        found["RVA_HOST_FREE"] = free_rva
+        found["BYTES_HOST_FREE"] = idx.image[free_rva:free_rva + 5]
+    else:
+        problems.append("RVA_HOST_FREE not found (String release in Document::save)")
+    return found, problems
+
+
 def parse_source_constants(text):
     values = {name: int(val, 16) for name, val in re.findall(r"#define\s+(\w+)\s+(0x[0-9a-fA-F]+)u?\b", text)}
     for name, body in re.findall(r"static const uint8_t\s+(BYTES_\w+)\[\]\s*=\s*\{(.*?)\};", text, re.S):
@@ -519,7 +562,7 @@ def report_diff(label, current, found):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Locate and verify SynthV host constants for sv_lua.c and sv_voice.c.")
+    parser = argparse.ArgumentParser(description="Locate and verify SynthV host constants for sv_lua.c, sv_voice.c and sv_project.c.")
     parser.add_argument("--image", type=Path, help="Offline RVA-aligned memory dump to analyze instead of launching SynthV.")
     parser.add_argument("--save-image", type=Path, help="Save the dumped in-memory image to this path when launching SynthV.")
     parser.add_argument("--write", action="store_true", help="Write changed constants, rebuild dwmapi.dll, and run tests.")
@@ -527,8 +570,10 @@ def main():
 
     lua_text = LUA_SOURCE.read_text(encoding="utf-8")
     voice_text = VOICE_SOURCE.read_text(encoding="utf-8")
+    project_text = PROJECT_SOURCE.read_text(encoding="utf-8")
     lua_cur = parse_source_constants(lua_text)
     voice_cur = parse_source_constants(voice_text)
+    project_cur = parse_source_constants(project_text)
 
     app_found = {}
     app_problem = None
@@ -564,18 +609,20 @@ def main():
 
     lua_found = {**locate_lua_constants(idx), **app_found}
     voice_found, voice_problems = locate_voice_constants(idx)
+    project_found, project_problems = locate_project_constants(idx)
 
     lua_changed = report_diff("server/src/sv_lua.c", lua_cur, lua_found)
     voice_changed = report_diff("server/src/sv_voice.c", voice_cur, voice_found)
+    project_changed = report_diff("server/src/sv_project.c", project_cur, project_found)
 
-    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems
+    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems + project_problems
     if problems:
         print("PROBLEMS:")
         for p in problems:
             print("  -", p)
         return 1
 
-    if not lua_changed and not voice_changed:
+    if not lua_changed and not voice_changed and not project_changed:
         print("All located constants match current sources.")
         return 0
 
@@ -587,8 +634,11 @@ def main():
         lua_text = rewrite_constant(lua_text, name, val)
     for name, val in voice_changed.items():
         voice_text = rewrite_constant(voice_text, name, val)
+    for name, val in project_changed.items():
+        project_text = rewrite_constant(project_text, name, val)
     LUA_SOURCE.write_text(lua_text, encoding="utf-8", newline="\n")
     VOICE_SOURCE.write_text(voice_text, encoding="utf-8", newline="\n")
+    PROJECT_SOURCE.write_text(project_text, encoding="utf-8", newline="\n")
 
     subprocess.run(["cmd.exe", "/c", "build.bat"], cwd=ROOT / "server", check=True)
     subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "server" / "tests" / "test_mcp.py")], check=True)
