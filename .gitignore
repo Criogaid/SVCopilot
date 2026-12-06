@@ -3,7 +3,6 @@
 *.dll
 *.obj
 *.o
-/server/build/
 
 # Python, editor and agent state
 __pycache__/
@@ -14,3 +13,9 @@ __pycache__/
 .agent-tools/
 .vscode/
 .idea/
+
+# Local reference material (third-party projects, large .svp files)
+/reference/
+
+# Local tuning work (projects, audio, analysis scripts and their environments)
+/output/
