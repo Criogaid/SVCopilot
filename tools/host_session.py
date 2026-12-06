@@ -69,8 +69,60 @@ def start_host(extra_env=None, arguments=(), startup_seconds=90):
     raise RuntimeError("host did not become ready")
 
 
-def stop_host(host):
-    """结束 start_host 启动的那个进程，返回退出码。"""
+def _main_window(pid):
+    """该进程可见的、面积最大的带标题顶层窗口句柄（宿主主窗口）；找不到时返回 None。"""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def visit(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+            rect = wintypes.RECT()
+            if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                found.append(((rect.right - rect.left) * (rect.bottom - rect.top), hwnd))
+        return True
+
+    user32.EnumWindows(visit, 0)
+    return max(found)[1] if found else None
+
+
+def stop_host(host, close_seconds=20):
+    """结束 start_host 启动的那个进程，返回退出码。
+
+    先请宿主正常退出，让它有机会写回自己的设置与登录状态：确认 MCP 端点属于该进程后，
+    把工程存到临时目录下固定的 sv2-host-session-exit.svp（否则退出时宿主会询问是否保存），
+    再向该进程的主窗口发送 WM_QUERYENDSESSION（系统注销时发给程序的同一条消息；宿主主窗口忽略
+    WM_CLOSE 与 SC_CLOSE，JUCE 对这条消息调用应用自己的退出流程）。宿主在 close_seconds 内没有退出
+    （例如另有询问窗口未关）时强制结束。
+    """
+    if host.poll() is None:
+        try:
+            if call_tool("sv_host_info", timeout=10)["pid"] == host.pid:
+                exit_project = os.path.join(os.environ.get("TEMP", os.path.dirname(HOST_EXE)), "sv2-host-session-exit.svp")
+                call_tool("sv_save_project", {"path": exit_project, "overwrite": True}, timeout=30)
+        except (OSError, ToolError, KeyError):
+            pass
+        window = _main_window(host.pid)
+        if window:
+            import ctypes
+            from ctypes import wintypes
+            WM_QUERYENDSESSION, SMTO_ABORTIFHUNG = 0x0011, 0x0002
+            send = ctypes.windll.user32.SendMessageTimeoutW
+            send.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                             wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
+            send(window, WM_QUERYENDSESSION, 0, 0, SMTO_ABORTIFHUNG, 5000, ctypes.byref(ctypes.c_size_t()))
+            try:
+                return host.wait(timeout=close_seconds)
+            except subprocess.TimeoutExpired:
+                pass
     if host.poll() is None:
         host.terminate()
     return host.wait(timeout=15)
