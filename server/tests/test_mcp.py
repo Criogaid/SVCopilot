@@ -164,6 +164,13 @@ def check_render():
     bad_object = 'Invalid arguments: expected an object with "action"'
     bad_action = 'Invalid arguments: "action" must be "start", "status", "wait" or "abort".'
     bad_overwrite = 'Invalid arguments: "overwrite" is a boolean and only goes with action "start".'
+    bad_destination = 'Invalid arguments: "destination" is a folder path'
+    bad_filename = 'Invalid arguments: "filename" is a file name without folder or extension'
+    destination = "C:/test"
+    filename = "live render 01"
+    # 用多字节字符卡住字节上限。
+    max_destination = "C:/" + "é" * 510 + "x"
+    max_filename = "é" * 100
     cases = [
         ([], bad_object),
         ({}, bad_object),
@@ -175,11 +182,34 @@ def check_render():
         ({"action": "status", "overwrite": False}, bad_overwrite),
         ({"action": "wait", "overwrite": False}, bad_overwrite),
         ({"action": "abort", "overwrite": False}, bad_overwrite),
+        ({"action": "start", "destination": 7}, bad_destination),
+        ({"action": "start", "destination": ""}, bad_destination),
+        ({"action": "start", "destination": "C:/test\0"}, bad_destination),
+        ({"action": "start", "destination": max_destination + "x"}, bad_destination),
+        ({"action": "start", "filename": 7}, bad_filename),
+        ({"action": "start", "filename": ""}, bad_filename),
+        ({"action": "start", "filename": "a."}, bad_filename),
+        ({"action": "start", "filename": "a "}, bad_filename),
+        ({"action": "start", "filename": "a\tb"}, bad_filename),
+        ({"action": "start", "filename": "a\0b"}, bad_filename),
+        ({"action": "start", "filename": max_filename + "x"}, bad_filename),
     ]
+    for action in ("status", "wait", "abort"):
+        cases.extend([
+            ({"action": action, "destination": destination}, bad_destination),
+            ({"action": action, "filename": filename}, bad_filename),
+        ])
+    cases.extend(({"action": "start", "filename": f"a{char}b"}, bad_filename)
+                 for char in '<>:"/\\|?*')
     # 共用的 HTTP 超时也验证假宿主上的 wait 会及时返回。
     wrong_host = "This host build is not the verified"
     cases.extend(({"action": action}, wrong_host) for action in ("start", "status", "abort", "wait"))
     cases.append(({"action": "start", "overwrite": True}, wrong_host))
+    cases.extend([
+        ({"action": "start", "destination": destination, "filename": filename}, wrong_host),
+        ({"action": "start", "destination": max_destination}, wrong_host),
+        ({"action": "start", "filename": max_filename}, wrong_host),
+    ])
     for arguments, reason in cases:
         reply = call("sv_render", arguments)
         assert reply is not None, arguments
@@ -247,6 +277,8 @@ def main():
             "properties": {
                 "action": {"type": "string", "enum": ["start", "status", "wait", "abort"]},
                 "overwrite": {"type": "boolean"},
+                "destination": {"type": "string"},
+                "filename": {"type": "string"},
             },
             "required": ["action"],
             "additionalProperties": False,

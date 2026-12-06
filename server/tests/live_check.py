@@ -668,22 +668,16 @@ def check_render(folder):
     def save_fixture(path):
         saved = call_tool("sv_save_project", {"path": str(path)})
         assert Path(saved["path"]) == path, saved
-        # 导出设置没有 Lua 接口，只改宿主保存的临时夹具中的导出目录和文件名。
-        project = json.loads(path.read_bytes().rstrip(b"\0"))
-        project["renderConfig"]["destination"] = str(render_folder)
-        project["renderConfig"]["filename"] = path.stem
-        path.write_text(json.dumps(project, ensure_ascii=False), encoding="utf-8")
 
     def open_fixture(path):
         opened = call_tool("sv_open_project", {"path": str(path)})
         assert Path(opened["path"]) == path, opened
         assert Path(eval_lua(file_name_source)) == path, opened
 
-    def start_export():
-        started = call_tool("sv_render", {"action": "start"})
-        assert len(started["files"]) == 1 and started["overwriting"] == [], started
-        path = Path(started["files"][0])
-        assert path.is_absolute() and path.parent == render_folder and path.suffix.lower() == ".wav", started
+    def start_export(filename, **arguments):
+        started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
+        assert [Path(path) for path in started["files"]] == [render_folder / f"{filename}_MixDown.wav"], started
+        assert started["overwriting"] == [], started
         return started["files"][0]
 
     def wait_for_export(path):
@@ -695,18 +689,29 @@ def check_render(folder):
         }, status
         wav_header_bytes = 44
         assert Path(path).stat().st_size > wav_header_bytes, status
-        return status
 
     idle = {"state": "idle", "progress": None, "lastExport": None}
     assert call_tool("sv_render", {"action": "status"}) == idle
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": False}
     expect_refusal("sv_render", {"action": "start"}, "The project has no export folder.")
-    assert call_tool("sv_render", {"action": "status"}) == idle
+    bad_destination = '"destination" must be an existing folder given as an absolute path.'
+    for destination in (".", str(folder / "missing-render-folder")):
+        expect_refusal("sv_render", {"action": "start", "destination": destination}, bad_destination)
+        assert call_tool("sv_render", {"action": "status"}) == idle
     assert not list(render_folder.iterdir()), render_folder
 
-    # 先保存短夹具，再加入长音符组，给忙碌状态的检查留出时间。
+    first_output = start_export("live render 01", destination=str(render_folder))
+    wait_for_export(first_output)
+    short_name = "live render 02"
+    short_output = start_export(short_name)
+    wait_for_export(short_output)
+
     short_project = folder / "render-short.svp"
     save_fixture(short_project)
+    config = json.loads(short_project.read_bytes().rstrip(b"\0"))["renderConfig"]
+    assert config["destination"] == str(render_folder) and config["filename"] == short_name, config
+
+    # 加入长音符组，给忙碌状态的检查留出时间。
     eval_lua("""
 local project = SV:getProject()
 local track = project:getTrack(1)
@@ -731,7 +736,7 @@ ref:setTimeRange(0, noteCount * SV.QUARTER)
     save_fixture(long_project)
     open_fixture(long_project)
 
-    long_output = start_export()
+    long_output = start_export("live render long")
     running = call_tool("sv_render", {"action": "status"})
     assert running["state"] in ("waiting", "rendering"), running
     progress = running["progress"]
@@ -742,7 +747,7 @@ ref:setTimeRange(0, noteCount * SV.QUARTER)
     assert running["lastExport"] == {
         "files": [{"path": long_output, "written": False}], "aborted": False,
     }, running
-    expect_refusal("sv_render", {"action": "start"}, "The host is already exporting")
+    expect_refusal("sv_render", {"action": "start", "destination": "."}, "The host is already exporting")
     busy_reason = "The host is exporting audio; wait for sv_render to finish or abort it first."
     assert expect_refusal("sv_open_project", {"path": str(short_project)}, busy_reason) == busy_reason
     assert Path(eval_lua(file_name_source)) == long_project
@@ -751,12 +756,11 @@ ref:setTimeRange(0, noteCount * SV.QUARTER)
     assert aborted["state"] == "idle" and aborted["lastExport"]["aborted"] is True, aborted
 
     open_fixture(short_project)
-    short_output = start_export()
-    finished = wait_for_export(short_output)
+    before_refusal = call_tool("sv_render", {"action": "status"})
     exists_reason = "Output files already exist; pass overwrite=true to replace them:"
     refusal = expect_refusal("sv_render", {"action": "start"}, exists_reason)
     assert short_output in refusal, refusal
-    assert call_tool("sv_render", {"action": "status"}) == finished
+    assert call_tool("sv_render", {"action": "status"}) == before_refusal
     replaced = call_tool("sv_render", {"action": "start", "overwrite": True})
     assert replaced == {"files": [short_output], "overwriting": [short_output]}, replaced
     wait_for_export(short_output)
