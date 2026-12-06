@@ -1,8 +1,10 @@
 # SynthV 宿主 MCP 服务
 
-`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_check_project`、`sv_eval`、`sv_list_singers`、`sv_set_singer` 和 `sv_vocal_mode_inheritance`、`sv_save_project`、`sv_add_audio_track`。
+`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_check_project`、`sv_eval`、`sv_list_singers`、`sv_set_singer` 和 `sv_vocal_mode_inheritance`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`。
 
 `sv_save_project` 调用宿主自己的 `Document::save`（与菜单 File > Save 相同，含最近文件列表与“未保存”标记的更新）。带 `path` 时先把工程的文件路径换成该绝对 `.svp` 路径（与宿主 Save As 回调相同），再调用同一个保存函数。保存前拒绝相对路径、非 `.svp`、不存在的目录、宿主恢复目录，以及未带 `overwrite=true` 时覆盖当前文件以外的已有文件；保存后按目标文件的修改时间判断宿主是否写出，未写出时恢复原路径并报错（宿主可能另外弹出自己的 “Save Failed” 提示）。
+
+`sv_open_project` 调用菜单 File > Open Recent 使用的同一个加载函数，打开绝对路径下已存在的 `.svp`。调用前先在宿主外检查文件是 JSON 对象且含 `tracks` 数组；按宿主自己的规则判断未保存修改（当前撤销项的标记与 `Document::save` 记下的已保存标记不同），有修改且未带 `discardChanges=true` 时拒绝；宿主在主窗口之外还显示着带标题的窗口（例如上一次打开留下的询问）时也拒绝，避免叠出第二个询问。打开成功的判据是 Document 换上了新的工程对象且其文件路径就是目标文件；此时像 `Document::save` 一样把已保存标记设为新撤销历史的当前标记，所以刚打开的工程不算有修改。宿主先弹询问时（`version` 低于 180 的 SV1 文件会询问是否转换，音符大量重叠或间隙过短时询问是否清理），工具每 200 ms 检查一次，最多等 60 秒由用户在宿主窗口作答；询问窗口关闭约 1 秒仍未换工程即视为取消或加载失败并立即报错。SV1 文件转换后以未命名、未保存的工程打开，结果里附 `converted=true` 与 `note`。
 
 `sv_add_audio_track` 走宿主菜单 File > Import Audio 的同一条路径：先用宿主 `AudioFormatManager::findFormatForFileExtension` 检查格式（与菜单相同的拒绝条件），再通过官方 Lua `SV:getProject():newUndoRecord()` 开一步撤销，最后调用宿主的导入函数在工程末尾新建音频轨并同步载入文件。MP3 直接导入（宿主菜单会先询问是否转成 WAV 以获得采样级定位），结果里附 `note` 提示。参数错误、文件不存在、是文件夹或格式不支持时不执行任何 Lua。导入后的音频轨在 Lua 中可见：主引用 `isInstrumental()` 为 true，`getDuration()` 为音频长度（blicks），`setTimeOffset` 可移动。
 

@@ -14,6 +14,7 @@
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
 | `sv_vocal_mode_inheritance` | 读取或设置分组是否继承轨道声线模式（`vocalModeInherited`，Lua 无法读写；支持撤销）。`sv_eval` 脚本内可直接调用 `SVMCP.setVocalModeInherited(ref, inherited)`，并入脚本的撤销记录 |
 | `sv_save_project` | 用宿主自己的“保存”保存当前工程（Lua 无法保存）。不带 `path` 存回当前文件；带绝对 `.svp` 路径则另存并切换到新文件，覆盖其他已有文件需 `overwrite=true` |
+| `sv_open_project` | 用宿主自己的“打开最近文件”打开另一个 `.svp` 工程替换当前工程（Lua 无法打开工程）。当前工程有未保存修改时拒绝，除非 `discardChanges=true`；宿主先弹询问（如 SV1 格式转换）时最多等 60 秒由用户在宿主窗口作答，宿主另有窗口未关时拒绝调用 |
 | `sv_add_audio_track` | 用宿主自己的“导入音频”把音频文件（如伴奏）加为末尾的新音频轨，一步撤销（Lua 无法新建音频轨）。音频从工程开头开始，之后用 `sv_eval` 移动主引用的 `setTimeOffset` |
 
 ## 构建与接入

@@ -1,18 +1,21 @@
 /**
- * Native project saving and audio import for Synthesizer V Studio 2 Pro 2.3.1.0.
+ * Native project saving, opening and audio import for Synthesizer V Studio 2 Pro 2.3.1.0.
  *
- * The official SV.* Lua API can neither save the project nor create audio tracks. This module calls the
- * host's own routines on the UI thread:
+ * The official SV.* Lua API can neither save or open a project nor create audio tracks. This module calls
+ * the host's own routines on the UI thread:
  *   - File > Save. To save under a new path it first points the project's file at that path, exactly as
  *     the host's Save As callback does, then calls the same routine.
  *   - File > Import Audio. The import worker creates an audio track, appends it and loads the file. Like
  *     the host's menu and drop handlers, an undo record is opened first (here through the official
  *     SV:getProject():newUndoRecord()), so the import is one undo step.
+ *   - File > Open Recent, after its unsaved-changes prompt. The prompt is replaced by the same check the
+ *     host makes: an open project with unsaved changes is only replaced when the caller says to discard them.
  */
 
 #include <windows.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -35,6 +38,14 @@
    call once the format is accepted (MP3 only after its convert prompt). It consumes the String. Found as the
    non-MP3 branch of the function comparing the file against ".mp3". */
 #define RVA_IMPORT_AUDIO           0x00887c80u
+/* void openFile(Document*, String* file, void* unused, bool flag): what File > Open Recent runs once its
+   unsaved-changes prompt is settled, with flag 0. It picks the importer by the file's extension, reads the file
+   and replaces the Document's project; for an unreadable file it shows an asynchronous message box instead.
+   It consumes the String. Found as the only function address stored by the function naming "Open Recent". */
+#define RVA_DOCUMENT_OPEN_FILE     0x00886e70u
+/* Inside Document::save, after the file is written: the current undo entry's mark (or 0) is stored as the
+   saved mark. The host's unsaved-changes prompt compares the same two values. */
+#define RVA_SAVED_MARK_SITE        0x00885d30u
 /* App* audioApp(void): lazily created singleton; the Import Audio format check reads its AudioFormatManager. */
 #define RVA_AUDIO_APP              0x0087e780u
 /* AudioFormat* AudioFormatManager::findFormatForFileExtension(const String&): NULL when the host cannot read it. */
@@ -45,6 +56,12 @@
 /* juce::File (one juce::String fullPath) of the project; Save As swaps this pointer, then calls save. */
 #define PROJECT_FIELD_FILE         0x0188
 #define AUDIO_APP_FIELD_FORMATS    0x0008
+/* The Document's undo history: entries (pointer array), their count, and the 1-based index of the current one. */
+#define DOCUMENT_FIELD_UNDO_ITEMS  0x00a8
+#define DOCUMENT_FIELD_UNDO_COUNT  0x00b4
+#define DOCUMENT_FIELD_UNDO_NEXT   0x00dc
+#define UNDO_ENTRY_FIELD_MARK      0x0018
+#define DOCUMENT_FIELD_SAVED_MARK  0x2b40
 
 /* Prologue through `mov r15, [rcx+DOCUMENT_FIELD_PROJECT]`. */
 static const uint8_t BYTES_DOCUMENT_SAVE[] = {
@@ -62,6 +79,18 @@ static const uint8_t BYTES_IMPORT_AUDIO[] = {
 /* Prologue up to its first RIP-relative load of the singleton slot. */
 static const uint8_t BYTES_AUDIO_APP[] = {
     0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x57,0x48,0x83,0xec,0x30 };
+/* Prologue through `mov rax, [rdx]` (the String argument). */
+static const uint8_t BYTES_DOCUMENT_OPEN_FILE[] = {
+    0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x54,0x24,0x10,0x57,0x48,0x81,0xec,0x80,0x00,
+    0x00,0x00,0x48,0x8b,0xda,0x48,0x89,0x4c,0x24,0x20,0x48,0x8b,0x02 };
+/* movsxd rcx,[rsi+UNDO_NEXT]; lea eax,[rcx-1]; cmp eax,[rsi+UNDO_COUNT]; jae; mov rax,[rsi+UNDO_ITEMS];
+   mov rdx,[rax+rcx*8-8]; test rdx,rdx; je; mov rax,[rdx+MARK]; jmp; mov rax,r13; mov [rsi+SAVED_MARK],rax.
+   Every offset above is encoded here, so a layout change fails this check. */
+static const uint8_t BYTES_SAVED_MARK_SITE[] = {
+    0x48,0x63,0x8e,0xdc,0x00,0x00,0x00,0x8d,0x41,0xff,0x3b,0x86,0xb4,0x00,0x00,0x00,
+    0x73,0x17,0x48,0x8b,0x86,0xa8,0x00,0x00,0x00,0x48,0x8b,0x54,0xc8,0xf8,0x48,0x85,
+    0xd2,0x74,0x06,0x48,0x8b,0x42,0x18,0xeb,0x03,0x49,0x8b,0xc5,0x48,0x89,0x86,0x40,
+    0x2b,0x00,0x00 };
 static const uint8_t BYTES_FIND_FORMAT_FOR_EXT[] = {
     0x48,0x89,0x5c,0x24,0x08,0x48,0x89,0x74,0x24,0x20,0x57,0x41,0x56,0x41,0x57,0x48,
     0x83,0xec,0x30,0x4c,0x8b,0xfa,0x48,0x8b };
@@ -73,6 +102,7 @@ typedef void (*DocumentSaveFn)(void* document);
 typedef const char** (*RecoveryFolderFn)(const char** out_file);
 typedef void (*HostFreeFn)(void* block);
 typedef void (*ImportAudioFn)(void** document_closure, const char** file);
+typedef void (*OpenFileFn)(void* document, const char** file, void* unused, bool flag);
 typedef uint8_t* (*AudioAppFn)(void);
 typedef void* (*FindFormatFn)(void* manager, const char** extension);
 
@@ -97,8 +127,10 @@ static const char* verify_project_host(void) {
         || !project_bytes_match(RVA_HOST_FREE, BYTES_HOST_FREE, sizeof(BYTES_HOST_FREE))
         || !project_bytes_match(RVA_IMPORT_AUDIO, BYTES_IMPORT_AUDIO, sizeof(BYTES_IMPORT_AUDIO))
         || !project_bytes_match(RVA_AUDIO_APP, BYTES_AUDIO_APP, sizeof(BYTES_AUDIO_APP))
-        || !project_bytes_match(RVA_FIND_FORMAT_FOR_EXT, BYTES_FIND_FORMAT_FOR_EXT, sizeof(BYTES_FIND_FORMAT_FOR_EXT))) {
-        project_problem = "Host code at a project save or import location does not match verified 2.3.1.0 bytes.";
+        || !project_bytes_match(RVA_FIND_FORMAT_FOR_EXT, BYTES_FIND_FORMAT_FOR_EXT, sizeof(BYTES_FIND_FORMAT_FOR_EXT))
+        || !project_bytes_match(RVA_DOCUMENT_OPEN_FILE, BYTES_DOCUMENT_OPEN_FILE, sizeof(BYTES_DOCUMENT_OPEN_FILE))
+        || !project_bytes_match(RVA_SAVED_MARK_SITE, BYTES_SAVED_MARK_SITE, sizeof(BYTES_SAVED_MARK_SITE))) {
+        project_problem = "Host code at a project save, open or import location does not match verified 2.3.1.0 bytes.";
     } else if (!sv_host_empty_string()) {
         project_problem = "Host string helpers do not match verified 2.3.1.0 bytes.";
     }
@@ -143,6 +175,20 @@ static bool has_svp_extension(const wchar_t* path) {
     return n > 4 && CompareStringOrdinal(path + n - 4, 4, L".svp", 4, TRUE) == CSTR_EQUAL;
 }
 
+/* Resolve the caller's UTF-8 path, which must be absolute, into full; NULL on success, else the error. */
+static const char* resolve_absolute(const char* requested, wchar_t* full, wchar_t* scratch, const char* not_absolute) {
+    const int cap = PATH_MAX_UTF8;
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, requested, -1, scratch, cap)) {
+        return "Invalid arguments: \"path\" is not valid UTF-8 or is too long.";
+    }
+    bool absolute = (iswalpha(scratch[0]) && scratch[1] == L':' && (scratch[2] == L'\\' || scratch[2] == L'/'))
+                    || (scratch[0] == L'\\' && scratch[1] == L'\\') || (scratch[0] == L'/' && scratch[1] == L'/');
+    if (!absolute) return not_absolute;
+    DWORD n = GetFullPathNameW(scratch, (DWORD)cap, full, NULL);
+    if (n == 0 || n >= (DWORD)cap) return "Invalid arguments: \"path\" could not be resolved to a full path.";
+    return NULL;
+}
+
 static bool file_time(const wchar_t* path, bool* is_dir, FILETIME* written) {
     WIN32_FILE_ATTRIBUTE_DATA data;
     if (!GetFileAttributesExW(path, GetFileExInfoStandard, &data)) return false;
@@ -164,14 +210,9 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
         }
         wcscpy(target, current);
     } else {
-        if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, requested, -1, scratch, cap)) {
-            return project_error("Invalid arguments: \"path\" is not valid UTF-8 or is too long.");
-        }
-        bool absolute = (iswalpha(scratch[0]) && scratch[1] == L':' && (scratch[2] == L'\\' || scratch[2] == L'/'))
-                        || (scratch[0] == L'\\' && scratch[1] == L'\\') || (scratch[0] == L'/' && scratch[1] == L'/');
-        if (!absolute) return project_error("Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\song.svp.");
-        DWORD n = GetFullPathNameW(scratch, (DWORD)cap, target, NULL);
-        if (n == 0 || n >= (DWORD)cap) return project_error("Invalid arguments: \"path\" could not be resolved to a full path.");
+        const char* bad = resolve_absolute(requested, target, scratch,
+            "Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\song.svp.");
+        if (bad) return project_error(bad);
     }
     if (!has_svp_extension(target)) {
         return project_error(requested ? "Invalid arguments: \"path\" must end in .svp."
@@ -310,15 +351,9 @@ static yyjson_doc* run_lua_json(const char* source, bool* ran) {
 }
 
 static SvProjectResult add_audio_checked(uint8_t* doc, const char* requested, wchar_t* full, wchar_t* scratch) {
-    const int cap = PATH_MAX_UTF8;
-    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, requested, -1, scratch, cap)) {
-        return project_error("Invalid arguments: \"path\" is not valid UTF-8 or is too long.");
-    }
-    bool absolute = (iswalpha(scratch[0]) && scratch[1] == L':' && (scratch[2] == L'\\' || scratch[2] == L'/'))
-                    || (scratch[0] == L'\\' && scratch[1] == L'\\') || (scratch[0] == L'/' && scratch[1] == L'/');
-    if (!absolute) return project_error("Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\bgm.wav.");
-    DWORD n = GetFullPathNameW(scratch, (DWORD)cap, full, NULL);
-    if (n == 0 || n >= (DWORD)cap) return project_error("Invalid arguments: \"path\" could not be resolved to a full path.");
+    const char* bad = resolve_absolute(requested, full, scratch,
+        "Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\bgm.wav.");
+    if (bad) return project_error(bad);
 
     bool is_dir = false;
     FILETIME unused;
@@ -409,4 +444,252 @@ SvProjectResult sv_project_add_audio_track(const char* path) {
     SvProjectResult r = add_audio_checked(doc, path, buffers, buffers + PATH_MAX_UTF8);
     free(buffers);
     return r;
+}
+
+/* ---- Opening ---- */
+
+#define OPEN_MAX_FILE_BYTES (512u * 1024u * 1024u)
+/* The file loader compares the project's "version" with this (`cmp eax, 0xb4`); older files go through the
+   host's version-1 conversion, which asks the user first and opens the result as an untitled project. */
+#define OPEN_CURRENT_FORMAT_VERSION 180
+/* Polls (of the tool's 200 ms) with no host question shown and no new project before the open counts as dropped. */
+#define OPEN_QUIET_POLLS 5
+#define WINDOW_TITLE_UTF8 384
+
+typedef struct {
+    HWND windows[32];
+    int count;
+} WindowScan;
+
+static BOOL CALLBACK collect_titled_window(HWND window, LPARAM param) {
+    WindowScan* scan = (WindowScan*)param;
+    if (IsWindowVisible(window) && GetWindowTextLengthW(window) > 0 && scan->count < 32) {
+        scan->windows[scan->count++] = window;
+    }
+    return TRUE;
+}
+
+static long long window_area(HWND window) {
+    WINDOWPLACEMENT placement = { .length = sizeof(placement) };
+    if (!GetWindowPlacement(window, &placement)) return 0;
+    const RECT* r = &placement.rcNormalPosition;
+    return (long long)(r->right - r->left) * (r->bottom - r->top);
+}
+
+/* Whether the host shows a window besides its main one, such as a question it asks before opening a file (its
+   drop shadows are untitled windows and are skipped). The main window is the largest titled top-level window of
+   the UI thread. The first other window's title goes to title as UTF-8. Must run on UI thread. */
+static bool host_dialog_shown(char* title) {
+    WindowScan scan = { .count = 0 };
+    EnumThreadWindows(GetCurrentThreadId(), collect_titled_window, (LPARAM)&scan);
+    if (scan.count < 2) return false;
+    int main = 0;
+    for (int i = 1; i < scan.count; i++) {
+        if (window_area(scan.windows[i]) > window_area(scan.windows[main])) main = i;
+    }
+    wchar_t wide[128];
+    GetWindowTextW(scan.windows[main == 0 ? 1 : 0], wide, 128);
+    if (!WideCharToMultiByte(CP_UTF8, 0, wide, -1, title, WINDOW_TITLE_UTF8, NULL, NULL)) title[0] = '\0';
+    return true;
+}
+
+/* The current undo entry's mark (its juce::UndoManager transaction time), or 0 when there is none; false when the
+   undo history cannot be read. Document::save stores this value as the saved mark. */
+static bool current_undo_mark(const uint8_t* doc, uintptr_t* mark) {
+    if (!sv_host_readable(doc, DOCUMENT_FIELD_SAVED_MARK + sizeof(uintptr_t))) return false;
+    int32_t next = *(const int32_t*)(doc + DOCUMENT_FIELD_UNDO_NEXT);
+    uint32_t count = *(const uint32_t*)(doc + DOCUMENT_FIELD_UNDO_COUNT);
+    *mark = 0;
+    if ((uint32_t)(next - 1) < count) {
+        const uint8_t* const* items = *(const uint8_t* const* const*)(doc + DOCUMENT_FIELD_UNDO_ITEMS);
+        if (!sv_host_readable(items + (next - 1), sizeof(void*))) return false;
+        const uint8_t* entry = items[next - 1];
+        if (entry) {
+            if (!sv_host_readable(entry + UNDO_ENTRY_FIELD_MARK, sizeof(uintptr_t))) return false;
+            *mark = *(const uintptr_t*)(entry + UNDO_ENTRY_FIELD_MARK);
+        }
+    }
+    return true;
+}
+
+/* Whether the file holds a JSON object with a "tracks" array, as every .svp does; its integer "version" goes to
+   *version (-1 when absent). The host pads files with NULs. */
+static const char* svp_problem(const wchar_t* path, int64_t* version) {
+    *version = -1;
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
+                              FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) return "The project file cannot be read.";
+    LARGE_INTEGER size;
+    char* data = NULL;
+    DWORD got = 0;
+    bool read = GetFileSizeEx(file, &size) && size.QuadPart > 0 && size.QuadPart <= OPEN_MAX_FILE_BYTES
+                && (data = malloc((size_t)size.QuadPart)) != NULL
+                && ReadFile(file, data, (DWORD)size.QuadPart, &got, NULL) && got == (DWORD)size.QuadPart;
+    CloseHandle(file);
+    if (!read) {
+        free(data);
+        return "The project file is empty, too large or cannot be read.";
+    }
+    size_t n = got;
+    while (n > 0 && data[n - 1] == '\0') n--;
+    yyjson_doc* json = yyjson_read(data, n, 0);
+    free(data);
+    yyjson_val* root = yyjson_doc_get_root(json);
+    bool ok = yyjson_is_obj(root) && yyjson_is_arr(yyjson_obj_get(root, "tracks"));
+    yyjson_val* version_val = ok ? yyjson_obj_get(root, "version") : NULL;
+    if (yyjson_is_int(version_val)) *version = yyjson_get_sint(version_val);
+    yyjson_doc_free(json);
+    return ok ? NULL : "The file is not a Synthesizer V project (.svp JSON with a \"tracks\" list).";
+}
+
+static void open_wait_release(SvProjectOpenWait* wait) {
+    free(wait->path_utf8);
+    memset(wait, 0, sizeof(*wait));
+}
+
+/* Done when the Document holds a different project whose file is the requested one, or, for a version-1 file,
+   an untitled one (the converted copy). The host builds the new project while the old one is still installed, so
+   a changed pointer means it was replaced, even when the same file was opened again. A freshly read .svp matches
+   its file, so the saved mark is set the way Document::save sets it; otherwise the cleared undo history would
+   differ from a mark left by an earlier save. A converted project stays unsaved. */
+static SvProjectResult open_finish(SvProjectOpenWait* wait, bool* done) {
+    *done = false;
+    SvProjectResult none = { NULL, false, false };
+    uint8_t* doc = open_document();
+    if (doc != wait->document) {
+        open_wait_release(wait);
+        *done = true;
+        return project_error("The host's project window changed while opening; check the open project with sv_project_overview.");
+    }
+    uint8_t* project = *(uint8_t**)(doc + DOCUMENT_FIELD_PROJECT);
+    if (project == wait->previous_project) {
+        char title[WINDOW_TITLE_UTF8];
+        if (host_dialog_shown(title)) {
+            wait->quiet_polls = 0;
+            return none;
+        }
+        if (++wait->quiet_polls < OPEN_QUIET_POLLS) return none;
+        open_wait_release(wait);
+        *done = true;
+        return project_error("The host did not open the file: its question was cancelled, or it showed a message that "
+                             "the file could not be loaded. The previous project is still open.");
+    }
+    *done = true;
+
+    wchar_t* buffers = malloc(sizeof(wchar_t) * PATH_MAX_UTF8 * 2);
+    bool read = buffers && project && sv_host_readable(project, PROJECT_FIELD_FILE + sizeof(void*))
+                && MultiByteToWideChar(CP_UTF8, 0, wait->path_utf8, -1, buffers, PATH_MAX_UTF8)
+                && host_string_to_wide(*(const char**)(project + PROJECT_FIELD_FILE), buffers + PATH_MAX_UTF8, PATH_MAX_UTF8);
+    bool same = read && same_path(buffers, buffers + PATH_MAX_UTF8);
+    bool converted = read && wait->legacy_version >= 0 && buffers[PATH_MAX_UTF8] == L'\0';
+    free(buffers);
+    if (!same && !converted) {
+        open_wait_release(wait);
+        return project_error("A different project was opened in the host meanwhile; check it with sv_project_overview.");
+    }
+    uintptr_t mark;
+    if (same && current_undo_mark(doc, &mark)) *(uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK) = mark;
+
+    yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = yyjson_mut_obj(out);
+    yyjson_mut_doc_set_root(out, root);
+    yyjson_mut_obj_add_strcpy(out, root, "path", wait->path_utf8);
+    yyjson_mut_obj_add_bool(out, root, "discardedChanges", wait->discarded_changes);
+    if (converted) {
+        yyjson_mut_obj_add_bool(out, root, "converted", true);
+        yyjson_mut_obj_add_str(out, root, "note",
+            "The file is in the Synthesizer V Studio 1 format; the host converted it and opened the result as an "
+            "untitled, unsaved project. Save it with sv_save_project and a new path to keep it.");
+    }
+    SvProjectResult r = { yyjson_mut_write(out, 0, NULL), true, false };
+    yyjson_mut_doc_free(out);
+    open_wait_release(wait);
+    if (!r.text) return project_error("Out of memory.");
+    return r;
+}
+
+static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool discard_changes,
+                                    wchar_t* full, wchar_t* scratch, SvProjectOpenWait* wait) {
+    const char* bad = resolve_absolute(requested, full, scratch,
+        "Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\song.svp.");
+    if (bad) return project_error(bad);
+    if (!has_svp_extension(full)) return project_error("Invalid arguments: \"path\" must end in .svp.");
+    bool is_dir = false;
+    FILETIME unused;
+    if (!file_time(full, &is_dir, &unused)) return project_error("The project file does not exist.");
+    if (is_dir) return project_error("The path is a folder, not a project file.");
+    int64_t version;
+    const char* invalid = svp_problem(full, &version);
+    if (invalid) return project_error(invalid);
+
+    char title[WINDOW_TITLE_UTF8];
+    if (host_dialog_shown(title)) {
+        char message[WINDOW_TITLE_UTF8 + 160];
+        snprintf(message, sizeof(message), "The host shows another window (\"%s\"); answer or close it there first, "
+                 "then call again. Nothing was opened.", title);
+        return project_error(message);
+    }
+
+    uintptr_t mark;
+    if (!current_undo_mark(doc, &mark)) return project_error("Could not read the open project's undo history from the host.");
+    bool unsaved = mark != *(const uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK);
+    if (unsaved && !discard_changes) {
+        return project_error("The open project has unsaved changes. Save it first with sv_save_project, "
+                             "or pass discardChanges=true to drop them.");
+    }
+
+    char* path_utf8 = wide_to_utf8(full);
+    if (!path_utf8) return project_error("Out of memory.");
+    const char* file = sv_host_string_from_utf8(path_utf8);
+    if (!file || file == sv_host_empty_string()) {
+        free(path_utf8);
+        return project_error("Could not create the host path string; nothing was opened.");
+    }
+
+    wait->document = doc;
+    wait->previous_project = *(void**)(doc + DOCUMENT_FIELD_PROJECT);
+    wait->path_utf8 = path_utf8;
+    wait->discarded_changes = unsaved;
+    wait->legacy_version = version >= 0 && version < OPEN_CURRENT_FORMAT_VERSION ? version : -1;
+    ((OpenFileFn)(sv_host_base() + RVA_DOCUMENT_OPEN_FILE))(doc, &file, NULL, false);   /* consumes file */
+    bool done;
+    return open_finish(wait, &done);
+}
+
+SvProjectResult sv_project_open(const char* path, bool discard_changes, SvProjectOpenWait* wait) {
+    memset(wait, 0, sizeof(*wait));
+    const char* problem = verify_project_host();
+    if (problem) return project_error(problem);
+
+    uint8_t* doc = open_document();
+    if (!doc) return project_error("No project window is open in the host.");
+
+    wchar_t* buffers = malloc(sizeof(wchar_t) * PATH_MAX_UTF8 * 2);
+    if (!buffers) return project_error("Out of memory.");
+    SvProjectResult r = open_checked(doc, path, discard_changes, buffers, buffers + PATH_MAX_UTF8, wait);
+    free(buffers);
+    return r;
+}
+
+SvProjectResult sv_project_open_poll(SvProjectOpenWait* wait, bool last) {
+    if (!wait->path_utf8) return project_error("No open is in progress.");
+    bool done;
+    SvProjectResult r = open_finish(wait, &done);
+    if (done || !last) return r;
+    bool legacy = wait->legacy_version >= 0;
+    open_wait_release(wait);
+    char title[WINDOW_TITLE_UTF8 + 4] = "";
+    char found[WINDOW_TITLE_UTF8];
+    if (host_dialog_shown(found)) snprintf(title, sizeof(title), " \"%s\"", found);
+    char message[WINDOW_TITLE_UTF8 + 400];
+    snprintf(message, sizeof(message), "The host is still waiting for an answer in its window%s%s. Once answered "
+             "it opens the file; check the result with sv_project_overview. sv_open_project is refused while that "
+             "window is shown.", title,
+             legacy ? " (the file is in the Synthesizer V Studio 1 format, and the host asks whether to convert it; "
+                      "the converted copy opens as an untitled project)" : "");
+    return project_error(message);
+}
+
+void sv_project_open_abandon(SvProjectOpenWait* wait) {
+    open_wait_release(wait);
 }

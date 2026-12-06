@@ -30,7 +30,7 @@ Input: a newly installed Synthesizer V Studio 2 Pro build. Deliverable: updated 
    ```powershell
    python -X utf8 tools/reverify_host.py --write
    ```
-   `--write` updates `server/src/sv_lua.c`, `server/src/sv_voice.c` and `server/src/sv_project.c`, runs `cmd /c "cd server && build.bat"`, runs `python -X utf8 server/tests/test_mcp.py`, and runs `python -X utf8 server/tests/live_check.py` (which installs `server/dwmapi.dll` and verifies every tool: `sv_host_info`, `sv_project_overview`, `sv_check_project`, `sv_eval` (including `SVMCP`), `sv_list_singers`, `sv_set_singer`, `sv_vocal_mode_inheritance`, `sv_save_project`, and `sv_add_audio_track`).
+   `--write` updates `server/src/sv_lua.c`, `server/src/sv_voice.c` and `server/src/sv_project.c`, runs `cmd /c "cd server && build.bat"`, runs `python -X utf8 server/tests/test_mcp.py`, and runs `python -X utf8 server/tests/live_check.py` (which installs `server/dwmapi.dll` and verifies every tool: `sv_host_info`, `sv_project_overview`, `sv_check_project`, `sv_eval` (including `SVMCP`), `sv_list_singers`, `sv_set_singer`, `sv_vocal_mode_inheritance`, `sv_save_project`, `sv_open_project`, and `sv_add_audio_track`).
 
 4. **Manual offset check (fallback when Step 2 reports missing symbols or live check fails)**
    Disassemble functions in `"$env:TEMP\sv_host_image.bin"` (RVA == file offset) using MinGW `objdump -D -b binary -m i386:x86-64 -M intel --adjust-vma=<rva>` from these anchors:
@@ -48,6 +48,8 @@ Input: a newly installed Synthesizer V Studio 2 Pro build. Deliverable: updated 
    | `RVA_IMPORT_AUDIO` | Callee of a function referencing `".mp3"` (the Import Audio / drop dispatcher) whose prologue reads `mov rax,[rcx]; mov rbx,[rax+DOCUMENT_FIELD_PROJECT]` |
    | `RVA_AUDIO_APP`, `AUDIO_APP_FIELD_FORMATS`, `RVA_FIND_FORMAT_FOR_EXT` | Only function referencing `"The audio file format is not supported."`: first call = audio app singleton getter; `lea rcx,[app+disp8]; call findFormatForFileExtension` follows |
    | `RVA_DOCUMENT_SAVE`, `DOCUMENT_FIELD_PROJECT`, `PROJECT_FIELD_FILE`, `RVA_RECOVERY_FOLDER`, `RVA_HOST_FREE` | Only function referencing `"Projects cannot be saved to the recovery folder. Please select another location."` (`Document::save`): `mov r15,[rcx+project]` in the prologue, first `lea rcx,[r15+file]`, first call = recovery-folder getter (references `"recovery"`), first String release `lock xadd ... jne +5; call operator delete` |
+   | `RVA_DOCUMENT_OPEN_FILE` | Only function referencing `"Open Recent"` (the menu handler): the single `lea rax,[rip+fn]` whose target is a function start, passed to the discard-changes prompt's lambda |
+   | `RVA_SAVED_MARK_SITE`, `DOCUMENT_FIELD_UNDO_NEXT`, `DOCUMENT_FIELD_UNDO_COUNT`, `DOCUMENT_FIELD_UNDO_ITEMS`, `UNDO_ENTRY_FIELD_MARK`, `DOCUMENT_FIELD_SAVED_MARK` | Inside `Document::save`: `movsxd rcx,[rsi+next]; lea eax,[rcx-1]; cmp eax,[rsi+count]; jae; mov rax,[rsi+items]; mov rdx,[rax+rcx*8-8]; test rdx,rdx; je; mov rax,[rdx+mark]; jmp; mov rax,r13; mov [rsi+saved],rax` |
    | `RVA_STRING_FROM_UTF8` | Allocator copying UTF-8 bytes into 16-byte-header `juce::String` (`[rax]` refcount, `[rax+8]` capacity, `rax+16` text) |
 
    Update any shifted offsets in `server/src/sv_lua.c` / `server/src/sv_voice.c` / `server/src/sv_project.c` (and `tools/reverify_host.py` if an anchor pattern changed), then re-run:

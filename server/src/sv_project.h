@@ -1,4 +1,4 @@
-/** Native project saving and audio import for Synthesizer V Studio 2 Pro 2.3.1.0. */
+/** Native project saving, opening and audio import for Synthesizer V Studio 2 Pro 2.3.1.0. */
 #ifndef SV_PROJECT_H
 #define SV_PROJECT_H
 
@@ -27,5 +27,33 @@ SvProjectResult sv_project_save(const char* path, bool overwrite);
  * convert them to WAV. ok=true yields {"trackIndex":n,"trackName":...,"path":...}. Must run on UI thread.
  */
 SvProjectResult sv_project_add_audio_track(const char* path);
+
+/** State of an open the host has not finished yet (owned by the caller, released by poll or abandon). */
+typedef struct {
+    void* document;
+    void* previous_project;
+    char* path_utf8;
+    bool discarded_changes;
+    long long legacy_version;   /* the file's version when the host converts it (older format), else -1 */
+    int quiet_polls;            /* checks in a row with neither a host question shown nor a new project */
+} SvProjectOpenWait;
+
+/**
+ * Open a .svp project in place of the open one, through the host's own File > Open Recent routine. path must be
+ * an absolute path to an existing .svp JSON file. When the open project has unsaved changes (the host's own rule)
+ * the call fails unless discard_changes is true. ok=true yields {"path":...,"discardedChanges":bool}, and the new
+ * project counts as saved. A Synthesizer V Studio 1 file is converted by the host after it asks the user, and
+ * opens untitled and unsaved: the result then adds "converted":true and a note. The call fails while the host shows
+ * a window besides its main one. ok=false with text=NULL means the host is still busy with the file, typically
+ * waiting for an answer in its window: call sv_project_open_poll on the UI thread until it returns text, or
+ * sv_project_open_abandon. Must run on UI thread.
+ */
+SvProjectResult sv_project_open(const char* path, bool discard_changes, SvProjectOpenWait* wait);
+
+/** Check an unfinished open again; with last=true an unfinished open becomes an error. Must run on UI thread. */
+SvProjectResult sv_project_open_poll(SvProjectOpenWait* wait, bool last);
+
+/** Release an unfinished open without checking it again (any thread). */
+void sv_project_open_abandon(SvProjectOpenWait* wait);
 
 #endif

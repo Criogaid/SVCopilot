@@ -10,7 +10,8 @@ Workflow:
         getter (vtable slot, StringArray field offset) + bytes.
       * sv_project.c: Document::save (+ project offset), the recovery-folder getter, operator delete,
         the project's file field; the Import Audio worker, the audio app getter (+ format manager field)
-        and findFormatForFileExtension.
+        and findFormatForFileExtension; the Open Recent file loader, and the saved-mark store in
+        Document::save (+ undo history and saved-mark offsets).
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
   - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c, rebuilds server/dwmapi.dll,
@@ -522,7 +523,45 @@ def locate_project_constants(idx):
         problems.append("RVA_HOST_FREE not found (String release in Document::save)")
     audio_found, audio_problems = locate_audio_import_constants(idx, found.get("DOCUMENT_FIELD_PROJECT"))
     found.update(audio_found)
-    return found, problems + audio_problems
+    open_found, open_problems = locate_open_constants(idx, ss, se)
+    found.update(open_found)
+    return found, problems + audio_problems + open_problems
+
+
+def locate_open_constants(idx, save_start, save_end):
+    """sv_project.c: the Open Recent file loader, and where Document::save stores the saved mark."""
+    found, problems = {}, []
+    # The Open Recent handler references the menu text and passes the loader to its lambda as `lea rax,[rip+fn]`.
+    fns = {idx.fn_bounds(r) for s_ in idx.find_exact_strings("Open Recent") for r in idx.find_rip_refs(s_)
+           if idx.fn_bounds(r)}
+    loaders = set()
+    for fs, fe in fns:
+        for m in re.finditer(rb"\x48\x8d\x05(....)", idx.image[fs:fe], re.S):
+            target = fs + m.end() + struct.unpack("<i", m.group(1))[0]
+            if idx.text_va <= target < idx.text_end and (idx.fn_bounds(target) or (None,))[0] == target:
+                loaders.add(target)
+    if len(loaders) == 1:
+        loader = loaders.pop()
+        found["RVA_DOCUMENT_OPEN_FILE"] = loader
+        found["BYTES_DOCUMENT_OPEN_FILE"] = idx.image[loader:loader + 29]
+    else:
+        problems.append(f"RVA_DOCUMENT_OPEN_FILE not found (functions passed by the \"Open Recent\" handler: {len(loaders)})")
+    # mark = (next-1 < count && items[next-1]) ? items[next-1]->mark : 0; doc->savedMark = mark
+    site = re.compile(rb"\x48\x63\x8e(....)\x8d\x41\xff\x3b\x86(....)\x73.\x48\x8b\x86(....)\x48\x8b\x54\xc8\xf8"
+                      rb"\x48\x85\xd2\x74.\x48\x8b\x42(.)\xeb.\x49\x8b\xc5\x48\x89\x86(....)", re.S)
+    hits = list(site.finditer(idx.image, save_start, save_end))
+    if len(hits) == 1:
+        m = hits[0]
+        found["RVA_SAVED_MARK_SITE"] = m.start()
+        found["BYTES_SAVED_MARK_SITE"] = m.group(0)
+        found["DOCUMENT_FIELD_UNDO_NEXT"] = struct.unpack("<i", m.group(1))[0]
+        found["DOCUMENT_FIELD_UNDO_COUNT"] = struct.unpack("<i", m.group(2))[0]
+        found["DOCUMENT_FIELD_UNDO_ITEMS"] = struct.unpack("<i", m.group(3))[0]
+        found["UNDO_ENTRY_FIELD_MARK"] = m.group(4)[0]
+        found["DOCUMENT_FIELD_SAVED_MARK"] = struct.unpack("<i", m.group(5))[0]
+    else:
+        problems.append(f"RVA_SAVED_MARK_SITE not found (saved-mark stores in Document::save: {len(hits)})")
+    return found, problems
 
 
 def locate_audio_import_constants(idx, doc_field):

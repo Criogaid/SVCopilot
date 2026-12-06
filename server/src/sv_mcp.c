@@ -627,6 +627,56 @@ static ToolResult tool_add_audio_track(yyjson_val* arguments) {
     return result;
 }
 
+/* How long sv_open_project waits for the host to finish, for example while it asks the user a question. */
+#define OPEN_WAIT_MS 60000
+#define OPEN_POLL_MS 200
+
+typedef struct {
+    const char* path;
+    bool discard_changes;
+    bool poll;
+    bool last;
+    SvProjectOpenWait wait;
+    SvProjectResult result;
+} OpenCall;
+
+static void open_call_on_ui(void* param) {
+    OpenCall* call = (OpenCall*)param;
+    call->result = call->poll ? sv_project_open_poll(&call->wait, call->last)
+                              : sv_project_open(call->path, call->discard_changes, &call->wait);
+}
+
+static ToolResult tool_open_project(yyjson_val* arguments) {
+    yyjson_val* path_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "path") : NULL;
+    yyjson_val* discard_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "discardChanges") : NULL;
+    if (!path_val || yyjson_obj_size(arguments) != 1 + (discard_val ? 1u : 0u)) {
+        return tool_error("Invalid arguments: expected an object with \"path\" and optional \"discardChanges\".");
+    }
+    if (!valid_json_cstr(path_val) || yyjson_get_len(path_val) == 0) {
+        return tool_error("Invalid arguments: \"path\" must be a non-empty string without NUL characters.");
+    }
+    if (discard_val && !yyjson_is_bool(discard_val)) {
+        return tool_error("Invalid arguments: \"discardChanges\" must be a boolean.");
+    }
+
+    OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val) };
+    if (!ui_run(open_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ULONGLONG started = GetTickCount64();
+    while (!call.result.ok && !call.result.text) {
+        Sleep(OPEN_POLL_MS);
+        call.poll = true;
+        call.last = GetTickCount64() - started >= OPEN_WAIT_MS;
+        if (!ui_run(open_call_on_ui, &call)) {
+            sv_project_open_abandon(&call.wait);
+            return tool_error("The host UI thread stopped answering while the project was opening.");
+        }
+    }
+    ToolResult result = { call.result.text, !call.result.ok, false };
+    return result;
+}
+
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
@@ -704,6 +754,19 @@ static const Tool g_tools[] = {
       "\"path\":{\"type\":\"string\",\"minLength\":1}"
       "},\"required\":[\"path\"],\"additionalProperties\":false}",
       tool_add_audio_track },
+    { "sv_open_project",
+      "Open a .svp project file in Synthesizer V in place of the open project, through the host's own File > Open "
+      "Recent. path is an absolute path to an existing .svp file. If the open project has unsaved changes the call "
+      "fails unless discardChanges=true (save first with sv_save_project to keep them). When the host asks a question "
+      "first (for example about many short silences or overlapping notes) the call waits up to 60 s for the user to "
+      "answer it in the host window, and fails at once if it is cancelled; while the host shows such a window the "
+      "call is refused. Returns {path, discardedChanges}; the opened project counts as saved. A Synthesizer V Studio 1 "
+      "file is converted after the host asks, opens untitled, and adds converted=true and a note.",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"path\":{\"type\":\"string\",\"minLength\":1},"
+      "\"discardChanges\":{\"type\":\"boolean\"}"
+      "},\"required\":[\"path\"],\"additionalProperties\":false}",
+      tool_open_project },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
 
