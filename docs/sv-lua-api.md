@@ -11,6 +11,14 @@ Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through 
 - Do not call `addNote` on a track's embedded `main` group (`ref:isMain() == true`); create a `NoteGroup`, add notes to it, register it via `project:addNoteGroup(group)`, and attach a `NoteGroupReference` to the track.
 - Keep heavy computation outside Lua: read data in one `sv_eval` call, compute externally, then verify expected state and write back in one `sv_eval` call.
 
+## `SVMCP` Helpers (native, inside `sv_eval`)
+
+- `SVMCP.setVocalModeInherited(ref, inherited)` sets a group's `vocalModeInherited` flag from the script itself. `ref` is a `NoteGroupReference`; `inherited` is a boolean. Group-level `vocalModeParams` only take effect when it is `false`.
+- Requests are recorded during the script and applied natively right after it returns successfully. They join the undo record the script opened with `newUndoRecord()`, so a split, its voices and their inheritance flags undo as one step. If the script fails, none are applied.
+- The reference is located by its target group's UUID and its offset and range when the script ends, so later re-sorting does not matter. Two references to the same group with identical offset and range are rejected; give them distinct ranges first.
+- A failed request turns the result into an error. The script's own edits stay, and no flag is written unless every request resolves.
+
+
 ## Coordinates & Units
 
 - **1-based indexing**: Lua methods (`getTrack`, `getGroupReference`, `getNote`, `getPitchControl`, `getNoteGroup`) are 1-based.

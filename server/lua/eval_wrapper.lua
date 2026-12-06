@@ -43,6 +43,59 @@ local function encode(value, depth)
   return "{" .. table.concat(parts, ",") .. "}"
 end
 
+-- SVMCP：官方 SV.* 做不到、由 DLL 在脚本结束后原生执行的操作。
+-- 请求先记下引用对象；脚本成功返回后，再按当时的位置换算成 (轨道, 组) 下标写进 OUT .. ".act"，
+-- DLL 在同一次界面线程调用里执行，改动并入脚本当前的撤销记录。
+local requests = {}
+SVMCP = {}
+
+-- 设置一个组是否继承轨道的声线模式（工程文件里的 vocalModeInherited）。
+-- 组级 vocalModeParams 只有在 inherited = false 时才生效。
+function SVMCP.setVocalModeInherited(ref, inherited)
+  if type(inherited) ~= "boolean" then
+    fail("SVMCP.setVocalModeInherited(ref, inherited): inherited must be a boolean")
+  end
+  local kind = type(ref)
+  local valid = (kind == "userdata" or kind == "table")
+    and pcall(function() return ref:getTarget():getUUID(), ref:getTimeOffset(), ref:isMain() end)
+  if not valid then
+    fail("SVMCP.setVocalModeInherited(ref, inherited): ref must be a NoteGroupReference")
+  end
+  requests[#requests + 1] = { ref = ref, inherited = inherited }
+end
+
+-- 宿主对象每次取到的都是新的包装，不能用 == 比较；按目标组 UUID 与引用的时间/音高属性找出它现在的位置。
+local function signature(ref)
+  return table.concat({ ref:getTarget():getUUID(), tostring(ref:getTimeOffset()), tostring(ref:getPitchOffset()),
+    tostring(ref:getOnset()), tostring(ref:getDuration()), tostring(ref:isMain()) }, "|")
+end
+
+local function resolve_requests()
+  if #requests == 0 then return nil end
+  local project = SV:getProject()
+  local where = {}
+  for ti = 1, project:getNumTracks() do
+    local track = project:getTrack(ti)
+    for gi = 1, track:getNumGroups() do
+      local key = signature(track:getGroupReference(gi))
+      if where[key] == nil then where[key] = { ti, gi } else where[key] = false end
+    end
+  end
+  local lines = {}
+  for i, r in ipairs(requests) do
+    local ok_sig, key = pcall(signature, r.ref)
+    local at = ok_sig and where[key]
+    if at == nil or not ok_sig then
+      fail("SVMCP.setVocalModeInherited request " .. i .. ": the group reference is no longer on any track")
+    elseif at == false then
+      fail("SVMCP.setVocalModeInherited request " .. i .. ": several references share this group, offset and range; "
+        .. "give them distinct ranges first")
+    end
+    lines[#lines + 1] = string.format("%d %d %d", at[1], at[2], r.inherited and 1 or 0)
+  end
+  return table.concat(lines, "\n") .. "\n"
+end
+
 local ok, text
 local chunk, compile_error = load(SOURCE, "=source", "t")
 if not chunk then
@@ -51,6 +104,16 @@ else
   local outcome = table.pack(pcall(chunk))
   if outcome[1] then
     ok, text = pcall(encode, outcome[2], 0)
+    if ok then
+      local resolved, act = pcall(resolve_requests)
+      if not resolved then
+        ok, text = false, "the script ran and its edits stay in the project, but " .. tostring(act)
+      elseif act then
+        local f = assert(io.open(OUT .. ".act", "wb"))
+        f:write(act)
+        f:close()
+      end
+    end
   else
     ok, text = false, outcome[2]
   end

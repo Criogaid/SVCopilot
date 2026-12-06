@@ -505,6 +505,87 @@ static void write_inherited(uint8_t* track, uint8_t* ref, int group_index, bool 
     ((TrackEndRefEditFn)(base + RVA_TRACK_END_REF_EDIT))(track, host_index, -1, 1);
 }
 
+/* Current 1-based group index of ref on track, or 0. References are re-sorted by the host after some edits. */
+static int find_group_index(uint8_t* track, const uint8_t* ref) {
+    int32_t extra = track_extra_ref_count(track);
+    if (extra < 0 || extra > 65535) return 0;
+    for (int g = 1; g <= extra + 1; g++) {
+        if (resolve_group_ref(track, g) == ref) return g;
+    }
+    return 0;
+}
+
+#define DEFERRED_MAX 65536
+
+SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines) {
+    const char* problem = verify_inherit_host();
+    if (problem) return voice_error(problem);
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!get_project_tracks(&tracks, &track_count)) return voice_error("No open Synthesizer V project is available.");
+
+    typedef struct { uint8_t* track; uint8_t* ref; bool inherited; } Request;
+    size_t capacity = 1;
+    for (const char* p = lines; *p; p++) capacity += *p == '\n';
+    if (capacity > DEFERRED_MAX) return voice_error("Too many SVMCP.setVocalModeInherited requests in one script.");
+    Request* requests = calloc(capacity, sizeof(Request));
+    if (!requests) return voice_error("Out of memory while applying vocal-mode inheritance.");
+
+    /* Resolve every request to its reference object before writing anything, so nothing is written
+       unless all of them are valid, and later writes do not depend on indices that may shift. */
+    size_t count = 0;
+    char message[160];
+    for (const char* p = lines; *p; ) {
+        int track_index = 0, group_index = 0, inherited = -1, used = 0;
+        if (sscanf(p, "%d %d %d%n", &track_index, &group_index, &inherited, &used) != 3
+            || (inherited != 0 && inherited != 1)) {
+            free(requests);
+            return voice_error("Internal error: malformed SVMCP.setVocalModeInherited request list.");
+        }
+        p += used;
+        while (*p == '\n' || *p == '\r' || *p == ' ') p++;
+        if (track_index < 1 || track_index > track_count) {
+            free(requests);
+            snprintf(message, sizeof(message), "SVMCP.setVocalModeInherited: track %d no longer exists.", track_index);
+            return voice_error(message);
+        }
+        uint8_t* track = (uint8_t*)tracks[track_index - 1];
+        if (!track || !sv_host_readable(track, TRACK_FIELD_REF_EDIT_DEPTH + sizeof(int32_t))) {
+            free(requests);
+            return voice_error("The track object is not readable.");
+        }
+        uint8_t* ref = resolve_verified_ref(track, group_index);
+        if (!ref) {
+            free(requests);
+            snprintf(message, sizeof(message),
+                     "SVMCP.setVocalModeInherited: group %d of track %d does not match the verified layout.",
+                     group_index, track_index);
+            return voice_error(message);
+        }
+        if (count < capacity) requests[count++] = (Request){ track, ref, inherited != 0 };
+    }
+
+    int changed = 0;
+    for (size_t i = 0; i < count; i++) {
+        Request* r = &requests[i];
+        if ((r->ref[REF_FIELD_MODE_INHERITED] != 0) == r->inherited) continue;
+        int group_index = find_group_index(r->track, r->ref);
+        if (!group_index || !ref_edit_idle(r->track, r->ref)) {
+            free(requests);
+            snprintf(message, sizeof(message),
+                     "SVMCP.setVocalModeInherited: %d of %d changes were applied before a group edit got in the way.",
+                     changed, (int)count);
+            return voice_error(message);
+        }
+        write_inherited(r->track, r->ref, group_index, r->inherited, false);
+        changed++;
+    }
+    free(requests);
+    snprintf(message, sizeof(message), "{\"requested\":%d,\"changed\":%d}", (int)count, changed);
+    SvVoiceResult result = { _strdup(message), true };
+    return result;
+}
+
 SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited) {
     const char* problem = verify_inherit_host();
     if (problem) return voice_error(problem);

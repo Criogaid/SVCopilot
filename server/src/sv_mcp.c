@@ -322,10 +322,30 @@ typedef struct {
 static void lua_call_on_ui(void* param) {
     LuaCall* call = (LuaCall*)param;
     call->result = sv_lua_run(call->source);
+    if (!call->result.deferred) return;
+    /* SVMCP.setVocalModeInherited: applied right after the script, on the same UI-thread turn, so the
+       changes join the script's undo record. */
+    SvVoiceResult applied = sv_voice_apply_deferred_inheritance(call->result.deferred);
+    free(call->result.deferred);
+    call->result.deferred = NULL;
+    if (!applied.ok) {
+        const char* prefix = "The script ran and its own edits stay in the project, but its SVMCP.setVocalModeInherited "
+                             "requests were not all applied: ";
+        const char* reason = applied.text ? applied.text : "unknown error";
+        char* text = malloc(strlen(prefix) + strlen(reason) + 1);
+        if (text) {
+            strcpy(text, prefix);
+            strcat(text, reason);
+            free(call->result.text);
+            call->result.text = text;
+            call->result.ok = false;
+        }
+    }
+    free(applied.text);
 }
 
 static ToolResult run_lua_tool(const char* source) {
-    LuaCall call = { source, { NULL, false, false } };
+    LuaCall call = { source, { NULL, false, false, NULL } };
     if (!ui_run(lua_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }

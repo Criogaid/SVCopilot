@@ -237,7 +237,7 @@ static bool buffer_append_lua_string(Buffer* buffer, const char* text) {
 }
 
 static SvLuaResult failure(const char* message) {
-    SvLuaResult result = { _strdup(message), false, false };
+    SvLuaResult result = { _strdup(message), false, false, NULL };
     return result;
 }
 
@@ -281,10 +281,14 @@ SvLuaResult sv_lua_run(const char* source) {
     if (!document) return failure("No project window is available in the host yet.");
 
     wchar_t path[MAX_PATH];
+    wchar_t deferred_path[MAX_PATH + 8];
     char path_ansi[MAX_PATH * 2];
     if (!result_path(path, path_ansi, (int)sizeof(path_ansi))) {
         return failure("The temporary directory path cannot be used from the host script engine.");
     }
+    /* The wrapper writes SVMCP requests next to the result file, at OUT .. ".act". */
+    _snwprintf(deferred_path, MAX_PATH + 8, L"%ls.act", path);
+    deferred_path[MAX_PATH + 7] = L'\0';
 
     Buffer script = { 0 };
     HostStringHolder* holder = NULL;
@@ -322,10 +326,12 @@ SvLuaResult sv_lua_run(const char* source) {
     free(env);
     free(holder);
 
-    size_t size = 0;
+    size_t size = 0, deferred_size = 0;
     char* output = read_file(path, &size);
     DeleteFileW(path);
-    SvLuaResult result;
+    char* deferred = read_file(deferred_path, &deferred_size);
+    DeleteFileW(deferred_path);
+    SvLuaResult result = { NULL, false, false, NULL };
     if (g_reported_error) {
         /* 包装脚本自身没能跑完（例如宿主拒绝了某个调用）；以宿主报告的错误为准。 */
         result.text = g_reported_error;
@@ -340,6 +346,12 @@ SvLuaResult sv_lua_run(const char* source) {
         memmove(output, output + 1, size);   /* 含结尾的 NUL */
         result.text = output;
     }
+    /* 只有脚本成功时才交出 SVMCP 请求；失败的脚本不再追加任何改动。 */
+    if (result.ok && deferred && deferred_size > 0) {
+        result.deferred = deferred;
+        deferred = NULL;
+    }
+    free(deferred);
     result.executed = true;
     return result;
 }

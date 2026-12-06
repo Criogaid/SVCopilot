@@ -27,4 +27,13 @@ SvVoiceResult sv_voice_set_singer(int track_index, int group_index, const char* 
  */
 SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited);
 
+/**
+ * Apply the vocal-mode inheritance changes an sv_eval script requested through SVMCP.setVocalModeInherited.
+ * lines holds one "trackIndex groupIndex inherited(0/1)" request per line, resolved by the script wrapper
+ * right after the script returned. Every request is validated before the first write; the writes join the
+ * undo record that is currently open instead of starting a new one. ok=true yields {"requested":n,"changed":m}.
+ * Must run on UI thread, right after the script.
+ */
+SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
+
 #endif

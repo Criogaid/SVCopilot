@@ -14,6 +14,9 @@ typedef struct {
     char* text;
     bool ok;
     bool executed;
+    /* malloc-allocated or NULL: SVMCP.setVocalModeInherited requests of a successful script,
+       one "trackIndex groupIndex inherited(0/1)" line each, for the caller to apply on the UI thread. */
+    char* deferred;
 } SvLuaResult;
 
 /** Verify the running host matches the verified Synthesizer V Studio 2 Pro build. Returns NULL if ok. */
