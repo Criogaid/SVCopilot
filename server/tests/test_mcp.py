@@ -28,13 +28,13 @@ def status_of(call):
         return error.code
 
 
-def tool_names():
-    return [tool["name"] for tool in post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})[1]["result"]["tools"]]
+def list_tools():
+    return post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})[1]["result"]["tools"]
 
 
 def call(name, arguments=None):
     return post({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-                 "params": {"name": name, "arguments": arguments or {}}})[1]
+                 "params": {"name": name, "arguments": {} if arguments is None else arguments}})[1]
 
 
 class FakeHost:
@@ -80,14 +80,124 @@ def check_protocol(host):
     assert status_of(lambda: urllib.request.urlopen(URL, timeout=5).status) == 405
 
 
+def check_vocal_mode_inheritance():
+    tool = "sv_vocal_mode_inheritance"
+    bad_index = "trackIndex and groupIndex"
+    cases = [
+        ([], "expected an object"),
+        ({}, 'expected "trackIndex"'),
+        ({"trackIndex": 1.5}, 'expected "trackIndex"'),
+        ({"trackIndex": 1, "extra": 1}, 'expected "trackIndex"'),
+        ({"trackIndex": 1, "inherited": False}, '"inherited" requires "groupIndex"'),
+        ({"trackIndex": 0}, bad_index),
+        ({"trackIndex": 4097}, bad_index),
+        ({"trackIndex": 1, "groupIndex": 0}, bad_index),
+        ({"trackIndex": 1, "groupIndex": 65537}, bad_index),
+        ({"trackIndex": 1, "groupIndex": 1.5}, '"groupIndex" must be a 1-based integer'),
+        ({"trackIndex": 1, "groupIndex": 1, "inherited": 1}, '"inherited" must be a boolean'),
+        ({"trackIndex": 1}, "This host build is not the verified"),
+    ]
+    for arguments, reason in cases:
+        result = call(tool, arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        assert reason in result["content"][0]["text"], (arguments, result)
+
+
+def check_save_project():
+    bad_path = '"path" must be a non-empty string without NUL characters'
+    cases = [
+        ([], "expected an object"),
+        ({"extra": 1}, 'accepts only "path" and "overwrite"'),
+        ({"path": 7}, bad_path),
+        ({"path": ""}, bad_path),
+        ({"path": "C:/test\0.svp"}, bad_path),
+        ({"path": "C:/test.svp", "overwrite": 1}, '"overwrite" must be a boolean'),
+        ({"overwrite": False}, '"overwrite" requires "path"'),
+        ({}, "This host build is not the verified"),
+    ]
+    for arguments, reason in cases:
+        result = call("sv_save_project", arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        assert reason in result["content"][0]["text"], (arguments, result)
+
+
+def check_add_audio_track():
+    bad_object = 'expected an object with only "path"'
+    bad_path = '"path" must be a non-empty string without NUL characters'
+    cases = [
+        ([], bad_object),
+        ({}, bad_object),
+        ({"path": "C:/test.wav", "extra": 1}, bad_object),
+        ({"path": 7}, bad_path),
+        ({"path": ""}, bad_path),
+        ({"path": "C:/test\0.wav"}, bad_path),
+        ({"path": "C:/test.wav"}, "This host build is not the verified"),
+    ]
+    for arguments, reason in cases:
+        result = call("sv_add_audio_track", arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        assert reason in result["content"][0]["text"], (arguments, result)
+
+
 def main():
     with FakeHost() as host:
         check_protocol(host)
-        assert tool_names() == ["sv_host_info", "sv_project_overview", "sv_eval", "sv_list_singers", "sv_set_singer"]
+        tools = list_tools()
+        assert [tool["name"] for tool in tools] == [
+            "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
+            "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_save_project",
+            "sv_add_audio_track",
+        ]
+        schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
+        assert schemas["sv_check_project"] == {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        }
+        assert schemas["sv_eval"] == {
+            "type": "object",
+            "properties": {"source": {"type": "string"}},
+            "required": ["source"],
+            "additionalProperties": False,
+        }
+        assert schemas["sv_vocal_mode_inheritance"] == {
+            "type": "object",
+            "properties": {
+                "trackIndex": {"type": "integer", "minimum": 1},
+                "groupIndex": {"type": "integer", "minimum": 1},
+                "inherited": {"type": "boolean"},
+            },
+            "required": ["trackIndex"],
+            "additionalProperties": False,
+        }
+        assert schemas["sv_save_project"] == {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "minLength": 1},
+                "overwrite": {"type": "boolean"},
+            },
+            "additionalProperties": False,
+        }
+        assert schemas["sv_add_audio_track"] == {
+            "type": "object",
+            "properties": {"path": {"type": "string", "minLength": 1}},
+            "required": ["path"],
+            "additionalProperties": False,
+        }
         # 假宿主不是核对过的版本，宿主工具必须拒绝而不是去调用宿主地址
         refused = call("sv_project_overview")["result"]
         assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False
-        assert call("sv_eval", {"source": "return 7"})["result"]["isError"] is True
+        for arguments, reason in [
+            ({"extra": 1}, "sv_check_project takes no parameters."),
+            ({}, "This host build is not the verified"),
+        ]:
+            refused = call("sv_check_project", arguments)["result"]
+            assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False, refused
+            assert reason in refused["content"][0]["text"], refused
+        for source in ("return 7", "return type(SVMCP.setVocalModeInherited)"):
+            refused = call("sv_eval", {"source": source})["result"]
+            assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False, refused
+            assert "This host build is not the verified" in refused["content"][0]["text"], refused
         assert call("sv_eval", {"source": 7})["result"]["isError"] is True
         assert call("sv_eval", {"source": "return 7", "extra": 1})["result"]["isError"] is True
         assert call("sv_list_singers")["result"]["isError"] is True
@@ -95,6 +205,9 @@ def main():
         assert call("sv_set_singer", {"trackIndex": 1, "singer": "Mai 2"})["result"]["isError"] is True
         assert call("sv_set_singer", {"trackIndex": 0, "singer": "Mai 2"})["result"]["isError"] is True
         assert call("sv_set_singer", {"trackIndex": 1})["result"]["isError"] is True
+        check_vocal_mode_inheritance()
+        check_save_project()
+        check_add_audio_track()
         assert host.poll() is None
     print("mcp offline check: passed")
 
