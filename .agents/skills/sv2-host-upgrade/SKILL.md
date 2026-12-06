@@ -45,6 +45,8 @@ Input: a newly installed Synthesizer V Studio 2 Pro build. Deliverable: updated 
    | `RVA_REF_RESOLVE_DB`, `RVA_REF_SET_DB` | Function referencing `"setVoice"` calls `resolve_db` (self-recursive via `mainRef`) before `VoiceDbManager::getInstance()`; `set_db` is adjacent and tail-jumps to `~DBInfo` |
    | `RVA_VOICE_DB_MANAGER_*`, `DB_MANAGER_FIELD_*`, `DB_ENTRY_FIELD_*`, `DB_VERSION_FIELD_*` | `VoiceDbManager::getInstance()` loads global slot and calls creator (writes vtable, `entries`, `lock`); `lookupVersion` reads `entries`, `preferred`, `versions` vector, and `versionKey` |
    | `RVA_DB_VERSION_POPULATE_DB` | Function reading `[rcx+0x18]` and calling `rbx` vtable slots `+0x10`, `+0x28`, `+0x60` |
+   | `RVA_IMPORT_AUDIO` | Callee of a function referencing `".mp3"` (the Import Audio / drop dispatcher) whose prologue reads `mov rax,[rcx]; mov rbx,[rax+DOCUMENT_FIELD_PROJECT]` |
+   | `RVA_AUDIO_APP`, `AUDIO_APP_FIELD_FORMATS`, `RVA_FIND_FORMAT_FOR_EXT` | Only function referencing `"The audio file format is not supported."`: first call = audio app singleton getter; `lea rcx,[app+disp8]; call findFormatForFileExtension` follows |
    | `RVA_DOCUMENT_SAVE`, `DOCUMENT_FIELD_PROJECT`, `PROJECT_FIELD_FILE`, `RVA_RECOVERY_FOLDER`, `RVA_HOST_FREE` | Only function referencing `"Projects cannot be saved to the recovery folder. Please select another location."` (`Document::save`): `mov r15,[rcx+project]` in the prologue, first `lea rcx,[r15+file]`, first call = recovery-folder getter (references `"recovery"`), first String release `lock xadd ... jne +5; call operator delete` |
    | `RVA_STRING_FROM_UTF8` | Allocator copying UTF-8 bytes into 16-byte-header `juce::String` (`[rax]` refcount, `[rax+8]` capacity, `rax+16` text) |
 

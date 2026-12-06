@@ -9,7 +9,8 @@ Workflow:
         VoiceDbManager slot/vtable, DBVersion::populateDBInfo + bytes, DBVersion vocal-mode name
         getter (vtable slot, StringArray field offset) + bytes.
       * sv_project.c: Document::save (+ project offset), the recovery-folder getter, operator delete,
-        the project's file field.
+        the project's file field; the Import Audio worker, the audio app getter (+ format manager field)
+        and findFormatForFileExtension.
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
   - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c, rebuilds server/dwmapi.dll,
@@ -519,6 +520,46 @@ def locate_project_constants(idx):
         found["BYTES_HOST_FREE"] = idx.image[free_rva:free_rva + 5]
     else:
         problems.append("RVA_HOST_FREE not found (String release in Document::save)")
+    audio_found, audio_problems = locate_audio_import_constants(idx, found.get("DOCUMENT_FIELD_PROJECT"))
+    found.update(audio_found)
+    return found, problems + audio_problems
+
+
+def locate_audio_import_constants(idx, doc_field):
+    """sv_project.c: the Import Audio worker, the audio app singleton getter and findFormatForFileExtension."""
+    found, problems = {}, []
+    if doc_field is None:
+        return found, ["RVA_IMPORT_AUDIO not searched (DOCUMENT_FIELD_PROJECT unknown)"]
+    # The worker takes a closure whose first field is the Document: `mov rax,[rcx]; mov rbx,[rax+project]` early on.
+    marker = b"\x48\x8b\x01\x48\x8b\x98" + struct.pack("<i", doc_field)
+    callers = {idx.fn_bounds(r) for s_ in idx.find_exact_strings(".mp3") for r in idx.find_rip_refs(s_) if idx.fn_bounds(r)}
+    workers = {t for fs, fe in callers for _, t in idx.find_calls_in(fs, fe)
+               if marker in idx.image[t:t + 0x20]}
+    if len(workers) == 1:
+        w = workers.pop()
+        found["RVA_IMPORT_AUDIO"] = w
+        found["BYTES_IMPORT_AUDIO"] = idx.image[w:idx.image.find(marker, w) + len(marker)]
+    else:
+        problems.append(f"RVA_IMPORT_AUDIO not found (callees of \".mp3\" checks reading the Document's project: {len(workers)})")
+    # Format check: function referencing "The audio file format is not supported.". Its first call returns the audio
+    # app singleton; `lea rcx,[app+disp8]; call findFormatForFileExtension` follows.
+    fns = {idx.fn_bounds(r) for s_ in idx.find_exact_strings("The audio file format is not supported.")
+           for r in idx.find_rip_refs(s_) if idx.fn_bounds(r)}
+    if len(fns) != 1:
+        return found, problems + [f"Import Audio format check not found (functions: {len(fns)})"]
+    fs, fe = fns.pop()
+    calls = idx.find_calls_in(fs, fe)
+    m = re.search(rb"\x48\x8d[\x48-\x4b\x4d-\x4f](.)\xe8(....)", idx.image[fs:fe], re.S)
+    if not calls or not m:
+        return found, problems + ["RVA_AUDIO_APP / RVA_FIND_FORMAT_FOR_EXT not found in the Import Audio format check"]
+    app = calls[0][1]
+    rip = idx.image.find(b"\x48\x8b\x05", app, app + 0x40)   # first RIP-relative load of the singleton slot
+    find_fmt = fs + m.end() + struct.unpack("<i", m.group(2))[0]
+    found["RVA_AUDIO_APP"] = app
+    found["BYTES_AUDIO_APP"] = idx.image[app:rip if rip > app else app + 15]
+    found["AUDIO_APP_FIELD_FORMATS"] = m.group(1)[0]
+    found["RVA_FIND_FORMAT_FOR_EXT"] = find_fmt
+    found["BYTES_FIND_FORMAT_FOR_EXT"] = idx.image[find_fmt:find_fmt + 24]
     return found, problems
 
 

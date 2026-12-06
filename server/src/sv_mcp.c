@@ -600,6 +600,33 @@ static ToolResult tool_save_project(yyjson_val* arguments) {
     return result;
 }
 
+typedef struct {
+    const char* path;
+    SvProjectResult result;
+} AudioImportCall;
+
+static void audio_import_on_ui(void* param) {
+    AudioImportCall* call = (AudioImportCall*)param;
+    call->result = sv_project_add_audio_track(call->path);
+}
+
+static ToolResult tool_add_audio_track(yyjson_val* arguments) {
+    yyjson_val* path_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "path") : NULL;
+    if (!path_val || yyjson_obj_size(arguments) != 1) {
+        return tool_error("Invalid arguments: expected an object with only \"path\".");
+    }
+    if (!valid_json_cstr(path_val) || yyjson_get_len(path_val) == 0) {
+        return tool_error("Invalid arguments: \"path\" must be a non-empty string without NUL characters.");
+    }
+
+    AudioImportCall call = { .path = yyjson_get_str(path_val) };
+    if (!ui_run(audio_import_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, call.result.lua_executed };
+    return result;
+}
+
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
@@ -665,6 +692,16 @@ static const Tool g_tools[] = {
       "\"overwrite\":{\"type\":\"boolean\"}"
       "},\"additionalProperties\":false}",
       tool_save_project },
+    { "sv_add_audio_track",
+      "Import an audio file (for example a backing track) as a new audio track at the end of the open project, through "
+      "Synthesizer V's own File > Import Audio, as one undo step. path is an absolute path to an existing file in a format "
+      "the host reads (WAV, FLAC, OGG, AIFF, MP3, ...). The audio starts at the project start; move it afterwards with "
+      "sv_eval (the track's main group reference, getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, "
+      "path}, plus a note for MP3, which the host's menu would offer to convert to WAV for sample-exact alignment.",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"path\":{\"type\":\"string\",\"minLength\":1}"
+      "},\"required\":[\"path\"],\"additionalProperties\":false}",
+      tool_add_audio_track },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
 
