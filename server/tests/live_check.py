@@ -444,6 +444,72 @@ project:getTrack(1):setName({})
     print("  save project checks passed")
 
 
+def check_open_project(folder):
+    state_source = """
+local project = SV:getProject()
+return {path=project:getFileName(), trackName=project:getTrack(1):getName()}
+"""
+
+    def rename_track(name):
+        eval_lua(f"""
+local project = SV:getProject()
+project:newUndoRecord()
+project:getTrack(1):setName({json.dumps(name)})
+""")
+
+    def save_fixture(path, track_name):
+        rename_track(track_name)
+        saved = call_tool("sv_save_project", {"path": str(path)})
+        assert Path(saved["path"]) == path, saved
+        return {"path": saved["path"], "trackName": track_name}
+
+    def expect_refusal(arguments, reason, expected_state):
+        result = rpc("tools/call", {"name": "sv_open_project", "arguments": arguments})["result"]
+        assert result["isError"] is True and reason in result["content"][0]["text"], (arguments, result)
+        observed = eval_lua(state_source)
+        assert observed == expected_state, (arguments, observed, expected_state)
+
+    def open_fixture(expected_state, **options):
+        arguments = {"path": expected_state["path"], **options}
+        opened = call_tool("sv_open_project", arguments)
+        assert set(opened) == {"path", "discardedChanges"}, (arguments, opened)
+        assert Path(opened["path"]) == Path(expected_state["path"]), (arguments, opened)
+        observed = eval_lua(state_source)
+        assert observed == {**expected_state, "path": opened["path"]}, (arguments, opened, observed)
+        return opened["discardedChanges"]
+
+    first = save_fixture(folder / "open-a.svp", "mcp open check A")
+    second = save_fixture(folder / "open-b.svp", "mcp open check B")
+
+    wrong_extension = folder / "wrong-extension.txt"
+    wrong_extension.touch()
+    directory = folder / "directory.svp"
+    directory.mkdir()
+    invalid = folder / "invalid.svp"
+    invalid.write_text("{}", encoding="utf-8")
+    for path, reason in (
+        ("relative.svp", '"path" must be an absolute path'),
+        (wrong_extension, '"path" must end in .svp.'),
+        (folder / "missing.svp", "The project file does not exist."),
+        (directory, "The path is a folder, not a project file."),
+        (invalid, 'The file is not a Synthesizer V project (.svp JSON with a "tracks" list).'),
+    ):
+        expect_refusal({"path": str(path)}, reason, second)
+
+    assert open_fixture(first) is False
+    assert open_fixture(second) is False
+    assert open_fixture(second) is False
+
+    edited = {**second, "trackName": "mcp open check unsaved"}
+    rename_track(edited["trackName"])
+    unsaved_reason = ("The open project has unsaved changes. Save it first with sv_save_project, "
+                      "or pass discardChanges=true to drop them.")
+    expect_refusal({"path": second["path"]}, unsaved_reason, edited)
+    expect_refusal({"path": second["path"], "discardChanges": False}, unsaved_reason, edited)
+    assert open_fixture(second, discardChanges=True) is True
+    print("  open project checks passed")
+
+
 def check_svmcp_json(folder):
     input_path = folder / "svmcp-input.json"
     output_path = folder / "svmcp-output.json"
@@ -592,7 +658,7 @@ def check(host, folder):
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
         "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_save_project",
-        "sv_add_audio_track",
+        "sv_add_audio_track", "sv_open_project",
     ], names
     overview = wait_for_project(host)
     print("  overview:", overview)
@@ -716,6 +782,7 @@ def main():
             check(host, temp_dir)
             check_add_audio_track(temp_dir)
             check_save_project(temp_dir)
+            check_open_project(temp_dir)
             assert host.poll() is None, f"host exited with {host.returncode} during the check"
         finally:
             code = stop_host(host)

@@ -139,6 +139,27 @@ def check_add_audio_track():
         assert reason in result["content"][0]["text"], (arguments, result)
 
 
+def check_open_project():
+    path = "C:/test.svp"
+    bad_object = 'Invalid arguments: expected an object with "path" and optional "discardChanges".'
+    bad_path = '"path" must be a non-empty string without NUL characters'
+    cases = [
+        ([], bad_object),
+        ({}, bad_object),
+        ({"discardChanges": False}, bad_object),
+        ({"path": path, "extra": 1}, bad_object),
+        ({"path": 7}, bad_path),
+        ({"path": ""}, bad_path),
+        ({"path": "C:/test\0.svp"}, bad_path),
+        ({"path": path, "discardChanges": 1}, 'Invalid arguments: "discardChanges" must be a boolean.'),
+        ({"path": path}, "This host build is not the verified"),
+    ]
+    for arguments, reason in cases:
+        result = call("sv_open_project", arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        assert reason in result["content"][0]["text"], (arguments, result)
+
+
 def main():
     with FakeHost() as host:
         check_protocol(host)
@@ -146,7 +167,7 @@ def main():
         assert [tool["name"] for tool in tools] == [
             "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
             "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_save_project",
-            "sv_add_audio_track",
+            "sv_add_audio_track", "sv_open_project",
         ]
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
         assert schemas["sv_check_project"] == {
@@ -184,6 +205,15 @@ def main():
             "required": ["path"],
             "additionalProperties": False,
         }
+        assert schemas["sv_open_project"] == {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "minLength": 1},
+                "discardChanges": {"type": "boolean"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        }
         # 假宿主不是核对过的版本，宿主工具必须拒绝而不是去调用宿主地址
         refused = call("sv_project_overview")["result"]
         assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False
@@ -208,6 +238,7 @@ def main():
         check_vocal_mode_inheritance()
         check_save_project()
         check_add_audio_track()
+        check_open_project()
         assert host.poll() is None
     print("mcp offline check: passed")
 
