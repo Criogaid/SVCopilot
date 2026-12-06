@@ -586,6 +586,15 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines) {
     return result;
 }
 
+int sv_voice_read_inherited(int track_index, int group_index) {
+    if (verify_inherit_host()) return -1;
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!get_project_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
+    uint8_t* ref = resolve_verified_ref((uint8_t*)tracks[track_index - 1], group_index);
+    return ref ? (ref[REF_FIELD_MODE_INHERITED] != 0) : -1;
+}
+
 SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited) {
     const char* problem = verify_inherit_host();
     if (problem) return voice_error(problem);

@@ -36,4 +36,7 @@ SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, 
  */
 SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
 
+/** Read vocalModeInherited of one group: 1 or 0, or -1 when the host, track or group cannot be verified. UI thread. */
+int sv_voice_read_inherited(int track_index, int group_index);
+
 #endif

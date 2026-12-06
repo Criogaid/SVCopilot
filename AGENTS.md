@@ -1,6 +1,6 @@
 # SV2 开发规范（AGENTS.md）
 
-本项目是 **Synthesizer V Studio 2 Pro**（当前已核对 `2.3.1.0`）的极简进程内 Streamable HTTP MCP 服务端，监听 `http://127.0.0.1:28765/mcp`，直接暴露 6 个工具：`sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`。
+本项目是 **Synthesizer V Studio 2 Pro**（当前已核对 `2.3.1.0`）的极简进程内 Streamable HTTP MCP 服务端，监听 `http://127.0.0.1:28765/mcp`，直接暴露 7 个工具：`sv_host_info`、`sv_project_overview`、`sv_check_project`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`。
 
 ## 1. 架构边界与反膨胀原则
 
@@ -8,7 +8,7 @@
 - **能力优先走 `sv_eval`**：凡是官方 `SV.*` Lua API 已支持的能力（音符、歌词、音高控件、自动化曲线、选区、试听、轨道结构等），由 AI 通过 `sv_eval` 自由编写 Lua 脚本完成，**不要**为这些能力堆砌固定工具、planner、facade 或复杂信封。
 - **新增固定工具的准入门槛**：仅当满足以下之一时才允许在 `server/` 中新增 MCP 工具：
   1. 官方 `SV.*` Lua API 确实未暴露该能力（例如 `sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`）；
-  2. 高频只读探针需要零脚本构造的稳定接口（例如 `sv_host_info`、`sv_project_overview`）。
+  2. 高频只读探针需要零脚本构造的稳定接口（例如 `sv_host_info`、`sv_project_overview`、`sv_check_project`）。
 
 ## 2. 模块职责
 

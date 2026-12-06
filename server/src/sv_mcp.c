@@ -313,6 +313,12 @@ __asm__(".section .rdata,\"dr\"\n"
         ".byte 0\n"
         ".text\n");
 extern const char sv_lua_project_overview[];
+__asm__(".section .rdata,\"dr\"\n"
+        "sv_lua_check_project:\n"
+        ".incbin \"lua/check_project.lua\"\n"
+        ".byte 0\n"
+        ".text\n");
+extern const char sv_lua_check_project[];
 
 typedef struct {
     const char* source;
@@ -356,6 +362,65 @@ static ToolResult run_lua_tool(const char* source) {
 static ToolResult tool_project_overview(yyjson_val* arguments) {
     (void)arguments;
     return run_lua_tool(sv_lua_project_overview);
+}
+
+/* sv_check_project：Lua 检查之后，在同一次界面线程调用里原生读取设了组级声线的组的 vocalModeInherited。 */
+static void check_project_on_ui(void* param) {
+    LuaCall* call = (LuaCall*)param;
+    call->result = sv_lua_run(sv_lua_check_project);
+    if (!call->result.ok) return;
+    yyjson_doc* parsed = yyjson_read(call->result.text, strlen(call->result.text), 0);
+    yyjson_mut_doc* doc = yyjson_doc_mut_copy(parsed, NULL);
+    yyjson_doc_free(parsed);
+    yyjson_mut_val* root = doc ? yyjson_mut_doc_get_root(doc) : NULL;
+    yyjson_mut_val* findings = root ? yyjson_mut_obj_get(root, "findings") : NULL;
+    yyjson_mut_val* summary = root ? yyjson_mut_obj_get(root, "summary") : NULL;
+    yyjson_mut_val* groups = root ? yyjson_mut_obj_remove_key(root, "modeGroups") : NULL;
+    if (!findings || !summary || !yyjson_mut_is_arr(groups)) {
+        yyjson_mut_doc_free(doc);
+        return;
+    }
+    int64_t warnings = yyjson_mut_get_sint(yyjson_mut_obj_get(summary, "warnings"));
+    bool unverified = false;
+    size_t index, count;
+    yyjson_mut_val* item;
+    yyjson_mut_arr_foreach(groups, index, count, item) {
+        int track = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
+        int group = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "group"));
+        int inherited = sv_voice_read_inherited(track, group);
+        if (inherited < 0) { unverified = true; continue; }
+        if (!inherited) continue;
+        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
+        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
+        yyjson_mut_obj_add_str(doc, f, "code", "inherited_modes_ignored");
+        yyjson_mut_obj_add_int(doc, f, "track", track);
+        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
+        yyjson_mut_obj_add_int(doc, f, "group", group);
+        yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
+        yyjson_mut_obj_add_str(doc, f, "message", "the group sets its own vocal modes but still inherits the track's, so they are ignored; "
+                               "call SVMCP.setVocalModeInherited(ref, false) or sv_vocal_mode_inheritance");
+        warnings++;
+    }
+    yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "warnings"), yyjson_mut_sint(doc, warnings));
+    yyjson_mut_obj_add_bool(doc, summary, "inheritanceChecked", !unverified);
+    char* text = yyjson_mut_write(doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL);
+    yyjson_mut_doc_free(doc);
+    if (text) {
+        free(call->result.text);
+        call->result.text = text;
+    }
+}
+
+static ToolResult tool_check_project(yyjson_val* arguments) {
+    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments) != 0)) {
+        return tool_error("Invalid arguments: sv_check_project takes no parameters.");
+    }
+    LuaCall call = { NULL, { NULL, false, false, NULL } };
+    if (!ui_run(check_project_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, call.result.executed };
+    return result;
 }
 
 static ToolResult tool_eval(yyjson_val* arguments) {
@@ -503,6 +568,14 @@ static const Tool g_tools[] = {
       "number of groups and notes. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_project_overview },
+    { "sv_check_project",
+      "Check the open project against the tuning guide's self-check list and return findings (severity warning or info). "
+      "Warnings: groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and "
+      "groups that set their own vocal modes but still inherit the track's. Infos: several phrases in one group, notes in "
+      "a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, "
+      "pitchDelta use. Read-only.",
+      "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      tool_check_project },
     { "sv_eval",
       "Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. "
       "The official SV scripting API is available. The Lua is unrestricted: it can modify the project and "
