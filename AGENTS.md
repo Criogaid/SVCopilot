@@ -21,6 +21,7 @@
 | `server/tests/` | `test_mcp.py`（假宿主离线协议与拒访测试）、`live_check.py`（专用宿主实机验收）。 |
 | `tools/` | `host_session.py`（专用宿主生命周期与 DLL 安装）、`reverify_host.py`（版本升级自动重定位）。严禁引入非标准库依赖。 |
 | `docs/sv-lua-api.md` | 面向 `sv_eval` 的官方 `SV.*` API 与坐标系速查；遇到新的宿主 API 实测约束时同步补充。 |
+| `docs/sv-tuning-guide.md` | 调教规则（分组、声线模式、组级参数、和声、发音）与自检清单，依据本地 `reference/`（不入库）中的参考工程统计。 |
 | `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）与 `skills/sv2-host-upgrade/`（宿主升级适配技能）。本地 `.pi/mcp.json` 不入库。 |
 
 ## 3. 原生 C 与宿主互操作规范
@@ -33,7 +34,7 @@
 
 ## 4. `sv_eval` 脚本编写规范
 
-编写发往 `sv_eval` 的 Lua 脚本时遵循 `docs/sv-lua-api.md`：
+编写发往 `sv_eval` 的 Lua 脚本时遵循 `docs/sv-lua-api.md`；涉及调教手法（分组、声线、参数、和声、发音）时遵循 `docs/sv-tuning-guide.md`：
 - 严格区分 **group-local 坐标**与 `NoteGroupReference:getTimeOffset()` / `getPitchOffset()`；Lua 索引均为 1-based。
 - 不要对轨道自带的 `main` 组调用 `addNote`；新建 `NoteGroup`、加入工程库并通过 `NoteGroupReference` 挂到轨道。
 - 修改工程前调用一次 `SV:getProject():newUndoRecord()`，保证单次操作对应一步撤销。

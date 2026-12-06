@@ -40,6 +40,7 @@
 | [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
 | [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
+| [docs/sv-tuning-guide.md](docs/sv-tuning-guide.md) | 从参考工程统计出的 SV2 调教规则与自检清单 |
 | [.agents/skills/sv2-host-upgrade/SKILL.md](.agents/skills/sv2-host-upgrade/SKILL.md) | SynthV 宿主版本升级适配工作区技能 |
 | [COMPLIANCE.md](COMPLIANCE.md) | 互操作与合规说明 |
 

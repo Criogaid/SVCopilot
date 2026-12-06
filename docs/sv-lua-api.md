@@ -18,6 +18,14 @@ Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through 
 - The reference is located by its target group's UUID and its offset and range when the script ends, so later re-sorting does not matter. Two references to the same group with identical offset and range are rejected; give them distinct ranges first.
 - A failed request turns the result into an error. The script's own edits stay, and no flag is written unless every request resolves.
 
+## Verified Pitfalls
+
+- A `NoteGroupReference` created with `SV:create` starts at beat 0. After `addGroupReference`, call `ref:setTimeRange(firstNoteOnset, lastNoteEnd - firstNoteOnset)` (project blicks), or every new block spans from the song start and the blocks overlap in the arrangement view.
+- Host objects are fresh userdata wrappers on every getter call, so `a == b` is `false` even for the same group. Match by `getUUID()`, or by name plus note count, never by `==`.
+- Do not trust `getGroupReference(i)` indices across edits. In one large project, a loop that called `setTimeRange` on each group in index order skipped some groups and left the references in a different order. A small live-check fixture saw no reordering from `setTimeRange` or `setTimeOffset`, while removing a reference shifted the ones after it. Collect the references first, or re-read and verify the ranges after the loop.
+- `setVoice{vocalModeParams = {}}` does not clear existing modes. Set the unwanted mode to `{pitch = 0, timbre = 0, pronunciation = 0}` instead.
+- A returned table that mixes array entries with string keys fails JSON encoding ("non-string key outside a plain sequence"). Build plain arrays of objects.
+- Scripts too large to inline (thousands of notes or points): write the Lua to a workspace file outside the host and run it with `local f = io.open(path); local s = f:read('a'); f:close(); return load(s, 'name', 't', _ENV)()`.
 
 ## Coordinates & Units
 
