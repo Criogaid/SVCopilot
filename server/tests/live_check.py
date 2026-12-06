@@ -653,12 +653,123 @@ return {blicks = blicks, quarter = SV.QUARTER, beats = SVMCP.toBeats(blicks),
     assert "SVMCP.beats" in error and "expected a finite number" in error, error
 
 
+def check_render(folder):
+    render_folder = folder / "rendered"
+    render_folder.mkdir()
+    file_name_source = "return SV:getProject():getFileName()"
+    wait_timeout_seconds = 310
+
+    def expect_refusal(tool, arguments, reason):
+        result = rpc("tools/call", {"name": tool, "arguments": arguments})["result"]
+        message = result["content"][0]["text"]
+        assert result["isError"] is True and message.startswith(reason), (tool, arguments, result)
+        return message
+
+    def save_fixture(path):
+        saved = call_tool("sv_save_project", {"path": str(path)})
+        assert Path(saved["path"]) == path, saved
+        # 导出设置没有 Lua 接口，只改宿主保存的临时夹具中的导出目录和文件名。
+        project = json.loads(path.read_bytes().rstrip(b"\0"))
+        project["renderConfig"]["destination"] = str(render_folder)
+        project["renderConfig"]["filename"] = path.stem
+        path.write_text(json.dumps(project, ensure_ascii=False), encoding="utf-8")
+
+    def open_fixture(path):
+        opened = call_tool("sv_open_project", {"path": str(path)})
+        assert Path(opened["path"]) == path, opened
+        assert Path(eval_lua(file_name_source)) == path, opened
+
+    def start_export():
+        started = call_tool("sv_render", {"action": "start"})
+        assert len(started["files"]) == 1 and started["overwriting"] == [], started
+        path = Path(started["files"][0])
+        assert path.is_absolute() and path.parent == render_folder and path.suffix.lower() == ".wav", started
+        return started["files"][0]
+
+    def wait_for_export(path):
+        status = call_tool("sv_render", {"action": "wait"}, timeout=wait_timeout_seconds)
+        assert status == {
+            "state": "idle",
+            "progress": None,
+            "lastExport": {"files": [{"path": path, "written": True}], "aborted": False},
+        }, status
+        wav_header_bytes = 44
+        assert Path(path).stat().st_size > wav_header_bytes, status
+        return status
+
+    idle = {"state": "idle", "progress": None, "lastExport": None}
+    assert call_tool("sv_render", {"action": "status"}) == idle
+    assert call_tool("sv_render", {"action": "abort"}) == {"aborted": False}
+    expect_refusal("sv_render", {"action": "start"}, "The project has no export folder.")
+    assert call_tool("sv_render", {"action": "status"}) == idle
+    assert not list(render_folder.iterdir()), render_folder
+
+    # 先保存短夹具，再加入长音符组，给忙碌状态的检查留出时间。
+    short_project = folder / "render-short.svp"
+    save_fixture(short_project)
+    eval_lua("""
+local project = SV:getProject()
+local track = project:getTrack(1)
+local noteCount = 1200
+project:newUndoRecord()
+local group = SV:create("NoteGroup")
+group:setName("mcp live render")
+for i = 1, noteCount do
+    local note = SV:create("Note")
+    note:setTimeRange((i - 1) * SV.QUARTER, SV.QUARTER)
+    note:setPitch(60)
+    note:setLyrics("la")
+    group:addNote(note)
+end
+project:addNoteGroup(group)
+local ref = SV:create("NoteGroupReference")
+ref:setTarget(group)
+track:addGroupReference(ref)
+ref:setTimeRange(0, noteCount * SV.QUARTER)
+""")
+    long_project = folder / "render-long.svp"
+    save_fixture(long_project)
+    open_fixture(long_project)
+
+    long_output = start_export()
+    running = call_tool("sv_render", {"action": "status"})
+    assert running["state"] in ("waiting", "rendering"), running
+    progress = running["progress"]
+    if running["state"] == "waiting":
+        assert progress is None, running
+    else:
+        assert type(progress) in (int, float) and 0 <= progress <= 1, running
+    assert running["lastExport"] == {
+        "files": [{"path": long_output, "written": False}], "aborted": False,
+    }, running
+    expect_refusal("sv_render", {"action": "start"}, "The host is already exporting")
+    busy_reason = "The host is exporting audio; wait for sv_render to finish or abort it first."
+    assert expect_refusal("sv_open_project", {"path": str(short_project)}, busy_reason) == busy_reason
+    assert Path(eval_lua(file_name_source)) == long_project
+    assert call_tool("sv_render", {"action": "abort"}) == {"aborted": True}
+    aborted = call_tool("sv_render", {"action": "wait"}, timeout=wait_timeout_seconds)
+    assert aborted["state"] == "idle" and aborted["lastExport"]["aborted"] is True, aborted
+
+    open_fixture(short_project)
+    short_output = start_export()
+    finished = wait_for_export(short_output)
+    exists_reason = "Output files already exist; pass overwrite=true to replace them:"
+    refusal = expect_refusal("sv_render", {"action": "start"}, exists_reason)
+    assert short_output in refusal, refusal
+    assert call_tool("sv_render", {"action": "status"}) == finished
+    replaced = call_tool("sv_render", {"action": "start", "overwrite": True})
+    assert replaced == {"files": [short_output], "overwriting": [short_output]}, replaced
+    wait_for_export(short_output)
+    assert eval_lua("return 7") == 7
+    print("  render checks passed")
+
+
 def check(host, folder):
     names = tool_names()
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
         "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_save_project",
-        "sv_add_audio_track", "sv_open_project",
+        "sv_add_audio_track", "sv_open_project", "sv_render",
     ], names
     overview = wait_for_project(host)
     print("  overview:", overview)
@@ -783,6 +894,7 @@ def main():
             check_add_audio_track(temp_dir)
             check_save_project(temp_dir)
             check_open_project(temp_dir)
+            check_render(temp_dir)
             assert host.poll() is None, f"host exited with {host.returncode} during the check"
         finally:
             code = stop_host(host)
