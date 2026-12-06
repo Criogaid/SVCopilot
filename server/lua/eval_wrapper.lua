@@ -4,18 +4,23 @@
 
 local function fail(message) error(message, 0) end
 
-local function encode_string(s)
-  if not utf8.len(s) then fail("result contains a string that is not valid UTF-8") end
+-- JSON null 的占位值：数组里的 null 解码成它，数组长度才不会因 nil 出洞；编码时它写回 null。
+local NULL = setmetatable({}, { __tostring = function() return "SVMCP.null" end })
+
+local function encode_string(s, what)
+  if not utf8.len(s) then fail((what or "result") .. " contains a string that is not valid UTF-8") end
   return '"' .. s:gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end) .. '"'
 end
 
 local MAX_DEPTH = 32
 
-local function encode(value, depth)
+-- what 是报错里对被编码值的称呼：返回值是 "result"，SVMCP.writeJson 等是各自的名字。
+local function encode(value, depth, what)
+  what = what or "result"
   local kind = type(value)
-  if kind == "nil" then return "null" end
+  if kind == "nil" or rawequal(value, NULL) then return "null" end
   if kind == "boolean" then return tostring(value) end
-  if kind == "string" then return encode_string(value) end
+  if kind == "string" then return encode_string(value, what) end
   if kind == "number" then
     if math.type(value) == "integer" then return string.format("%d", value) end
     -- JSON 没有 NaN 和无穷大
@@ -23,24 +28,139 @@ local function encode(value, depth)
     return string.format("%.17g", value)
   end
   if kind ~= "table" then
-    fail("result contains a " .. kind .. ", which cannot be returned; return numbers, strings, booleans and tables")
+    if what == "result" then
+      fail("result contains a " .. kind .. ", which cannot be returned; return numbers, strings, booleans and tables")
+    end
+    fail(what .. " contains a " .. kind .. ", which JSON cannot hold; use numbers, strings, booleans and tables")
   end
-  if depth > MAX_DEPTH then fail("result is nested deeper than " .. MAX_DEPTH .. " levels or is cyclic") end
+  if depth > MAX_DEPTH then fail(what .. " is nested deeper than " .. MAX_DEPTH .. " levels or is cyclic") end
 
   local length, count = #value, 0
   for _ in pairs(value) do count = count + 1 end
   local parts = {}
   if count == length then
     -- 序列（含空表）编码为数组
-    for i = 1, length do parts[i] = encode(value[i], depth + 1) end
+    for i = 1, length do parts[i] = encode(value[i], depth + 1, what) end
     return "[" .. table.concat(parts, ",") .. "]"
   end
   for key, item in pairs(value) do
-    if type(key) ~= "string" then fail("result table has a non-string key outside a plain sequence") end
-    parts[#parts + 1] = encode_string(key) .. ":" .. encode(item, depth + 1)
+    if type(key) ~= "string" then fail(what .. " table has a non-string key outside a plain sequence") end
+    parts[#parts + 1] = encode_string(key, what) .. ":" .. encode(item, depth + 1, what)
   end
   table.sort(parts)
   return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local LITERALS = { t = { "true", true }, f = { "false", false }, n = { "null", NULL } }
+
+-- 解析 JSON 文本。null 解码成 NULL（SVMCP.null）；空的 {} 与 [] 都解码成空表。
+local function decode(text, what)
+  local pos = 1
+  local function err(message) fail(what .. ": invalid JSON at byte " .. pos .. ": " .. message) end
+  local function skip() pos = text:find("[^ \t\r\n]", pos) or (#text + 1) end
+  local escapes = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+
+  local function read_string()
+    local parts = {}
+    pos = pos + 1
+    while true do
+      local at = text:find('["\\%c]', pos)
+      if not at then err("unterminated string") end
+      parts[#parts + 1] = text:sub(pos, at - 1)
+      local c = text:sub(at, at)
+      if c == '"' then
+        pos = at + 1
+        break
+      end
+      pos = at
+      if c ~= "\\" then err("control character inside a string") end
+      local esc = text:sub(at + 1, at + 1)
+      if esc == "u" then
+        local hex = text:match("^%x%x%x%x", at + 2)
+        if not hex then err("bad \\u escape") end
+        local code, after = tonumber(hex, 16), at + 6
+        if code >= 0xD800 and code <= 0xDBFF then
+          local low = text:match("^\\u(%x%x%x%x)", after)
+          local low_code = low and tonumber(low, 16)
+          if not low_code or low_code < 0xDC00 or low_code > 0xDFFF then err("unpaired surrogate") end
+          code, after = 0x10000 + (code - 0xD800) * 0x400 + (low_code - 0xDC00), after + 6
+        elseif code >= 0xDC00 and code <= 0xDFFF then
+          err("unpaired surrogate")
+        end
+        parts[#parts + 1] = utf8.char(code)
+        pos = after
+      else
+        if not escapes[esc] then err("bad escape") end
+        parts[#parts + 1] = escapes[esc]
+        pos = at + 2
+      end
+    end
+    local out = table.concat(parts)
+    if not utf8.len(out) then err("string is not valid UTF-8") end
+    return out
+  end
+
+  local read_value
+  local function read_container(depth, close)
+    local out, count = {}, 0
+    pos = pos + 1
+    skip()
+    if text:sub(pos, pos) == close then
+      pos = pos + 1
+      return out
+    end
+    while true do
+      skip()
+      if close == "}" then
+        if text:sub(pos, pos) ~= '"' then err("expected a string key") end
+        local key = read_string()
+        skip()
+        if text:sub(pos, pos) ~= ":" then err("expected ':'") end
+        pos = pos + 1
+        out[key] = read_value(depth + 1)
+      else
+        count = count + 1
+        out[count] = read_value(depth + 1)
+      end
+      skip()
+      local c = text:sub(pos, pos)
+      if c == close then
+        pos = pos + 1
+        return out
+      end
+      if c ~= "," then err("expected ',' or '" .. close .. "'") end
+      pos = pos + 1
+    end
+  end
+
+  function read_value(depth)
+    if depth > MAX_DEPTH then err("nested deeper than " .. MAX_DEPTH .. " levels") end
+    skip()
+    local c = text:sub(pos, pos)
+    if c == "{" then return read_container(depth, "}") end
+    if c == "[" then return read_container(depth, "]") end
+    if c == '"' then return read_string() end
+    local word = LITERALS[c]
+    if word then
+      if text:sub(pos, pos + #word[1] - 1) ~= word[1] then err("unexpected character") end
+      pos = pos + #word[1]
+      return word[2]
+    end
+    local start = pos
+    local int = text:match("^-?%d+", pos)
+    if not int then err("unexpected character") end
+    pos = pos + #int
+    local frac = text:match("^%.%d+", pos)
+    if frac then pos = pos + #frac end
+    local exp = text:match("^[eE][+-]?%d+", pos)
+    if exp then pos = pos + #exp end
+    return tonumber(text:sub(start, pos - 1))
+  end
+
+  local result = read_value(0)
+  skip()
+  if pos <= #text then err("unexpected text after the JSON value") end
+  return result
 end
 
 -- SVMCP：官方 SV.* 做不到、由 DLL 在脚本结束后原生执行的操作。
@@ -64,14 +184,145 @@ function SVMCP.setVocalModeInherited(ref, inherited)
   requests[#requests + 1] = { ref = ref, inherited = inherited }
 end
 
+-- ---- 数据进出：JSON 文件 ----
+-- 路径交给宿主 Lua 的 io.open，它按系统 ANSI 代码页解释，所以路径里只用该代码页能表示的字符。
+
+SVMCP.null = NULL
+
+function SVMCP.encodeJson(value)
+  return encode(value, 0, "SVMCP.encodeJson value")
+end
+
+function SVMCP.decodeJson(text)
+  if type(text) ~= "string" then fail("SVMCP.decodeJson(text): text must be a string") end
+  return decode(text, "SVMCP.decodeJson")
+end
+
+-- 把 value 编码成 JSON 写进 path（覆盖），返回写入的字节数。
+function SVMCP.writeJson(path, value)
+  if type(path) ~= "string" or path == "" then fail("SVMCP.writeJson(path, value): path must be a non-empty string") end
+  local text = encode(value, 0, "SVMCP.writeJson value")
+  local f, open_error = io.open(path, "wb")
+  if not f then fail("SVMCP.writeJson: cannot open " .. path .. " for writing: " .. tostring(open_error)) end
+  f:write(text)
+  f:close()
+  return #text
+end
+
+-- 读取并解析 path 里的 JSON。忽略开头的 UTF-8 BOM 和结尾的 NUL（宿主写的 .svp 以 NUL 结尾）。
+function SVMCP.readJson(path)
+  if type(path) ~= "string" or path == "" then fail("SVMCP.readJson(path): path must be a non-empty string") end
+  local f, open_error = io.open(path, "rb")
+  if not f then fail("SVMCP.readJson: cannot open " .. path .. ": " .. tostring(open_error)) end
+  local text = f:read("a")
+  f:close()
+  text = text:gsub("^\239\187\191", ""):gsub("\0+$", "")
+  return decode(text, "SVMCP.readJson " .. path)
+end
+
+-- ---- 定位：按名字找轨道与组，按引用求当前下标 ----
+
+local function check_name(fn, name)
+  if type(name) ~= "string" then fail(fn .. ": name must be a string") end
+end
+
+-- 名字唯一的轨道及其 1 起下标；没有或重名都报错（报错里列出现有轨道）。
+function SVMCP.track(name)
+  check_name("SVMCP.track(name)", name)
+  local project = SV:getProject()
+  local found, index, names = nil, nil, {}
+  for i = 1, project:getNumTracks() do
+    local track = project:getTrack(i)
+    local track_name = track:getName()
+    names[#names + 1] = string.format("%d=%q", i, track_name)
+    if track_name == name then
+      if found then fail("SVMCP.track: several tracks are named " .. string.format("%q", name) .. "; rename one first") end
+      found, index = track, i
+    end
+  end
+  if not found then
+    fail("SVMCP.track: no track named " .. string.format("%q", name) .. " (tracks: " .. table.concat(names, ", ") .. ")")
+  end
+  return found, index
+end
+
+local function as_track(fn, track)
+  if type(track) == "string" then return (SVMCP.track(track)) end
+  local ok = (type(track) == "userdata" or type(track) == "table")
+    and pcall(function() return track:getNumGroups(), track:getName() end)
+  if not ok then fail(fn .. ": track must be a Track or a track name") end
+  return track
+end
+
+-- 轨道当前的全部组引用（按宿主当前顺序）。先收集再修改，改动途中下标变化也不影响这份列表。
+function SVMCP.refs(track)
+  track = as_track("SVMCP.refs(track)", track)
+  local list = {}
+  for i = 1, track:getNumGroups() do list[i] = track:getGroupReference(i) end
+  return list
+end
+
+-- 轨道里目标组名为 name 的唯一组引用及其当前下标；没有或多处引用都报错。
+function SVMCP.group(track, name)
+  track = as_track("SVMCP.group(track, name)", track)
+  check_name("SVMCP.group(track, name)", name)
+  local found, index = nil, nil
+  for i = 1, track:getNumGroups() do
+    local ref = track:getGroupReference(i)
+    if ref:getTarget():getName() == name then
+      if found then
+        fail("SVMCP.group: several references on track " .. string.format("%q", track:getName())
+          .. " point at a group named " .. string.format("%q", name))
+      end
+      found, index = ref, i
+    end
+  end
+  if not found then
+    fail("SVMCP.group: track " .. string.format("%q", track:getName()) .. " has no group named " .. string.format("%q", name))
+  end
+  return found, index
+end
+
+-- ---- 时间换算 ----
+
+local function check_number(fn, value)
+  if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+    fail(fn .. ": expected a finite number")
+  end
+end
+
+-- 拍（四分音符）→ blick 整数。
+function SVMCP.beats(beats)
+  check_number("SVMCP.beats(beats)", beats)
+  return math.floor(beats * SV.QUARTER + 0.5)
+end
+
+-- blick → 拍。
+function SVMCP.toBeats(blicks)
+  check_number("SVMCP.toBeats(blicks)", blicks)
+  return blicks / SV.QUARTER
+end
+
+-- 工程 blick → 秒（按工程速度曲线）。
+function SVMCP.toSeconds(blicks)
+  check_number("SVMCP.toSeconds(blicks)", blicks)
+  return SV:getProject():getTimeAxis():getSecondsFromBlick(blicks)
+end
+
+-- 秒 → 工程 blick（按工程速度曲线）。
+function SVMCP.fromSeconds(seconds)
+  check_number("SVMCP.fromSeconds(seconds)", seconds)
+  return SV:getProject():getTimeAxis():getBlickFromSeconds(seconds)
+end
+
 -- 宿主对象每次取到的都是新的包装，不能用 == 比较；按目标组 UUID 与引用的时间/音高属性找出它现在的位置。
 local function signature(ref)
   return table.concat({ ref:getTarget():getUUID(), tostring(ref:getTimeOffset()), tostring(ref:getPitchOffset()),
     tostring(ref:getOnset()), tostring(ref:getDuration()), tostring(ref:isMain()) }, "|")
 end
 
-local function resolve_requests()
-  if #requests == 0 then return nil end
+-- 签名 → {轨道下标, 组下标}；多处引用签名相同时记为 false。
+local function locate_all()
   local project = SV:getProject()
   local where = {}
   for ti = 1, project:getNumTracks() do
@@ -81,6 +332,26 @@ local function resolve_requests()
       if where[key] == nil then where[key] = { ti, gi } else where[key] = false end
     end
   end
+  return where
+end
+
+-- 组引用现在所在的 (轨道下标, 组下标)。用于修改之后再调 removeGroupReference 等按下标的接口。
+function SVMCP.indexOf(ref)
+  local kind = type(ref)
+  local ok_sig, key = false, nil
+  if kind == "userdata" or kind == "table" then ok_sig, key = pcall(signature, ref) end
+  if not ok_sig then fail("SVMCP.indexOf(ref): ref must be a NoteGroupReference") end
+  local at = locate_all()[key]
+  if at == nil then fail("SVMCP.indexOf: the group reference is not on any track") end
+  if at == false then
+    fail("SVMCP.indexOf: several references share this group, offset and range; give them distinct ranges first")
+  end
+  return at[1], at[2]
+end
+
+local function resolve_requests()
+  if #requests == 0 then return nil end
+  local where = locate_all()
   local lines = {}
   for i, r in ipairs(requests) do
     local ok_sig, key = pcall(signature, r.ref)
@@ -103,7 +374,7 @@ if not chunk then
 else
   local outcome = table.pack(pcall(chunk))
   if outcome[1] then
-    ok, text = pcall(encode, outcome[2], 0)
+    ok, text = pcall(encode, outcome[2], 0, "result")
     if ok then
       local resolved, act = pcall(resolve_requests)
       if not resolved then

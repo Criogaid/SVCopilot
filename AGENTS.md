@@ -40,7 +40,9 @@
 - 不要对轨道自带的 `main` 组调用 `addNote`；新建 `NoteGroup`、加入工程库并通过 `NoteGroupReference` 挂到轨道。
 - 修改工程前调用一次 `SV:getProject():newUndoRecord()`，保证单次操作对应一步撤销。
 - 仅返回可 JSON 编码的值（`nil`、布尔、有限数、UTF-8 字符串、纯数组或字符串键表）；禁止使用 `SV:setTimeout` 或 `*Async` 回调。
-- 耗时计算放在宿主外完成，保持“一次读 → 外部算 → 一次写”。
+- 耗时计算放在宿主外完成，保持“一次读 → 外部算 → 一次写”。宿主与外部工具之间用 `SVMCP.writeJson` / `SVMCP.readJson` 交换 JSON 数据文件，不要由外部脚本生成 Lua 源码。
+- 按名字定位轨道与组（`SVMCP.track` / `SVMCP.group`），编辑循环前先用 `SVMCP.refs` 收集引用，不要依赖跨编辑的 `getTrack(i)` / `getGroupReference(i)` 下标。
+- 工程的唯一写入路径是宿主内 `sv_eval` 修改 + `sv_save_project` 保存；不要离线手写 `.svp` JSON。
 
 ## 5. 构建、测试与实机纪律
 

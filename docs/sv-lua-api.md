@@ -18,6 +18,40 @@ Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through 
 - The reference is located by its target group's UUID and its offset and range when the script ends, so later re-sorting does not matter. Two references to the same group with identical offset and range are rejected; give them distinct ranges first.
 - A failed request turns the result into an error. The script's own edits stay, and no flag is written unless every request resolves.
 
+### Data exchange with outside tools (pure Lua)
+
+The host's Lua has no JSON library. Use these instead of generating Lua source from Python or hand-writing JSON:
+
+- `SVMCP.writeJson(path, value)` encodes `value` with the same rules as the script's return value (NaN and infinities become `null`) and overwrites `path`. It returns the byte count. Use it for results too large to return, such as computed-pitch dumps.
+- `SVMCP.readJson(path)` parses a JSON file written by an outside tool, such as notes, pitch points or a split plan. A leading UTF-8 BOM and trailing NUL bytes are ignored, so a host-saved `.svp` reads too.
+- `SVMCP.encodeJson(value)` and `SVMCP.decodeJson(text)` do the same on strings.
+- JSON `null` decodes to the sentinel `SVMCP.null`, not `nil`, so arrays keep their length. Test it with `v == SVMCP.null`. Writing `SVMCP.null` gives `null` again. Both `{}` and `[]` decode to an empty table, which encodes as `[]`.
+- Paths go through the host's `io.open`, which uses the system ANSI code page. Keep paths to characters that code page can represent.
+
+### Finding tracks and groups (pure Lua)
+
+- `SVMCP.track(name)` returns the track with that exact name and its index. It fails when no track or more than one track has that name; the message lists the tracks. Use it instead of `getTrack(i)` plus a name assertion.
+- `SVMCP.group(track, name)` returns the one reference on `track` (a Track or a track name) whose target group has that name, and its index. It fails on none or several.
+- `SVMCP.refs(track)` returns all of the track's references as a plain array. Collect them before an edit loop; the array does not shift when the host reorders references.
+- `SVMCP.indexOf(ref)` returns `trackIndex, groupIndex` of the reference as it is now, for index-based calls such as `removeGroupReference` after earlier edits. It uses the same matching as `setVocalModeInherited`.
+
+### Time conversion (pure Lua)
+
+- `SVMCP.beats(b)` converts quarter-note beats to integer blicks (`b * SV.QUARTER`, rounded). `SVMCP.toBeats(blicks)` converts back.
+- `SVMCP.toSeconds(blicks)` and `SVMCP.fromSeconds(seconds)` convert through the project's tempo map.
+
+```lua
+local P = SV:getProject()
+local plan = SVMCP.readJson([[E:\work\plan.json]])   -- written by an outside tool
+P:newUndoRecord()
+local lead = SVMCP.track("Lead")
+for _, ref in ipairs(SVMCP.refs(lead)) do
+  -- ...
+end
+return {wrote = SVMCP.writeJson([[E:\work\pitch.json]], SV:getComputedPitchForGroup(
+  SVMCP.group(lead, "Verse 1"), 0, SVMCP.beats(1/32), 256))}
+```
+
 ## Verified Pitfalls
 
 - A `NoteGroupReference` created with `SV:create` starts at beat 0. After `addGroupReference`, call `ref:setTimeRange(firstNoteOnset, lastNoteEnd - firstNoteOnset)` (project blicks), or every new block spans from the song start and the blocks overlap in the arrangement view.
@@ -25,7 +59,7 @@ Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through 
 - Do not trust `getGroupReference(i)` indices across edits. In one large project, a loop that called `setTimeRange` on each group in index order skipped some groups and left the references in a different order. A small live-check fixture saw no reordering from `setTimeRange` or `setTimeOffset`, while removing a reference shifted the ones after it. Collect the references first, or re-read and verify the ranges after the loop.
 - `setVoice{vocalModeParams = {}}` does not clear existing modes. Set the unwanted mode to `{pitch = 0, timbre = 0, pronunciation = 0}` instead.
 - A returned table that mixes array entries with string keys fails JSON encoding ("non-string key outside a plain sequence"). Build plain arrays of objects.
-- Scripts too large to inline (thousands of notes or points): write the Lua to a workspace file outside the host and run it with `local f = io.open(path); local s = f:read('a'); f:close(); return load(s, 'name', 't', _ENV)()`.
+- Large edits (thousands of notes or points): have the outside tool write the data as JSON and read it with `SVMCP.readJson(path)`, instead of generating Lua source. Large results go out with `SVMCP.writeJson(path, value)`.
 
 ## Coordinates & Units
 

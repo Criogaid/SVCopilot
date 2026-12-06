@@ -650,7 +650,9 @@ static const Tool g_tools[] = {
       "Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. "
       "The official SV scripting API is available. The Lua is unrestricted: it can modify the project and "
       "read or write files on this computer. The script environment is destroyed when the call returns, "
-      "so callbacks such as SV:setTimeout must not be used.",
+      "so callbacks such as SV:setTimeout must not be used. The script also gets an SVMCP table: setVocalModeInherited, "
+      "readJson/writeJson (exchange data files with outside tools), track/group (find by name), refs/indexOf, and "
+      "beats/toBeats/toSeconds/fromSeconds; see docs/sv-lua-api.md.",
       "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"}},"
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },

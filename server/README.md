@@ -6,6 +6,8 @@
 
 `sv_add_audio_track` 走宿主菜单 File > Import Audio 的同一条路径：先用宿主 `AudioFormatManager::findFormatForFileExtension` 检查格式（与菜单相同的拒绝条件），再通过官方 Lua `SV:getProject():newUndoRecord()` 开一步撤销，最后调用宿主的导入函数在工程末尾新建音频轨并同步载入文件。MP3 直接导入（宿主菜单会先询问是否转成 WAV 以获得采样级定位），结果里附 `note` 提示。参数错误、文件不存在、是文件夹或格式不支持时不执行任何 Lua。导入后的音频轨在 Lua 中可见：主引用 `isInstrumental()` 为 true，`getDuration()` 为音频长度（blicks），`setTimeOffset` 可移动。
 
+`sv_eval` 的脚本环境还提供纯 Lua 辅助函数（同在 `lua/eval_wrapper.lua`，不调用原生代码）：`SVMCP.readJson`/`writeJson`/`encodeJson`/`decodeJson` 与外部工具交换 JSON 数据文件（JSON `null` 解码为 `SVMCP.null`），`SVMCP.track`/`group`/`refs`/`indexOf` 按名字定位轨道与组、求引用的当前下标，`SVMCP.beats`/`toBeats`/`toSeconds`/`fromSeconds` 做时间换算。详见 `docs/sv-lua-api.md`。
+
 `sv_eval` 的脚本环境额外提供 `SVMCP.setVocalModeInherited(ref, inherited)`：脚本成功返回后，包装脚本（`lua/eval_wrapper.lua`）把请求换算成当时的 (轨道, 组) 下标，写到结果文件旁的 `.act` 文件；DLL 在同一次界面线程调用里用 `sv_voice_apply_deferred_inheritance` 原生执行。执行前先校验全部请求，写入时不新开撤销记录，并入脚本的撤销步骤。
 
 ## 构建与检查
