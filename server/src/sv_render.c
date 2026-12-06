@@ -1,0 +1,438 @@
+/*
+ * Native audio export for Synthesizer V Studio 2 Pro 2.3.1.0, mirroring the Render panel's "Export to Files".
+ *
+ * - The panel's button handler reaches the render engine as Document -> audio object (+0x2a68) -> engine (+0x1c8),
+ *   refuses while the engine is busy, and asks for a folder when the project's render destination is empty.
+ * - Its start routine calls the engine's prepare (which builds the output writers from the project's render
+ *   settings), sets the engine's "pending" and "busy" flags, stores the synthesizer's rate and sets it to 1.0. The
+ *   engine's own time-slice callback then waits for synthesis, writes the files and clears the flags; no panel is
+ *   involved, so this module performs the same steps without one. When prepare fails, the routine clears the
+ *   engine's writer arrays; this module does the same.
+ * - "Abort" sets the engine's abort flag and wakes its bounce thread; progress is the engine source's read
+ *   position over its total length, as the panel shows it.
+ *
+ * Every step is the host's own code, checked byte for byte at the panel's call sites before use.
+ */
+#include <windows.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include "yyjson.h"
+#include "sv_lua.h"
+#include "sv_render.h"
+
+/* Panel call sites whose bytes pin every offset and callee below. */
+#define RVA_DOC_PROJECT_SITE      0x00bdcc42u
+#define RVA_ENGINE_SITE           0x00bdce70u
+#define RVA_START_SITE            0x00bdd72bu
+#define RVA_FAIL_SITE             0x00bdd7bfu
+#define RVA_ABORT_SITE            0x00bdd667u
+#define RVA_PROGRESS_SITE         0x00bd8deeu
+#define RVA_EXISTING_HEAD         0x0099e710u
+#define RVA_EXISTING_TAIL         0x0099e845u
+
+/* Callees, as the sites above call them. */
+#define RVA_RENDER_PREPARE        0x0099e870u   /* bool (engine) */
+#define RVA_SYNTH_SET_RATE        0x009a5a60u   /* void (synth, double) */
+#define RVA_RENDER_LIST_EXISTING  0x0099e710u   /* void (engine, StringArray* existing output files) */
+#define RVA_RENDER_LIST_OUTPUTS   0x0099e460u   /* void (engine, StringArray* all output files) */
+#define RVA_STRING_ARRAY_CLEAR    0x00867b60u   /* void (StringArray*): releases the elements */
+#define RVA_WRITER_ARRAY_CLEAR    0x00893b50u   /* void (Array*): releases the writers */
+#define RVA_HEAP_FREE             0x010d4d80u   /* void (void*): juce HeapBlock free */
+#define RVA_BOUNCE_THREAD_STOP    0x00e7da20u   /* (thread, double ms) */
+
+#define DOCUMENT_FIELD_PROJECT    0x2ae8
+#define DOCUMENT_FIELD_AUDIO      0x2a68
+#define AUDIO_FIELD_ENGINE        0x01c8
+#define PROJECT_FIELD_RENDER_DIR  0x0100
+#define ENGINE_FIELD_SYNTH        0x0010
+#define ENGINE_FIELD_SOURCE       0x0018
+#define ENGINE_FIELD_SAVED_RATE   0x2e418
+#define ENGINE_FIELD_THREAD       0x2e428
+#define ENGINE_FIELD_BUSY         0x2e4d0
+#define ENGINE_FIELD_PENDING      0x2e4d1
+#define ENGINE_FIELD_ABORT        0x2e4d2
+#define ENGINE_FIELD_WRITERS      0x2e4e8      /* {data, int allocated, int used} */
+#define ENGINE_FIELD_BUFFERS      0x2e4f8
+#define ENGINE_FIELD_END          0x2e508
+#define SYNTH_FIELD_RATE          0x01f8
+#define SOURCE_SLOT_POSITION      0x28
+#define SOURCE_SLOT_LENGTH        0x30
+#define START_RATE                1.0           /* movsd xmm1, [1.0] in the start site */
+#define ABORT_WAIT_MS             200.0         /* movsd xmm1, [200.0] in the abort site */
+#define PATH_MAX_UTF8             32768
+
+static const uint8_t BYTES_DOC_PROJECT_SITE[] = {
+    0x48,0x8b,0x81,0x30,0xfb,0xff,0xff,0x48,0x8b,0xb8,0xe8,0x2a,0x00,0x00,
+};
+static const uint8_t BYTES_ENGINE_SITE[] = {
+    0x49,0x8b,0x85,0x30,0xfb,0xff,0xff,0x48,0x8b,0x98,0x68,0x2a,0x00,0x00,0x48,0x89,
+    0x5c,0x24,0x78,0x48,0x8b,0x8b,0xc8,0x01,0x00,0x00,0x0f,0xb6,0x81,0xd0,0xe4,0x02,
+    0x00,0x84,0xc0,0x0f,0x85,0xce,0x07,0x00,0x00,0x48,0x8b,0x87,0x00,0x01,0x00,0x00,
+    0x80,0x38,0x00,
+};
+static const uint8_t BYTES_START_SITE[] = {
+    0x48,0x8b,0x47,0x08,0x48,0x8b,0x98,0xc8,0x01,0x00,0x00,0x0f,0xb6,0x83,0xd0,0xe4,
+    0x02,0x00,0x84,0xc0,0x0f,0x85,0xd3,0x00,0x00,0x00,0x48,0x8b,0xcb,0xe8,0x23,0x11,
+    0xdc,0xff,0x84,0xc0,0x74,0x6e,0xb9,0x01,0x00,0x00,0x00,0x8b,0xc1,0x86,0x83,0xd1,
+    0xe4,0x02,0x00,0x86,0x8b,0xd0,0xe4,0x02,0x00,0x48,0x8b,0x4b,0x10,0x48,0x8b,0x81,
+    0xf8,0x01,0x00,0x00,0x48,0x89,0x83,0x18,0xe4,0x02,0x00,0xf2,0x0f,0x10,0x0d,0x1a,
+    0xe5,0x94,0x00,0xe8,0xdd,0x82,0xdc,0xff,
+};
+static const uint8_t BYTES_FAIL_SITE[] = {
+    0x44,0x89,0xb3,0x04,0xe5,0x02,0x00,0x83,0xbb,0x00,0xe5,0x02,0x00,0x00,0x74,0x13,
+    0x48,0x8b,0x8b,0xf8,0xe4,0x02,0x00,0xe8,0xa5,0x75,0x4f,0x00,0x4c,0x89,0xb3,0xf8,
+    0xe4,0x02,0x00,0x44,0x89,0xb3,0x00,0xe5,0x02,0x00,0x48,0x8d,0x8b,0xe8,0xe4,0x02,
+    0x00,0xe8,0x5b,0x63,0xcb,0xff,0x83,0xbb,0xf0,0xe4,0x02,0x00,0x00,0x74,0x13,0x48,
+    0x8b,0x8b,0xe8,0xe4,0x02,0x00,0xe8,0x76,0x75,0x4f,0x00,0x4c,0x89,0xb3,0xe8,0xe4,
+    0x02,0x00,0x44,0x89,0xb3,0xf0,0xe4,0x02,0x00,
+};
+static const uint8_t BYTES_ABORT_SITE[] = {
+    0x0f,0xb6,0x81,0xd0,0xe4,0x02,0x00,0x84,0xc0,0x74,0x21,0x41,0xbc,0x01,0x00,0x00,
+    0x00,0x44,0x86,0xa1,0xd2,0xe4,0x02,0x00,0x48,0x81,0xc1,0x28,0xe4,0x02,0x00,0xf2,
+    0x0f,0x10,0x0d,0x82,0xea,0x94,0x00,0xe8,0x8d,0x03,0x2a,0x00,
+};
+static const uint8_t BYTES_PROGRESS_SITE[] = {
+    0x0f,0xb6,0x83,0xd0,0xe4,0x02,0x00,0x84,0xc0,0x74,0x3a,0x0f,0xb6,0x83,0xd1,0xe4,
+    0x02,0x00,0x84,0xc0,0x75,0x2f,0x48,0x8b,0x43,0x18,0x48,0x8d,0x4b,0x18,0xff,0x50,
+    0x28,0x0f,0x57,0xf6,0xf2,0x48,0x0f,0x2a,0xf0,0x48,0x8b,0x43,0x18,0x48,0x8d,0x4b,
+    0x18,0xff,0x50,0x30,0x0f,0x57,0xc9,0xf2,0x48,0x0f,0x2a,0xc8,
+};
+static const uint8_t BYTES_EXISTING_HEAD[] = {
+    0x48,0x89,0x5c,0x24,0x08,0x55,0x56,0x57,0x41,0x56,0x41,0x57,0x48,0x83,0xec,0x40,
+    0x4c,0x8b,0xf2,0x33,0xc0,0x48,0x89,0x44,0x24,0x28,0x48,0x89,0x44,0x24,0x30,0x48,
+    0x8d,0x54,0x24,0x28,0xe8,0x27,0xfd,0xff,0xff,
+};
+static const uint8_t BYTES_EXISTING_TAIL[] = {
+    0x48,0x8d,0x4c,0x24,0x28,0xe8,0x11,0x93,0xec,0xff,0x48,0x8b,0x4c,0x24,0x28,0x48,
+    0x8b,0x5c,0x24,0x70,0x48,0x83,0xc4,0x40,0x41,0x5f,0x41,0x5e,0x5f,0x5e,0x5d,0xe9,
+    0x17,0x65,0x73,0x00,
+};
+
+typedef struct {
+    const char** data;
+    int32_t allocated;
+    int32_t used;
+} HostStringArray;
+
+typedef bool (*PrepareFn)(void* engine);
+typedef void (*SetRateFn)(void* synth, double rate);
+typedef void (*ListFilesFn)(void* engine, HostStringArray* out);
+typedef void (*ArrayClearFn)(void* array);
+typedef void (*HeapFreeFn)(void* block);
+typedef void (*ThreadStopFn)(void* thread, double milliseconds);
+typedef int64_t (*SourceIntFn)(void* source);
+
+/* The latest export started here, for sv_render_status. Touched on the UI thread only. */
+static struct {
+    bool started;
+    bool aborted;
+    FILETIME at;
+    char** files;
+    int count;
+} g_last;
+
+static SvRenderResult render_error(const char* message) {
+    SvRenderResult r = { _strdup(message), false };
+    return r;
+}
+
+static SvRenderResult render_json(yyjson_mut_doc* out) {
+    SvRenderResult r = { yyjson_mut_write(out, 0, NULL), true };
+    yyjson_mut_doc_free(out);
+    if (!r.text) return render_error("Out of memory.");
+    return r;
+}
+
+static bool site_matches(uint32_t rva, const uint8_t* expected, size_t size) {
+    const void* addr = (const void*)(sv_host_base() + rva);
+    return sv_host_readable(addr, size) && memcmp(addr, expected, size) == 0;
+}
+
+static const char* verify_render_host(void) {
+    const char* problem = sv_host_verify();
+    if (problem) return problem;
+    static const char* render_problem;
+    static bool done;
+    if (done) return render_problem;
+    if (!site_matches(RVA_DOC_PROJECT_SITE, BYTES_DOC_PROJECT_SITE, sizeof(BYTES_DOC_PROJECT_SITE))
+        || !site_matches(RVA_ENGINE_SITE, BYTES_ENGINE_SITE, sizeof(BYTES_ENGINE_SITE))
+        || !site_matches(RVA_START_SITE, BYTES_START_SITE, sizeof(BYTES_START_SITE))
+        || !site_matches(RVA_FAIL_SITE, BYTES_FAIL_SITE, sizeof(BYTES_FAIL_SITE))
+        || !site_matches(RVA_ABORT_SITE, BYTES_ABORT_SITE, sizeof(BYTES_ABORT_SITE))
+        || !site_matches(RVA_PROGRESS_SITE, BYTES_PROGRESS_SITE, sizeof(BYTES_PROGRESS_SITE))
+        || !site_matches(RVA_EXISTING_HEAD, BYTES_EXISTING_HEAD, sizeof(BYTES_EXISTING_HEAD))
+        || !site_matches(RVA_EXISTING_TAIL, BYTES_EXISTING_TAIL, sizeof(BYTES_EXISTING_TAIL))) {
+        render_problem = "Host code at a render export location does not match verified 2.3.1.0 bytes.";
+    }
+    done = true;
+    return render_problem;
+}
+
+static void* host_fn(uint32_t rva) {
+    return (void*)(sv_host_base() + rva);
+}
+
+/* The render engine of the open project window, or NULL. *project_out gets the open project. */
+static uint8_t* render_engine(uint8_t** project_out) {
+    uint8_t* doc = (uint8_t*)sv_host_document();
+    if (!doc || !sv_host_readable(doc, DOCUMENT_FIELD_PROJECT + sizeof(void*))) return NULL;
+    uint8_t* audio = *(uint8_t**)(doc + DOCUMENT_FIELD_AUDIO);
+    if (!audio || !sv_host_readable(audio, AUDIO_FIELD_ENGINE + sizeof(void*))) return NULL;
+    uint8_t* engine = *(uint8_t**)(audio + AUDIO_FIELD_ENGINE);
+    if (!engine || !sv_host_readable(engine, ENGINE_FIELD_END)) return NULL;
+    if (project_out) *project_out = *(uint8_t**)(doc + DOCUMENT_FIELD_PROJECT);
+    return engine;
+}
+
+static bool engine_flag(const uint8_t* engine, size_t field) {
+    return *(volatile const uint8_t*)(engine + field) != 0;
+}
+
+static void set_engine_flag(uint8_t* engine, size_t field) {
+    __atomic_store_n((volatile uint8_t*)(engine + field), (uint8_t)1, __ATOMIC_SEQ_CST);   /* the host uses xchg */
+}
+
+/* Copy a host juce::String (UTF-8 text) into malloc memory; NULL when unreadable or too long. */
+static char* host_text_copy(const char* text) {
+    if (!text) return NULL;
+    size_t n = 0;
+    while (n < PATH_MAX_UTF8 && sv_host_readable(text + n, 1) && text[n]) n++;
+    if (n == PATH_MAX_UTF8 || !sv_host_readable(text + n, 1)) return NULL;
+    char* copy = malloc(n + 1);
+    if (copy) memcpy(copy, text, n + 1);
+    return copy;
+}
+
+static void free_strings(char** items, int count) {
+    for (int i = 0; i < count; i++) free(items[i]);
+    free(items);
+}
+
+/* Run a host file lister and copy its result; false when the result cannot be read. */
+static bool list_files(uint8_t* engine, uint32_t lister, char*** items, int* count) {
+    HostStringArray array = { NULL, 0, 0 };
+    ((ListFilesFn)host_fn(lister))(engine, &array);
+    bool ok = array.used >= 0 && (array.used == 0 || sv_host_readable(array.data, sizeof(char*) * (size_t)array.used));
+    *items = ok ? calloc((size_t)array.used + 1, sizeof(char*)) : NULL;
+    *count = 0;
+    if (*items) {
+        for (int i = 0; i < array.used; i++) {
+            (*items)[i] = host_text_copy(array.data[i]);
+            if (!(*items)[i]) {
+                ok = false;
+                break;
+            }
+            (*count)++;
+        }
+    }
+    ((ArrayClearFn)host_fn(RVA_STRING_ARRAY_CLEAR))(&array);
+    ((HeapFreeFn)host_fn(RVA_HEAP_FREE))(array.data);
+    if (!ok || !*items) {
+        if (*items) free_strings(*items, *count);
+        *items = NULL;
+        *count = 0;
+        return false;
+    }
+    return true;
+}
+
+/* The start routine's cleanup after prepare fails. */
+static void clear_writers(uint8_t* engine) {
+    HeapFreeFn heap_free = (HeapFreeFn)host_fn(RVA_HEAP_FREE);
+    int32_t* buffers_meta = (int32_t*)(engine + ENGINE_FIELD_BUFFERS + 8);
+    void** buffers = (void**)(engine + ENGINE_FIELD_BUFFERS);
+    buffers_meta[1] = 0;
+    if (buffers_meta[0]) {
+        heap_free(*buffers);
+        *buffers = NULL;
+    }
+    buffers_meta[0] = 0;
+    ((ArrayClearFn)host_fn(RVA_WRITER_ARRAY_CLEAR))(engine + ENGINE_FIELD_WRITERS);
+    int32_t* writers_meta = (int32_t*)(engine + ENGINE_FIELD_WRITERS + 8);
+    void** writers = (void**)(engine + ENGINE_FIELD_WRITERS);
+    if (writers_meta[0]) {
+        heap_free(*writers);
+        *writers = NULL;
+    }
+    writers_meta[0] = 0;
+}
+
+static yyjson_mut_val* string_list(yyjson_mut_doc* out, char** items, int count) {
+    yyjson_mut_val* list = yyjson_mut_arr(out);
+    for (int i = 0; i < count; i++) yyjson_mut_arr_add_strcpy(out, list, items[i]);
+    return list;
+}
+
+static SvRenderResult start_checked(uint8_t* engine, const uint8_t* project, bool overwrite) {
+    if (engine_flag(engine, ENGINE_FIELD_BUSY)) {
+        return render_error("The host is already exporting; check it with action \"status\" or stop it with \"abort\".");
+    }
+    const char* folder = project && sv_host_readable(project + PROJECT_FIELD_RENDER_DIR, sizeof(char*))
+                         ? *(const char* const*)(project + PROJECT_FIELD_RENDER_DIR) : NULL;
+    if (!folder || !sv_host_readable(folder, 1)) return render_error("Could not read the project's render settings.");
+    if (!folder[0]) {
+        return render_error("The project has no export folder. Set the destination in the host's Render panel "
+                            "(it is saved with the project), then start again.");
+    }
+
+    char** files;
+    int count;
+    if (!list_files(engine, RVA_RENDER_LIST_OUTPUTS, &files, &count)) {
+        return render_error("Could not read the planned output files from the host.");
+    }
+    if (count == 0) {
+        free_strings(files, count);
+        return render_error("The render settings produce no files; check the Render panel (for example which "
+                            "tracks are exported).");
+    }
+    for (int i = 0; i < count; i++) {
+        for (int j = i + 1; j < count; j++) {
+            if (_stricmp(files[i], files[j]) == 0) {
+                free_strings(files, count);
+                return render_error("Two exported tracks have the same name, so their files would collide; rename "
+                                    "one of them (the host refuses this too).");
+            }
+        }
+    }
+    char** existing;
+    int existing_count;
+    if (!list_files(engine, RVA_RENDER_LIST_EXISTING, &existing, &existing_count)) {
+        free_strings(files, count);
+        return render_error("Could not check the host for existing output files.");
+    }
+    if (existing_count > 0 && !overwrite) {
+        size_t size = 128;
+        for (int i = 0; i < existing_count; i++) size += strlen(existing[i]) + 4;
+        char* message = malloc(size);
+        if (message) {
+            strcpy(message, "Output files already exist; pass overwrite=true to replace them:");
+            for (int i = 0; i < existing_count; i++) {
+                strcat(message, i ? ", " : " ");
+                strcat(message, existing[i]);
+            }
+        }
+        free_strings(files, count);
+        free_strings(existing, existing_count);
+        if (!message) return render_error("Out of memory.");
+        SvRenderResult r = { message, false };
+        return r;
+    }
+
+    if (!((PrepareFn)host_fn(RVA_RENDER_PREPARE))(engine)) {
+        clear_writers(engine);
+        free_strings(files, count);
+        free_strings(existing, existing_count);
+        return render_error("The host could not start the export; check the destination folder and file name in "
+                            "the Render panel.");
+    }
+    set_engine_flag(engine, ENGINE_FIELD_PENDING);
+    set_engine_flag(engine, ENGINE_FIELD_BUSY);
+    uint8_t* synth = *(uint8_t**)(engine + ENGINE_FIELD_SYNTH);
+    *(uint64_t*)(engine + ENGINE_FIELD_SAVED_RATE) = *(const uint64_t*)(synth + SYNTH_FIELD_RATE);
+    ((SetRateFn)host_fn(RVA_SYNTH_SET_RATE))(synth, START_RATE);
+
+    if (g_last.files) free_strings(g_last.files, g_last.count);
+    g_last.started = true;
+    g_last.aborted = false;
+    g_last.files = files;
+    g_last.count = count;
+    GetSystemTimeAsFileTime(&g_last.at);
+
+    yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = yyjson_mut_obj(out);
+    yyjson_mut_doc_set_root(out, root);
+    yyjson_mut_obj_add_val(out, root, "files", string_list(out, files, count));
+    yyjson_mut_obj_add_val(out, root, "overwriting", string_list(out, existing, existing_count));
+    free_strings(existing, existing_count);
+    return render_json(out);
+}
+
+SvRenderResult sv_render_start(bool overwrite) {
+    const char* problem = verify_render_host();
+    if (problem) return render_error(problem);
+    uint8_t* project = NULL;
+    uint8_t* engine = render_engine(&project);
+    if (!engine) return render_error("No project window with a render engine is open in the host.");
+    return start_checked(engine, project, overwrite);
+}
+
+/* Whether a file was written since the export started. */
+static bool written_since(const char* path, const FILETIME* since) {
+    wchar_t wide[PATH_MAX_UTF8 / 4];
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, (int)(sizeof(wide) / sizeof(wide[0])))) return false;
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    if (!GetFileAttributesExW(wide, GetFileExInfoStandard, &data)) return false;
+    if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) return false;
+    return CompareFileTime(&data.ftLastWriteTime, since) >= 0;
+}
+
+SvRenderResult sv_render_status(void) {
+    const char* problem = verify_render_host();
+    if (problem) return render_error(problem);
+    uint8_t* engine = render_engine(NULL);
+    if (!engine) return render_error("No project window with a render engine is open in the host.");
+
+    bool busy = engine_flag(engine, ENGINE_FIELD_BUSY);
+    bool pending = engine_flag(engine, ENGINE_FIELD_PENDING);
+    yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = yyjson_mut_obj(out);
+    yyjson_mut_doc_set_root(out, root);
+    yyjson_mut_obj_add_str(out, root, "state", !busy ? "idle" : pending ? "waiting" : "rendering");
+    bool have_progress = false;
+    if (busy && !pending) {
+        uint8_t* source = engine + ENGINE_FIELD_SOURCE;
+        void** vtable = *(void***)source;
+        if (vtable && sv_host_readable(vtable, SOURCE_SLOT_LENGTH + sizeof(void*))) {
+            int64_t position = ((SourceIntFn)vtable[SOURCE_SLOT_POSITION / sizeof(void*)])(source);
+            int64_t length = ((SourceIntFn)vtable[SOURCE_SLOT_LENGTH / sizeof(void*)])(source);
+            if (length > 0) {
+                double progress = (double)position / (double)length;
+                yyjson_mut_obj_add_real(out, root, "progress", progress < 0 ? 0 : progress > 1 ? 1 : progress);
+                have_progress = true;
+            }
+        }
+    }
+    if (!have_progress) yyjson_mut_obj_add_null(out, root, "progress");
+    if (g_last.started) {
+        yyjson_mut_val* last = yyjson_mut_obj(out);
+        yyjson_mut_val* files = yyjson_mut_arr(out);
+        for (int i = 0; i < g_last.count; i++) {
+            yyjson_mut_val* file = yyjson_mut_obj(out);
+            yyjson_mut_obj_add_strcpy(out, file, "path", g_last.files[i]);
+            yyjson_mut_obj_add_bool(out, file, "written", !busy && written_since(g_last.files[i], &g_last.at));
+            yyjson_mut_arr_append(files, file);
+        }
+        yyjson_mut_obj_add_val(out, last, "files", files);
+        yyjson_mut_obj_add_bool(out, last, "aborted", g_last.aborted);
+        yyjson_mut_obj_add_val(out, root, "lastExport", last);
+    } else {
+        yyjson_mut_obj_add_null(out, root, "lastExport");
+    }
+    return render_json(out);
+}
+
+SvRenderResult sv_render_abort(void) {
+    const char* problem = verify_render_host();
+    if (problem) return render_error(problem);
+    uint8_t* engine = render_engine(NULL);
+    if (!engine) return render_error("No project window with a render engine is open in the host.");
+    bool busy = engine_flag(engine, ENGINE_FIELD_BUSY);
+    if (busy) {
+        set_engine_flag(engine, ENGINE_FIELD_ABORT);
+        ((ThreadStopFn)host_fn(RVA_BOUNCE_THREAD_STOP))(engine + ENGINE_FIELD_THREAD, ABORT_WAIT_MS);
+        if (g_last.started) g_last.aborted = true;
+    }
+    yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = yyjson_mut_obj(out);
+    yyjson_mut_doc_set_root(out, root);
+    yyjson_mut_obj_add_bool(out, root, "aborted", busy);
+    return render_json(out);
+}
+
+bool sv_render_busy(void) {
+    if (verify_render_host()) return false;
+    uint8_t* engine = render_engine(NULL);
+    return engine && engine_flag(engine, ENGINE_FIELD_BUSY);
+}

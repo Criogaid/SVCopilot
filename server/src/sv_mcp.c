@@ -22,6 +22,7 @@
 #include "sv_lua.h"
 #include "sv_voice.h"
 #include "sv_project.h"
+#include "sv_render.h"
 
 #define MCP_PORT 28765
 #define MCP_PATH "/mcp"
@@ -677,6 +678,66 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
     return result;
 }
 
+/* How long action "wait" of sv_render waits for an export to finish. */
+#define RENDER_WAIT_MS 300000
+#define RENDER_POLL_MS 500
+
+typedef enum { RENDER_START, RENDER_STATUS, RENDER_ABORT, RENDER_BUSY } RenderAction;
+
+typedef struct {
+    RenderAction action;
+    bool overwrite;
+    bool busy;
+    SvRenderResult result;
+} RenderCall;
+
+static void render_call_on_ui(void* param) {
+    RenderCall* call = (RenderCall*)param;
+    switch (call->action) {
+    case RENDER_START: call->result = sv_render_start(call->overwrite); break;
+    case RENDER_STATUS: call->result = sv_render_status(); break;
+    case RENDER_ABORT: call->result = sv_render_abort(); break;
+    case RENDER_BUSY: call->busy = sv_render_busy(); break;
+    }
+}
+
+static ToolResult tool_render(yyjson_val* arguments) {
+    yyjson_val* action_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "action") : NULL;
+    yyjson_val* overwrite_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "overwrite") : NULL;
+    if (!action_val || yyjson_obj_size(arguments) != 1 + (overwrite_val ? 1u : 0u)) {
+        return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional \"overwrite\".");
+    }
+    const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
+    bool wait = action && strcmp(action, "wait") == 0;
+    RenderCall call = { .action = RENDER_STATUS };
+    if (!action) {
+        return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\" or \"abort\".");
+    } else if (strcmp(action, "start") == 0) {
+        call.action = RENDER_START;
+    } else if (strcmp(action, "abort") == 0) {
+        call.action = RENDER_ABORT;
+    } else if (strcmp(action, "status") != 0 && !wait) {
+        return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\" or \"abort\".");
+    }
+    if (overwrite_val && (call.action != RENDER_START || !yyjson_is_bool(overwrite_val))) {
+        return tool_error("Invalid arguments: \"overwrite\" is a boolean and only goes with action \"start\".");
+    }
+    call.overwrite = overwrite_val && yyjson_get_bool(overwrite_val);
+
+    if (wait) {
+        ULONGLONG started = GetTickCount64();
+        RenderCall probe = { .action = RENDER_BUSY };
+        while (ui_run(render_call_on_ui, &probe) && probe.busy && GetTickCount64() - started < RENDER_WAIT_MS) {
+            Sleep(RENDER_POLL_MS);
+        }
+    }
+    if (!ui_run(render_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, false };
+    return result;
+}
+
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
@@ -767,6 +828,19 @@ static const Tool g_tools[] = {
       "\"discardChanges\":{\"type\":\"boolean\"}"
       "},\"required\":[\"path\"],\"additionalProperties\":false}",
       tool_open_project },
+    { "sv_render",
+      "Export audio files with the project's render settings, as the Render panel's \"Export to Files\" does (Lua "
+      "cannot render). The settings (destination folder, file name, format, sample rate, which tracks or the mix) "
+      "come from the host's Render panel and are saved with the project. action \"start\" begins the export and "
+      "returns {files, overwriting} at once; existing output files are replaced only with overwrite=true. "
+      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, lastExport: {files: [{path, "
+      "written}], aborted}|null} (\"waiting\" means the host still synthesizes). \"wait\" blocks until the export "
+      "ends (at most 300 s) and then returns the status. \"abort\" stops a running export, as the panel's Abort button.",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"abort\"]},"
+      "\"overwrite\":{\"type\":\"boolean\"}"
+      "},\"required\":[\"action\"],\"additionalProperties\":false}",
+      tool_render },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
 

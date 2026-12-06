@@ -1,4 +1,4 @@
-"""Locate and verify version-dependent host constants for server/src/sv_lua.c, sv_voice.c and sv_project.c.
+"""Locate and verify version-dependent host constants for server/src/sv_lua.c, sv_voice.c, sv_project.c and sv_render.c.
 
 Workflow:
   - By default, launches an owned blank SynthV host via tools/host_session.py (refusing if any
@@ -12,9 +12,12 @@ Workflow:
         the project's file field; the Import Audio worker, the audio app getter (+ format manager field)
         and findFormatForFileExtension; the Open Recent file loader, and the saved-mark store in
         Document::save (+ undo history and saved-mark offsets).
+      * sv_render.c: the Render panel's call sites (export button, start and its failure cleanup, abort,
+        progress timer) with the engine, project and synthesizer offsets and every callee they pin, and the
+        host's output-file listers.
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
-  - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c, rebuilds server/dwmapi.dll,
+  - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c / sv_render.c, rebuilds server/dwmapi.dll,
     and runs server/tests/test_mcp.py and (unless --image is set) server/tests/live_check.py.
 
 Usage:
@@ -38,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LUA_SOURCE = ROOT / "server" / "src" / "sv_lua.c"
 VOICE_SOURCE = ROOT / "server" / "src" / "sv_voice.c"
 PROJECT_SOURCE = ROOT / "server" / "src" / "sv_project.c"
+RENDER_SOURCE = ROOT / "server" / "src" / "sv_render.c"
 
 sys.path.insert(0, str(ROOT / "tools"))
 from host_session import start_host, stop_host  # noqa: E402
@@ -602,6 +606,136 @@ def locate_audio_import_constants(idx, doc_field):
     return found, problems
 
 
+def i32(raw):
+    return struct.unpack("<i", raw)[0]
+
+
+def string_functions(idx, text):
+    """Bounds of the functions whose code references the exact string."""
+    return {idx.fn_bounds(r) for s_ in idx.find_exact_strings(text) for r in idx.find_rip_refs(s_) if idx.fn_bounds(r)}
+
+
+def locate_render_constants(idx):
+    """sv_render.c: the Render panel's export, start, failure, abort and progress sites, and the output-file listers."""
+    found, problems = {}, []
+
+    def one_site(label, text, pattern):
+        """The single match in the functions referencing text, or anywhere in .text when text is None."""
+        fns = string_functions(idx, text) if text else {(idx.text_va, idx.text_end)}
+        hits = [m for fs, fe in fns for m in re.compile(pattern, re.S).finditer(idx.image, fs, fe)]
+        if len(hits) != 1:
+            where = f"in {len(fns)} functions referencing {text!r}" if text else "in .text"
+            problems.append(f"{label} not found ({where}: {len(hits)} matches)")
+            return None
+        found[f"RVA_{label}"] = hits[0].start()
+        found[f"BYTES_{label}"] = hits[0].group(0)
+        return hits[0]
+
+    def same(name, value):
+        if name in found and found[name] != value:
+            problems.append(f"{name}: sites disagree ({found[name]:#x} vs {value:#x})")
+        found.setdefault(name, value)
+
+    def double_at(m, group):
+        return struct.unpack_from("<d", idx.image, m.end(group) + i32(m.group(group)))[0]
+
+    def call_target(m, group):
+        return m.end(group) + i32(m.group(group))
+
+    # Export button: Document's project, then Document -> audio -> engine, busy check, project render folder check.
+    m = one_site("DOC_PROJECT_SITE", "Choose render destination", rb"\x48\x8b\x81(....)\x48\x8b\xb8(....)")
+    if m:
+        found["DOCUMENT_FIELD_PROJECT"] = i32(m.group(2))
+    m = one_site("ENGINE_SITE", "Choose render destination",
+                 rb"\x49\x8b\x85(....)\x48\x8b\x98(....)\x48\x89\x5c\x24.\x48\x8b\x8b(....)\x0f\xb6\x81(....)"
+                 rb"\x84\xc0\x0f\x85....\x48\x8b\x87(....)\x80\x38\x00")
+    if m:
+        found["DOCUMENT_FIELD_AUDIO"] = i32(m.group(2))
+        found["AUDIO_FIELD_ENGINE"] = i32(m.group(3))
+        same("ENGINE_FIELD_BUSY", i32(m.group(4)))
+        found["PROJECT_FIELD_RENDER_DIR"] = i32(m.group(5))
+        # With a folder set, the handler jumps to the existing-file check: its first call lists existing outputs.
+        jne = idx.image[m.end():m.end() + 6]
+        listers = []
+        if jne[:2] == b"\x0f\x85":
+            target = m.end() + 6 + i32(jne[2:])
+            listers = [t for _, t in idx.find_calls_in(target, target + 0x20)][:1]
+        if listers:
+            existing = listers[0]
+            fs, fe = idx.fn_bounds(existing)
+            calls = idx.find_calls_in(fs, fe)
+            tail = list(re.finditer(rb"\x48\x8d\x4c\x24(.)\xe8(....)\x48\x8b\x4c\x24\1", idx.image[fs:fe], re.S))
+            if calls and tail and idx.image[fe - 5] == 0xE9:
+                found["RVA_RENDER_LIST_EXISTING"] = found["RVA_EXISTING_HEAD"] = existing
+                found["BYTES_EXISTING_HEAD"] = idx.image[existing:calls[0][0] + 5]
+                found["RVA_RENDER_LIST_OUTPUTS"] = calls[0][1]
+                t0 = fs + tail[-1].start()
+                found["RVA_EXISTING_TAIL"] = t0
+                found["BYTES_EXISTING_TAIL"] = idx.image[t0:fe]
+                found["RVA_STRING_ARRAY_CLEAR"] = fs + tail[-1].end(2) + i32(tail[-1].group(2))
+                same("RVA_HEAP_FREE", fe + i32(idx.image[fe - 4:fe]))
+            else:
+                problems.append("RVA_RENDER_LIST_EXISTING: unexpected shape (first call, String array clear, tail jump)")
+        else:
+            problems.append("RVA_RENDER_LIST_EXISTING not found (first call after the render folder check)")
+    # Start: busy check, prepare, set pending and busy, store and set the synthesizer rate.
+    m = one_site("START_SITE", "Failed to start bouncing.",
+                 rb"\x48\x8b\x47\x08\x48\x8b\x98(....)\x0f\xb6\x83(....)\x84\xc0\x0f\x85....\x48\x8b\xcb\xe8(....)"
+                 rb"\x84\xc0\x74.\xb9\x01\x00\x00\x00\x8b\xc1\x86\x83(....)\x86\x8b(....)\x48\x8b\x4b(.)"
+                 rb"\x48\x8b\x81(....)\x48\x89\x83(....)\xf2\x0f\x10\x0d(....)\xe8(....)")
+    if m:
+        same("AUDIO_FIELD_ENGINE", i32(m.group(1)))
+        same("ENGINE_FIELD_BUSY", i32(m.group(2)))
+        found["RVA_RENDER_PREPARE"] = call_target(m, 3)
+        found["ENGINE_FIELD_PENDING"] = i32(m.group(4))
+        same("ENGINE_FIELD_BUSY", i32(m.group(5)))
+        found["ENGINE_FIELD_SYNTH"] = m.group(6)[0]
+        found["SYNTH_FIELD_RATE"] = i32(m.group(7))
+        found["ENGINE_FIELD_SAVED_RATE"] = i32(m.group(8))
+        if double_at(m, 9) != 1.0:
+            problems.append(f"START_SITE: the start rate is {double_at(m, 9)}, sv_render.c assumes START_RATE 1.0")
+        found["RVA_SYNTH_SET_RATE"] = call_target(m, 10)
+    # Failure cleanup after prepare: clear the buffer array, release the writers and clear their array.
+    m = one_site("FAIL_SITE", "Failed to start bouncing.",
+                 rb"\x44\x89\xb3(....)\x83\xbb(....)\x00\x74.\x48\x8b\x8b(....)\xe8(....)\x4c\x89\xb3(....)"
+                 rb"\x44\x89\xb3(....)\x48\x8d\x8b(....)\xe8(....)\x83\xbb(....)\x00\x74.\x48\x8b\x8b(....)\xe8(....)"
+                 rb"\x4c\x89\xb3(....)\x44\x89\xb3(....)")
+    if m:
+        buffers, writers = i32(m.group(3)), i32(m.group(7))
+        layout = [i32(m.group(g)) for g in (1, 2, 5, 6, 9, 10, 12, 13)]
+        if layout != [buffers + 12, buffers + 8, buffers, buffers + 8, writers + 8, writers, writers, writers + 8]:
+            problems.append("FAIL_SITE: array fields are not {data, int allocated, int used} as sv_render.c assumes")
+        found["ENGINE_FIELD_BUFFERS"] = buffers
+        found["ENGINE_FIELD_WRITERS"] = writers
+        same("RVA_HEAP_FREE", call_target(m, 4))
+        same("RVA_HEAP_FREE", call_target(m, 11))
+        found["RVA_WRITER_ARRAY_CLEAR"] = call_target(m, 8)
+    # Abort button: busy check, set abort, stop the bounce thread.
+    m = one_site("ABORT_SITE", "Choose render destination",
+                 rb"\x0f\xb6\x81(....)\x84\xc0\x74.\x41\xbc\x01\x00\x00\x00\x44\x86\xa1(....)\x48\x81\xc1(....)"
+                 rb"\xf2\x0f\x10\x0d(....)\xe8(....)")
+    if m:
+        same("ENGINE_FIELD_BUSY", i32(m.group(1)))
+        found["ENGINE_FIELD_ABORT"] = i32(m.group(2))
+        found["ENGINE_FIELD_THREAD"] = i32(m.group(3))
+        if double_at(m, 4) != 200.0:
+            problems.append(f"ABORT_SITE: the wait is {double_at(m, 4)} ms, sv_render.c assumes ABORT_WAIT_MS 200.0")
+        found["RVA_BOUNCE_THREAD_STOP"] = call_target(m, 5)
+    # Progress timer (reached through a vtable, no string of its own): busy and not pending, then the source's
+    # position / length through its vtable. The shape is distinctive enough to be unique in .text.
+    m = one_site("PROGRESS_SITE", None,
+                 rb"\x0f\xb6\x83(....)\x84\xc0\x74.\x0f\xb6\x83(....)\x84\xc0\x75.\x48\x8b\x43(.)\x48\x8d\x4b\3"
+                 rb"\xff\x50(.)\x0f\x57\xf6\xf2\x48\x0f\x2a\xf0\x48\x8b\x43\3\x48\x8d\x4b\3\xff\x50(.)"
+                 rb"\x0f\x57\xc9\xf2\x48\x0f\x2a\xc8")
+    if m:
+        same("ENGINE_FIELD_BUSY", i32(m.group(1)))
+        same("ENGINE_FIELD_PENDING", i32(m.group(2)))
+        found["ENGINE_FIELD_SOURCE"] = m.group(3)[0]
+        found["SOURCE_SLOT_POSITION"] = m.group(4)[0]
+        found["SOURCE_SLOT_LENGTH"] = m.group(5)[0]
+    return found, problems
+
+
 def parse_source_constants(text):
     values = {name: int(val, 16) for name, val in re.findall(r"#define\s+(\w+)\s+(0x[0-9a-fA-F]+)u?\b", text)}
     for name, body in re.findall(r"static const uint8_t\s+(BYTES_\w+)\[\]\s*=\s*\{(.*?)\};", text, re.S):
@@ -642,7 +776,7 @@ def report_diff(label, current, found):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Locate and verify SynthV host constants for sv_lua.c, sv_voice.c and sv_project.c.")
+    parser = argparse.ArgumentParser(description="Locate and verify SynthV host constants for sv_lua.c, sv_voice.c, sv_project.c and sv_render.c.")
     parser.add_argument("--image", type=Path, help="Offline RVA-aligned memory dump to analyze instead of launching SynthV.")
     parser.add_argument("--save-image", type=Path, help="Save the dumped in-memory image to this path when launching SynthV.")
     parser.add_argument("--write", action="store_true", help="Write changed constants, rebuild dwmapi.dll, and run tests.")
@@ -651,9 +785,11 @@ def main():
     lua_text = LUA_SOURCE.read_text(encoding="utf-8")
     voice_text = VOICE_SOURCE.read_text(encoding="utf-8")
     project_text = PROJECT_SOURCE.read_text(encoding="utf-8")
+    render_text = RENDER_SOURCE.read_text(encoding="utf-8")
     lua_cur = parse_source_constants(lua_text)
     voice_cur = parse_source_constants(voice_text)
     project_cur = parse_source_constants(project_text)
+    render_cur = parse_source_constants(render_text)
 
     app_found = {}
     app_problem = None
@@ -690,19 +826,21 @@ def main():
     lua_found = {**locate_lua_constants(idx), **app_found}
     voice_found, voice_problems = locate_voice_constants(idx)
     project_found, project_problems = locate_project_constants(idx)
+    render_found, render_problems = locate_render_constants(idx)
 
     lua_changed = report_diff("server/src/sv_lua.c", lua_cur, lua_found)
     voice_changed = report_diff("server/src/sv_voice.c", voice_cur, voice_found)
     project_changed = report_diff("server/src/sv_project.c", project_cur, project_found)
+    render_changed = report_diff("server/src/sv_render.c", render_cur, render_found)
 
-    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems + project_problems
+    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems + project_problems + render_problems
     if problems:
         print("PROBLEMS:")
         for p in problems:
             print("  -", p)
         return 1
 
-    if not lua_changed and not voice_changed and not project_changed:
+    if not lua_changed and not voice_changed and not project_changed and not render_changed:
         print("All located constants match current sources.")
         return 0
 
@@ -716,9 +854,12 @@ def main():
         voice_text = rewrite_constant(voice_text, name, val)
     for name, val in project_changed.items():
         project_text = rewrite_constant(project_text, name, val)
+    for name, val in render_changed.items():
+        render_text = rewrite_constant(render_text, name, val)
     LUA_SOURCE.write_text(lua_text, encoding="utf-8", newline="\n")
     VOICE_SOURCE.write_text(voice_text, encoding="utf-8", newline="\n")
     PROJECT_SOURCE.write_text(project_text, encoding="utf-8", newline="\n")
+    RENDER_SOURCE.write_text(render_text, encoding="utf-8", newline="\n")
 
     subprocess.run(["cmd.exe", "/c", "build.bat"], cwd=ROOT / "server", check=True)
     subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "server" / "tests" / "test_mcp.py")], check=True)

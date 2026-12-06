@@ -24,6 +24,7 @@
 #include "sv_lua.h"
 #include "sv_voice.h"
 #include "sv_project.h"
+#include "sv_render.h"
 
 /* ---- Verified 2.3.1.0 RVAs ---- */
 /* Document::save(Document*): the File > Save handler. It refuses files inside the recovery folder and opens a
@@ -622,6 +623,9 @@ static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool di
     const char* invalid = svp_problem(full, &version);
     if (invalid) return project_error(invalid);
 
+    if (sv_render_busy()) {
+        return project_error("The host is exporting audio; wait for sv_render to finish or abort it first.");
+    }
     char title[WINDOW_TITLE_UTF8];
     if (host_dialog_shown(title)) {
         char message[WINDOW_TITLE_UTF8 + 160];
