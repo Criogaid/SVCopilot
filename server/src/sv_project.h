@@ -36,6 +36,7 @@ typedef struct {
     bool discarded_changes;
     long long legacy_version;   /* the file's version when the host converts it (older format), else -1 */
     int quiet_polls;            /* checks in a row with neither a host question shown nor a new project */
+    struct yyjson_mut_doc* lost_voices;   /* version-1 track voices the conversion drops (an array), or NULL */
 } SvProjectOpenWait;
 
 /**
@@ -43,7 +44,8 @@ typedef struct {
  * an absolute path to an existing .svp JSON file. When the open project has unsaved changes (the host's own rule)
  * the call fails unless discard_changes is true. ok=true yields {"path":...,"discardedChanges":bool}, and the new
  * project counts as saved. A Synthesizer V Studio 1 file is converted by the host after it asks the user, and
- * opens untitled and unsaved: the result then adds "converted":true and a note. The call fails while the host shows
+ * opens untitled and unsaved: the result then adds "converted":true and a note, and "lostTrackVoices" when the
+ * conversion dropped track voice settings (see the note for where they belong). The call fails while the host shows
  * a window besides its main one. ok=false with text=NULL means the host is still busy with the file, typically
  * waiting for an answer in its window: call sv_project_open_poll on the UI thread until it returns text, or
  * sv_project_open_abandon. Must run on UI thread.

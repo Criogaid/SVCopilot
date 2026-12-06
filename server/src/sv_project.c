@@ -513,10 +513,68 @@ static bool current_undo_mark(const uint8_t* doc, uintptr_t* mark) {
     return true;
 }
 
+/* A version-1 project keeps voice settings (loudness, tension, ..., vocal mode) on each track's main reference,
+   and the track's other groups use them for whatever they do not set. The host's conversion (with either answer to
+   its question) copies them into those other groups, but resets the main reference and leaves them out of the
+   groups it creates for the main group's notes, which it names after the track ("<track> 1", "<track> 2", ...).
+   Lists them per track in the form NoteGroupReference:setVoice takes, or returns NULL when no track has any. */
+static yyjson_mut_doc* legacy_track_voices(yyjson_val* tracks) {
+    yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* list = yyjson_mut_arr(out);
+    if (!list) {
+        yyjson_mut_doc_free(out);
+        return NULL;
+    }
+    yyjson_mut_doc_set_root(out, list);
+    size_t i, count, k, keys;
+    yyjson_val *track, *key, *val;
+    yyjson_arr_foreach(tracks, i, count, track) {
+        yyjson_val* voice = yyjson_obj_get(yyjson_obj_get(track, "mainRef"), "voice");
+        yyjson_val* notes = yyjson_obj_get(yyjson_obj_get(track, "mainGroup"), "notes");
+        if (!yyjson_is_obj(voice) || yyjson_arr_size(notes) == 0) continue;   /* no new groups to restore */
+        yyjson_mut_val* settings = yyjson_mut_obj(out);
+        yyjson_obj_foreach(voice, k, keys, key, val) {
+            if (strncmp(yyjson_get_str(key), "param", 5) == 0 && yyjson_is_num(val)) {
+                yyjson_mut_obj_add(settings, yyjson_val_mut_copy(out, key), yyjson_val_mut_copy(out, val));
+            }
+        }
+        /* Version 1 stores one strength per mode; version 2 splits it into pitch, timbre and pronunciation, and the
+           host's conversion of the other groups sets all three to it. Modes only apply when not inherited. */
+        yyjson_val* modes = yyjson_obj_get(voice, "vocalModeParams");
+        bool own_modes = yyjson_is_false(yyjson_obj_get(voice, "vocalModeInherited")) && yyjson_obj_size(modes) > 0;
+        if (own_modes) {
+            yyjson_mut_val* converted = yyjson_mut_obj_add_obj(out, settings, "vocalModeParams");
+            yyjson_obj_foreach(modes, k, keys, key, val) {
+                yyjson_mut_val* mode = yyjson_val_mut_copy(out, val);
+                if (yyjson_is_num(val)) {
+                    mode = yyjson_mut_obj(out);
+                    yyjson_mut_obj_add_real(out, mode, "pitch", yyjson_get_num(val));
+                    yyjson_mut_obj_add_real(out, mode, "timbre", yyjson_get_num(val));
+                    yyjson_mut_obj_add_real(out, mode, "pronunciation", yyjson_get_num(val));
+                }
+                yyjson_mut_obj_add(converted, yyjson_val_mut_copy(out, key), mode);
+            }
+        }
+        if (yyjson_mut_obj_size(settings) == 0) continue;
+        yyjson_mut_val* entry = yyjson_mut_arr_add_obj(out, list);
+        yyjson_mut_obj_add_uint(out, entry, "trackIndex", i + 1);
+        yyjson_mut_obj_add_val(out, entry, "trackName", yyjson_val_mut_copy(out, yyjson_obj_get(track, "name")));
+        yyjson_mut_obj_add_val(out, entry, "voice", settings);
+        if (own_modes) yyjson_mut_obj_add_bool(out, entry, "vocalModeInherited", false);
+    }
+    if (yyjson_mut_arr_size(list) == 0) {
+        yyjson_mut_doc_free(out);
+        return NULL;
+    }
+    return out;
+}
+
 /* Whether the file holds a JSON object with a "tracks" array, as every .svp does; its integer "version" goes to
-   *version (-1 when absent). The host pads files with NULs. */
-static const char* svp_problem(const wchar_t* path, int64_t* version) {
+   *version (-1 when absent), and for a version-1 file the track voices the conversion drops go to *lost_voices
+   (NULL when none). The host pads files with NULs. */
+static const char* svp_problem(const wchar_t* path, int64_t* version, yyjson_mut_doc** lost_voices) {
     *version = -1;
+    *lost_voices = NULL;
     HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
                               FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE) return "The project file cannot be read.";
@@ -539,12 +597,16 @@ static const char* svp_problem(const wchar_t* path, int64_t* version) {
     bool ok = yyjson_is_obj(root) && yyjson_is_arr(yyjson_obj_get(root, "tracks"));
     yyjson_val* version_val = ok ? yyjson_obj_get(root, "version") : NULL;
     if (yyjson_is_int(version_val)) *version = yyjson_get_sint(version_val);
+    if (*version >= 0 && *version < OPEN_CURRENT_FORMAT_VERSION) {
+        *lost_voices = legacy_track_voices(yyjson_obj_get(root, "tracks"));
+    }
     yyjson_doc_free(json);
     return ok ? NULL : "The file is not a Synthesizer V project (.svp JSON with a \"tracks\" list).";
 }
 
 static void open_wait_release(SvProjectOpenWait* wait) {
     free(wait->path_utf8);
+    yyjson_mut_doc_free(wait->lost_voices);
     memset(wait, 0, sizeof(*wait));
 }
 
@@ -598,9 +660,21 @@ static SvProjectResult open_finish(SvProjectOpenWait* wait, bool* done) {
     yyjson_mut_obj_add_bool(out, root, "discardedChanges", wait->discarded_changes);
     if (converted) {
         yyjson_mut_obj_add_bool(out, root, "converted", true);
-        yyjson_mut_obj_add_str(out, root, "note",
-            "The file is in the Synthesizer V Studio 1 format; the host converted it and opened the result as an "
-            "untitled, unsaved project. Save it with sv_save_project and a new path to keep it.");
+        yyjson_mut_val* lost = wait->lost_voices ? yyjson_mut_doc_get_root(wait->lost_voices) : NULL;
+        yyjson_mut_obj_add_str(out, root, "note", lost
+            ? "The file is in the Synthesizer V Studio 1 format. The host converted it with either answer to its "
+              "question (\"Convert\" also turns the pitch deviation curve into pitch control points, \"Import\" keeps "
+              "the curve) and opened the result as an untitled, unsaved project; save it with sv_save_project and a "
+              "new path to keep it. The conversion moved each track's main-group notes into new groups named after "
+              "the track (\"<track> 1\", \"<track> 2\", ...) without the track's voice settings, which lostTrackVoices "
+              "lists: apply each \"voice\" with NoteGroupReference:setVoice to those groups of that track, and where "
+              "\"vocalModeInherited\" is false also call SVMCP.setVocalModeInherited(ref, false) on them. The "
+              "track's other groups already carry these settings."
+            : "The file is in the Synthesizer V Studio 1 format. The host converted it with either answer to its "
+              "question (\"Convert\" also turns the pitch deviation curve into pitch control points, \"Import\" keeps "
+              "the curve) and opened the result as an untitled, unsaved project; save it with sv_save_project and a "
+              "new path to keep it.");
+        if (lost) yyjson_mut_obj_add_val(out, root, "lostTrackVoices", yyjson_mut_val_mut_copy(out, lost));
     }
     SvProjectResult r = { yyjson_mut_write(out, 0, NULL), true, false };
     yyjson_mut_doc_free(out);
@@ -620,7 +694,7 @@ static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool di
     if (!file_time(full, &is_dir, &unused)) return project_error("The project file does not exist.");
     if (is_dir) return project_error("The path is a folder, not a project file.");
     int64_t version;
-    const char* invalid = svp_problem(full, &version);
+    const char* invalid = svp_problem(full, &version, &wait->lost_voices);
     if (invalid) return project_error(invalid);
 
     if (sv_render_busy()) {
@@ -672,6 +746,7 @@ SvProjectResult sv_project_open(const char* path, bool discard_changes, SvProjec
     if (!buffers) return project_error("Out of memory.");
     SvProjectResult r = open_checked(doc, path, discard_changes, buffers, buffers + PATH_MAX_UTF8, wait);
     free(buffers);
+    if (!wait->path_utf8) open_wait_release(wait);   /* refused before the host was called */
     return r;
 }
 
@@ -681,17 +756,31 @@ SvProjectResult sv_project_open_poll(SvProjectOpenWait* wait, bool last) {
     SvProjectResult r = open_finish(wait, &done);
     if (done || !last) return r;
     bool legacy = wait->legacy_version >= 0;
+    char* lost = wait->lost_voices ? yyjson_mut_write(wait->lost_voices, 0, NULL) : NULL;
     open_wait_release(wait);
     char title[WINDOW_TITLE_UTF8 + 4] = "";
     char found[WINDOW_TITLE_UTF8];
     if (host_dialog_shown(found)) snprintf(title, sizeof(title), " \"%s\"", found);
-    char message[WINDOW_TITLE_UTF8 + 400];
-    snprintf(message, sizeof(message), "The host is still waiting for an answer in its window%s%s. Once answered "
-             "it opens the file; check the result with sv_project_overview. sv_open_project is refused while that "
-             "window is shown.", title,
-             legacy ? " (the file is in the Synthesizer V Studio 1 format, and the host asks whether to convert it; "
-                      "the converted copy opens as an untitled project)" : "");
-    return project_error(message);
+    size_t size = WINDOW_TITLE_UTF8 + 800 + (lost ? strlen(lost) : 0);
+    char* message = malloc(size);
+    if (!message) {
+        free(lost);
+        return project_error("Out of memory.");
+    }
+    snprintf(message, size, "The host is still waiting for an answer in its window%s. Once answered it opens the "
+             "file; check the result with sv_project_overview. sv_open_project is refused while that window is "
+             "shown.%s%s%s", title,
+             legacy ? " The file is in the Synthesizer V Studio 1 format, and the host asks how to convert it; with "
+                      "either answer the converted copy opens as an untitled, unsaved project." : "",
+             lost ? " The conversion moves each track's main-group notes into new groups named after the track "
+                    "(\"<track> 1\", \"<track> 2\", ...) without the track's voice settings; apply each \"voice\" "
+                    "below with NoteGroupReference:setVoice to those groups, and where \"vocalModeInherited\" is "
+                    "false also call SVMCP.setVocalModeInherited(ref, false) on them: " : "",
+             lost ? lost : "");
+    free(lost);
+    SvProjectResult error = project_error(message);
+    free(message);
+    return error;
 }
 
 void sv_project_open_abandon(SvProjectOpenWait* wait) {
