@@ -141,23 +141,33 @@ def check_add_audio_track():
 
 def check_open_project():
     path = "C:/test.svp"
-    bad_object = 'Invalid arguments: expected an object with "path" and optional "discardChanges".'
-    bad_path = '"path" must be a non-empty string without NUL characters'
+    bad_object = ('Invalid arguments: expected an object with "path" and optional "discardChanges" '
+                  'and "noteCleanup".')
+    bad_path = 'Invalid arguments: "path" must be a non-empty string without NUL characters.'
+    bad_cleanup = 'Invalid arguments: "noteCleanup" must be "keep", "clean" or "ask".'
     cases = [
         ([], bad_object),
         ({}, bad_object),
         ({"discardChanges": False}, bad_object),
-        ({"path": path, "extra": 1}, bad_object),
+        ({"path": path, "noteCleanup": "keep", "extra": 1}, bad_object),
         ({"path": 7}, bad_path),
         ({"path": ""}, bad_path),
         ({"path": "C:/test\0.svp"}, bad_path),
         ({"path": path, "discardChanges": 1}, 'Invalid arguments: "discardChanges" must be a boolean.'),
-        ({"path": path}, "This host build is not the verified"),
+        ({"path": path, "noteCleanup": 1}, bad_cleanup),
+        ({"path": path, "noteCleanup": "maybe"}, bad_cleanup),
     ]
     for arguments, reason in cases:
         result = call("sv_open_project", arguments)["result"]
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
-        assert reason in result["content"][0]["text"], (arguments, result)
+        assert result["content"][0]["text"] == reason, (arguments, result)
+
+    without_cleanup = call("sv_open_project", {"path": path})["result"]
+    assert without_cleanup["isError"] is True and without_cleanup["_meta"]["sv-mcp/luaExecuted"] is False
+    assert "This host build is not the verified" in without_cleanup["content"][0]["text"], without_cleanup
+    for value in ("keep", "clean", "ask"):
+        result = call("sv_open_project", {"path": path, "noteCleanup": value})["result"]
+        assert result == without_cleanup, (value, result)
 
 
 def check_render():
@@ -268,6 +278,7 @@ def main():
             "properties": {
                 "path": {"type": "string", "minLength": 1},
                 "discardChanges": {"type": "boolean"},
+                "noteCleanup": {"type": "string", "enum": ["keep", "clean", "ask"]},
             },
             "required": ["path"],
             "additionalProperties": False,

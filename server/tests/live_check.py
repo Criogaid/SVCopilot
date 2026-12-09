@@ -507,6 +507,65 @@ project:getTrack(1):setName({json.dumps(name)})
     expect_refusal({"path": second["path"]}, unsaved_reason, edited)
     expect_refusal({"path": second["path"], "discardChanges": False}, unsaved_reason, edited)
     assert open_fixture(second, discardChanges=True) is True
+
+    track_name = json.dumps(second["trackName"])
+    eval_lua(f"""
+local project = SV:getProject()
+local track = SVMCP.track({track_name})
+project:newUndoRecord()
+local group = SV:create("NoteGroup")
+group:setName("overlap")
+local Q = SV.QUARTER
+local function addNote(onset, duration, pitch)
+    local note = SV:create("Note")
+    note:setTimeRange(onset, duration)
+    note:setPitch(pitch)
+    note:setLyrics("la")
+    group:addNote(note)
+end
+for beat = 0, 7 do
+    local duration = (beat % 2 == 0) and (Q - Q / 16) or (Q + Q / 8)
+    addNote(beat * Q, duration, 60)
+end
+addNote(8 * Q, Q / 2, 61)
+addNote(8 * Q, Q, 62)
+project:addNoteGroup(group)
+local ref = SV:create("NoteGroupReference")
+ref:setTarget(group)
+track:addGroupReference(ref)
+""")
+    notes_source = f"""
+local group = SVMCP.group({track_name}, "overlap"):getTarget()
+local notes = {{}}
+for i = 1, group:getNumNotes() do
+    local note = group:getNote(i)
+    notes[i] = {{note:getOnset() / SV.QUARTER, note:getEnd() / SV.QUARTER, note:getPitch()}}
+end
+return notes
+"""
+    overlap_path = folder / "open-overlap.svp"
+    saved = call_tool("sv_save_project", {"path": str(overlap_path)})
+    assert Path(saved["path"]) == overlap_path, saved
+    overlap_state = {**second, "path": saved["path"]}
+
+    original_notes = [[beat, beat + (15 / 16 if beat % 2 == 0 else 9 / 8), 60] for beat in range(8)]
+    original_notes += [[8, 8.5, 61], [8, 9, 62]]
+    cleaned_notes = [[beat, beat + 1, 60] for beat in range(8)] + [[8, 9, 62]]
+    for options, answer, expected_notes in (
+        ({}, "keep", original_notes),
+        ({"noteCleanup": "clean"}, "clean", cleaned_notes),
+    ):
+        opened = call_tool("sv_open_project", {"path": saved["path"], **options})
+        assert Path(opened["path"]) == overlap_path and opened["discardedChanges"] is False, opened
+        cleanup = opened["noteCleanup"]
+        assert cleanup["answer"] == answer, cleanup
+        assert type(cleanup["groups"]) is int and cleanup["groups"] >= 1, cleanup
+        assert isinstance(cleanup["note"], str) and cleanup["note"], cleanup
+        observed_notes = eval_lua(notes_source)
+        assert observed_notes == expected_notes, (answer, observed_notes, expected_notes)
+
+    expect_refusal({"path": second["path"]}, unsaved_reason, overlap_state)
+    assert open_fixture(second, discardChanges=True) is True
     print("  open project checks passed")
 
 
