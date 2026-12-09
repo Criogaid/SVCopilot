@@ -11,7 +11,9 @@ Workflow:
       * sv_project.c: Document::save (+ project offset), the recovery-folder getter, operator delete,
         the project's file field; the Import Audio worker, the audio app getter (+ format manager field)
         and findFormatForFileExtension; the Open Recent file loader, and the saved-mark store in
-        Document::save (+ undo history and saved-mark offsets).
+        Document::save (+ undo history and saved-mark offsets); the loader's question about short
+        silences and overlapping notes, its call site, its closure (vtable, call, delete, group count)
+        and the answer handler.
       * sv_render.c: the Render panel's call sites (export button, start and its failure cleanup, abort,
         progress timer) with the engine, project and synthesizer offsets and every callee they pin, and the
         host's output-file listers.
@@ -529,7 +531,54 @@ def locate_project_constants(idx):
     found.update(audio_found)
     open_found, open_problems = locate_open_constants(idx, ss, se)
     found.update(open_found)
-    return found, problems + audio_problems + open_problems
+    cleanup_found, cleanup_problems = locate_cleanup_constants(idx)
+    found.update(cleanup_found)
+    return found, problems + audio_problems + open_problems + cleanup_problems
+
+
+def locate_cleanup_constants(idx):
+    """sv_project.c: the loader's question about short silences and overlapping notes, its closure and handler."""
+    found = {}
+    fns = string_functions(idx, "The imported project contains many short silences and/or overlapping notes.")
+    if len(fns) != 1:
+        return found, [f"RVA_CLEANUP_QUESTION not found (functions referencing its message: {len(fns)})"]
+    question = fns.pop()[0]
+    m_arg = re.search(rb"\x4c\x8b\xf1", idx.image[question:question + 0x60])
+    if not m_arg:
+        return found, ["RVA_CLEANUP_QUESTION: no `mov r14, rcx` in its prologue"]
+    found["RVA_CLEANUP_QUESTION"] = question
+    found["BYTES_CLEANUP_QUESTION"] = idx.image[question:question + m_arg.end()]
+    callers = idx.find_callers(question)
+    if len(callers) != 1:
+        return found, [f"RVA_CLEANUP_SITE not found (calls of the cleanup question: {len(callers)})"]
+    call = callers[0][0]
+    # The closure: `mov ecx,size; call operator new; mov rbx,rax; lea rax,[rip+vtable]; ...; lea rcx,[rsp+d8]; call`.
+    builds = list(re.finditer(rb"\xb9.\x00\x00\x00\xe8....\x48\x8b\xd8\x48\x8d\x05(....)", idx.image[call - 0x80:call], re.S))
+    if not builds or not re.fullmatch(rb"\x48\x8d\x4c\x24.", idx.image[call - 5:call], re.S):
+        return found, ["RVA_CLEANUP_SITE: no closure construction before the cleanup question's call"]
+    m = builds[-1]
+    site = call - 0x80 + m.start()
+    vtable = call - 0x80 + m.end() + i32(m.group(1))
+    found["RVA_CLEANUP_SITE"] = site
+    found["BYTES_CLEANUP_SITE"] = idx.image[site:call + 1]
+    found["RVA_CLEANUP_CLOSURE_VTABLE"] = vtable
+    do_call, delete = idx.qword_rva(vtable + 16), idx.qword_rva(vtable + 32)
+    m_call = re.match(rb"\x8b\x12\x48\x83\xc1(.)\xe9(....)", idx.image[do_call:do_call + 11], re.S)
+    if not m_call:
+        return found, ["RVA_CLEANUP_CLOSURE_CALL: vtable slot 2 is not `mov edx,[rdx]; add rcx,n; jmp handler`"]
+    found["RVA_CLEANUP_CLOSURE_CALL"] = do_call
+    found["BYTES_CLEANUP_CLOSURE_CALL"] = m_call.group(0)
+    found["RVA_CLEANUP_CLOSURE_DELETE"] = delete
+    found["BYTES_CLEANUP_CLOSURE_DELETE"] = idx.image[delete:delete + 22]
+    answer = do_call + 11 + i32(m_call.group(2))
+    m_answer = re.compile(rb"\x85\xd2\x75.\x48\x8b\x09\xe9....\x83\xfa\x01\x0f\x85....\x48\x8b\x71\x08\x48\x63\x41(.)",
+                          re.S).search(idx.image, answer, answer + 0x60)
+    if not m_answer:
+        return found, ["RVA_CLEANUP_ANSWER: no answer 0 / 1 branches at the start of the closure's handler"]
+    found["RVA_CLEANUP_ANSWER"] = answer
+    found["BYTES_CLEANUP_ANSWER"] = idx.image[answer:m_answer.end()]
+    found["CLEANUP_CLOSURE_FIELD_GROUP_COUNT"] = m_call.group(1)[0] + m_answer.group(1)[0]
+    return found, []
 
 
 def locate_open_constants(idx, save_start, save_end):

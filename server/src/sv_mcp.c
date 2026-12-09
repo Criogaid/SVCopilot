@@ -635,6 +635,7 @@ static ToolResult tool_add_audio_track(yyjson_val* arguments) {
 typedef struct {
     const char* path;
     bool discard_changes;
+    SvNoteCleanup note_cleanup;
     bool poll;
     bool last;
     SvProjectOpenWait wait;
@@ -644,14 +645,16 @@ typedef struct {
 static void open_call_on_ui(void* param) {
     OpenCall* call = (OpenCall*)param;
     call->result = call->poll ? sv_project_open_poll(&call->wait, call->last)
-                              : sv_project_open(call->path, call->discard_changes, &call->wait);
+                              : sv_project_open(call->path, call->discard_changes, call->note_cleanup, &call->wait);
 }
 
 static ToolResult tool_open_project(yyjson_val* arguments) {
     yyjson_val* path_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "path") : NULL;
     yyjson_val* discard_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "discardChanges") : NULL;
-    if (!path_val || yyjson_obj_size(arguments) != 1 + (discard_val ? 1u : 0u)) {
-        return tool_error("Invalid arguments: expected an object with \"path\" and optional \"discardChanges\".");
+    yyjson_val* cleanup_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "noteCleanup") : NULL;
+    if (!path_val || yyjson_obj_size(arguments) != 1 + (discard_val ? 1u : 0u) + (cleanup_val ? 1u : 0u)) {
+        return tool_error("Invalid arguments: expected an object with \"path\" and optional \"discardChanges\" "
+                          "and \"noteCleanup\".");
     }
     if (!valid_json_cstr(path_val) || yyjson_get_len(path_val) == 0) {
         return tool_error("Invalid arguments: \"path\" must be a non-empty string without NUL characters.");
@@ -659,8 +662,18 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
     if (discard_val && !yyjson_is_bool(discard_val)) {
         return tool_error("Invalid arguments: \"discardChanges\" must be a boolean.");
     }
+    SvNoteCleanup note_cleanup = SV_NOTE_CLEANUP_KEEP;
+    if (cleanup_val) {
+        if (yyjson_equals_str(cleanup_val, "keep")) note_cleanup = SV_NOTE_CLEANUP_KEEP;
+        else if (yyjson_equals_str(cleanup_val, "clean")) note_cleanup = SV_NOTE_CLEANUP_CLEAN;
+        else if (yyjson_equals_str(cleanup_val, "ask")) note_cleanup = SV_NOTE_CLEANUP_ASK;
+        else {
+            return tool_error("Invalid arguments: \"noteCleanup\" must be \"keep\", \"clean\" or \"ask\".");
+        }
+    }
 
-    OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val) };
+    OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val),
+                      .note_cleanup = note_cleanup };
     if (!ui_run(open_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -848,14 +861,20 @@ static const Tool g_tools[] = {
     { "sv_open_project",
       "Open a .svp project file in Synthesizer V in place of the open project, through the host's own File > Open "
       "Recent. path is an absolute path to an existing .svp file. If the open project has unsaved changes the call "
-      "fails unless discardChanges=true (save first with sv_save_project to keep them). When the host asks a question "
-      "first (for example about many short silences or overlapping notes) the call waits up to 60 s for the user to "
-      "answer it in the host window, and fails at once if it is cancelled; while the host shows such a window the "
-      "call is refused. Returns {path, discardedChanges}; the opened project counts as saved. A Synthesizer V Studio 1 "
-      "file is converted after the host asks, opens untitled, and adds converted=true and a note.",
+      "fails unless discardChanges=true (save first with sv_save_project to keep them). When loading finds groups "
+      "where more than 10% of the notes overlap the next note or end at most 1/32 note before it, the host asks how "
+      "to handle them; noteCleanup answers for the user: \"keep\" (default) leaves the notes as in the file, "
+      "\"clean\" lets the host make each such note end where the next starts and remove a note starting together "
+      "with the next (the project then counts as unsaved), \"ask\" shows the host's question. When answered, the "
+      "result adds noteCleanup {answer, groups, note}. When the host asks a question in its window (a Synthesizer V "
+      "Studio 1 file, or noteCleanup=\"ask\") the call waits up to 60 s for the user to answer it there, and fails "
+      "at once if it is cancelled; while the host shows such a window the call is refused. Returns {path, "
+      "discardedChanges}; the opened project counts as saved unless cleaned. A Synthesizer V Studio 1 file is "
+      "converted after the host asks, opens untitled, and adds converted=true and a note.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
-      "\"discardChanges\":{\"type\":\"boolean\"}"
+      "\"discardChanges\":{\"type\":\"boolean\"},"
+      "\"noteCleanup\":{\"type\":\"string\",\"enum\":[\"keep\",\"clean\",\"ask\"]}"
       "},\"required\":[\"path\"],\"additionalProperties\":false}",
       tool_open_project },
     { "sv_render",

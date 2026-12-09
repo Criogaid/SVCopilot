@@ -10,6 +10,8 @@
  *     SV:getProject():newUndoRecord()), so the import is one undo step.
  *   - File > Open Recent, after its unsaved-changes prompt. The prompt is replaced by the same check the
  *     host makes: an open project with unsaved changes is only replaced when the caller says to discard them.
+ *     The loader's later question about short silences and overlapping notes can be answered by the caller:
+ *     its call is redirected to a hook that hands the chosen answer to the host's own handler.
  */
 
 #include <windows.h>
@@ -51,6 +53,25 @@
 #define RVA_AUDIO_APP              0x0087e780u
 /* AudioFormat* AudioFormatManager::findFormatForFileExtension(const String&): NULL when the host cannot read it. */
 #define RVA_FIND_FORMAT_FOR_EXT    0x00eb2f90u
+/* void askNoteCleanup(std::function<void(int)> answer): shows the "Import..." question "The imported project
+   contains many short silences and/or overlapping notes." with "Clean it up automatically." (answer 1), "I will
+   process it manually." (2) and Cancel (0), and calls answer once the user picks. It takes the function by value
+   and destroys it, as MSVC does with by-value arguments. Found by its reference to that message. */
+#define RVA_CLEANUP_QUESTION       0x00b2f300u
+/* In the loader every opened project goes through (after a version-1 conversion), where it lists the groups in
+   which more than 10% of the notes overlap the next note or end at most 1/32 note before it. When there are any it
+   builds a closure {vtable, project, group list, group count at +0x1c, continuation} and calls askNoteCleanup at
+   the end of this site (`lea rcx,[rsp+0x78]; call rel32`); otherwise it continues loading at once. */
+#define RVA_CLEANUP_SITE           0x00886b0du
+/* The closure's std::function vtable: slot 2 is _Do_call(this, int* answer), slot 4 _Delete_this(this, bool free). */
+#define RVA_CLEANUP_CLOSURE_VTABLE 0x014cfce8u
+/* _Do_call: `mov edx,[rdx]; add rcx,8; jmp answerCleanup`. */
+#define RVA_CLEANUP_CLOSURE_CALL   0x00896b40u
+#define RVA_CLEANUP_CLOSURE_DELETE 0x00896ac0u
+/* answerCleanup(closure+8, int answer): 0 drops the project; 1 makes each listed group's notes end exactly at the
+   next note where they overlap it or end at most 1/32 note before it, and removes a note starting together with
+   the next one; any other answer keeps the notes. Then (unless 0) it continues loading the project. */
+#define RVA_CLEANUP_ANSWER         0x00886c40u
 
 /* ---- Verified 2.3.1.0 object offsets ---- */
 #define DOCUMENT_FIELD_PROJECT     0x2ae8
@@ -63,6 +84,10 @@
 #define DOCUMENT_FIELD_UNDO_NEXT   0x00dc
 #define UNDO_ENTRY_FIELD_MARK      0x0018
 #define DOCUMENT_FIELD_SAVED_MARK  0x2b40
+/* MSVC std::function: inline storage for small callables, then the pointer to the callable (the storage itself
+   when the callable fits there). */
+#define STD_FUNCTION_FIELD_IMPL    0x38
+#define CLEANUP_CLOSURE_FIELD_GROUP_COUNT 0x1c
 
 /* Prologue through `mov r15, [rcx+DOCUMENT_FIELD_PROJECT]`. */
 static const uint8_t BYTES_DOCUMENT_SAVE[] = {
@@ -95,6 +120,34 @@ static const uint8_t BYTES_SAVED_MARK_SITE[] = {
 static const uint8_t BYTES_FIND_FORMAT_FOR_EXT[] = {
     0x48,0x89,0x5c,0x24,0x08,0x48,0x89,0x74,0x24,0x20,0x57,0x41,0x56,0x41,0x57,0x48,
     0x83,0xec,0x30,0x4c,0x8b,0xfa,0x48,0x8b };
+/* Prologue through `mov r14, rcx` (the function argument). */
+static const uint8_t BYTES_CLEANUP_QUESTION[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x48,0x89,0x7c,0x24,0x20,0x55,
+    0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x8d,0x6c,0x24,0xb0,0x48,0x81,0xec,
+    0x50,0x01,0x00,0x00,0x48,0x8b,0x05,0x95,0xbd,0xc6,0x00,0x48,0x33,0xc4,0x48,0x89,
+    0x45,0x40,0x4c,0x8b,0xf1 };
+/* The closure's allocation (0x60 bytes), vtable, fields (the group count stored at +0x1c), the continuation's move
+   into +0x20, then `lea rcx,[rsp+0x78]` and the opcode of `call askNoteCleanup`, whose rel32 follows. */
+static const uint8_t BYTES_CLEANUP_SITE[] = {
+    0xb9,0x60,0x00,0x00,0x00,0xe8,0x0d,0x75,0x84,0x00,0x48,0x8b,0xd8,0x48,0x8d,0x05,
+    0xc7,0x91,0xc4,0x00,0x48,0x89,0x03,0x48,0x8b,0x45,0xc0,0x48,0x89,0x43,0x08,0x48,
+    0x8b,0x45,0xc8,0x48,0x89,0x43,0x10,0x4c,0x89,0x65,0xc8,0x8b,0x45,0xd0,0x89,0x43,
+    0x18,0x8b,0x45,0xd4,0x89,0x43,0x1c,0x48,0xc7,0x45,0xd0,0x00,0x00,0x00,0x00,0x48,
+    0x8d,0x4b,0x20,0x48,0x8d,0x55,0xd8,0xe8,0xd7,0xb2,0x00,0x00,0x48,0x89,0x5d,0xb0,
+    0x48,0x8d,0x4c,0x24,0x78,0xe8 };
+static const uint8_t BYTES_CLEANUP_CLOSURE_CALL[] = {
+    0x8b,0x12,0x48,0x83,0xc1,0x08,0xe9,0xf5,0x00,0xff,0xff };
+static const uint8_t BYTES_CLEANUP_CLOSURE_DELETE[] = {
+    0x48,0x89,0x5c,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xec,0x20,0x48,
+    0x8d,0x79,0x20,0x48,0x8b,0xd9 };
+/* Prologue, then `test edx,edx; jne; mov rcx,[rcx]; jmp drop; cmp edx,1; jne keep; mov rsi,[rcx+8];
+   movsxd rax,[rcx+0x14]` (the group list and count: closure+8 is passed in). */
+static const uint8_t BYTES_CLEANUP_ANSWER[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x6c,0x24,0x18,0x48,0x89,0x74,0x24,0x20,0x57,
+    0x41,0x56,0x41,0x57,0x48,0x81,0xec,0x30,0x02,0x00,0x00,0x48,0x8b,0x05,0x5e,0x44,
+    0xf1,0x00,0x48,0x33,0xc4,0x48,0x89,0x84,0x24,0x20,0x02,0x00,0x00,0x4c,0x8b,0xf1,
+    0x45,0x33,0xff,0x85,0xd2,0x75,0x08,0x48,0x8b,0x09,0xe9,0x5a,0x01,0x00,0x00,0x83,
+    0xfa,0x01,0x0f,0x85,0x25,0x01,0x00,0x00,0x48,0x8b,0x71,0x08,0x48,0x63,0x41,0x14 };
 
 #define STRING_HEADER_BYTES 16      /* juce::String text points 16 bytes past {int refCount; size_t capacity} */
 #define PATH_MAX_UTF8       32768
@@ -461,6 +514,123 @@ SvProjectResult sv_project_add_audio_track(const char* path) {
 #define OPEN_QUIET_POLLS 5
 #define WINDOW_TITLE_UTF8 384
 
+/* ---- Answering the host's note-cleanup question ----
+   The first open that asks for an answer points the loader's call of askNoteCleanup at a trampoline near the
+   image (a rel32 call reaches only +-2 GB) that jumps to cleanup_question_hook, and leaves it there. While no open
+   asks for an answer the hook passes every call on to askNoteCleanup, so the host asks the user as before. While
+   one does, the hook answers instead: it calls the closure with the answer and destroys it, as askNoteCleanup does
+   once the user picks. Everything runs on the UI thread; only cleanup_answer may be cleared from another one. */
+#define TRAMPOLINE_BYTES 12          /* mov rax, imm64; jmp rax */
+#define NEAR_RANGE       0x70000000u
+
+typedef void (*CleanupQuestionFn)(void* answer_fn);
+typedef void (*ClosureCallFn)(void* closure, int* answer);
+typedef void (*ClosureDeleteFn)(void* closure, bool free_it);
+
+static volatile LONG cleanup_answer = SV_NOTE_CLEANUP_ASK;
+static volatile LONG cleanup_groups;   /* groups listed by the questions the hook answered for the current open */
+static uint8_t* cleanup_trampoline;
+
+static void cleanup_question_hook(uint8_t* answer_fn) {
+    uintptr_t base = sv_host_base();
+    LONG answer = cleanup_answer;
+    uint8_t* closure = sv_host_readable(answer_fn + STD_FUNCTION_FIELD_IMPL, sizeof(void*))
+                     ? *(uint8_t**)(answer_fn + STD_FUNCTION_FIELD_IMPL) : NULL;
+    if (answer == SV_NOTE_CLEANUP_ASK || !closure
+        || !sv_host_readable(closure, CLEANUP_CLOSURE_FIELD_GROUP_COUNT + sizeof(int32_t))
+        || *(const uintptr_t*)closure != base + RVA_CLEANUP_CLOSURE_VTABLE) {
+        ((CleanupQuestionFn)(base + RVA_CLEANUP_QUESTION))(answer_fn);
+        return;
+    }
+    InterlockedExchangeAdd(&cleanup_groups, *(const int32_t*)(closure + CLEANUP_CLOSURE_FIELD_GROUP_COUNT));
+    int given = (int)answer;
+    ((ClosureCallFn)(base + RVA_CLEANUP_CLOSURE_CALL))(closure, &given);
+    ((ClosureDeleteFn)(base + RVA_CLEANUP_CLOSURE_DELETE))(closure, closure != answer_fn);
+    *(uint8_t**)(answer_fn + STD_FUNCTION_FIELD_IMPL) = NULL;
+}
+
+/* Free memory within NEAR_RANGE of address, committed read-write, or NULL. */
+static uint8_t* alloc_near(uintptr_t address, size_t size) {
+    SYSTEM_INFO info;
+    GetSystemInfo(&info);
+    uintptr_t grain = info.dwAllocationGranularity;
+    uintptr_t lo = address > NEAR_RANGE + grain ? address - NEAR_RANGE : grain;
+    uintptr_t hi = address + NEAR_RANGE;
+    MEMORY_BASIC_INFORMATION region;
+    for (uintptr_t at = lo; at < hi && VirtualQuery((void*)at, &region, sizeof(region));
+         at = (uintptr_t)region.BaseAddress + region.RegionSize) {
+        if (region.State != MEM_FREE) continue;
+        uintptr_t start = ((uintptr_t)region.BaseAddress + grain - 1) & ~(grain - 1);
+        if (start < lo || start + size > (uintptr_t)region.BaseAddress + region.RegionSize || start + size > hi) continue;
+        void* block = VirtualAlloc((void*)start, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        if (block) return block;
+    }
+    return NULL;
+}
+
+static bool cleanup_host_verified(void) {
+    static bool done, ok;
+    if (done) return ok;
+    uintptr_t base = sv_host_base();
+    const uintptr_t* vtable = (const uintptr_t*)(base + RVA_CLEANUP_CLOSURE_VTABLE);
+    ok = project_bytes_match(RVA_CLEANUP_QUESTION, BYTES_CLEANUP_QUESTION, sizeof(BYTES_CLEANUP_QUESTION))
+         && project_bytes_match(RVA_CLEANUP_SITE, BYTES_CLEANUP_SITE, sizeof(BYTES_CLEANUP_SITE))
+         && project_bytes_match(RVA_CLEANUP_CLOSURE_CALL, BYTES_CLEANUP_CLOSURE_CALL, sizeof(BYTES_CLEANUP_CLOSURE_CALL))
+         && project_bytes_match(RVA_CLEANUP_CLOSURE_DELETE, BYTES_CLEANUP_CLOSURE_DELETE, sizeof(BYTES_CLEANUP_CLOSURE_DELETE))
+         && project_bytes_match(RVA_CLEANUP_ANSWER, BYTES_CLEANUP_ANSWER, sizeof(BYTES_CLEANUP_ANSWER))
+         && sv_host_readable(vtable, 5 * sizeof(uintptr_t))
+         && vtable[2] == base + RVA_CLEANUP_CLOSURE_CALL && vtable[4] == base + RVA_CLEANUP_CLOSURE_DELETE;
+    done = true;
+    return ok;
+}
+
+/* NULL once the loader's call of askNoteCleanup goes to the hook (pointing it there the first time), else why
+   not. UI thread, where the loader runs, so the call is never in flight while it changes. */
+static const char* cleanup_hook_ready(void) {
+    if (!cleanup_host_verified()) {
+        return "Host code around its question about short silences and overlapping notes does not match verified "
+               "2.3.1.0 bytes, so it cannot be answered for you; pass noteCleanup=\"ask\" to answer it in the host.";
+    }
+    uint8_t* rel = (uint8_t*)(sv_host_base() + RVA_CLEANUP_SITE + sizeof(BYTES_CLEANUP_SITE));
+    if (!sv_host_readable(rel, sizeof(int32_t))) return "The host's loader code cannot be read.";
+    int32_t current;
+    memcpy(&current, rel, sizeof(current));
+    uintptr_t target = (uintptr_t)(rel + sizeof(int32_t)) + (intptr_t)current;
+    if (cleanup_trampoline && target == (uintptr_t)cleanup_trampoline) return NULL;
+    if (target != sv_host_base() + RVA_CLEANUP_QUESTION) {
+        return "The host's loader calls something unexpected where it asks about short silences and overlapping "
+               "notes; pass noteCleanup=\"ask\" to answer that question in the host.";
+    }
+    if (!cleanup_trampoline) {
+        uint8_t* block = alloc_near((uintptr_t)rel, TRAMPOLINE_BYTES);
+        if (!block) return "No memory near the host's code is free for the note-cleanup answer; pass noteCleanup=\"ask\".";
+        uintptr_t hook = (uintptr_t)cleanup_question_hook;
+        block[0] = 0x48;
+        block[1] = 0xb8;
+        memcpy(block + 2, &hook, sizeof(hook));
+        block[10] = 0xff;
+        block[11] = 0xe0;
+        DWORD old;
+        if (!VirtualProtect(block, TRAMPOLINE_BYTES, PAGE_EXECUTE_READ, &old)) {
+            VirtualFree(block, 0, MEM_RELEASE);
+            return "Could not make the note-cleanup trampoline executable; pass noteCleanup=\"ask\".";
+        }
+        FlushInstructionCache(GetCurrentProcess(), block, TRAMPOLINE_BYTES);
+        cleanup_trampoline = block;
+    }
+    intptr_t distance = (intptr_t)cleanup_trampoline - (intptr_t)(rel + sizeof(int32_t));
+    if (distance < INT32_MIN || distance > INT32_MAX) return "The note-cleanup trampoline is out of reach; pass noteCleanup=\"ask\".";
+    int32_t patched = (int32_t)distance;
+    DWORD old;
+    if (!VirtualProtect(rel, sizeof(patched), PAGE_EXECUTE_READWRITE, &old)) {
+        return "Could not redirect the host's note-cleanup question; pass noteCleanup=\"ask\".";
+    }
+    memcpy(rel, &patched, sizeof(patched));
+    VirtualProtect(rel, sizeof(patched), old, &old);
+    FlushInstructionCache(GetCurrentProcess(), rel, sizeof(patched));
+    return NULL;
+}
+
 typedef struct {
     HWND windows[32];
     int count;
@@ -609,6 +779,7 @@ static const char* svp_problem(const wchar_t* path, int64_t* version, yyjson_mut
 }
 
 static void open_wait_release(SvProjectOpenWait* wait) {
+    InterlockedExchange(&cleanup_answer, SV_NOTE_CLEANUP_ASK);
     free(wait->path_utf8);
     yyjson_mut_doc_free(wait->lost_voices);
     memset(wait, 0, sizeof(*wait));
@@ -654,14 +825,31 @@ static SvProjectResult open_finish(SvProjectOpenWait* wait, bool* done) {
         open_wait_release(wait);
         return project_error("A different project was opened in the host meanwhile; check it with sv_project_overview.");
     }
+    /* The host's cleanup changes the notes, so the project then no longer matches its file. */
+    LONG cleanup_listed = wait->note_cleanup == SV_NOTE_CLEANUP_ASK ? 0 : InterlockedCompareExchange(&cleanup_groups, 0, 0);
+    bool cleaned = cleanup_listed > 0 && wait->note_cleanup == SV_NOTE_CLEANUP_CLEAN;
     uintptr_t mark;
-    if (same && current_undo_mark(doc, &mark)) *(uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK) = mark;
+    if (same && current_undo_mark(doc, &mark)) *(uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK) = cleaned ? ~mark : mark;
 
     yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
     yyjson_mut_val* root = yyjson_mut_obj(out);
     yyjson_mut_doc_set_root(out, root);
     yyjson_mut_obj_add_strcpy(out, root, "path", wait->path_utf8);
     yyjson_mut_obj_add_bool(out, root, "discardedChanges", wait->discarded_changes);
+    if (cleanup_listed > 0) {
+        yyjson_mut_val* cleanup = yyjson_mut_obj_add_obj(out, root, "noteCleanup");
+        yyjson_mut_obj_add_str(out, cleanup, "answer", cleaned ? "clean" : "keep");
+        yyjson_mut_obj_add_int(out, cleanup, "groups", cleanup_listed);
+        yyjson_mut_obj_add_str(out, cleanup, "note", cleaned
+            ? "The host found groups where more than 10% of the notes overlap the next note or end at most 1/32 "
+              "note before it, and cleaned them up as its \"Clean it up automatically.\" answer does: each such "
+              "note now ends exactly where the next one starts, and a note starting together with the next one "
+              "was removed. The project no longer matches its file and counts as unsaved; save it with "
+              "sv_save_project to keep the cleanup."
+            : "The host found groups where more than 10% of the notes overlap the next note or end at most 1/32 "
+              "note before it. They were kept as in the file, as the host's \"I will process it manually.\" "
+              "answer does.");
+    }
     if (converted) {
         yyjson_mut_obj_add_bool(out, root, "converted", true);
         yyjson_mut_val* lost = wait->lost_voices ? yyjson_mut_doc_get_root(wait->lost_voices) : NULL;
@@ -688,7 +876,7 @@ static SvProjectResult open_finish(SvProjectOpenWait* wait, bool* done) {
 }
 
 static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool discard_changes,
-                                    wchar_t* full, wchar_t* scratch, SvProjectOpenWait* wait) {
+                                    SvNoteCleanup note_cleanup, wchar_t* full, wchar_t* scratch, SvProjectOpenWait* wait) {
     const char* bad = resolve_absolute(requested, full, scratch,
         "Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\song.svp.");
     if (bad) return project_error(bad);
@@ -719,6 +907,10 @@ static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool di
         return project_error("The open project has unsaved changes. Save it first with sv_save_project, "
                              "or pass discardChanges=true to drop them.");
     }
+    if (note_cleanup != SV_NOTE_CLEANUP_ASK) {
+        const char* hook_problem = cleanup_hook_ready();
+        if (hook_problem) return project_error(hook_problem);
+    }
 
     char* path_utf8 = wide_to_utf8(full);
     if (!path_utf8) return project_error("Out of memory.");
@@ -733,12 +925,16 @@ static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool di
     wait->path_utf8 = path_utf8;
     wait->discarded_changes = unsaved;
     wait->legacy_version = version >= 0 && version < OPEN_CURRENT_FORMAT_VERSION ? version : -1;
+    wait->note_cleanup = note_cleanup;
+    InterlockedExchange(&cleanup_groups, 0);
+    InterlockedExchange(&cleanup_answer, note_cleanup);
     ((OpenFileFn)(sv_host_base() + RVA_DOCUMENT_OPEN_FILE))(doc, &file, NULL, false);   /* consumes file */
     bool done;
     return open_finish(wait, &done);
 }
 
-SvProjectResult sv_project_open(const char* path, bool discard_changes, SvProjectOpenWait* wait) {
+SvProjectResult sv_project_open(const char* path, bool discard_changes, SvNoteCleanup note_cleanup,
+                                SvProjectOpenWait* wait) {
     memset(wait, 0, sizeof(*wait));
     const char* problem = verify_project_host();
     if (problem) return project_error(problem);
@@ -748,7 +944,7 @@ SvProjectResult sv_project_open(const char* path, bool discard_changes, SvProjec
 
     wchar_t* buffers = malloc(sizeof(wchar_t) * PATH_MAX_UTF8 * 2);
     if (!buffers) return project_error("Out of memory.");
-    SvProjectResult r = open_checked(doc, path, discard_changes, buffers, buffers + PATH_MAX_UTF8, wait);
+    SvProjectResult r = open_checked(doc, path, discard_changes, note_cleanup, buffers, buffers + PATH_MAX_UTF8, wait);
     free(buffers);
     if (!wait->path_utf8) open_wait_release(wait);   /* refused before the host was called */
     return r;

@@ -34,6 +34,14 @@ SvProjectResult sv_project_add_audio_track(const char* path);
  */
 void sv_host_string_release(const char* text);
 
+/** How to answer the host's question about groups with many short silences or overlapping notes, which it asks
+    while loading a file. The values are the host's own answer codes. */
+typedef enum {
+    SV_NOTE_CLEANUP_ASK = 0,     /* let the host ask the user ("Cancel" is the host's own answer 0) */
+    SV_NOTE_CLEANUP_CLEAN = 1,   /* "Clean it up automatically." */
+    SV_NOTE_CLEANUP_KEEP = 2     /* "I will process it manually.": the notes stay as in the file */
+} SvNoteCleanup;
+
 /** State of an open the host has not finished yet (owned by the caller, released by poll or abandon). */
 typedef struct {
     void* document;
@@ -42,6 +50,7 @@ typedef struct {
     bool discarded_changes;
     long long legacy_version;   /* the file's version when the host converts it (older format), else -1 */
     int quiet_polls;            /* checks in a row with neither a host question shown nor a new project */
+    SvNoteCleanup note_cleanup;
     struct yyjson_mut_doc* lost_voices;   /* version-1 track voices the conversion drops (an array), or NULL */
 } SvProjectOpenWait;
 
@@ -51,12 +60,16 @@ typedef struct {
  * the call fails unless discard_changes is true. ok=true yields {"path":...,"discardedChanges":bool}, and the new
  * project counts as saved. A Synthesizer V Studio 1 file is converted by the host after it asks the user, and
  * opens untitled and unsaved: the result then adds "converted":true and a note, and "lostTrackVoices" when the
- * conversion dropped track voice settings (see the note for where they belong). The call fails while the host shows
+ * conversion dropped track voice settings (see the note for where they belong). When loading finds groups where
+ * more than 10% of the notes overlap the next note or end at most 1/32 note before it, the host asks how to handle
+ * them; unless note_cleanup is SV_NOTE_CLEANUP_ASK that question is answered with note_cleanup and the result adds
+ * "noteCleanup":{"answer","groups","note"}. A cleaned project counts as unsaved. The call fails while the host shows
  * a window besides its main one. ok=false with text=NULL means the host is still busy with the file, typically
  * waiting for an answer in its window: call sv_project_open_poll on the UI thread until it returns text, or
  * sv_project_open_abandon. Must run on UI thread.
  */
-SvProjectResult sv_project_open(const char* path, bool discard_changes, SvProjectOpenWait* wait);
+SvProjectResult sv_project_open(const char* path, bool discard_changes, SvNoteCleanup note_cleanup,
+                                SvProjectOpenWait* wait);
 
 /** Check an unfinished open again; with last=true an unfinished open becomes an error. Must run on UI thread. */
 SvProjectResult sv_project_open_poll(SvProjectOpenWait* wait, bool last);
