@@ -14,10 +14,12 @@ typedef struct {
  * Start exporting with the project's render settings (the Render panel: destination folder, file name, format and
  * the tracks marked for export), the way the panel's "Export to Files" button does. Existing output files are
  * replaced only when overwrite is true. Returns at once with {"files":[...],"overwriting":[...]}; the host renders
- * in the background. An aborted export leaves the partly written files behind.
+ * in the background. An aborted export leaves the partly written files behind. folder (an existing absolute folder)
+ * and name (the file name without extension), when not NULL, first replace the project's export folder and file
+ * name as the Render panel would; they stay set and are saved with the project.
  * Must run on UI thread.
  */
-SvRenderResult sv_render_start(bool overwrite);
+SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name);
 
 /**
  * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"lastExport":{...}|null}. "waiting" means the host

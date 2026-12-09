@@ -733,6 +733,24 @@ def locate_render_constants(idx):
         found["ENGINE_FIELD_SOURCE"] = m.group(3)[0]
         found["SOURCE_SLOT_POSITION"] = m.group(4)[0]
         found["SOURCE_SLOT_LENGTH"] = m.group(5)[0]
+    # The .svp writer reads the render folder and file name from the render settings (a struct inside the project)
+    # right before writing each key: `mov rax, [r13+disp8]` ... `lea rax, [key]`. The file name field's distance
+    # from the folder field carries over to the project's own field offsets.
+    offsets = {}
+    for key in ("destination", "filename"):
+        reads = set()
+        for s_ in idx.find_exact_strings(key):
+            for ref in idx.find_rip_refs(s_, prefix=b"\x48\x8d\x05"):
+                window = idx.image[max(ref - 0x50, 0):ref]
+                last = [m for m in re.finditer(rb"\x49\x8b\x45(.)", window, re.S)]
+                if last:
+                    reads.add(last[-1].group(1)[0])
+        offsets[key] = reads
+    if len(offsets["destination"]) == 1 and len(offsets["filename"]) == 1 and "PROJECT_FIELD_RENDER_DIR" in found:
+        delta = next(iter(offsets["filename"])) - next(iter(offsets["destination"]))
+        found["PROJECT_FIELD_RENDER_NAME"] = found["PROJECT_FIELD_RENDER_DIR"] + delta
+    else:
+        problems.append(f"PROJECT_FIELD_RENDER_NAME not found (render settings writer reads: {offsets})")
     return found, problems
 
 

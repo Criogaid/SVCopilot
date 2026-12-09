@@ -680,6 +680,8 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
 
 /* How long action "wait" of sv_render waits for an export to finish. */
 #define RENDER_WAIT_MS 300000
+#define RENDER_DESTINATION_MAX 1024
+#define RENDER_FILENAME_MAX 200
 #define RENDER_POLL_MS 500
 
 typedef enum { RENDER_START, RENDER_STATUS, RENDER_ABORT, RENDER_BUSY } RenderAction;
@@ -687,6 +689,8 @@ typedef enum { RENDER_START, RENDER_STATUS, RENDER_ABORT, RENDER_BUSY } RenderAc
 typedef struct {
     RenderAction action;
     bool overwrite;
+    const char* destination;   /* NULL keeps the project's setting */
+    const char* filename;
     bool busy;
     SvRenderResult result;
 } RenderCall;
@@ -694,7 +698,7 @@ typedef struct {
 static void render_call_on_ui(void* param) {
     RenderCall* call = (RenderCall*)param;
     switch (call->action) {
-    case RENDER_START: call->result = sv_render_start(call->overwrite); break;
+    case RENDER_START: call->result = sv_render_start(call->overwrite, call->destination, call->filename); break;
     case RENDER_STATUS: call->result = sv_render_status(); break;
     case RENDER_ABORT: call->result = sv_render_abort(); break;
     case RENDER_BUSY: call->busy = sv_render_busy(); break;
@@ -704,8 +708,12 @@ static void render_call_on_ui(void* param) {
 static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* action_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "action") : NULL;
     yyjson_val* overwrite_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "overwrite") : NULL;
-    if (!action_val || yyjson_obj_size(arguments) != 1 + (overwrite_val ? 1u : 0u)) {
-        return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional \"overwrite\".");
+    yyjson_val* destination_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "destination") : NULL;
+    yyjson_val* filename_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "filename") : NULL;
+    size_t known = 1u + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u);
+    if (!action_val || yyjson_obj_size(arguments) != known) {
+        return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional "
+                          "\"overwrite\", \"destination\" and \"filename\".");
     }
     const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
     bool wait = action && strcmp(action, "wait") == 0;
@@ -723,6 +731,28 @@ static ToolResult tool_render(yyjson_val* arguments) {
         return tool_error("Invalid arguments: \"overwrite\" is a boolean and only goes with action \"start\".");
     }
     call.overwrite = overwrite_val && yyjson_get_bool(overwrite_val);
+    if (destination_val) {
+        if (call.action != RENDER_START || !valid_json_cstr(destination_val) || !yyjson_get_len(destination_val)
+            || yyjson_get_len(destination_val) > RENDER_DESTINATION_MAX) {
+            return tool_error("Invalid arguments: \"destination\" is a folder path (absolute, at most 1024 bytes) "
+                              "and only goes with action \"start\".");
+        }
+        call.destination = yyjson_get_str(destination_val);
+    }
+    if (filename_val) {
+        const char* name = valid_json_cstr(filename_val) ? yyjson_get_str(filename_val) : NULL;
+        size_t length = name ? strlen(name) : 0;
+        bool plain = call.action == RENDER_START && length > 0 && length <= RENDER_FILENAME_MAX
+                     && name[length - 1] != '.' && name[length - 1] != ' ';
+        for (size_t i = 0; plain && i < length; i++) {
+            plain = (unsigned char)name[i] >= 0x20 && !strchr("<>:\"/\\|?*", name[i]);
+        }
+        if (!plain) {
+            return tool_error("Invalid arguments: \"filename\" is a file name without folder or extension (at most "
+                              "200 bytes, none of <>:\"/\\|?*) and only goes with action \"start\".");
+        }
+        call.filename = name;
+    }
 
     if (wait) {
         ULONGLONG started = GetTickCount64();
@@ -832,13 +862,17 @@ static const Tool g_tools[] = {
       "Export audio files with the project's render settings, as the Render panel's \"Export to Files\" does (Lua "
       "cannot render). The settings (destination folder, file name, format, sample rate, which tracks or the mix) "
       "come from the host's Render panel and are saved with the project. action \"start\" begins the export and "
-      "returns {files, overwriting} at once; existing output files are replaced only with overwrite=true. "
+      "returns {files, overwriting} at once; existing output files are replaced only with overwrite=true. With "
+      "\"start\", destination (an existing absolute folder) and filename (no folder or extension) first replace the "
+      "project's export folder and file name, as typing them into the panel does; they stay set. "
       "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, lastExport: {files: [{path, "
       "written}], aborted}|null} (\"waiting\" means the host still synthesizes). \"wait\" blocks until the export "
       "ends (at most 300 s) and then returns the status. \"abort\" stops a running export, as the panel's Abort button.",
       "{\"type\":\"object\",\"properties\":{"
       "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"abort\"]},"
-      "\"overwrite\":{\"type\":\"boolean\"}"
+      "\"overwrite\":{\"type\":\"boolean\"},"
+      "\"destination\":{\"type\":\"string\"},"
+      "\"filename\":{\"type\":\"string\"}"
       "},\"required\":[\"action\"],\"additionalProperties\":false}",
       tool_render },
 };

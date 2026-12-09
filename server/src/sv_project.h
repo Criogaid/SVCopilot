@@ -28,6 +28,12 @@ SvProjectResult sv_project_save(const char* path, bool overwrite);
  */
 SvProjectResult sv_project_add_audio_track(const char* path);
 
+/**
+ * Drop one reference to a host juce::String (such as one from sv_host_string_from_utf8). Does nothing when the
+ * host is not verified. UI thread.
+ */
+void sv_host_string_release(const char* text);
+
 /** State of an open the host has not finished yet (owned by the caller, released by poll or abandon). */
 typedef struct {
     void* document;

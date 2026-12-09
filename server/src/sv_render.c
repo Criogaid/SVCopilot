@@ -18,9 +18,12 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wctype.h>
 #include "yyjson.h"
 #include "sv_lua.h"
+#include "sv_project.h"
 #include "sv_render.h"
+#include "sv_voice.h"
 
 /* Panel call sites whose bytes pin every offset and callee below. */
 #define RVA_DOC_PROJECT_SITE      0x00bdcc42u
@@ -46,6 +49,7 @@
 #define DOCUMENT_FIELD_AUDIO      0x2a68
 #define AUDIO_FIELD_ENGINE        0x01c8
 #define PROJECT_FIELD_RENDER_DIR  0x0100
+#define PROJECT_FIELD_RENDER_NAME 0x0108      /* juce::String; the .svp loader and writer keep it next to the folder */
 #define ENGINE_FIELD_SYNTH        0x0010
 #define ENGINE_FIELD_SOURCE       0x0018
 #define ENGINE_FIELD_SAVED_RATE   0x2e418
@@ -265,9 +269,47 @@ static yyjson_mut_val* string_list(yyjson_mut_doc* out, char** items, int count)
     return list;
 }
 
-static SvRenderResult start_checked(uint8_t* engine, const uint8_t* project, bool overwrite) {
+/* Replace one of the project's render settings (a juce::String field) with a copy of text. */
+static bool set_project_string(uint8_t* project, size_t field, const char* text) {
+    const char* assigned = sv_host_string_from_utf8(text);
+    if (!assigned || assigned == sv_host_empty_string()) return false;
+    const char* previous = InterlockedExchangePointer((void* volatile*)(project + field), (void*)assigned);
+    sv_host_string_release(previous);
+    return true;
+}
+
+/* Store a new export folder and/or file name in the project, as typing them into the Render panel does (they are
+   saved with the project). The folder must be an existing absolute folder. NULL keeps a setting. */
+static const char* set_render_output(uint8_t* project, const char* folder, const char* name) {
+    if (!sv_host_readable(project + PROJECT_FIELD_RENDER_DIR,
+                          PROJECT_FIELD_RENDER_NAME + sizeof(char*) - PROJECT_FIELD_RENDER_DIR)) {
+        return "Could not read the project's render settings.";
+    }
+    if (folder) {
+        wchar_t wide[MAX_PATH * 2];
+        DWORD attributes = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, folder, -1, wide, MAX_PATH * 2)
+                           ? GetFileAttributesW(wide) : INVALID_FILE_ATTRIBUTES;
+        bool absolute = attributes != INVALID_FILE_ATTRIBUTES
+                        && ((iswalpha(wide[0]) && wide[1] == L':' && (wide[2] == L'\\' || wide[2] == L'/'))
+                            || (wide[0] == L'\\' && wide[1] == L'\\'));
+        if (!absolute || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+            return "\"destination\" must be an existing folder given as an absolute path.";
+        }
+        if (!set_project_string(project, PROJECT_FIELD_RENDER_DIR, folder)) return "Could not set the export folder.";
+    }
+    if (name && !set_project_string(project, PROJECT_FIELD_RENDER_NAME, name)) return "Could not set the file name.";
+    return NULL;
+}
+
+static SvRenderResult start_checked(uint8_t* engine, uint8_t* project, bool overwrite, const char* folder_setting,
+                                    const char* name_setting) {
     if (engine_flag(engine, ENGINE_FIELD_BUSY)) {
         return render_error("The host is already exporting; check it with action \"status\" or stop it with \"abort\".");
+    }
+    if (folder_setting || name_setting) {
+        const char* bad = project ? set_render_output(project, folder_setting, name_setting)
+                                  : "Could not read the project's render settings.";
+        if (bad) return render_error(bad);
     }
     const char* folder = project && sv_host_readable(project + PROJECT_FIELD_RENDER_DIR, sizeof(char*))
                          ? *(const char* const*)(project + PROJECT_FIELD_RENDER_DIR) : NULL;
@@ -349,13 +391,13 @@ static SvRenderResult start_checked(uint8_t* engine, const uint8_t* project, boo
     return render_json(out);
 }
 
-SvRenderResult sv_render_start(bool overwrite) {
+SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name) {
     const char* problem = verify_render_host();
     if (problem) return render_error(problem);
     uint8_t* project = NULL;
     uint8_t* engine = render_engine(&project);
     if (!engine) return render_error("No project window with a render engine is open in the host.");
-    return start_checked(engine, project, overwrite);
+    return start_checked(engine, project, overwrite, folder, name);
 }
 
 /* Whether a file was written since the export started. */

@@ -146,6 +146,10 @@ static void host_string_release(const char* text) {
     if (InterlockedDecrement(count) == -1) ((HostFreeFn)(sv_host_base() + RVA_HOST_FREE))((void*)count);
 }
 
+void sv_host_string_release(const char* text) {
+    if (!verify_project_host()) host_string_release(text);
+}
+
 /* Copy a host string as wide text; false when unreadable or longer than cap. */
 static bool host_string_to_wide(const char* text, wchar_t* out, int cap) {
     char* utf8 = malloc(PATH_MAX_UTF8);
