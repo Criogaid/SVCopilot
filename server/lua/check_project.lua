@@ -2,7 +2,10 @@
 -- 返回 { summary, findings, modeGroups }；modeGroups 列出设了组级声线的非主组，
 -- 由 DLL 原生读取 vocalModeInherited 后补充 inherited_modes_ignored 并删除该字段。
 local Q = SV.QUARTER
-local MODE_STEPS = { [0] = true, [20] = true, [25] = true, [50] = true, [80] = true, [100] = true, [150] = true }
+-- Steps seen in the reference projects (docs/sv-tuning-guide.md section 2): the author's 0/20/25/50/80/100/150
+-- plus the community projects' 5/15/30/35/60/70.
+local MODE_STEPS = { [0] = true, [5] = true, [15] = true, [20] = true, [25] = true, [30] = true, [35] = true,
+  [50] = true, [60] = true, [70] = true, [80] = true, [100] = true, [150] = true }
 local project = SV:getProject()
 local findings, modeGroups = {}, {}
 local warnings, infos = 0, 0
@@ -73,7 +76,7 @@ for ti = 1, project:getNumTracks() do
           if p ~= t or t ~= r then
             add("info", "mode_components_differ", ti, tname, gi, gname, string.format("%s pitch/timbre/pronunciation = %s/%s/%s; the guide uses equal values", name, p, t, r))
           elseif not MODE_STEPS[p] then
-            add("info", "mode_off_step", ti, tname, gi, gname, name .. " = " .. p .. "; the guide uses 0/20/25/50/80/100/150")
+            add("info", "mode_off_step", ti, tname, gi, gname, name .. " = " .. p .. "; not a step seen in the reference projects (0/5/15/20/25/30/35/50/60/70/80/100/150)")
           end
         end
         if active > 3 then
