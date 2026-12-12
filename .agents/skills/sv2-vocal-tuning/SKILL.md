@@ -22,6 +22,7 @@ description: 在专用 SynthV 宿主里按一轮一类改动调教演唱（声�
 - **一轮只改一类**，这一类改动在工程里是一步撤销（脚本开头调用一次 `newUndoRecord()`）。需要改别的类时写进“下一步建议”。
 - **文件**：每个变体另存为新文件 `output/kagiri-full/kagiri.<主题>-NN[a|b|c].svp`，编号用 prompt 给的，不覆盖已有文件。所有中间文件放在 `loop/rNN/` 里。
 - **宿主**：只用下面的 `host.py` 启停。启动前确认没有别的 `synthv-studio.exe` 在运行；有的话不启动，在报告里写明并结束本轮，因为那可能是用户自己的会话。不按进程名结束任何 SynthV 进程。
+- **每条 bash 命令都设 `timeout`**（一次性分析脚本一般 120 秒以内），因为没有超时的命令一旦卡住，整轮就停在那里没人发现。例如 `x in range(a, b)` 里的 `x` 是浮点数时，Python 会逐个遍历，范围是 blick 量级（几十亿）时等于死循环；比较区间要写成 `a <= x < b`。
 - **自己完成本轮，不开 subagent**。确实需要分出子任务时，只能用 `openai/gpt-6.3-astra`、thinking `max`，并在报告里写明派了什么、为什么。
 - 不改 `server/`、`tools/`、`docs/`、`.agents/`，不提交 git。想要的工具或文档改动写进报告的“MCP 反馈”或“可沉淀的经验”。
 
@@ -30,7 +31,8 @@ description: 在专用 SynthV 宿主里按一轮一类改动调教演唱（声�
 1. **开宿主**：`python -X utf8 output/kagiri-full/analysis/host.py start`，输出 `started <pid> <version>`。用 `sv_host_info` 确认 pid 一致。
 2. **打开基线**：`sv_open_project`，`path` 为基线的绝对路径（见 LEDGER）。用 `sv_project_overview` 核对轨道和音符数与 LEDGER 一致。
 3. **做变体**：每个变体从基线开始（重新 `sv_open_project` 基线，`discardChanges=true`），用 `sv_eval` 改，再用 `sv_save_project` 带 `path` 另存。先读后写：一次 `sv_eval` 读出需要的数据（`SVMCP.writeJson` 写到 `loop/rNN/`），在宿主外计算，再一次 `sv_eval` 用 `SVMCP.readJson` 写回。
-4. **渲染**：`sv_render` 的 `start`（`destination` 为 `loop/rNN/` 的绝对路径，`filename` 用变体名），再 `wait` 到写完。基线要在**同一个宿主会话**里重新渲染一份作对照，不要用以前的渲染，因为换一个宿主会话后，部分段落的合成结果会变（见 LEDGER“已知的宿主与声库事实”）。
+4. **渲染**：写入并另存后，**先在当前状态渲染变体，再重开别的工程**。写入后立即重开，被改的组可能留下旧音频，而且之后怎么渲染都不会自愈、不报错。只改了组参数（响度、张力等）时，用分轨按组核对渲染里确实出现了预期的变化。
+   `sv_render` 的 `start`（`destination` 为 `loop/rNN/` 的绝对路径，`filename` 用变体名），再 `wait` 到写完。基线要在**同一个宿主会话**里重新渲染一份作对照，不要用以前的渲染，因为换一个宿主会话后，部分段落的合成结果会变（见 LEDGER“已知的宿主与声库事实”）。
    - 写了组级声线模式的变体，用 `sv_check_project` 核对：它按组名报出设了模式却仍在继承的组，这种组的模式不会生效。
 5. **守卫与评分**：用 `output/tuning-kit/` 里的工具（用法见其 README）：
    - 工程守卫：变体对基线的冻结内容必须零差异；
