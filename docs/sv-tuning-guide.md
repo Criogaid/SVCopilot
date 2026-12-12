@@ -44,6 +44,7 @@
   - Maihime 只有 `tension` 9 个点；
   - 今年夏天几乎为 0。
 - 力度、音色差异全部通过组级 `voice` 参数实现（Lua：`ref:setVoice{...}`）。
+- 在 2.3.1.0 的 AVER AI 2 上，用同一组四个音逐项渲染：组里没有对应键时，只改轨道主引用的 `paramLoudness`、`paramTension`、`paramBreathiness` 或 `paramGender`，波形与基准的相对均方根差均小于百万分之一。把同一数值写在组引用上，四项均生效，响度设为 `-10` 时实测下降 10 dB。需要同轨各组使用相同数值时，把数值写到各组；声线模式的继承见第 2 节。
 - 社区对照：27 个工程中 24 个没有任何参数自动化点，组级 `param*` 也只有 4 个工程用（`paramLoudness` +1.75…+5，`paramTension` 0.18–0.2，`paramGender` 0.05–0.22，`paramBreathiness` 约 -0.1）。SV1 格式的社区工程正相反，`tension`、`loudness`、`voicing` 动辄几百到上千个点，并大量使用 `tF0*`/`dF0*` 音符属性，印证这是 SVR2 时代的手法。
 
 | 参数 | 实测取值 | 用法 |
@@ -55,11 +56,12 @@
 | `paramToneShift` | `±100` | 角色音色区分（皆大欢喜） |
 | `singers` / `spacing` | `5` / `0.7`（文件里是 `choirNumStems` / `choirSeatingSeparation`） | 合唱叠层，用于喊声 |
 
-- 逐音符画 `loudness`、`tension`、`breathiness`、`mouthOpening`、`vibratoEnv` 小起伏不是作者的做法，也不要以"一音符一点"的方式批量生成。
+- 参考工程不在每个音符上画 `loudness`、`tension`、`breathiness`、`mouthOpening`、`vibratoEnv` 的小起伏，也不要以"一音符一点"的方式批量生成曲线。为句尾释放、长音张力弧线这类明确目的，在少数音符上画局部曲线是允许的：写明目的，渲染后经 A/B 验证。
 
 ## 4. 音高
 
 - SV2 作品完全依赖 SVR3 自动音高：Borderline、Maihime、今年夏天的 `pitchDelta` 都是 0，`pitchControls` 也基本为 0。
+- 这是参考工程的常态，不是禁令。自动音高已经合适的地方不要画。为句尾、滑音、高音补偿这类明确目的，可以在原有曲线上叠加局部 `pitchDelta`，范围只限目标音符，写明目的并经 A/B 验证。不要整句或整曲批量生成。
 - 皆大欢喜的 294 个 `pitchControls` 是密集曲线；它的 `pitchDelta` 绝对值 p90 只有 0.55 音分，看起来是从旧工程转换来的，不作为常规手法。
 - 颤音只用音符属性 `dF0VbrMod` 点调（取值 0 或 2，例如 `note:setAttributes({dF0VbrMod = 2})`）。不全局画 `vibratoEnv`。
   - 社区对照：社区工程同样只在个别音符上设 `dF0VbrMod`（5 个工程共 17 个音符），取值除 0 外还有 0.6、1.2、1.38、1.5 这样的中间值，需要更轻的颤音时可以用。
@@ -114,7 +116,7 @@
 
 ## 10. 特殊效果：growl、气泡音、喉音
 
-正常演唱不画 `pitchDelta`（见第 4 节）。只有需要嘶吼、气泡音这类效果时，才在目标音符范围内写自动化。下面的写法来自 Turbo49 的 `ManualGrowl.lua`（MIT，社区脚本，本项目未实测听感）：
+嘶吼、气泡音这类效果要在目标音符范围内写密集的自动化，和第 4 节的局部修正不同。下面的写法来自 Turbo49 的 `ManualGrowl.lua`（MIT，社区脚本，本项目未实测听感）：
 
 | 效果 | 写法（组内 blick，`Q = SV.QUARTER`） |
 |---|---|
@@ -133,9 +135,9 @@
 
 1. 每句歌词一个组，组名等于歌词；和声组名带 `h/`。
 2. 每组声线模式只开 1 个（最多 3 个），三个分量相同且取整档；用 `sv_vocal_mode_inheritance` 确认设了模式的组 `vocalModeInherited = false`。
-3. 动态写在 `paramLoudness/Tension/Breathiness/Gender` 等组级参数上，没有逐音符参数曲线。
-4. 没有画 `pitchDelta`；颤音只用 `dF0VbrMod` 点调。
-5. 旋律包含切分、三连音或 32 分弱起等节奏变化，八分音符占比不超过约 60%。没有随机时间抖动。
+3. 动态以 `paramLoudness/Tension/Breathiness/Gender` 等组级参数为主。局部参数曲线只出现在有明确目的的少数音符上，没有批量的"一音符一点"。
+4. `pitchDelta` 只用于有明确目的的局部修正，或第 10 节的特殊效果。颤音只用 `dF0VbrMod` 点调。
+5. 写原创旋律时，旋律包含切分、三连音或 32 分弱起等节奏变化，八分音符占比不超过约 60%；翻唱照原曲扒，不受此限。任何情况下都没有随机时间抖动。
 6. 助词 `は/へ/を` 和英语词的音素已手动指定。
 7. 和声在主唱下方三度或四度为主；连续的二度要去掉。
 8. SV 内 `pan = 0`；混音、摆位在外部完成。
