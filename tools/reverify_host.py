@@ -15,8 +15,8 @@ Workflow:
         silences and overlapping notes, its call site, its closure (vtable, call, delete, group count)
         and the answer handler.
       * sv_render.c: the Render panel's call sites (export button, start and its failure cleanup, abort,
-        progress timer) with the engine, project and synthesizer offsets and every callee they pin, and the
-        host's output-file listers.
+        progress timer), the engine's wait for synthesis (the synthesizer's pending-job count), with the
+        engine, project and synthesizer offsets and every callee they pin, and the host's output-file listers.
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
   - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c / sv_render.c, rebuilds server/dwmapi.dll,
@@ -665,7 +665,8 @@ def string_functions(idx, text):
 
 
 def locate_render_constants(idx):
-    """sv_render.c: the Render panel's export, start, failure, abort and progress sites, and the output-file listers."""
+    """sv_render.c: the Render panel's export, start, failure, abort and progress sites, the engine's wait for
+    synthesis, and the output-file listers."""
     found, problems = {}, []
 
     def one_site(label, text, pattern):
@@ -782,6 +783,16 @@ def locate_render_constants(idx):
         found["ENGINE_FIELD_SOURCE"] = m.group(3)[0]
         found["SOURCE_SLOT_POSITION"] = m.group(4)[0]
         found["SOURCE_SLOT_LENGTH"] = m.group(5)[0]
+    # The engine's time-slice callback (reached through a vtable, no string): with busy set and pending set, it calls
+    # the synthesizer's pending-job count and keeps waiting while the count is positive.
+    m = one_site("SYNTH_WAIT_SITE", None,
+                 rb"\x0f\xb6\x81(....)\x84\xc0\x74.\x0f\xb6\x81(....)\x45\x33\xed\x84\xc0\x74.\x48\x8b\x49(.)"
+                 rb"\xe8(....)\x85\xc0\x7f.")
+    if m:
+        same("ENGINE_FIELD_BUSY", i32(m.group(1)))
+        same("ENGINE_FIELD_PENDING", i32(m.group(2)))
+        same("ENGINE_FIELD_SYNTH", m.group(3)[0])
+        found["RVA_SYNTH_PENDING"] = call_target(m, 4)
     # The .svp writer reads the render folder and file name from the render settings (a struct inside the project)
     # right before writing each key: `mov rax, [r13+disp8]` ... `lea rax, [key]`. The file name field's distance
     # from the folder field carries over to the project's own field offsets.

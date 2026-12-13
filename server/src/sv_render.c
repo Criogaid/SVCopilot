@@ -8,6 +8,9 @@
  *   engine's own time-slice callback then waits for synthesis, writes the files and clears the flags; no panel is
  *   involved, so this module performs the same steps without one. When prepare fails, the routine clears the
  *   engine's writer arrays; this module does the same.
+ * - That callback waits while the synthesizer still has jobs: it calls the synthesizer's pending count (which
+ *   locks each synthesis unit's critical section in turn) and writes only once the count is zero. This module reads
+ *   the same count, so that sv_open_project can wait for the open project's synthesis to finish.
  * - "Abort" sets the engine's abort flag and wakes its bounce thread; progress is the engine source's read
  *   position over its total length, as the panel shows it.
  *
@@ -32,12 +35,14 @@
 #define RVA_FAIL_SITE             0x00bdd7bfu
 #define RVA_ABORT_SITE            0x00bdd667u
 #define RVA_PROGRESS_SITE         0x00bd8deeu
+#define RVA_SYNTH_WAIT_SITE       0x0099f306u   /* the engine's time-slice callback: busy, pending, count jobs */
 #define RVA_EXISTING_HEAD         0x0099e710u
 #define RVA_EXISTING_TAIL         0x0099e845u
 
 /* Callees, as the sites above call them. */
 #define RVA_RENDER_PREPARE        0x0099e870u   /* bool (engine) */
 #define RVA_SYNTH_SET_RATE        0x009a5a60u   /* void (synth, double) */
+#define RVA_SYNTH_PENDING         0x009a5ad0u   /* int (synth): synthesis jobs not yet done */
 #define RVA_RENDER_LIST_EXISTING  0x0099e710u   /* void (engine, StringArray* existing output files) */
 #define RVA_RENDER_LIST_OUTPUTS   0x0099e460u   /* void (engine, StringArray* all output files) */
 #define RVA_STRING_ARRAY_CLEAR    0x00867b60u   /* void (StringArray*): releases the elements */
@@ -103,6 +108,11 @@ static const uint8_t BYTES_PROGRESS_SITE[] = {
     0x28,0x0f,0x57,0xf6,0xf2,0x48,0x0f,0x2a,0xf0,0x48,0x8b,0x43,0x18,0x48,0x8d,0x4b,
     0x18,0xff,0x50,0x30,0x0f,0x57,0xc9,0xf2,0x48,0x0f,0x2a,0xc8,
 };
+static const uint8_t BYTES_SYNTH_WAIT_SITE[] = {
+    0x0f,0xb6,0x81,0xd0,0xe4,0x02,0x00,0x84,0xc0,0x74,0xc5,0x0f,0xb6,0x81,0xd1,0xe4,
+    0x02,0x00,0x45,0x33,0xed,0x84,0xc0,0x74,0x17,0x48,0x8b,0x49,0x10,0xe8,0xa8,0x67,
+    0x00,0x00,0x85,0xc0,0x7f,0xaa,
+};
 static const uint8_t BYTES_EXISTING_HEAD[] = {
     0x48,0x89,0x5c,0x24,0x08,0x55,0x56,0x57,0x41,0x56,0x41,0x57,0x48,0x83,0xec,0x40,
     0x4c,0x8b,0xf2,0x33,0xc0,0x48,0x89,0x44,0x24,0x28,0x48,0x89,0x44,0x24,0x30,0x48,
@@ -127,6 +137,7 @@ typedef void (*ArrayClearFn)(void* array);
 typedef void (*HeapFreeFn)(void* block);
 typedef void (*ThreadStopFn)(void* thread, double milliseconds);
 typedef int64_t (*SourceIntFn)(void* source);
+typedef int (*SynthPendingFn)(void* synth);
 
 /* The latest export started here, for sv_render_status. Touched on the UI thread only. */
 static struct {
@@ -166,6 +177,7 @@ static const char* verify_render_host(void) {
         || !site_matches(RVA_FAIL_SITE, BYTES_FAIL_SITE, sizeof(BYTES_FAIL_SITE))
         || !site_matches(RVA_ABORT_SITE, BYTES_ABORT_SITE, sizeof(BYTES_ABORT_SITE))
         || !site_matches(RVA_PROGRESS_SITE, BYTES_PROGRESS_SITE, sizeof(BYTES_PROGRESS_SITE))
+        || !site_matches(RVA_SYNTH_WAIT_SITE, BYTES_SYNTH_WAIT_SITE, sizeof(BYTES_SYNTH_WAIT_SITE))
         || !site_matches(RVA_EXISTING_HEAD, BYTES_EXISTING_HEAD, sizeof(BYTES_EXISTING_HEAD))
         || !site_matches(RVA_EXISTING_TAIL, BYTES_EXISTING_TAIL, sizeof(BYTES_EXISTING_TAIL))) {
         render_problem = "Host code at a render export location does not match verified 2.3.1.0 bytes.";
@@ -410,6 +422,21 @@ static bool written_since(const char* path, const FILETIME* since) {
     return CompareFileTime(&data.ftLastWriteTime, since) >= 0;
 }
 
+/* The engine's synthesizer, or NULL. */
+static void* engine_synth(const uint8_t* engine) {
+    uint8_t* synth = *(uint8_t* const*)(engine + ENGINE_FIELD_SYNTH);
+    return synth && sv_host_readable(synth, SYNTH_FIELD_RATE + sizeof(double)) ? synth : NULL;
+}
+
+int sv_render_synth_pending(void) {
+    if (verify_render_host()) return -1;
+    uint8_t* engine = render_engine(NULL);
+    void* synth = engine ? engine_synth(engine) : NULL;
+    if (!synth) return -1;
+    int pending = ((SynthPendingFn)host_fn(RVA_SYNTH_PENDING))(synth);
+    return pending < 0 ? 0 : pending;
+}
+
 SvRenderResult sv_render_status(void) {
     const char* problem = verify_render_host();
     if (problem) return render_error(problem);
@@ -437,6 +464,13 @@ SvRenderResult sv_render_status(void) {
         }
     }
     if (!have_progress) yyjson_mut_obj_add_null(out, root, "progress");
+    void* synth = engine_synth(engine);
+    if (synth) {
+        int pending = ((SynthPendingFn)host_fn(RVA_SYNTH_PENDING))(synth);
+        yyjson_mut_obj_add_int(out, root, "synthesisJobs", pending < 0 ? 0 : pending);
+    } else {
+        yyjson_mut_obj_add_null(out, root, "synthesisJobs");
+    }
     if (g_last.started) {
         yyjson_mut_val* last = yyjson_mut_obj(out);
         yyjson_mut_val* files = yyjson_mut_arr(out);

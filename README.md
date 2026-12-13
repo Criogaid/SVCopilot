@@ -14,8 +14,8 @@
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
 | `sv_vocal_mode_inheritance` | 读取或设置分组是否继承轨道声线模式（`vocalModeInherited`，Lua 无法读写；支持撤销）。`sv_eval` 脚本内可直接调用 `SVMCP.setVocalModeInherited(ref, inherited)`，并入脚本的撤销记录 |
 | `sv_save_project` | 用宿主自己的“保存”保存当前工程（Lua 无法保存）。不带 `path` 存回当前文件；带绝对 `.svp` 路径则另存并切换到新文件，覆盖其他已有文件需 `overwrite=true` |
-| `sv_open_project` | 用宿主自己的“打开最近文件”打开另一个 `.svp` 工程替换当前工程（Lua 无法打开工程）。当前工程有未保存修改时拒绝，除非 `discardChanges=true`；宿主询问“短暂停顿间隙或重叠音符过多，是否清理”时由 `noteCleanup` 代答：默认 `keep`（不动，等同“我会手动处理”），`clean` 交给宿主自动清理（工程随后算未保存），`ask` 照旧弹框；其他询问（如 SV1 格式转换）最多等 60 秒由用户在宿主窗口作答，宿主另有窗口未关时拒绝调用；SV1 转换丢掉的轨道声线设置以 `lostTrackVoices` 返回 |
-| `sv_render` | 用宿主 Render 面板的“导出到文件”按工程里存的渲染设置（导出目录、文件名、格式、导出哪些轨或混音）导出音频（Lua 无法渲染）。`start` 立即返回将写出的文件，已有同名文件时须 `overwrite=true`；`status` 返回进度，`wait` 等到导出结束（最多 300 秒），`abort` 中止。`start` 可带 `destination`（已存在的绝对目录）与 `filename`（不含目录和扩展名），先改写工程的导出目录与文件名（与在面板里填写相同，随工程保存）；工程没设导出目录且未传 `destination` 时报错 |
+| `sv_open_project` | 用宿主自己的“打开最近文件”打开另一个 `.svp` 工程替换当前工程（Lua 无法打开工程）。打开前先等宿主把当前工程合成完（最多 180 秒，超时报错）：合成中途换工程，改过的组可能在新工程的导出里留着旧音频。当前工程有未保存修改时拒绝，除非 `discardChanges=true`；宿主询问“短暂停顿间隙或重叠音符过多，是否清理”时由 `noteCleanup` 代答：默认 `keep`（不动，等同“我会手动处理”），`clean` 交给宿主自动清理（工程随后算未保存），`ask` 照旧弹框；其他询问（如 SV1 格式转换）最多等 60 秒由用户在宿主窗口作答，宿主另有窗口未关时拒绝调用；SV1 转换丢掉的轨道声线设置以 `lostTrackVoices` 返回 |
+| `sv_render` | 用宿主 Render 面板的“导出到文件”按工程里存的渲染设置（导出目录、文件名、格式、导出哪些轨或混音）导出音频（Lua 无法渲染）。`start` 立即返回将写出的文件，已有同名文件时须 `overwrite=true`；`status` 返回进度和待合成任务数 `synthesisJobs`，`wait` 等到导出结束（最多 300 秒），`abort` 中止。`start` 可带 `destination`（已存在的绝对目录）与 `filename`（不含目录和扩展名），先改写工程的导出目录与文件名（与在面板里填写相同，随工程保存）；工程没设导出目录且未传 `destination` 时报错 |
 | `sv_add_audio_track` | 用宿主自己的“导入音频”把音频文件（如伴奏）加为末尾的新音频轨，一步撤销（Lua 无法新建音频轨）。音频从工程开头开始，之后用 `sv_eval` 移动主引用的 `setTimeOffset` |
 
 ## 构建与接入

@@ -22,14 +22,21 @@ typedef struct {
 SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name);
 
 /**
- * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"lastExport":{...}|null}. "waiting" means the host
- * still synthesizes before it writes. lastExport describes the latest export started through sv_render_start:
+ * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"synthesisJobs":n|null,"lastExport":{...}|null}.
+ * "waiting" means the host still synthesizes before it writes; synthesisJobs is the synthesizer's count of jobs not
+ * yet done, export or not. lastExport describes the latest export started through sv_render_start:
  * its files, whether each was written since, and whether it was aborted. Must run on UI thread.
  */
 SvRenderResult sv_render_status(void);
 
 /** Ask a running export to stop, as the panel's "Abort" button does. {"aborted":bool}. Must run on UI thread. */
 SvRenderResult sv_render_abort(void);
+
+/**
+ * The synthesizer's count of synthesis jobs not yet done for the open project (the count the host's export waits
+ * on), or -1 when the host cannot be read. Must run on UI thread.
+ */
+int sv_render_synth_pending(void);
 
 /** Whether an export is running (false when the host cannot be read). Must run on UI thread. */
 bool sv_render_busy(void);

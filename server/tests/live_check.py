@@ -717,6 +717,8 @@ def check_render(folder):
     render_folder.mkdir()
     file_name_source = "return SV:getProject():getFileName()"
     wait_timeout_seconds = 310
+    open_timeout_seconds = 250  # 合成最多 180 秒，加载最多 60 秒，另留通信时间。
+    idle = {"state": "idle", "progress": None, "synthesisJobs": 0, "lastExport": None}
 
     def expect_refusal(tool, arguments, reason):
         result = rpc("tools/call", {"name": tool, "arguments": arguments})["result"]
@@ -729,9 +731,18 @@ def check_render(folder):
         assert Path(saved["path"]) == path, saved
 
     def open_fixture(path):
-        opened = call_tool("sv_open_project", {"path": str(path)})
+        started = time.monotonic()
+        opened = call_tool("sv_open_project", {"path": str(path)}, timeout=open_timeout_seconds)
+        elapsed_seconds = time.monotonic() - started
         assert Path(opened["path"]) == path, opened
         assert Path(eval_lua(file_name_source)) == path, opened
+        return elapsed_seconds
+
+    def render_status(action="status"):
+        status = call_tool("sv_render", {"action": action}, timeout=wait_timeout_seconds)
+        jobs = status["synthesisJobs"]
+        assert type(jobs) is int and jobs >= 0, status
+        return status
 
     def start_export(filename, **arguments):
         started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
@@ -740,23 +751,21 @@ def check_render(folder):
         return started["files"][0]
 
     def wait_for_export(path):
-        status = call_tool("sv_render", {"action": "wait"}, timeout=wait_timeout_seconds)
+        status = render_status("wait")
         assert status == {
-            "state": "idle",
-            "progress": None,
+            **idle,
             "lastExport": {"files": [{"path": path, "written": True}], "aborted": False},
         }, status
         wav_header_bytes = 44
         assert Path(path).stat().st_size > wav_header_bytes, status
 
-    idle = {"state": "idle", "progress": None, "lastExport": None}
-    assert call_tool("sv_render", {"action": "status"}) == idle
+    assert render_status() == idle
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": False}
     expect_refusal("sv_render", {"action": "start"}, "The project has no export folder.")
     bad_destination = '"destination" must be an existing folder given as an absolute path.'
     for destination in (".", str(folder / "missing-render-folder")):
         expect_refusal("sv_render", {"action": "start", "destination": destination}, bad_destination)
-        assert call_tool("sv_render", {"action": "status"}) == idle
+        assert render_status() == idle
     assert not list(render_folder.iterdir()), render_folder
 
     first_output = start_export("live render 01", destination=str(render_folder))
@@ -770,11 +779,11 @@ def check_render(folder):
     config = json.loads(short_project.read_bytes().rstrip(b"\0"))["renderConfig"]
     assert config["destination"] == str(render_folder) and config["filename"] == short_name, config
 
-    # 加入长音符组，给忙碌状态的检查留出时间。
-    eval_lua("""
+    def add_render_group(note_count):
+        eval_lua(f"""
 local project = SV:getProject()
 local track = project:getTrack(1)
-local noteCount = 1200
+local noteCount = {note_count}
 project:newUndoRecord()
 local group = SV:create("NoteGroup")
 group:setName("mcp live render")
@@ -791,12 +800,15 @@ ref:setTarget(group)
 track:addGroupReference(ref)
 ref:setTimeRange(0, noteCount * SV.QUARTER)
 """)
+
+    # 加入长音符组，给忙碌状态的检查留出时间。
+    add_render_group(1200)
     long_project = folder / "render-long.svp"
     save_fixture(long_project)
     open_fixture(long_project)
 
     long_output = start_export("live render long")
-    running = call_tool("sv_render", {"action": "status"})
+    running = render_status()
     assert running["state"] in ("waiting", "rendering"), running
     progress = running["progress"]
     if running["state"] == "waiting":
@@ -811,19 +823,48 @@ ref:setTimeRange(0, noteCount * SV.QUARTER)
     assert expect_refusal("sv_open_project", {"path": str(short_project)}, busy_reason) == busy_reason
     assert Path(eval_lua(file_name_source)) == long_project
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": True}
-    aborted = call_tool("sv_render", {"action": "wait"}, timeout=wait_timeout_seconds)
+    aborted = render_status("wait")
     assert aborted["state"] == "idle" and aborted["lastExport"]["aborted"] is True, aborted
 
     open_fixture(short_project)
-    before_refusal = call_tool("sv_render", {"action": "status"})
+    before_refusal = render_status()
     exists_reason = "Output files already exist; pass overwrite=true to replace them:"
     refusal = expect_refusal("sv_render", {"action": "start"}, exists_reason)
     assert short_output in refusal, refusal
-    assert call_tool("sv_render", {"action": "status"}) == before_refusal
+    assert render_status() == before_refusal
     replaced = call_tool("sv_render", {"action": "start", "overwrite": True})
     assert replaced == {"files": [short_output], "overwriting": [short_output]}, replaced
     wait_for_export(short_output)
     assert eval_lua("return 7") == 7
+
+    # 空白工程的默认轨可能没有歌手，此时改响度不会触发合成。
+    singer = call_tool("sv_list_singers")["installed"][0]["name"]
+    call_tool("sv_set_singer", {"trackIndex": 1, "singer": singer})
+    add_render_group(48)
+    # 先让建组产生的任务入队并完成，单独观察响度修改触发的合成。
+    time.sleep(0.5)
+    deadline = time.monotonic() + 180
+    while (status := render_status())["synthesisJobs"] and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert status["synthesisJobs"] == 0, status
+    eval_lua("""
+local project = SV:getProject()
+local ref = SVMCP.group(project:getTrack(1), "mcp live render")
+project:newUndoRecord()
+ref:setVoice{paramLoudness=-3}
+""")
+    # 编辑后第一次查询可能早于宿主入队。
+    deadline = time.monotonic() + 5
+    while (pending := render_status())["synthesisJobs"] == 0 and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert pending["state"] == "idle" and pending["synthesisJobs"] > 0, pending
+    edited_project = folder / "render-edited.svp"
+    save_fixture(edited_project)
+    elapsed_seconds = open_fixture(edited_project)
+    reopened = render_status()
+    print(f"  synthesis jobs: {pending['synthesisJobs']} after edit, {reopened['synthesisJobs']} after open "
+          f"({elapsed_seconds:.2f} s)")
+    assert elapsed_seconds >= 0.5, elapsed_seconds
     print("  render checks passed")
 
 

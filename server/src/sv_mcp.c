@@ -34,6 +34,8 @@
 /* 等待界面线程开始执行回调的上限；回调一旦开始就必须等它结束。 */
 #define UI_DISPATCH_SEND_TIMEOUT_MS 1000
 #define UI_DISPATCH_START_TIMEOUT_MS 30000
+/* 等待期间检查派发目标窗口是否还在的间隔。 */
+#define UI_DISPATCH_CHECK_MS 100
 
 /* 服务器接受的协议版本，第一项是客户端请求未知版本时的回答。 */
 static const char* const MCP_PROTOCOL_VERSIONS[] = { "2025-06-18", "2025-03-26" };
@@ -186,15 +188,26 @@ static HWND ui_hook_target(void) {
     return state.window;
 }
 
-/** 在宿主界面线程同步执行 callback。返回 false 表示回调没有执行。 */
-static bool ui_run(UiCallback callback, void* param) {
+/* 派发目标：已挂接的窗口，否则界面线程钩子所在的窗口。 */
+static HWND ui_dispatch_target(UINT* message) {
     if (!g_hookMessage) g_hookMessage = RegisterWindowMessageW(L"SvMcpUiDispatch");
-    UINT message = WM_SV_UI_DISPATCH;
+    *message = WM_SV_UI_DISPATCH;
     HWND window = ui_latched_window();
     if (!window) {
         window = ui_hook_target();
-        message = g_hookMessage;
+        *message = g_hookMessage;
     }
+    return window;
+}
+
+/**
+ * 在宿主界面线程同步执行 callback。返回 false 表示回调没有执行。
+ * 启动时挂接的窗口可能是随后销毁的隐藏启动画面：消息送到正在销毁的窗口会无声丢失，所以回调开始前目标窗口
+ * 消失时，把同一 token 重新发给当前目标（token 与 running 标记保证回调至多执行一次）。
+ */
+static bool ui_run(UiCallback callback, void* param) {
+    UINT message = 0;
+    HWND window = ui_dispatch_target(&message);
     if (!window) return false;
 
     HANDLE completed = CreateEventW(NULL, TRUE, FALSE, NULL);
@@ -207,9 +220,17 @@ static bool ui_run(UiCallback callback, void* param) {
     ReleaseSRWLockExclusive(&g_dispatchLock);
 
     DWORD_PTR ignored = 0;
-    SendMessageTimeoutW(window, message, (WPARAM)entry.token, 0, SMTO_NORMAL,
-                        UI_DISPATCH_SEND_TIMEOUT_MS, &ignored);
-    DWORD wait = WaitForSingleObject(completed, UI_DISPATCH_START_TIMEOUT_MS);
+    ULONGLONG started = GetTickCount64();
+    DWORD wait = WAIT_TIMEOUT;
+    while (window) {
+        SendMessageTimeoutW(window, message, (WPARAM)entry.token, 0, SMTO_NORMAL,
+                            UI_DISPATCH_SEND_TIMEOUT_MS, &ignored);
+        while ((wait = WaitForSingleObject(completed, UI_DISPATCH_CHECK_MS)) != WAIT_OBJECT_0
+               && IsWindow(window) && GetTickCount64() - started < UI_DISPATCH_START_TIMEOUT_MS) {
+        }
+        if (wait == WAIT_OBJECT_0 || GetTickCount64() - started >= UI_DISPATCH_START_TIMEOUT_MS) break;
+        window = ui_dispatch_target(&message);
+    }
     AcquireSRWLockExclusive(&g_dispatchLock);
     if (wait != WAIT_OBJECT_0 && entry.running) {
         ReleaseSRWLockExclusive(&g_dispatchLock);
@@ -631,6 +652,23 @@ static ToolResult tool_add_audio_track(yyjson_val* arguments) {
 /* How long sv_open_project waits for the host to finish, for example while it asks the user a question. */
 #define OPEN_WAIT_MS 60000
 #define OPEN_POLL_MS 200
+/*
+ * How long sv_open_project first waits for the host to finish synthesizing the open project. Opening a project while
+ * the host still synthesizes edited groups can leave those groups with their old audio in later exports of the
+ * newly opened file, with no error (seen after an sv_eval edit, sv_save_project and an immediate open of the saved
+ * file); the host's own export waits on the same count before it writes.
+ */
+#define OPEN_SYNTH_WAIT_MS 180000
+/*
+ * The host queues an edit's synthesis jobs about 90 ms after the edit (measured on 2.3.1.0), so a count of 0 right
+ * after an sv_eval edit does not mean it is done: the count must stay 0 this long before the open goes ahead.
+ */
+#define OPEN_SYNTH_SETTLE_MS 500
+#define OPEN_SYNTH_POLL_MS 100
+
+static void synth_pending_on_ui(void* param) {
+    *(int*)param = sv_render_synth_pending();
+}
 
 typedef struct {
     const char* path;
@@ -674,6 +712,26 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
 
     OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val),
                       .note_cleanup = note_cleanup };
+    ULONGLONG synth_started = GetTickCount64();
+    ULONGLONG idle_since = synth_started;
+    int pending = 0;
+    for (;;) {
+        if (!ui_run(synth_pending_on_ui, &pending)) {
+            return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+        }
+        ULONGLONG now = GetTickCount64();
+        if (pending < 0) break;   /* the host cannot be read: sv_project_open reports that itself */
+        if (pending > 0) idle_since = now;
+        else if (now - idle_since >= OPEN_SYNTH_SETTLE_MS) break;
+        if (now - synth_started >= OPEN_SYNTH_WAIT_MS) {
+            char message[256];
+            snprintf(message, sizeof(message), "The host is still synthesizing the open project (%d jobs left after "
+                     "%d s); opening now could leave edited groups with their old audio. Retry when sv_render "
+                     "status shows synthesisJobs 0.", pending, OPEN_SYNTH_WAIT_MS / 1000);
+            return tool_error(message);
+        }
+        Sleep(OPEN_SYNTH_POLL_MS);
+    }
     if (!ui_run(open_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -860,7 +918,9 @@ static const Tool g_tools[] = {
       tool_add_audio_track },
     { "sv_open_project",
       "Open a .svp project file in Synthesizer V in place of the open project, through the host's own File > Open "
-      "Recent. path is an absolute path to an existing .svp file. If the open project has unsaved changes the call "
+      "Recent. path is an absolute path to an existing .svp file. It first waits (up to 180 s) until the host has "
+      "finished synthesizing the open project: opening during synthesis can leave edited groups with their old "
+      "audio in the new project's exports. If the open project has unsaved changes the call "
       "fails unless discardChanges=true (save first with sv_save_project to keep them). When loading finds groups "
       "where more than 10% of the notes overlap the next note or end at most 1/32 note before it, the host asks how "
       "to handle them; noteCleanup answers for the user: \"keep\" (default) leaves the notes as in the file, "
@@ -884,8 +944,9 @@ static const Tool g_tools[] = {
       "returns {files, overwriting} at once; existing output files are replaced only with overwrite=true. With "
       "\"start\", destination (an existing absolute folder) and filename (no folder or extension) first replace the "
       "project's export folder and file name, as typing them into the panel does; they stay set. "
-      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, lastExport: {files: [{path, "
-      "written}], aborted}|null} (\"waiting\" means the host still synthesizes). \"wait\" blocks until the export "
+      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
+      "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
+      "synthesisJobs counts the synthesis jobs not yet done, export or not). \"wait\" blocks until the export "
       "ends (at most 300 s) and then returns the status. \"abort\" stops a running export, as the panel's Abort button.",
       "{\"type\":\"object\",\"properties\":{"
       "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"abort\"]},"

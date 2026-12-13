@@ -162,12 +162,16 @@ def check_open_project():
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
         assert result["content"][0]["text"] == reason, (arguments, result)
 
+    # 假宿主读不到合成器。四次合法请求若都误等 0.5 秒，合计至少要 2 秒。
+    started = time.monotonic()
     without_cleanup = call("sv_open_project", {"path": path})["result"]
     assert without_cleanup["isError"] is True and without_cleanup["_meta"]["sv-mcp/luaExecuted"] is False
     assert "This host build is not the verified" in without_cleanup["content"][0]["text"], without_cleanup
     for value in ("keep", "clean", "ask"):
         result = call("sv_open_project", {"path": path, "noteCleanup": value})["result"]
         assert result == without_cleanup, (value, result)
+    elapsed_seconds = time.monotonic() - started
+    assert elapsed_seconds < 1.5, elapsed_seconds
 
 
 def check_render():
