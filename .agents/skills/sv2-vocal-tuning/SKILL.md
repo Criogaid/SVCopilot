@@ -28,7 +28,7 @@ description: 在专用 SynthV 宿主里按一轮一类改动调教演唱（声�
 
 ## 流程
 
-1. **开宿主**：`python -X utf8 output/kagiri-full/analysis/host.py start`，输出 `started <pid> <version>`。用 `sv_host_info` 确认 pid 一致。从 Python 调 MCP 用 `tools/host_session.py` 的 `call_tool(name, arguments)`，各工具的默认超时已按服务端的最长等待设好，不用自己传；Pi 的工具列表里没有 SV2 工具时也照此调用。
+1. **开宿主**：`python -X utf8 output/kagiri-full/analysis/host.py start`，输出 `started <pid> <version>`。用 `sv_host_info` 确认 pid 一致。宿主会话用 `output/tuning-kit/session.py` 的 `Session`：它会核对 pid，把每次调用记进 `calls.log`，并封装了打开工程、等合成、带 `args` 跑 Lua、同次导出混音与分轨、另存。只读采集用 `output/tuning-kit/lua/read.lua`。用法见 tuning-kit README 的“专用宿主会话与只读采集”一节。本轮不要再复制上一轮的会话脚本或 `read.lua`。需要单独调 MCP 时，用 `tools/host_session.py` 的 `call_tool(name, arguments)`，各工具的默认超时已设好；Pi 的工具列表里没有 SV2 工具时也这样调。宿主中途退出时，连接会断开，`output/crash/` 里可能留有崩溃摘要：把它写进 MCP 反馈，导出按失败处理，不要凭文件存在就当成功。
 2. **打开基线**：`sv_open_project`，`path` 为基线的绝对路径（见 LEDGER）。用 `sv_project_overview` 核对轨道和音符数与 LEDGER 一致。
 3. **做变体**：每个变体从基线开始（重新 `sv_open_project` 基线，`discardChanges=true`），用 `sv_eval` 改，再用 `sv_save_project` 带 `path` 另存。先读后写：一次 `sv_eval` 读出需要的数据（`SVMCP.writeJson` 写到 `loop/rNN/`），在宿主外计算，再一次 `sv_eval` 用 `SVMCP.readJson` 写回。路径、轨道名、输出文件这类小参数用 `sv_eval` 的 `args` 传（脚本里读 `SVMCP.args`），不要先写 `job.json` 再把带轮次号的路径写死在 Lua 里；这样同一份 Lua 下一轮可以原样复用。
 4. **渲染**：`sv_open_project` 会先等宿主把编辑合成完（`sv_render status` 的 `synthesisJobs` 可查），写入、另存后可以直接重开。仍建议先在当前状态渲染变体再重开，省一次加载。只改了组参数（响度、张力等）时，用分轨按组核对渲染里确实出现了预期的变化。
