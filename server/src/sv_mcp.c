@@ -713,7 +713,7 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
     OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val),
                       .note_cleanup = note_cleanup };
     ULONGLONG synth_started = GetTickCount64();
-    ULONGLONG idle_since = synth_started;
+    ULONGLONG idle_since = 0;   /* the first poll since the last positive count that read 0 */
     int pending = 0;
     for (;;) {
         if (!ui_run(synth_pending_on_ui, &pending)) {
@@ -721,7 +721,8 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
         }
         ULONGLONG now = GetTickCount64();
         if (pending < 0) break;   /* the host cannot be read: sv_project_open reports that itself */
-        if (pending > 0) idle_since = now;
+        if (pending > 0) idle_since = 0;
+        else if (!idle_since) idle_since = now;
         else if (now - idle_since >= OPEN_SYNTH_SETTLE_MS) break;
         if (now - synth_started >= OPEN_SYNTH_WAIT_MS) {
             char message[256];
