@@ -1292,14 +1292,27 @@ static DWORD WINAPI crash_writer(LPVOID parameter) {
         crash_describe(out, (DWORD64)(uintptr_t)record->ExceptionAddress);
         for (DWORD i = 0; i < record->NumberParameters && i < EXCEPTION_MAXIMUM_PARAMETERS; i++)
             fprintf(out, "parameter %lu 0x%llx\n", (unsigned long)i, (unsigned long long)record->ExceptionInformation[i]);
+        /* 出错线程的起始地址：栈上找不到返回地址时，用它判断是谁的线程。 */
+        typedef LONG (NTAPI* QueryThreadFn)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+        QueryThreadFn queryThread = (QueryThreadFn)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"),
+                                                                          "NtQueryInformationThread");
+        HANDLE thread = OpenThread(THREAD_QUERY_INFORMATION, FALSE, job->threadId);
+        void* start = NULL;
+        if (queryThread && thread && queryThread(thread, 9 /* ThreadQuerySetWin32StartAddress */, &start,
+                                                 sizeof start, NULL) >= 0) {
+            fprintf(out, "thread start ");
+            crash_describe(out, (DWORD64)(uintptr_t)start);
+        }
+        if (thread) CloseHandle(thread);
         /* x64 沿栈回溯：按各模块的展开信息逐帧还原返回地址。 */
         CONTEXT context = *job->info->ContextRecord;
         fprintf(out, "stack\n");
-        for (int frame = 0; frame < 48 && context.Rip; frame++) {
+        for (int frame = 0; frame < 48; frame++) {
             fprintf(out, "  ");
             crash_describe(out, context.Rip);
             DWORD64 imageBase = 0;
-            PRUNTIME_FUNCTION function = RtlLookupFunctionEntry(context.Rip, &imageBase, NULL);
+            /* 调用空指针或已卸载代码时 Rip 不在任何模块里，返回地址就在栈顶，照叶函数处理。 */
+            PRUNTIME_FUNCTION function = context.Rip ? RtlLookupFunctionEntry(context.Rip, &imageBase, NULL) : NULL;
             if (function) {
                 PVOID handlerData = NULL;
                 DWORD64 establisher = 0;
@@ -1310,6 +1323,7 @@ static DWORD WINAPI crash_writer(LPVOID parameter) {
                 context.Rip = *(DWORD64*)(uintptr_t)context.Rsp;
                 context.Rsp += sizeof(DWORD64);
             }
+            if (!context.Rip) break;
             if (!sv_host_readable((const void*)(uintptr_t)context.Rsp, sizeof(DWORD64))) break;
         }
         fclose(out);
