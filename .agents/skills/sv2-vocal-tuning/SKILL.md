@@ -28,23 +28,23 @@ description: 在专用 SynthV 宿主里按一轮一类改动调教演唱（声�
 
 ## 流程
 
-1. **开宿主**：`python -X utf8 output/kagiri-full/analysis/host.py start`，输出 `started <pid> <version>`。用 `sv_host_info` 确认 pid 一致。宿主会话用 `output/tuning-kit/session.py` 的 `Session`：它会核对 pid，把每次调用记进 `calls.log`，并封装了打开工程、等合成、带 `args` 跑 Lua、同次导出混音与分轨、另存。只读采集用 `output/tuning-kit/lua/read.lua`。用法见 tuning-kit README 的“专用宿主会话与只读采集”一节。本轮不要再复制上一轮的会话脚本或 `read.lua`。需要单独调 MCP 时，用 `tools/host_session.py` 的 `call_tool(name, arguments)`，各工具的默认超时已设好；Pi 的工具列表里没有 SV2 工具时也这样调。宿主中途退出时，连接会断开，`output/crash/` 里可能留有崩溃摘要：把它写进 MCP 反馈，导出按失败处理，不要凭文件存在就当成功。
+1. **开宿主**：`python -X utf8 output/kagiri-full/analysis/host.py start`，输出 `started <pid> <version>`。用 `sv_host_info` 确认 pid 一致。宿主会话用 `output/tuning-kit/session.py` 的 `Session`：它会核对 pid，把每次调用记进 `calls.log`，并封装了打开工程、等合成、带 `args` 跑 Lua、同次导出混音与分轨、另存。只读采集用 `Session.read_groups(args)`（内部跑 `output/tuning-kit/lua/read.lua`，读不到音高时会重试）；不要用 `lua()` 直接跑这份脚本，那样没有重试。用法见 tuning-kit README 的“专用宿主会话与只读采集”一节。本轮不要再复制上一轮的会话脚本或 `read.lua`。需要单独调 MCP 时，用 `tools/host_session.py` 的 `call_tool(name, arguments)`，各工具的默认超时已设好；Pi 的工具列表里没有 SV2 工具时也这样调。宿主中途退出时，连接会断开，`output/crash/` 里可能留有崩溃摘要：把它写进 MCP 反馈，导出按失败处理，不要凭文件存在就当成功。
 2. **打开基线**：`sv_open_project`，`path` 为基线的绝对路径（见 LEDGER）。用 `sv_project_overview` 核对轨道和音符数与 LEDGER 一致。
 3. **做变体**：每个变体从基线开始（重新 `sv_open_project` 基线，`discardChanges=true`），用 `sv_eval` 改，再用 `sv_save_project` 带 `path` 另存。先读后写：一次 `sv_eval` 读出需要的数据（`SVMCP.writeJson` 写到 `loop/rNN/`），在宿主外计算，再一次 `sv_eval` 用 `SVMCP.readJson` 写回。路径、轨道名、输出文件这类小参数用 `sv_eval` 的 `args` 传（脚本里读 `SVMCP.args`），不要先写 `job.json` 再把带轮次号的路径写死在 Lua 里；这样同一份 Lua 下一轮可以原样复用。
 4. **渲染**：`sv_open_project` 会先等宿主把编辑合成完（`sv_render status` 的 `synthesisJobs` 可查），写入、另存后可以直接重开。仍建议先在当前状态渲染变体再重开，省一次加载。只改了组参数（响度、张力等）时，用分轨按组核对渲染里确实出现了预期的变化。
-   `sv_render` 的 `start`（`destination` 为 `loop/rNN/` 的绝对路径，`filename` 用变体名），再 `wait` 到写完。要分轨时在同一次 `start` 里带 `tracks`（轨道名列表），需要混音时再带 `mixdown: true`：混音和各分轨来自同一次合成，不用静音其他轨，也不用重开工程，工程的渲染设置不变。只改了一两段时，`start` 带 `range: [起秒, 止秒]`（工程时间轴秒数）只导出这一段，10 秒的段约 0.5 秒导完，逐采样与整首导出的同一段相同，末尾多约 70 ms；基线也用同一个 `range` 导出再比较。基线要在**同一个宿主会话**里重新渲染一份作对照，不要用以前的渲染，因为换一个宿主会话后，部分段落的合成结果会变（见 LEDGER“已知的宿主与声库事实”）。
+   `sv_render` 的 `start`（`destination` 为 `loop/rNN/` 的绝对路径，`filename` 用变体名），再 `wait` 到写完。要分轨时在同一次 `start` 里带 `tracks`（轨道名列表），需要混音时再带 `mixdown: true`：混音和各分轨来自同一次合成，不用静音其他轨，也不用重开工程。只有混音和选轨是临时的，`destination` 与 `filename` 会留在工程里。只改了一两段时，`start` 带 `range: [起秒, 止秒]`（工程时间轴秒数）只导出这一段，10 秒的段约 0.5 秒导完，逐采样与整首导出的同一段相同，末尾多出不到一个块（实测 24–70 ms）；基线也用同一个 `range` 导出再比较。局部导出只用于快速 A/B 和局部画图：tuning-kit 的整曲评分要求完整长度，需要全曲评分时仍导出整首。基线要在**同一个宿主会话**里重新渲染一份作对照，不要用以前的渲染，因为换一个宿主会话后，部分段落的合成结果会变（见 LEDGER“已知的宿主与声库事实”）。
    - 写了组级声线模式的变体，用 `sv_check_project` 核对：它按组名报出设了模式却仍在继承的组，这种组的模式不会生效。
 5. **守卫与评分**：用 `output/tuning-kit/` 里的工具（用法见其 README）：
    - 工程守卫：变体对基线的冻结内容必须零差异；
    - 渲染评分：音高偏差、人声与伴奏电平、削波、对齐，逐变体出表；
    - 工具还没有或跑不起来时，自己写一次性脚本放在 `loop/rNN/`，并在报告里说明。
    - 比较两版的音高时，以宿主算出的音高为主，因为混音上的逐音读数在短音收尾处会跳几百音分。混音读数只作参考，超线时先对照宿主音高再下结论。读宿主音高用 `SVMCP.pitchFrames(ref, step, {"pitchDelta"})`：网格以工程 0 为原点，两版、各组的同一帧号就是同一时刻，可以直接逐帧配对。
-   - “音符中间 60%”用整数 blick 判定：`duration <= 5 * (t - onset) < 4 * duration`，`t`、`onset`、`duration` 都是整数 blick。宿主外构造时间数组时用 `numpy.int64`，Windows 上 NumPy 默认是 32 位整数，歌曲后半段会溢出而且不报错。用浮点秒判定时，82 ms 的短音曾多算或少算一帧，让同一处改动看起来改善了 14 音分。最后换算成秒只用于显示。
+   - “音符中间 60%”用整数 blick 判定：`duration <= 5 * (t - onset) < 4 * duration`，`t`、`onset`、`duration` 都是整数 blick。在 NumPy 里写成 `pos = 5 * (ticks - onset); mask = (pos >= duration) & (pos < 4 * duration) & (f0 > 0)`，不要直接照抄连写的不等式。比较两版同一个音时，先逐帧配对相减，再对差值取中位数；不要两版各取中位数再相减，同帧差为 0 的音曾因此算出 112.5 音分的差。宿主外构造时间数组时用 `numpy.int64`，Windows 上 NumPy 默认是 32 位整数，歌曲后半段会溢出而且不报错。用浮点秒判定时，82 ms 的短音曾多算或少算一帧，让同一处改动看起来改善了 14 音分。最后换算成秒只用于显示。
    - 改动涉及拆组、起音、收音或字头时，除了中间 60%，再报告一次全部共同有声帧（单侧有声的帧另列，不补零），因为中段完全一致时，字头或尾音仍可能差上百音分。
-   - 要知道辅音、元音实际从哪里开始（例如判断字头是否抢拍、两版音素边界是否移动），用 `sv_phoneme_timing` 读宿主合成出的音素起止秒数，不要从渲染音频里猜；`pending` 不为 0 时等一会儿再读，每次改动后重读。
+   - 要知道宿主把辅音、元音排在哪里（例如字头是否抢拍、两版音素边界是否移动），先用 `sv_phoneme_timing` 读宿主合成出的音素起止秒数。等到 `computed` 为 true、`pending` 为 0、音符数对上再用，每次改动后重读。这是模型排的边界，不等于波形里实际听得出的起声：判断吞字、爆破或元音是否真的发出来，仍要用分轨验证。
    - 统计口径（分段表、哪些段是通过条件、超线比例按全曲还是逐段）在出变体之前定下来写进报告，不要边看结果边加口径。百分位数不能由子段的百分位数合并得到。
    - 混音减伴奏得到的是全部人声之和。要把问题归到某条轨，读宿主算出的音高，或者用 `sv_render` 的 `tracks` 导出目标轨和其余各轨，核对“混音 − 各分轨 ≈ 0”后再归因。
-   - 本轮不保存变体（只做诊断或临时试验）时，验收改成：临时修改前后各读一次相关宿主状态并比较改动范围；丢弃修改、重开基线后核对原始点表；核对基线文件的 SHA-256。这时用守卫对基线自比，证明不了临时改动的范围。
+   - 本轮不保存变体时，按是否动过工程分两种验收。纯只读诊断：核对宿主读数与基线文件一致，以及基线文件前后的 SHA-256，不必重开。做过临时修改：修改前后各读一次相关宿主状态并比较改动范围；丢弃修改、重开基线后核对原始点表；核对基线文件的 SHA-256。这时用守卫对基线自比，证明不了临时改动的范围。
 6. **自评**：Pi 不能把音频直接交给你听，所以听感判断改用基线与各变体同一时间段的音高图和频谱图（画成 PNG 后用读图查看）加指标，判断写到秒。看图分不出好坏时直说，因为自然度这类问题要留给用户在里程碑试听。现有两个 `.venv` 都没有 Matplotlib，画图用 `uv run --offline --no-project --python 3.12 --with matplotlib --with soundfile --with numpy python -X utf8 脚本.py`（本机缓存里有这些包）。
 7. **写报告** `loop/rNN/report.md`（格式见下）。
 8. **停宿主**：`python -X utf8 output/kagiri-full/analysis/host.py stop`，确认输出 `exit ...`。停之前若工程有未保存修改，不保存，直接停；需要保留的内容都已经另存过。
