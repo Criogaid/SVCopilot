@@ -2,6 +2,7 @@
 
 只操作自己启动的那个进程：保留 Popen 句柄，按该句柄结束，从不按进程名查找或结束进程。
 """
+import csv
 import json
 import os
 import subprocess
@@ -9,7 +10,9 @@ import time
 import urllib.request
 
 HOST_EXE = r"C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
+HOST_IMAGE = "synthv-studio.exe"
 MCP_URL = "http://127.0.0.1:28765/mcp"
+CREATE_NO_WINDOW = 0x08000000
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -26,7 +29,15 @@ def rpc(method, params=None, timeout=60):
         return json.loads(response.read())
 
 
-def call_tool(name, arguments=None, timeout=60):
+# 各工具的客户端默认超时（秒），比服务端自己的最长等待多留余量，免得服务端仍在正常工作时客户端先放弃：
+# sv_open_project 先等合成最多 180 秒、再等打开最多 60 秒；sv_render 的 wait 最多 300 秒；sv_eval 运行时间由脚本决定。
+DEFAULT_TIMEOUTS = {"sv_open_project": 280, "sv_render": 330, "sv_eval": 300, "sv_add_audio_track": 120}
+
+
+def call_tool(name, arguments=None, timeout=None):
+    """调用一个 MCP 工具并返回解析后的 JSON；timeout 省略时按 DEFAULT_TIMEOUTS，其余工具 60 秒。"""
+    if timeout is None:
+        timeout = DEFAULT_TIMEOUTS.get(name, 60)
     reply = rpc("tools/call", {"name": name, "arguments": arguments or {}}, timeout)
     if "error" in reply:
         raise ToolError(json.dumps(reply["error"]))
@@ -37,8 +48,19 @@ def call_tool(name, arguments=None, timeout=60):
     return json.loads(text)
 
 
+def host_processes():
+    """本机所有 synthv-studio.exe 进程的 pid。只列出，不对它们做任何操作。"""
+    out = subprocess.run(["tasklist", "/FO", "CSV", "/NH", "/FI", f"IMAGENAME eq {HOST_IMAGE}"],
+                         capture_output=True, text=True, errors="replace", check=True,
+                         creationflags=CREATE_NO_WINDOW).stdout
+    return [int(row[1]) for row in csv.reader(out.splitlines())
+            if len(row) >= 2 and row[0].lower() == HOST_IMAGE and row[1].isdigit()]
+
+
 def other_host_running():
-    """是否已有不属于本次运行的宿主在监听 MCP 端口。"""
+    """是否已有宿主在运行：有 synthv-studio.exe 进程（包括没加载 MCP 服务的用户宿主），或 MCP 端口有应答。"""
+    if host_processes():
+        return True
     try:
         rpc("ping", timeout=2)
         return True
@@ -49,7 +71,8 @@ def other_host_running():
 def start_host(extra_env=None, arguments=(), startup_seconds=90):
     """启动专用宿主并等到界面线程可用。返回 (Popen, sv_host_info 结果)。"""
     if other_host_running():
-        raise RuntimeError("an MCP endpoint is already answering; refusing to touch a host this run did not start")
+        raise RuntimeError("a Synthesizer V host is already running or an MCP endpoint is answering; "
+                           "refusing to start another one next to a host this run did not start")
     env = dict(os.environ, **(extra_env or {}))
     host = subprocess.Popen([HOST_EXE, *arguments], cwd=os.path.dirname(HOST_EXE), env=env,
                             creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, close_fds=True)

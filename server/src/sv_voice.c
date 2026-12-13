@@ -603,6 +603,77 @@ int sv_voice_read_inherited(int track_index, int group_index) {
     return ref ? (ref[REF_FIELD_MODE_INHERITED] != 0) : -1;
 }
 
+int sv_voice_track_index(const char* name) {
+    if (verify_voice_host()) return -1;
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!name || !get_project_tracks(&tracks, &track_count)) return -1;
+    int found = 0;
+    for (int32_t t = 0; t < track_count; t++) {
+        const uint8_t* track = (const uint8_t*)tracks[t];
+        if (!track || !sv_host_readable(track, TRACK_FIELD_NAME + sizeof(char*))) return -1;
+        char track_name[1024];
+        if (!copy_host_str(*(const char* const*)(track + TRACK_FIELD_NAME), track_name, sizeof(track_name))) return -1;
+        if (strcmp(track_name, name) != 0) continue;
+        if (found) return -2;
+        found = (int)t + 1;
+    }
+    return found;
+}
+
+char* sv_voice_inheritance_snapshot(void) {
+    if (verify_inherit_host()) return NULL;
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!get_project_tracks(&tracks, &track_count)) return NULL;
+    size_t capacity = 256, length = 0;
+    char* text = malloc(capacity);
+    if (!text) return NULL;
+    text[0] = '\0';
+    for (int32_t t = 0; t < track_count; t++) {
+        uint8_t* track = (uint8_t*)tracks[t];
+        if (!track || !sv_host_readable(track, TRACK_FIELD_REF_EDIT_DEPTH + sizeof(int32_t))) continue;
+        int32_t extra = track_extra_ref_count(track);
+        if (extra < 0 || extra > 65535) continue;
+        for (int g = 1; g <= extra + 1; g++) {
+            uint8_t* ref = resolve_verified_ref(track, g);
+            if (!ref) continue;
+            if (capacity - length < 32) {
+                char* grown = realloc(text, capacity * 2);
+                if (!grown) { free(text); return NULL; }
+                text = grown;
+                capacity *= 2;
+            }
+            length += (size_t)snprintf(text + length, capacity - length, "%d %d %d\n", (int)t + 1, g,
+                                       ref[REF_FIELD_MODE_INHERITED] != 0);
+        }
+    }
+    return text;
+}
+
+int sv_voice_group_has_singer(int track_index, int group_index) {
+    if (verify_voice_host()) return -1;
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!get_project_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
+    uint8_t* track = (uint8_t*)tracks[track_index - 1];
+    RefResolveDbFn resolve_db = (RefResolveDbFn)(sv_host_base() + RVA_REF_RESOLVE_DB);
+    /* The group's own database first; an empty one means the group uses the track's (main group's). */
+    int refs[2] = { group_index, 1 };
+    for (int i = 0; i < 2; i++) {
+        void* ref = resolve_group_ref(track, refs[i]);
+        if (!ref) return -1;
+        HostDbInfo db;
+        resolve_db(ref, &db);
+        char name[8];
+        bool named = copy_host_str(db.name, name, sizeof(name)) && name[0] != '\0';
+        db_info_destroy(&db);
+        if (named) return 1;
+        if (group_index == 1) break;
+    }
+    return 0;
+}
+
 SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited) {
     const char* problem = verify_inherit_host();
     if (problem) return voice_error(problem);

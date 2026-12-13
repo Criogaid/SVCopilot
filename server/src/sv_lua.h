@@ -27,8 +27,11 @@ void* sv_host_document(void);
 
 /**
  * Create a fresh host Lua environment, run source (UTF-8, NUL-terminated), and destroy it.
+ * args: NULL or the JSON text the script sees decoded as SVMCP.args.
+ * inherited: NULL or "trackIndex groupIndex inherited(0/1)" lines, the vocalModeInherited flag of every group
+ * reference read just before the run, which SVMCP.getVocalModeInherited answers from.
  * Must be called on the host UI thread.
  */
-SvLuaResult sv_lua_run(const char* source);
+SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherited);
 
 #endif

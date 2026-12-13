@@ -345,12 +345,17 @@ extern const char sv_lua_check_project[];
 
 typedef struct {
     const char* source;
+    const char* args;     /* sv_eval only: JSON text of "args", or NULL */
+    bool is_eval;         /* sv_eval scripts get SVMCP.getVocalModeInherited's snapshot */
     SvLuaResult result;
 } LuaCall;
 
 static void lua_call_on_ui(void* param) {
     LuaCall* call = (LuaCall*)param;
-    call->result = sv_lua_run(call->source);
+    /* Read every group's vocalModeInherited in the same UI-thread turn, just before the script runs. */
+    char* inherited = call->is_eval ? sv_voice_inheritance_snapshot() : NULL;
+    call->result = sv_lua_run(call->source, call->args, inherited);
+    free(inherited);
     if (!call->result.deferred) return;
     /* SVMCP.setVocalModeInherited: applied right after the script, on the same UI-thread turn, so the
        changes join the script's undo record. */
@@ -373,13 +378,17 @@ static void lua_call_on_ui(void* param) {
     free(applied.text);
 }
 
-static ToolResult run_lua_tool(const char* source) {
-    LuaCall call = { source, { NULL, false, false, NULL } };
-    if (!ui_run(lua_call_on_ui, &call)) {
+static ToolResult run_lua_call(LuaCall* call) {
+    if (!ui_run(lua_call_on_ui, call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
-    ToolResult result = { call.result.text, !call.result.ok, call.result.executed };
+    ToolResult result = { call->result.text, !call->result.ok, call->result.executed };
     return result;
+}
+
+static ToolResult run_lua_tool(const char* source) {
+    LuaCall call = { source, NULL, false, { NULL, false, false, NULL } };
+    return run_lua_call(&call);
 }
 
 static ToolResult tool_project_overview(yyjson_val* arguments) {
@@ -387,10 +396,11 @@ static ToolResult tool_project_overview(yyjson_val* arguments) {
     return run_lua_tool(sv_lua_project_overview);
 }
 
-/* sv_check_project：Lua 检查之后，在同一次界面线程调用里原生读取设了组级声线的组的 vocalModeInherited。 */
+/* sv_check_project：Lua 检查之后，在同一次界面线程调用里原生读取设了组级声线的组的 vocalModeInherited，
+   以及有音符的组（或其轨道）是否绑定了歌手。 */
 static void check_project_on_ui(void* param) {
     LuaCall* call = (LuaCall*)param;
-    call->result = sv_lua_run(sv_lua_check_project);
+    call->result = sv_lua_run(sv_lua_check_project, NULL, NULL);
     if (!call->result.ok) return;
     yyjson_doc* parsed = yyjson_read(call->result.text, strlen(call->result.text), 0);
     yyjson_mut_doc* doc = yyjson_doc_mut_copy(parsed, NULL);
@@ -399,7 +409,8 @@ static void check_project_on_ui(void* param) {
     yyjson_mut_val* findings = root ? yyjson_mut_obj_get(root, "findings") : NULL;
     yyjson_mut_val* summary = root ? yyjson_mut_obj_get(root, "summary") : NULL;
     yyjson_mut_val* groups = root ? yyjson_mut_obj_remove_key(root, "modeGroups") : NULL;
-    if (!findings || !summary || !yyjson_mut_is_arr(groups)) {
+    yyjson_mut_val* sung = root ? yyjson_mut_obj_remove_key(root, "sungGroups") : NULL;
+    if (!findings || !summary || !yyjson_mut_is_arr(groups) || !yyjson_mut_is_arr(sung)) {
         yyjson_mut_doc_free(doc);
         return;
     }
@@ -424,8 +435,27 @@ static void check_project_on_ui(void* param) {
                                "call SVMCP.setVocalModeInherited(ref, false) or sv_vocal_mode_inheritance");
         warnings++;
     }
+    bool singers_unverified = false;
+    yyjson_mut_arr_foreach(sung, index, count, item) {
+        int track = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
+        int group = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "group"));
+        int bound = sv_voice_group_has_singer(track, group);
+        if (bound < 0) { singers_unverified = true; continue; }
+        if (bound) continue;
+        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
+        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
+        yyjson_mut_obj_add_str(doc, f, "code", "no_singer");
+        yyjson_mut_obj_add_int(doc, f, "track", track);
+        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
+        yyjson_mut_obj_add_int(doc, f, "group", group);
+        yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
+        yyjson_mut_obj_add_str(doc, f, "message", "the group has notes but neither it nor its track has a singer, so the host "
+                               "does not synthesize them; bind one with sv_set_singer (sv_list_singers lists installed singers)");
+        warnings++;
+    }
     yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "warnings"), yyjson_mut_sint(doc, warnings));
     yyjson_mut_obj_add_bool(doc, summary, "inheritanceChecked", !unverified);
+    yyjson_mut_obj_add_bool(doc, summary, "singersChecked", !singers_unverified);
     char* text = yyjson_mut_write(doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL);
     yyjson_mut_doc_free(doc);
     if (text) {
@@ -438,7 +468,7 @@ static ToolResult tool_check_project(yyjson_val* arguments) {
     if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments) != 0)) {
         return tool_error("Invalid arguments: sv_check_project takes no parameters.");
     }
-    LuaCall call = { NULL, { NULL, false, false, NULL } };
+    LuaCall call = { NULL, NULL, false, { NULL, false, false, NULL } };
     if (!ui_run(check_project_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -446,15 +476,34 @@ static ToolResult tool_check_project(yyjson_val* arguments) {
     return result;
 }
 
+/* "args" is handed to the script as JSON text and decoded there into SVMCP.args. */
+#define EVAL_ARGS_MAX_BYTES (16u * 1024u * 1024u)
+
 static ToolResult tool_eval(yyjson_val* arguments) {
     yyjson_val* source = yyjson_obj_get(arguments, "source");
-    if (!yyjson_is_str(source) || yyjson_obj_size(arguments) != 1) {
-        return tool_error("Invalid arguments: expected exactly one field, \"source\", a string of Lua source.");
+    yyjson_val* args = yyjson_obj_get(arguments, "args");
+    if (!yyjson_is_str(source) || yyjson_obj_size(arguments) != (args ? 2u : 1u)) {
+        return tool_error("Invalid arguments: expected \"source\", a string of Lua source, and optionally \"args\", "
+                          "an object the script reads as SVMCP.args.");
     }
     if (strlen(yyjson_get_str(source)) != yyjson_get_len(source)) {
         return tool_error("Invalid arguments: \"source\" must not contain NUL characters.");
     }
-    return run_lua_tool(yyjson_get_str(source));
+    if (args && !yyjson_is_obj(args)) {
+        return tool_error("Invalid arguments: \"args\" must be an object; the script reads it as SVMCP.args.");
+    }
+    size_t args_length = 0;
+    char* args_text = args ? yyjson_val_write(args, YYJSON_WRITE_ALLOW_INVALID_UNICODE, &args_length) : NULL;
+    if (args && !args_text) return tool_error("Out of memory while preparing \"args\".");
+    if (args_length > EVAL_ARGS_MAX_BYTES) {
+        free(args_text);
+        return tool_error("Invalid arguments: \"args\" must be under 16 MiB as JSON; "
+                          "pass large data in a file read with SVMCP.readJson.");
+    }
+    LuaCall call = { yyjson_get_str(source), args_text, true, { NULL, false, false, NULL } };
+    ToolResult result = run_lua_call(&call);
+    free(args_text);
+    return result;
 }
 
 /* ---- Native voice / singer tools ---- */
@@ -755,6 +804,7 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
 #define RENDER_DESTINATION_MAX 1024
 #define RENDER_FILENAME_MAX 200
 #define RENDER_POLL_MS 500
+#define RENDER_TRACKS_MAX 256
 
 typedef enum { RENDER_START, RENDER_STATUS, RENDER_ABORT, RENDER_BUSY } RenderAction;
 
@@ -763,6 +813,9 @@ typedef struct {
     bool overwrite;
     const char* destination;   /* NULL keeps the project's setting */
     const char* filename;
+    int mixdown;                 /* -1 keeps the project's setting */
+    const char* tracks[RENDER_TRACKS_MAX];
+    int track_count;             /* -1 keeps the project's setting */
     bool busy;
     SvRenderResult result;
 } RenderCall;
@@ -770,7 +823,10 @@ typedef struct {
 static void render_call_on_ui(void* param) {
     RenderCall* call = (RenderCall*)param;
     switch (call->action) {
-    case RENDER_START: call->result = sv_render_start(call->overwrite, call->destination, call->filename); break;
+    case RENDER_START:
+        call->result = sv_render_start(call->overwrite, call->destination, call->filename, call->mixdown, call->tracks,
+                                       call->track_count);
+        break;
     case RENDER_STATUS: call->result = sv_render_status(); break;
     case RENDER_ABORT: call->result = sv_render_abort(); break;
     case RENDER_BUSY: call->busy = sv_render_busy(); break;
@@ -782,14 +838,17 @@ static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* overwrite_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "overwrite") : NULL;
     yyjson_val* destination_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "destination") : NULL;
     yyjson_val* filename_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "filename") : NULL;
-    size_t known = 1u + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u);
+    yyjson_val* mixdown_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "mixdown") : NULL;
+    yyjson_val* tracks_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "tracks") : NULL;
+    size_t known = 1u + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
+                   + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u);
     if (!action_val || yyjson_obj_size(arguments) != known) {
         return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional "
-                          "\"overwrite\", \"destination\" and \"filename\".");
+                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\" and \"tracks\".");
     }
     const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
     bool wait = action && strcmp(action, "wait") == 0;
-    RenderCall call = { .action = RENDER_STATUS };
+    RenderCall call = { .action = RENDER_STATUS, .mixdown = -1, .track_count = -1 };
     if (!action) {
         return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\" or \"abort\".");
     } else if (strcmp(action, "start") == 0) {
@@ -825,6 +884,32 @@ static ToolResult tool_render(yyjson_val* arguments) {
         }
         call.filename = name;
     }
+    if (mixdown_val) {
+        if (call.action != RENDER_START || !yyjson_is_bool(mixdown_val)) {
+            return tool_error("Invalid arguments: \"mixdown\" is a boolean and only goes with action \"start\".");
+        }
+        call.mixdown = yyjson_get_bool(mixdown_val) ? 1 : 0;
+    }
+    if (tracks_val) {
+        if (call.action != RENDER_START || !yyjson_is_arr(tracks_val) || yyjson_arr_size(tracks_val) > RENDER_TRACKS_MAX) {
+            return tool_error("Invalid arguments: \"tracks\" is a list of at most 256 track names and only goes with "
+                              "action \"start\".");
+        }
+        size_t index, count;
+        yyjson_val* item;
+        call.track_count = 0;
+        yyjson_arr_foreach(tracks_val, index, count, item) {
+            if (!valid_json_cstr(item) || !yyjson_get_len(item)) {
+                return tool_error("Invalid arguments: each entry of \"tracks\" must be a non-empty track name.");
+            }
+            for (int j = 0; j < call.track_count; j++) {
+                if (strcmp(call.tracks[j], yyjson_get_str(item)) == 0) {
+                    return tool_error("Invalid arguments: \"tracks\" names the same track twice.");
+                }
+            }
+            call.tracks[call.track_count++] = yyjson_get_str(item);
+        }
+    }
 
     if (wait) {
         ULONGLONG started = GetTickCount64();
@@ -854,7 +939,8 @@ static const Tool g_tools[] = {
     { "sv_check_project",
       "Check the open project against the tuning guide's self-check list and return findings (severity warning or info). "
       "Warnings: groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and "
-      "groups that set their own vocal modes but still inherit the track's. Infos: several phrases in one group, notes in "
+      "groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the "
+      "group or its track. Infos: several phrases in one group (with the notes they break after), notes in "
       "a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, "
       "pitchDelta use. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
@@ -863,10 +949,12 @@ static const Tool g_tools[] = {
       "Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. "
       "The official SV scripting API is available. The Lua is unrestricted: it can modify the project and "
       "read or write files on this computer. The script environment is destroyed when the call returns, "
-      "so callbacks such as SV:setTimeout must not be used. The script also gets an SVMCP table: setVocalModeInherited, "
-      "readJson/writeJson (exchange data files with outside tools), track/group (find by name), refs/indexOf, and "
-      "beats/toBeats/toSeconds/fromSeconds; see docs/sv-lua-api.md.",
-      "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"}},"
+      "so callbacks such as SV:setTimeout must not be used. Optional args (an object) reaches the script as SVMCP.args, "
+      "so a saved script can be reused with different inputs. The script also gets an SVMCP table: "
+      "setVocalModeInherited/getVocalModeInherited, readJson/writeJson (exchange data files with outside tools), "
+      "track/group (find by name), refs/indexOf, pitchFrames (the host's computed pitch on a grid aligned to project "
+      "time 0) and beats/toBeats/toSeconds/fromSeconds; see docs/sv-lua-api.md.",
+      "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"args\":{\"type\":\"object\"}},"
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },
     { "sv_list_singers",
@@ -945,6 +1033,10 @@ static const Tool g_tools[] = {
       "returns {files, overwriting} at once; existing output files are replaced only with overwrite=true. With "
       "\"start\", destination (an existing absolute folder) and filename (no folder or extension) first replace the "
       "project's export folder and file name, as typing them into the panel does; they stay set. "
+      "mixdown (boolean) and tracks (track names) choose for this export only whether the mix is written and which "
+      "tracks get a file of their own (<filename>_<track>.wav; start returns the exact paths); all files come from "
+      "the same synthesis, and the "
+      "project's own settings are left as they were. "
       "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
       "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
       "synthesisJobs counts the synthesis jobs not yet done, export or not). \"wait\" blocks until the export "
@@ -953,7 +1045,9 @@ static const Tool g_tools[] = {
       "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"abort\"]},"
       "\"overwrite\":{\"type\":\"boolean\"},"
       "\"destination\":{\"type\":\"string\"},"
-      "\"filename\":{\"type\":\"string\"}"
+      "\"filename\":{\"type\":\"string\"},"
+      "\"mixdown\":{\"type\":\"boolean\"},"
+      "\"tracks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":256}"
       "},\"required\":[\"action\"],\"additionalProperties\":false}",
       tool_render },
 };

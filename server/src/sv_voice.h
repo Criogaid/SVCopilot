@@ -39,6 +39,18 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
 /** Read vocalModeInherited of one group: 1 or 0, or -1 when the host, track or group cannot be verified. UI thread. */
 int sv_voice_read_inherited(int track_index, int group_index);
 
+/** 1-based index of the one track with exactly this name; 0 when none has it, -2 when several do, -1 when the
+    host cannot be read. UI thread only. */
+int sv_voice_track_index(const char* name);
+
+/** malloc-allocated "trackIndex groupIndex inherited(0/1)" lines for every group reference of every track,
+    or NULL when the host cannot be read. UI thread only. */
+char* sv_voice_inheritance_snapshot(void);
+
+/** 1 when the group, or failing that its track, is bound to a voice database (non-empty name), 0 when
+    neither is, -1 when the host cannot be read. UI thread only. */
+int sv_voice_group_has_singer(int track_index, int group_index);
+
 /** The host's shared empty juce::String text, or NULL when the host string helpers are not verified. */
 const char* sv_host_empty_string(void);
 

@@ -11,6 +11,11 @@
  * - That callback waits while the synthesizer still has jobs: it calls the synthesizer's pending count (which
  *   locks each synthesis unit's critical section in turn) and writes only once the count is zero. This module reads
  *   the same count, so that sv_open_project can wait for the open project's synthesis to finish.
+ * - Which files an export writes comes from two project settings that the output listing and prepare read, and
+ *   nothing after: the render config's "export mix" flag (project +0xd0 config, +0x50 in it) adds the mix, and each
+ *   track's "render enabled" flag adds that track's own file. Prepare builds one writer per file, keyed by track
+ *   index (-1 for the mix), from one synthesis pass. A start that names the mix or the tracks sets these flags,
+ *   lets the host list and prepare, and puts the project's own values back before returning.
  * - "Abort" sets the engine's abort flag and wakes its bounce thread; progress is the engine source's read
  *   position over its total length, as the panel shows it.
  *
@@ -36,6 +41,11 @@
 #define RVA_ABORT_SITE            0x00bdd667u
 #define RVA_PROGRESS_SITE         0x00bd8deeu
 #define RVA_SYNTH_WAIT_SITE       0x0099f306u   /* the engine's time-slice callback: busy, pending, count jobs */
+#define RVA_OUTPUTS_MIX_SITE      0x0099e46du   /* output listing: synth -> project, test the "export mix" flag */
+#define RVA_OUTPUTS_TRACK_SITE    0x0099e5a1u   /* output listing: for each track, test its "render enabled" flag */
+#define RVA_PREPARE_HEAD_SITE     0x0099e882u   /* prepare: synth -> project */
+#define RVA_PREPARE_MIX_SITE      0x0099e9d6u
+#define RVA_PREPARE_TRACK_SITE    0x0099ea2cu
 #define RVA_EXISTING_HEAD         0x0099e710u
 #define RVA_EXISTING_TAIL         0x0099e845u
 
@@ -66,6 +76,11 @@
 #define ENGINE_FIELD_BUFFERS      0x2e4f8
 #define ENGINE_FIELD_END          0x2e508
 #define SYNTH_FIELD_RATE          0x01f8
+#define SYNTH_FIELD_PROJECT       0x01d8      /* the project the output listing and prepare read */
+#define PROJECT_FIELD_TRACK_ARRAY 0x00c0
+#define PROJECT_FIELD_TRACK_COUNT 0x00cc
+#define PROJECT_FIELD_EXPORT_MIX  0x0120      /* bool: render config (+0xd0) exportMixDown */
+#define TRACK_FIELD_RENDER        0x0048      /* bool: the track's renderEnabled */
 #define SOURCE_SLOT_POSITION      0x28
 #define SOURCE_SLOT_LENGTH        0x30
 #define START_RATE                1.0           /* movsd xmm1, [1.0] in the start site */
@@ -112,6 +127,25 @@ static const uint8_t BYTES_SYNTH_WAIT_SITE[] = {
     0x0f,0xb6,0x81,0xd0,0xe4,0x02,0x00,0x84,0xc0,0x74,0xc5,0x0f,0xb6,0x81,0xd1,0xe4,
     0x02,0x00,0x45,0x33,0xed,0x84,0xc0,0x74,0x17,0x48,0x8b,0x49,0x10,0xe8,0xa8,0x67,
     0x00,0x00,0x85,0xc0,0x7f,0xaa,
+};
+static const uint8_t BYTES_OUTPUTS_MIX_SITE[] = {
+    0x48,0x8b,0x41,0x10,0x4c,0x8d,0x25,0x68,0x50,0xe0,0x00,0x48,0x8b,0xda,0x4c,0x8d,0x2d,0x4e,0x50,0xe0,
+    0x00,0x48,0x8b,0xe9,0x48,0x8b,0xb0,0xd8,0x01,0x00,0x00,0x80,0xbe,0x20,0x01,0x00,0x00,0x00,
+};
+static const uint8_t BYTES_OUTPUTS_TRACK_SITE[] = {
+    0x39,0xbe,0xcc,0x00,0x00,0x00,0x0f,0x8e,0x55,0x01,0x00,0x00,0x4c,0x89,0x74,0x24,0x68,0x45,0x33,0xf6,
+    0x3b,0xbe,0xcc,0x00,0x00,0x00,0x4c,0x89,0x7c,0x24,0x20,0x73,0x0d,0x48,0x8b,0x86,0xc0,0x00,0x00,0x00,
+    0x49,0x8b,0x0c,0x06,0xeb,0x02,0x33,0xc9,0x80,0x79,0x48,0x00,0x0f,0x84,0x0b,0x01,
+};
+static const uint8_t BYTES_PREPARE_HEAD_SITE[] = {
+    0x48,0x8b,0xf9,0x48,0x8b,0x41,0x10,0x48,0x8b,0xb0,0xd8,0x01,0x00,0x00,
+};
+static const uint8_t BYTES_PREPARE_MIX_SITE[] = {
+    0x80,0xbe,0x20,0x01,0x00,0x00,0x00,0x74,0x4b,
+};
+static const uint8_t BYTES_PREPARE_TRACK_SITE[] = {
+    0x39,0x9e,0xcc,0x00,0x00,0x00,0x7e,0x6b,0x45,0x33,0xf6,0x3b,0x9e,0xcc,0x00,0x00,0x00,0x73,0x0d,0x48,
+    0x8b,0x86,0xc0,0x00,0x00,0x00,0x49,0x8b,0x0c,0x06,0xeb,0x02,0x33,0xc9,0x80,0x79,0x48,0x00,0x74,0x3d,
 };
 static const uint8_t BYTES_EXISTING_HEAD[] = {
     0x48,0x89,0x5c,0x24,0x08,0x55,0x56,0x57,0x41,0x56,0x41,0x57,0x48,0x83,0xec,0x40,
@@ -178,6 +212,11 @@ static const char* verify_render_host(void) {
         || !site_matches(RVA_ABORT_SITE, BYTES_ABORT_SITE, sizeof(BYTES_ABORT_SITE))
         || !site_matches(RVA_PROGRESS_SITE, BYTES_PROGRESS_SITE, sizeof(BYTES_PROGRESS_SITE))
         || !site_matches(RVA_SYNTH_WAIT_SITE, BYTES_SYNTH_WAIT_SITE, sizeof(BYTES_SYNTH_WAIT_SITE))
+        || !site_matches(RVA_OUTPUTS_MIX_SITE, BYTES_OUTPUTS_MIX_SITE, sizeof(BYTES_OUTPUTS_MIX_SITE))
+        || !site_matches(RVA_OUTPUTS_TRACK_SITE, BYTES_OUTPUTS_TRACK_SITE, sizeof(BYTES_OUTPUTS_TRACK_SITE))
+        || !site_matches(RVA_PREPARE_HEAD_SITE, BYTES_PREPARE_HEAD_SITE, sizeof(BYTES_PREPARE_HEAD_SITE))
+        || !site_matches(RVA_PREPARE_MIX_SITE, BYTES_PREPARE_MIX_SITE, sizeof(BYTES_PREPARE_MIX_SITE))
+        || !site_matches(RVA_PREPARE_TRACK_SITE, BYTES_PREPARE_TRACK_SITE, sizeof(BYTES_PREPARE_TRACK_SITE))
         || !site_matches(RVA_EXISTING_HEAD, BYTES_EXISTING_HEAD, sizeof(BYTES_EXISTING_HEAD))
         || !site_matches(RVA_EXISTING_TAIL, BYTES_EXISTING_TAIL, sizeof(BYTES_EXISTING_TAIL))) {
         render_problem = "Host code at a render export location does not match verified 2.3.1.0 bytes.";
@@ -403,13 +442,90 @@ static SvRenderResult start_checked(uint8_t* engine, uint8_t* project, bool over
     return render_json(out);
 }
 
-SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name) {
+static void* engine_synth(const uint8_t* engine);
+
+/* The project's own "export mix" and per-track "render enabled" flags, saved while one start overrides them. */
+typedef struct {
+    uint8_t* project;
+    uint8_t** tracks;
+    int32_t count;
+    uint8_t mix;
+    uint8_t* enabled;   /* malloc'd, one per track */
+} RenderSelection;
+
+static void restore_selection(RenderSelection* saved) {
+    if (!saved->project) return;
+    saved->project[PROJECT_FIELD_EXPORT_MIX] = saved->mix;
+    for (int32_t i = 0; i < saved->count; i++) saved->tracks[i][TRACK_FIELD_RENDER] = saved->enabled[i];
+    free(saved->enabled);
+    saved->project = NULL;
+}
+
+/* Sets the flags the output listing and prepare read: mixdown (-1 keeps the project's) and, when track_count >= 0,
+   render enabled on exactly the named tracks. Returns an error message, or NULL with *saved holding the old values. */
+static const char* apply_selection(uint8_t* engine, int mixdown, const char* const* names, int track_count,
+                                   RenderSelection* saved, char* message, size_t message_size) {
+    memset(saved, 0, sizeof(*saved));
+    if (mixdown < 0 && track_count < 0) return NULL;
+    void* synth = engine_synth(engine);
+    uint8_t* project = synth && sv_host_readable((uint8_t*)synth + SYNTH_FIELD_PROJECT, sizeof(void*))
+                       ? *(uint8_t**)((uint8_t*)synth + SYNTH_FIELD_PROJECT) : NULL;
+    if (!project || !sv_host_readable(project, PROJECT_FIELD_EXPORT_MIX + 1)) return "Could not read the project's render settings.";
+    int32_t count = *(const int32_t*)(project + PROJECT_FIELD_TRACK_COUNT);
+    uint8_t** tracks = *(uint8_t***)(project + PROJECT_FIELD_TRACK_ARRAY);
+    if (count < 0 || count > 4096 || (count > 0 && (!tracks || !sv_host_readable(tracks, (size_t)count * sizeof(void*))))) {
+        return "Could not read the project's tracks.";
+    }
+    for (int32_t i = 0; i < count; i++) {
+        if (!tracks[i] || !sv_host_readable(tracks[i], TRACK_FIELD_RENDER + 1)) return "Could not read the project's tracks.";
+    }
+    uint8_t* selected = calloc((size_t)count + 1, 1);
+    uint8_t* enabled = malloc((size_t)count + 1);
+    if (!selected || !enabled) {
+        free(selected);
+        free(enabled);
+        return "Out of memory.";
+    }
+    for (int i = 0; i < track_count; i++) {
+        int index = sv_voice_track_index(names[i]);
+        if (index <= 0 || index > count) {
+            free(selected);
+            free(enabled);
+            snprintf(message, message_size, index == -2 ? "Several tracks are named \"%.200s\"; rename one first."
+                     : index == 0 ? "No track is named \"%.200s\"." : "Could not read the track names (\"%.200s\").", names[i]);
+            return message;
+        }
+        selected[index - 1] = 1;
+    }
+    for (int32_t i = 0; i < count; i++) enabled[i] = tracks[i][TRACK_FIELD_RENDER];
+    *saved = (RenderSelection){ project, tracks, count, project[PROJECT_FIELD_EXPORT_MIX], enabled };
+    if (mixdown >= 0) project[PROJECT_FIELD_EXPORT_MIX] = mixdown ? 1 : 0;
+    if (track_count >= 0) {
+        for (int32_t i = 0; i < count; i++) tracks[i][TRACK_FIELD_RENDER] = selected[i];
+    }
+    free(selected);
+    return NULL;
+}
+
+SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
+                               const char* const* tracks, int track_count) {
     const char* problem = verify_render_host();
     if (problem) return render_error(problem);
     uint8_t* project = NULL;
     uint8_t* engine = render_engine(&project);
     if (!engine) return render_error("No project window with a render engine is open in the host.");
-    return start_checked(engine, project, overwrite, folder, name);
+    if (engine_flag(engine, ENGINE_FIELD_BUSY)) {
+        return render_error("The host is already exporting; check it with action \"status\" or stop it with \"abort\".");
+    }
+    RenderSelection saved;
+    char message[320];
+    const char* bad = apply_selection(engine, mixdown, tracks, track_count, &saved, message, sizeof(message));
+    if (bad) return render_error(bad);
+    /* The flags only matter to the listing and prepare inside start_checked; the writers it leaves behind keep
+       their track indices, so the project's own settings can come back right away. */
+    SvRenderResult result = start_checked(engine, project, overwrite, folder, name);
+    restore_selection(&saved);
+    return result;
 }
 
 /* Whether a file was written since the export started. */

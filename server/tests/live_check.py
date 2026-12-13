@@ -15,8 +15,10 @@ from tempfile import mkdtemp
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
-from host_session import ToolError, call_tool, install_dll, rpc, start_host, stop_host  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from tools.host_session import (  # noqa: E402
+    ToolError, call_tool, host_processes, install_dll, other_host_running, rpc, start_host, stop_host,
+)
 
 LIBRARY_COUNT_SOURCE = "return SV:getProject():getNumNoteGroupsInLibrary()"
 
@@ -93,8 +95,10 @@ def check_vocal_mode_inheritance(track_index, fixture, mode):
     assert groups[0]["isMain"] is True and groups[group_index - 1]["isMain"] is False
     assert groups[group_index - 1]["vocalModeInherited"] is True
 
-    voice_source = (f"return SV:getProject():getTrack({track_index})"
-                    f":getGroupReference({group_index}):getVoice()")
+    ref_source = f"local ref = SV:getProject():getTrack({track_index}):getGroupReference({group_index})\n"
+    inherited_source = ref_source + "return SVMCP.getVocalModeInherited(ref)"
+    assert eval_lua(inherited_source) is groups[group_index - 1]["vocalModeInherited"]
+    voice_source = ref_source + "return ref:getVoice()"
     voice_before = eval_lua(voice_source)
     assert voice_before["vocalModeParams"][mode] == {"pitch": 100, "timbre": 100, "pronunciation": 100}
     before = call_tool(tool, group)
@@ -106,6 +110,7 @@ def check_vocal_mode_inheritance(track_index, fixture, mode):
     assert flipped["vocalModeInherited"] is False and flipped["changed"] is True
     readback = call_tool(tool, group)
     assert readback["vocalModeInherited"] is False and readback["changed"] is False
+    assert eval_lua(inherited_source) is readback["vocalModeInherited"]
     repeated = call_tool(tool, set_group)
     assert repeated["vocalModeInherited"] is False and repeated["changed"] is False
     assert eval_lua(voice_source) == voice_before
@@ -154,23 +159,30 @@ return names
         return {name: group["vocalModeInherited"] for name, group in zip(names, groups)}
 
     before = flags_by_name()
-    # 合并为一步 Ctrl+Z 的行为由人工检查。
+    error = expect_tool_error(track_source + f"""
+project:newUndoRecord()
+local ref = addGroup({predecessor}, 2 * SV.QUARTER, {mode_literal})
+return SVMCP.getVocalModeInherited(ref)
+""")
+    assert "created or moved in this script" in error, error
+    # 读取失败不撤回建组；下方移除该组，检查待写引用在下标变化后仍能定位。
     source = track_source + f"""
 project:newUndoRecord()
-addGroup({predecessor}, 2 * SV.QUARTER, {mode_literal})
 local ref = addGroup({target}, 3 * SV.QUARTER, {mode_literal})
 local _, before = findGroup({target})
 SVMCP.setVocalModeInherited(ref, false)
+local inherited = SVMCP.getVocalModeInherited(ref)
 local _, predecessorIndex = findGroup({predecessor})
 track:removeGroupReference(predecessorIndex)
 local _, after = findGroup({target})
-return {{before=before, after=after, voice=ref:getVoice().vocalModeParams[{mode_literal}]}}
+return {{before=before, after=after, inherited=inherited, voice=ref:getVoice().vocalModeParams[{mode_literal}]}}
 """
     result = rpc("tools/call", {"name": "sv_eval", "arguments": {"source": source}})["result"]
     assert result["isError"] is False and result["_meta"]["sv-mcp/luaExecuted"] is True, result
     observed = json.loads(result["content"][0]["text"])
     print("  deferred target group index:", observed["before"], "->", observed["after"])
     assert observed["before"] != observed["after"], result
+    assert observed["inherited"] is False, result
     assert observed["voice"] == {"pitch": 100, "timbre": 100, "pronunciation": 100}, result
     after = flags_by_name()
     assert after == {**before, target_name: False}, after
@@ -243,8 +255,8 @@ end
 project:newUndoRecord()
 addCheckGroup({zero_range}, {{4}})
 addCheckGroup({overlap_lead}, {{12}}, 12, 2)
-addCheckGroup({clipped}, {{13, 15}}, 13, 2)
-addCheckGroup({clean}, {{20}}, 20, 1)
+addCheckGroup({clipped}, {{13, 14, 16, 17, 20, 21}}, 13, 2)
+addCheckGroup({clean}, {{24}}, 24, 1)
 
 local clipped = findGroup({clipped})
 clipped:setVoice{{vocalModeParams={{[{mode_literal}]={{pitch=100, timbre=50, pronunciation=25}}}}}}
@@ -268,6 +280,7 @@ return indices
         assert eval_lua(LIBRARY_COUNT_SOURCE) == library_count
         assert set(report) == {"summary", "findings"}, report
         assert report["summary"]["inheritanceChecked"] is True, report
+        assert report["summary"]["singersChecked"] is True, report
         findings = report["findings"]
         for severity, count_key in (("warning", "warnings"), ("info", "infos")):
             assert report["summary"][count_key] == sum(entry["severity"] == severity for entry in findings), report
@@ -287,6 +300,9 @@ return indices
         (indices[clipped_name], clipped_name, "mode_components_differ", "info"),
     }
     assert expected <= group_findings, (expected - group_findings, before)
+    phrases = [entry for entry in before if entry["code"] == "multi_phrase_group"
+               and entry["group"] == indices[clipped_name]]
+    assert [(entry["phrases"], entry["breakAfterNotes"]) for entry in phrases] == [(3, [2, 4])], phrases
 
     assert eval_lua(track_source + f"""
 local ref = findGroup({clipped})
@@ -570,6 +586,10 @@ return notes
 
 
 def check_svmcp_json(folder):
+    args = {"a": 1, "s": "中文", "list": [1, None, True], "obj": {"x": 2}}
+    assert call_tool("sv_eval", {"source": "return SVMCP.args", "args": args}) == args
+    assert eval_lua("return SVMCP.args == nil") is True
+
     input_path = folder / "svmcp-input.json"
     output_path = folder / "svmcp-output.json"
     lyric = 'café "la" \\ 😀'
@@ -712,7 +732,61 @@ return {blicks = blicks, quarter = SV.QUARTER, beats = SVMCP.toBeats(blicks),
     assert "SVMCP.beats" in error and "expected a finite number" in error, error
 
 
-def check_render(folder):
+def check_pitch_frames():
+    source = """
+local ref = SVMCP.group("B", "mcp live render")
+local step = SV.QUARTER / 100
+"""
+    observed = eval_lua(source + """
+local frames = SVMCP.pitchFrames(ref, step - 0.25, {"pitchDelta"})
+local curve = ref:getTarget():getParameter("pitchDelta")
+local mid = (frames.frame + math.floor(frames.count / 2)) * step
+return {onset=ref:getOnset(), finish=ref:getEnd(), step=step, frames=frames,
+        delta=curve:get(mid - ref:getTimeOffset())}
+""")
+    frames = observed["frames"]
+    step = observed["step"]
+    assert frames["step"] == step
+    assert frames["frame"] == observed["onset"] // step
+    assert frames["frame"] + frames["count"] == math.ceil(observed["finish"] / step)
+    assert len(frames["f0"]) == frames["count"] == len(frames["pitchDelta"])
+    assert any(pitch > 0 for pitch in frames["f0"]), "no computed pitch"
+    assert frames["pitchDelta"][frames["count"] // 2] == observed["delta"] != 0, observed["delta"]
+    for arguments, reason in (
+        ("5, step", "ref must be a NoteGroupReference"),
+        ("ref, 0", "step must be at least 1 blick"),
+        ("ref, math.huge", "expected a finite number"),
+        ("ref, step, {1}", "params must be a list of parameter names"),
+        ('ref, step, {"noSuchParam"}', 'has no parameter "noSuchParam"'),
+    ):
+        error = expect_tool_error(source + f"return SVMCP.pitchFrames({arguments})")
+        assert "SVMCP.pitchFrames" in error and reason in error, error
+    print("  pitch frames checked:", frames["count"])
+
+
+def report_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
+    def pcm(path: Path):
+        with wave.open(str(path), "rb") as audio:
+            params = audio.getparams()
+            data = audio.readframes(params.nframes)
+        width = params.sampwidth
+        assert params.nframes > 0 and len(data) == params.nframes * params.nchannels * width, (path, params)
+        return params, (int.from_bytes(data[i:i + width], "little", signed=True)
+                        for i in range(0, len(data), width))
+
+    params, mix = pcm(mix_path)
+    a_params, a = pcm(a_path)
+    b_params, b = pcm(b_path)
+    assert params == a_params == b_params, (params, a_params, b_params)
+    # 逐样本用整数相减，包括全部声道和静音段；残差只记录，不设通过阈值。
+    power = sum((m - x - y) ** 2 for m, x, y in zip(mix, a, b))
+    full_scale = 1 << (8 * params.sampwidth - 1)
+    rms = math.sqrt(power / (params.nframes * params.nchannels)) / full_scale
+    dbfs = 20 * math.log10(rms) if rms else -math.inf
+    print(f"  MixDown - (A + B): {dbfs:.2f} dBFS RMS, {params}")
+
+
+def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
     file_name_source = "return SV:getProject():getFileName()"
@@ -750,14 +824,15 @@ def check_render(folder):
         assert started["overwriting"] == [], started
         return started["files"][0]
 
-    def wait_for_export(path):
+    def wait_for_export(*paths):
         status = render_status("wait")
         assert status == {
             **idle,
-            "lastExport": {"files": [{"path": path, "written": True}], "aborted": False},
+            "lastExport": {"files": [{"path": path, "written": True} for path in paths], "aborted": False},
         }, status
         wav_header_bytes = 44
-        assert Path(path).stat().st_size > wav_header_bytes, status
+        for path in paths:
+            assert Path(path).stat().st_size > wav_header_bytes, status
 
     assert render_status() == idle
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": False}
@@ -779,11 +854,11 @@ def check_render(folder):
     config = json.loads(short_project.read_bytes().rstrip(b"\0"))["renderConfig"]
     assert config["destination"] == str(render_folder) and config["filename"] == short_name, config
 
-    def add_render_group(note_count):
-        eval_lua(f"""
+    def add_render_group(note_count, track_index=1):
+        source = """
 local project = SV:getProject()
-local track = project:getTrack(1)
-local noteCount = {note_count}
+local track = project:getTrack(SVMCP.args.track)
+local noteCount = SVMCP.args.count
 project:newUndoRecord()
 local group = SV:create("NoteGroup")
 group:setName("mcp live render")
@@ -799,7 +874,8 @@ local ref = SV:create("NoteGroupReference")
 ref:setTarget(group)
 track:addGroupReference(ref)
 ref:setTimeRange(0, noteCount * SV.QUARTER)
-""")
+"""
+        call_tool("sv_eval", {"source": source, "args": {"track": track_index, "count": note_count}})
 
     # 加入长音符组，给忙碌状态的检查留出时间。
     add_render_group(1200)
@@ -838,7 +914,6 @@ ref:setTimeRange(0, noteCount * SV.QUARTER)
     assert eval_lua("return 7") == 7
 
     # 空白工程的默认轨可能没有歌手，此时改响度不会触发合成。
-    singer = call_tool("sv_list_singers")["installed"][0]["name"]
     call_tool("sv_set_singer", {"trackIndex": 1, "singer": singer})
     add_render_group(48)
     # 先让建组产生的任务入队并完成，单独观察响度修改触发的合成。
@@ -865,10 +940,77 @@ ref:setVoice{paramLoudness=-3}
     print(f"  synthesis jobs: {pending['synthesisJobs']} after edit, {reopened['synthesisJobs']} after open "
           f"({elapsed_seconds:.2f} s)")
     assert elapsed_seconds >= 0.5, elapsed_seconds
+
+    # 从短工程移除导入的伴奏，残差只比较这两条人声与同次混音。
+    open_fixture(short_project)
+    eval_lua("""
+local project = SV:getProject()
+project:newUndoRecord()
+for i = project:getNumTracks(), 2, -1 do project:removeTrack(i) end
+project:getTrack(1):setName("A")
+local track = SV:create("Track")
+track:setName("B")
+project:addTrack(track)
+""")
+    add_render_group(4)
+    add_render_group(2, track_index=2)
+    eval_lua("""
+local ref = SVMCP.group("B", "mcp live render")
+local offset = SVMCP.beats(1.005)
+SV:getProject():newUndoRecord()
+ref:setTimeOffset(offset)
+ref:setTimeRange(offset, 2 * SV.QUARTER)
+local curve = ref:getTarget():getParameter("pitchDelta")
+curve:add(0, 0)
+curve:add(SV.QUARTER, 50)
+curve:add(2 * SV.QUARTER, 0)
+""")
+    report = call_tool("sv_check_project")
+    assert report["summary"]["singersChecked"] is True, report
+    missing = [entry for entry in report["findings"] if entry["code"] == "no_singer"]
+    assert sorted((entry["track"], entry["trackName"]) for entry in missing) == [(1, "A"), (2, "B")], report
+    assert all(entry["severity"] == "warning" and entry["group"] == 2 and entry["groupName"] == "mcp live render"
+               and entry["message"] for entry in missing), missing
+    assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"]), report
+    for index in (1, 2):
+        bound = call_tool("sv_set_singer", {"trackIndex": index, "singer": singer})
+        assert bound["database"]["name"] == singer, bound
+    report = call_tool("sv_check_project")
+    assert report["summary"]["singersChecked"] is True, report
+    assert not any(entry["code"] == "no_singer" for entry in report["findings"]), report
+
+    def saved_render_flags(name):
+        path = folder / f"{name}.svp"
+        save_fixture(path)
+        project = json.loads(path.read_bytes().rstrip(b"\0"))
+        return project["renderConfig"]["exportMixDown"], {t["name"]: t["renderEnabled"] for t in project["tracks"]}
+
+    before = saved_render_flags("before-stems")
+    assert before == (True, {"A": False, "B": False}), before
+    started = call_tool("sv_render", {"action": "start", "filename": "stems", "mixdown": True, "tracks": ["A", "B"]})
+    expected = [render_folder / f"stems_{name}.wav" for name in ("MixDown", "A", "B")]
+    assert sorted(map(Path, started["files"])) == sorted(expected), started
+    wait_for_export(*started["files"])
+    report_stem_residual(*expected)
+    check_pitch_frames()
+    assert saved_render_flags("after-stems") == before
+    wait_for_export(start_export("plain"))
+
+    solo = call_tool("sv_render", {"action": "start", "filename": "solo", "mixdown": False, "tracks": ["B"]})
+    assert list(map(Path, solo["files"])) == [render_folder / "solo_B.wav"], solo
+    wait_for_export(*solo["files"])
+    assert saved_render_flags("after-solo") == before
+    expect_refusal("sv_render", {"action": "start", "tracks": ["missing"]}, 'No track is named "missing"')
+    expect_refusal("sv_render", {"action": "start", "mixdown": False, "tracks": []},
+                   "The render settings produce no files")
+    eval_lua('SV:getProject():newUndoRecord()\nSVMCP.track("B"):setName("A")')
+    expect_refusal("sv_render", {"action": "start", "tracks": ["A"]}, 'Several tracks are named "A"')
     print("  render checks passed")
 
 
 def check(host, folder):
+    assert host.pid in host_processes()
+    assert other_host_running() is True
     names = tool_names()
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
@@ -895,8 +1037,13 @@ def check(host, folder):
     check_svmcp_time()
     print("  SVMCP helpers: passed")
 
-    singers = call_tool("sv_list_singers")
-    installed = singers["installed"]
+    deadline = time.monotonic() + 90
+    while True:
+        installed = call_tool("sv_list_singers")["installed"]
+        chosen = next((singer for singer in installed if singer["vocalModes"]), None)
+        if chosen is not None or time.monotonic() >= deadline:
+            break
+        time.sleep(0.5)
     print("  installed singers:", [singer["name"] for singer in installed])
     for singer in installed:
         name = singer["name"]
@@ -907,7 +1054,6 @@ def check(host, folder):
             assert isinstance(modes, list), (name, modes)
             assert all(isinstance(mode, str) and mode for mode in modes), (name, modes)
             assert len(set(modes)) == len(modes), (name, modes)
-    chosen = next((singer for singer in installed if singer["vocalModes"]), None)
     assert chosen is not None, "expected at least one singer with vocal modes"
     mode = chosen["vocalModes"][0]
     mode_literal = json.dumps(mode, ensure_ascii=False)
@@ -986,6 +1132,7 @@ end
 """)
         assert eval_lua(LIBRARY_COUNT_SOURCE) == library_count
         assert call_tool("sv_project_overview") == overview
+    return chosen["name"]
 
 
 def main():
@@ -994,11 +1141,11 @@ def main():
     try:
         host, info = start_host()
         try:
-            check(host, temp_dir)
+            singer = check(host, temp_dir)
             check_add_audio_track(temp_dir)
             check_save_project(temp_dir)
             check_open_project(temp_dir)
-            check_render(temp_dir)
+            check_render(temp_dir, singer)
             assert host.poll() is None, f"host exited with {host.returncode} during the check"
         finally:
             code = stop_host(host)

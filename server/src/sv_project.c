@@ -400,7 +400,7 @@ static bool host_reads_extension(const char* extension) {
 
 /* Run a short Lua snippet and parse its JSON result; NULL (with *ran set) on failure. */
 static yyjson_doc* run_lua_json(const char* source, bool* ran) {
-    SvLuaResult lua = sv_lua_run(source);
+    SvLuaResult lua = sv_lua_run(source, NULL, NULL);
     *ran = *ran || lua.executed;
     free(lua.deferred);
     yyjson_doc* parsed = lua.ok && lua.text ? yyjson_read(lua.text, strlen(lua.text), 0) : NULL;

@@ -1,13 +1,13 @@
 -- 工具 sv_check_project：只读，按 docs/sv-tuning-guide.md 的自检清单检查工程。
--- 返回 { summary, findings, modeGroups }；modeGroups 列出设了组级声线的非主组，
--- 由 DLL 原生读取 vocalModeInherited 后补充 inherited_modes_ignored 并删除该字段。
+-- 返回 { summary, findings, modeGroups, sungGroups }；modeGroups 列出设了组级声线的非主组，sungGroups 列出有音符的组。
+-- DLL 随后原生读取 vocalModeInherited 和歌手绑定，补充 inherited_modes_ignored、no_singer，并删除这两个字段。
 local Q = SV.QUARTER
 -- Steps seen in the reference projects (docs/sv-tuning-guide.md section 2): the author's 0/20/25/50/80/100/150
 -- plus the community projects' 5/15/30/35/60/70.
 local MODE_STEPS = { [0] = true, [5] = true, [15] = true, [20] = true, [25] = true, [30] = true, [35] = true,
   [50] = true, [60] = true, [70] = true, [80] = true, [100] = true, [150] = true }
 local project = SV:getProject()
-local findings, modeGroups = {}, {}
+local findings, modeGroups, sungGroups = {}, {}, {}
 local warnings, infos = 0, 0
 
 local function beats(b) return math.floor(b / Q * 1000 + 0.5) / 1000 end
@@ -17,6 +17,7 @@ local function add(severity, code, trackIndex, trackName, groupIndex, groupName,
   if groupIndex then f.group = groupIndex; f.groupName = groupName end
   findings[#findings + 1] = f
   if severity == "warning" then warnings = warnings + 1 else infos = infos + 1 end
+  return f
 end
 
 for ti = 1, project:getNumTracks() do
@@ -35,6 +36,7 @@ for ti = 1, project:getNumTracks() do
       local gname = g:getName()
       local n = g:getNumNotes()
       local off = ref:getTimeOffset()
+      if n > 0 then sungGroups[#sungGroups + 1] = { track = ti, trackName = tname, group = gi, groupName = gname } end
       if ref:isMain() then
         if n > 0 then
           add("info", "notes_in_main_group", ti, tname, gi, gname, n .. " notes sit in the track's main group; per-line groups cannot be voiced separately")
@@ -58,14 +60,17 @@ for ti = 1, project:getNumTracks() do
         end
         spans[#spans + 1] = { a, b, gi, gname }
 
-        local phrases = 1
+        local breaks = {}
         for i = 2, n do
-          if g:getNote(i):getOnset() - g:getNote(i - 1):getEnd() >= Q then phrases = phrases + 1 end
+          if g:getNote(i):getOnset() - g:getNote(i - 1):getEnd() >= Q then breaks[#breaks + 1] = i - 1 end
         end
-        if phrases > 1 then
-          add("info", "multi_phrase_group", ti, tname, gi, gname, string.format(
-            "%d phrases (gaps of 1 beat or more) in one group, beats %.3f-%.3f; the guide uses one lyric line per group",
-            phrases, beats(first:getOnset() + off), beats(last:getEnd() + off)))
+        if #breaks > 0 then
+          local f = add("info", "multi_phrase_group", ti, tname, gi, gname, string.format(
+            "%d phrases (gaps of 1 beat or more) in one group, beats %.3f-%.3f; the guide uses one lyric line per group; "
+            .. "this counts gaps mechanically and does not detect lyric lines",
+            #breaks + 1, beats(first:getOnset() + off), beats(last:getEnd() + off)))
+          f.phrases = #breaks + 1
+          f.breakAfterNotes = breaks
         end
 
         local modes = ref:getVoice().vocalModeParams or {}
@@ -108,4 +113,5 @@ for ti = 1, project:getNumTracks() do
   end
 end
 
-return { summary = { warnings = warnings, infos = infos }, findings = findings, modeGroups = modeGroups }
+return { summary = { warnings = warnings, infos = infos }, findings = findings, modeGroups = modeGroups,
+  sungGroups = sungGroups }

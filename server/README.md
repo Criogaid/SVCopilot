@@ -12,9 +12,17 @@
 
 `sv_render` 重现 Render 面板“导出到文件”按钮的流程：渲染设置全部取自工程（Render 面板里设的导出目录、文件名、格式、采样率、导出哪些轨或混音，随工程保存），工程没设导出目录时报错（Lua 改不了它，可在宿主面板里设好，或由 `start` 的 `destination` 指定）。`start` 带 `destination`（已存在的绝对目录）或 `filename`（不含目录、扩展名与 `<>:"/\|?*`）时，先把它们写进工程的渲染设置（宿主字符串字段，导出目录与文件名在工程对象里相邻），与在面板里填写相同，之后一直保留并随工程保存；混音导出的文件名为 `<filename>_MixDown.wav`。`start` 先用宿主自己的函数列出将写出的文件和其中已存在的文件，已存在时除非 `overwrite=true` 否则拒绝并列出；文件名重复（同名轨道）时拒绝；然后调用宿主的导出准备函数，成功后像按钮一样置“等待合成”与“导出中”标记、保存并把合成速率设为 1.0，立即返回；之后宿主引擎自己的定时回调等合成完成、写文件、清标记，不依赖面板。准备失败时按宿主同样的方式清理写入器并报错。`status` 返回 `idle`/`waiting`/`rendering`、进度（读位置 / 总长度，与面板显示一致）、`synthesisJobs`（合成器还没做完的合成任务数，与是否在导出无关；宿主引擎的定时回调在“等待合成”时调用同一个计数函数，计数为 0 才开始写文件。该函数逐个进入各合成单元的临界区计数，可在 UI 线程调用）和最近一次经本工具启动的导出（各文件是否已写出、是否中止）；`wait` 每 500 ms 检查一次，最多等 300 秒后返回状态；`abort` 与面板 Abort 按钮相同，中止后已写的半截文件会留在磁盘上。导出进行中 `sv_open_project` 拒绝打开工程。
 
-`sv_eval` 的脚本环境还提供纯 Lua 辅助函数（同在 `lua/eval_wrapper.lua`，不调用原生代码）：`SVMCP.readJson`/`writeJson`/`encodeJson`/`decodeJson` 与外部工具交换 JSON 数据文件（JSON `null` 解码为 `SVMCP.null`），`SVMCP.track`/`group`/`refs`/`indexOf` 按名字定位轨道与组、求引用的当前下标，`SVMCP.beats`/`toBeats`/`toSeconds`/`fromSeconds` 做时间换算。详见 `docs/sv-lua-api.md`。
+导出哪些文件由工程里的两个设置决定：渲染设置里的“导出混音”（`exportMixDown`，工程对象 +0xd0 处的渲染设置结构 +0x50）和每条轨的“参与渲染”（`renderEnabled`，轨道对象 +0x48）。宿主的输出文件列表函数和导出准备函数都经合成器（+0x10）取工程（+0x1d8）读这两个标志：混音标志为真时加一个混音文件，每条参与渲染的轨各加一个文件（文件名模板 `<文件名>_%T`，`%T` 为轨道名或 `MixDown`）；准备函数为每个文件建一个按轨道下标（混音为 -1）区分的写出器，之后的写出阶段不再读这两个标志。`start` 带 `mixdown`（布尔）或 `tracks`（轨道名列表，按名字唯一匹配；给出时只有这些轨单独导出）时，先记下工程原值并按参数改写这两个标志，再列出文件、检查已有文件、调用准备函数，最后在同一次界面线程调用里把原值写回，所以工程的渲染设置不变，混音和各分轨来自同一次合成。
+
+`sv_eval` 的脚本环境还提供纯 Lua 辅助函数（同在 `lua/eval_wrapper.lua`，不调用原生代码）：`SVMCP.readJson`/`writeJson`/`encodeJson`/`decodeJson` 与外部工具交换 JSON 数据文件（JSON `null` 解码为 `SVMCP.null`），`SVMCP.track`/`group`/`refs`/`indexOf` 按名字定位轨道与组、求引用的当前下标，`SVMCP.beats`/`toBeats`/`toSeconds`/`fromSeconds` 做时间换算，`SVMCP.pitchFrames(ref, step, params)` 在以工程 0 为原点、间隔 `step` blick 的网格上读取引用范围内的宿主计算音高（可同时按同一网格取 `params` 列出的曲线值，内部减去组偏移），宿主返回的帧数不足时报错而不是返回残缺数组。详见 `docs/sv-lua-api.md`。
+
+`sv_eval` 可另带 `args`（JSON 对象，最大 16 MiB）：DLL 把它序列化成 JSON 文本，与脚本源码一起作为 Lua 字符串拼进包装脚本开头，包装脚本解码后放进 `SVMCP.args`。小参数不必再经中间文件传递，静态脚本可以跨任务复用；大批数据仍用 `SVMCP.readJson`。
 
 `sv_eval` 的脚本环境额外提供 `SVMCP.setVocalModeInherited(ref, inherited)`：脚本成功返回后，包装脚本（`lua/eval_wrapper.lua`）把请求换算成当时的 (轨道, 组) 下标，写到结果文件旁的 `.act` 文件；DLL 在同一次界面线程调用里用 `sv_voice_apply_deferred_inheritance` 原生执行。执行前先校验全部请求，写入时不新开撤销记录，并入脚本的撤销步骤。
+
+读取用 `SVMCP.getVocalModeInherited(ref)`：每次 `sv_eval` 运行前，DLL 在同一次界面线程调用里用 `sv_voice_inheritance_snapshot` 原生读出全部组引用的 `vocalModeInherited`，以 “轨道 组 0/1” 文本交给包装脚本；包装脚本在用户脚本运行前按引用签名（与 `indexOf` 相同）建表。脚本里已请求过 `setVocalModeInherited` 的引用返回请求值，本脚本新建或移动过的引用报错，请在下一次 `sv_eval` 里读。
+
+`sv_check_project` 的 Lua 部分另返回有音符的组列表，DLL 用宿主的 `NoteGroupReference` 声库解析函数（与 `sv_list_singers` 相同）逐组检查：组自己或其轨道主组都没有声库名时报 `no_singer` 警告（宿主不会合成这些音符），`summary.singersChecked` 表示是否全部读到。
 
 ## 构建与检查
 

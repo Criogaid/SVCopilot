@@ -29,12 +29,16 @@ def status_of(call):
 
 
 def list_tools():
-    return post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})[1]["result"]["tools"]
+    _, reply = post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+    assert reply is not None
+    return reply["result"]["tools"]
 
 
 def call(name, arguments=None):
-    return post({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-                 "params": {"name": name, "arguments": {} if arguments is None else arguments}})[1]
+    _, reply = post({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                     "params": {"name": name, "arguments": {} if arguments is None else arguments}})
+    assert reply is not None, (name, arguments)
+    return reply
 
 
 class FakeHost:
@@ -59,7 +63,7 @@ class FakeHost:
 def check_protocol(host):
     status, reply = post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                           "params": {"protocolVersion": "2025-03-26"}})
-    assert status == 200 and reply["id"] == 1
+    assert status == 200 and reply is not None and reply["id"] == 1
     assert reply["result"]["protocolVersion"] == "2025-03-26"
     assert "tools" in reply["result"]["capabilities"]
 
@@ -74,10 +78,33 @@ def check_protocol(host):
     assert Path(info["executable"]).name == "synthv-studio.exe"
 
     assert "error" in call("nope")
-    assert post({"jsonrpc": "2.0", "id": 5, "method": "nope"})[1]["error"]["code"] == -32601
+    _, reply = post({"jsonrpc": "2.0", "id": 5, "method": "nope"})
+    assert reply is not None and reply["error"]["code"] == -32601
     assert status_of(lambda: post({"jsonrpc": "2.0", "id": 6, "method": "ping"},
                                   {"Origin": "http://evil.example"})) == 403
     assert status_of(lambda: urllib.request.urlopen(URL, timeout=5).status) == 405
+
+
+def check_eval():
+    wrong_host = "This host build is not the verified"
+    bad_source = 'Invalid arguments: expected "source"'
+    bad_args = 'Invalid arguments: "args" must be an object'
+    cases = [
+        ({"source": 7}, bad_source),
+        ({"source": "return 7", "extra": 1}, bad_source),
+        ({"source": "return 7", "args": {}, "extra": 1}, bad_source),
+        ({"source": "return 7", "args": []}, bad_args),
+        ({"source": "return 7", "args": "text"}, bad_args),
+        ({"source": "return 7", "args": 1}, bad_args),
+        ({"source": "return 7", "args": None}, bad_args),
+        ({"source": "return 7"}, wrong_host),
+        ({"source": "return type(SVMCP.setVocalModeInherited)"}, wrong_host),
+        ({"source": "return SVMCP.args", "args": {"list": [1, None, True]}}, wrong_host),
+    ]
+    for arguments, reason in cases:
+        result = call("sv_eval", arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        assert result["content"][0]["text"].startswith(reason), (arguments, result)
 
 
 def check_vocal_mode_inheritance():
@@ -180,6 +207,10 @@ def check_render():
     bad_overwrite = 'Invalid arguments: "overwrite" is a boolean and only goes with action "start".'
     bad_destination = 'Invalid arguments: "destination" is a folder path'
     bad_filename = 'Invalid arguments: "filename" is a file name without folder or extension'
+    bad_mixdown = 'Invalid arguments: "mixdown" is a boolean and only goes with action "start".'
+    bad_tracks = 'Invalid arguments: "tracks" is a list of at most 256 track names'
+    bad_track = 'Invalid arguments: each entry of "tracks" must be a non-empty track name.'
+    max_tracks = [str(i) for i in range(256)]
     destination = "C:/test"
     filename = "live render 01"
     # 用多字节字符卡住字节上限。
@@ -207,11 +238,20 @@ def check_render():
         ({"action": "start", "filename": "a\tb"}, bad_filename),
         ({"action": "start", "filename": "a\0b"}, bad_filename),
         ({"action": "start", "filename": max_filename + "x"}, bad_filename),
+        ({"action": "start", "mixdown": 1}, bad_mixdown),
+        ({"action": "start", "tracks": "A"}, bad_tracks),
+        ({"action": "start", "tracks": ["A", 1]}, bad_track),
+        ({"action": "start", "tracks": [""]}, bad_track),
+        ({"action": "start", "tracks": ["A\0B"]}, bad_track),
+        ({"action": "start", "tracks": ["A", "B", "A"]}, 'Invalid arguments: "tracks" names the same track twice.'),
+        ({"action": "start", "tracks": max_tracks + ["extra"]}, bad_tracks),
     ]
     for action in ("status", "wait", "abort"):
         cases.extend([
             ({"action": action, "destination": destination}, bad_destination),
             ({"action": action, "filename": filename}, bad_filename),
+            ({"action": action, "mixdown": False}, bad_mixdown),
+            ({"action": action, "tracks": ["A"]}, bad_tracks),
         ])
     cases.extend(({"action": "start", "filename": f"a{char}b"}, bad_filename)
                  for char in '<>:"/\\|?*')
@@ -223,11 +263,10 @@ def check_render():
         ({"action": "start", "destination": destination, "filename": filename}, wrong_host),
         ({"action": "start", "destination": max_destination}, wrong_host),
         ({"action": "start", "filename": max_filename}, wrong_host),
+        ({"action": "start", "mixdown": True, "tracks": max_tracks}, wrong_host),
     ])
     for arguments, reason in cases:
-        reply = call("sv_render", arguments)
-        assert reply is not None, arguments
-        result = reply["result"]
+        result = call("sv_render", arguments)["result"]
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
         assert result["content"][0]["text"].startswith(reason), (arguments, result)
 
@@ -249,7 +288,7 @@ def main():
         }
         assert schemas["sv_eval"] == {
             "type": "object",
-            "properties": {"source": {"type": "string"}},
+            "properties": {"source": {"type": "string"}, "args": {"type": "object"}},
             "required": ["source"],
             "additionalProperties": False,
         }
@@ -294,6 +333,8 @@ def main():
                 "overwrite": {"type": "boolean"},
                 "destination": {"type": "string"},
                 "filename": {"type": "string"},
+                "mixdown": {"type": "boolean"},
+                "tracks": {"type": "array", "items": {"type": "string"}, "maxItems": 256},
             },
             "required": ["action"],
             "additionalProperties": False,
@@ -308,12 +349,7 @@ def main():
             refused = call("sv_check_project", arguments)["result"]
             assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False, refused
             assert reason in refused["content"][0]["text"], refused
-        for source in ("return 7", "return type(SVMCP.setVocalModeInherited)"):
-            refused = call("sv_eval", {"source": source})["result"]
-            assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False, refused
-            assert "This host build is not the verified" in refused["content"][0]["text"], refused
-        assert call("sv_eval", {"source": 7})["result"]["isError"] is True
-        assert call("sv_eval", {"source": "return 7", "extra": 1})["result"]["isError"] is True
+        check_eval()
         assert call("sv_list_singers")["result"]["isError"] is True
         assert call("sv_list_singers", {"extra": 1})["result"]["isError"] is True
         assert call("sv_set_singer", {"trackIndex": 1, "singer": "Mai 2"})["result"]["isError"] is True

@@ -274,7 +274,11 @@ static char* read_file(const wchar_t* path, size_t* size) {
     return data;
 }
 
-SvLuaResult sv_lua_run(const char* source) {
+static bool append_optional_string(Buffer* buffer, const char* text) {
+    return text ? buffer_append_lua_string(buffer, text) : buffer_append_text(buffer, "nil");
+}
+
+SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherited) {
     const char* problem = verify_host();
     if (problem) return failure(problem);
     void* document = current_document();
@@ -293,8 +297,10 @@ SvLuaResult sv_lua_run(const char* source) {
     Buffer script = { 0 };
     HostStringHolder* holder = NULL;
     uint8_t* env = NULL;
-    if (buffer_append_text(&script, "local SOURCE, OUT = ") && buffer_append_lua_string(&script, source)
+    if (buffer_append_text(&script, "local SOURCE, OUT, ARGS, INHERITED = ") && buffer_append_lua_string(&script, source)
         && buffer_append_text(&script, ", ") && buffer_append_lua_string(&script, path_ansi)
+        && buffer_append_text(&script, ", ") && append_optional_string(&script, args)
+        && buffer_append_text(&script, ", ") && append_optional_string(&script, inherited)
         && buffer_append_text(&script, "\n") && buffer_append_text(&script, sv_lua_wrapper_body)) {
         holder = malloc(sizeof(HostStringHolder) + script.length + 1);
         env = calloc(1, ENV_SIZE);

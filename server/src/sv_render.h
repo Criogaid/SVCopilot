@@ -17,9 +17,13 @@ typedef struct {
  * in the background. An aborted export leaves the partly written files behind. folder (an existing absolute folder)
  * and name (the file name without extension), when not NULL, first replace the project's export folder and file
  * name as the Render panel would; they stay set and are saved with the project.
+ * mixdown (0/1, or -1 for the project's setting) and tracks (track_count names, or track_count -1 for the project's
+ * setting) choose for this export only whether the mix is written and which tracks get their own file; the
+ * project's own settings are back in place when this returns.
  * Must run on UI thread.
  */
-SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name);
+SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
+                               const char* const* tracks, int track_count);
 
 /**
  * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"synthesisJobs":n|null,"lastExport":{...}|null}.

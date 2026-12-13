@@ -1,4 +1,6 @@
--- 由 sv_lua.c 拼在 `local SOURCE, OUT = "...", "..."` 之后执行。
+-- 由 sv_lua.c 拼在 `local SOURCE, OUT, ARGS, INHERITED = ...` 之后执行。
+-- ARGS 是 sv_eval 的 "args" 的 JSON 文本（或 nil），解码后放进 SVMCP.args。
+-- INHERITED 是 DLL 在脚本开始前读出的每个组引用的 vocalModeInherited，"轨道 组 0/1" 每行一条（或 nil）。
 -- 编译并运行 SOURCE，把结果写进 OUT：第一个字节是 "1"（成功，后面是 JSON）或 "0"（失败，后面是错误文本）。
 -- 宿主脚本环境没有可供 DLL 读取返回值的稳定接口，所以结果经由这个文件交回。
 
@@ -315,6 +317,50 @@ function SVMCP.fromSeconds(seconds)
   return SV:getProject():getTimeAxis():getBlickFromSeconds(seconds)
 end
 
+-- ---- 宿主计算音高：按工程零点对齐的网格采样 ----
+
+-- 引用 ref 覆盖范围内、以工程 0 为原点、间隔 step blick 的网格上的宿主计算音高（MIDI，无音高的帧为 0）。
+-- 第 i 个值对应工程位置 (frame + i - 1) * step，不同组、不同版本的同一帧号就是同一时刻，可以逐帧配对。
+-- params 可选，是曲线名列表（如 {"pitchDelta", "loudness"}）：在同一网格上取各曲线的值（内部减去组偏移）。
+function SVMCP.pitchFrames(ref, step, params)
+  local fn = "SVMCP.pitchFrames(ref, step, params)"
+  local kind = type(ref)
+  local valid = (kind == "userdata" or kind == "table")
+    and pcall(function() return ref:getTarget():getName(), ref:getOnset(), ref:getEnd(), ref:getTimeOffset() end)
+  if not valid then fail(fn .. ": ref must be a NoteGroupReference") end
+  check_number(fn, step)
+  step = math.floor(step + 0.5)
+  if step < 1 then fail(fn .. ": step must be at least 1 blick") end
+  if params ~= nil then
+    if type(params) ~= "table" then fail(fn .. ": params must be a list of parameter names") end
+    for _, name in ipairs(params) do
+      if type(name) ~= "string" then fail(fn .. ": params must be a list of parameter names") end
+    end
+  end
+  local first = math.floor(ref:getOnset() / step)
+  local count = math.ceil(ref:getEnd() / step) - first
+  local out = { frame = first, step = step, count = math.max(count, 0), f0 = {} }
+  if count <= 0 then return out end
+  local group = ref:getTarget()
+  local f0 = SV:getComputedPitchForGroup(ref, first * step, step, count)
+  if type(f0) ~= "table" or #f0 ~= count then
+    fail(string.format("SVMCP.pitchFrames: the host returned %d of %d frames for group %q; it may not have computed "
+      .. "this group yet (for example right after the project was opened); try again", type(f0) == "table" and #f0 or 0,
+      count, group:getName()))
+  end
+  out.f0 = f0
+  local offset = ref:getTimeOffset()
+  for _, name in ipairs(params or {}) do
+    local ok, curve = pcall(function() return group:getParameter(name) end)
+    if not ok or not curve then fail("SVMCP.pitchFrames: group " .. string.format("%q", group:getName())
+      .. " has no parameter " .. string.format("%q", name)) end
+    local values = {}
+    for i = 1, count do values[i] = curve:get((first + i - 1) * step - offset) end
+    out[name] = values
+  end
+  return out
+end
+
 -- 宿主对象每次取到的都是新的包装，不能用 == 比较；按目标组 UUID 与引用的时间/音高属性找出它现在的位置。
 local function signature(ref)
   return table.concat({ ref:getTarget():getUUID(), tostring(ref:getTimeOffset()), tostring(ref:getPitchOffset()),
@@ -349,6 +395,56 @@ function SVMCP.indexOf(ref)
   return at[1], at[2]
 end
 
+-- ---- 声线继承：读 ----
+-- 脚本开始前的继承标志，按引用签名记录；同一签名的引用标志不同时记为 "ambiguous"。读不到时为 nil。
+local inherited_at_start
+
+local function snapshot_inherited()
+  if not INHERITED then return nil end
+  local flags = {}
+  for ti, gi, flag in INHERITED:gmatch("(%d+) (%d+) ([01])") do flags[ti .. " " .. gi] = flag == "1" end
+  local by_signature = {}
+  local project = SV:getProject()
+  for ti = 1, project:getNumTracks() do
+    local track = project:getTrack(ti)
+    for gi = 1, track:getNumGroups() do
+      local flag = flags[ti .. " " .. gi]
+      if flag ~= nil then
+        local key = signature(track:getGroupReference(gi))
+        local seen = by_signature[key]
+        if seen == nil then by_signature[key] = flag elseif seen ~= flag then by_signature[key] = "ambiguous" end
+      end
+    end
+  end
+  return by_signature
+end
+
+-- 组是否继承轨道的声线模式（vocalModeInherited）。本脚本里已经用 SVMCP.setVocalModeInherited 请求过的引用，
+-- 返回请求的值（脚本结束后才写入）；其余返回脚本开始时的值。本脚本新建或移动过的引用开始时不在，读不到。
+function SVMCP.getVocalModeInherited(ref)
+  local kind = type(ref)
+  local ok_sig, key = false, nil
+  if kind == "userdata" or kind == "table" then ok_sig, key = pcall(signature, ref) end
+  if not ok_sig then fail("SVMCP.getVocalModeInherited(ref): ref must be a NoteGroupReference") end
+  for i = #requests, 1, -1 do
+    local ok, requested = pcall(signature, requests[i].ref)
+    if ok and requested == key then return requests[i].inherited end
+  end
+  if not inherited_at_start then
+    fail("SVMCP.getVocalModeInherited: the host's inheritance flags could not be read for this script")
+  end
+  local flag = inherited_at_start[key]
+  if flag == "ambiguous" then
+    fail("SVMCP.getVocalModeInherited: several references share this group, offset and range but differ; "
+      .. "give them distinct ranges first")
+  end
+  if flag == nil then
+    fail("SVMCP.getVocalModeInherited: this reference was created or moved in this script, and flags are read "
+      .. "when the script starts; read it in a later sv_eval")
+  end
+  return flag
+end
+
 local function resolve_requests()
   if #requests == 0 then return nil end
   local where = locate_all()
@@ -368,8 +464,17 @@ local function resolve_requests()
 end
 
 local ok, text
+local args_ok, args = true, nil
+if ARGS then args_ok, args = pcall(decode, ARGS, "sv_eval args") end
+SVMCP.args = args_ok and args or nil
+if INHERITED then
+  local snapshot_ok, snapshot = pcall(snapshot_inherited)
+  inherited_at_start = snapshot_ok and snapshot or nil
+end
 local chunk, compile_error = load(SOURCE, "=source", "t")
-if not chunk then
+if not args_ok then
+  ok, text = false, args
+elseif not chunk then
   ok, text = false, compile_error
 else
   local outcome = table.pack(pcall(chunk))

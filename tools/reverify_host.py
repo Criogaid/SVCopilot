@@ -793,6 +793,47 @@ def locate_render_constants(idx):
         same("ENGINE_FIELD_PENDING", i32(m.group(2)))
         same("ENGINE_FIELD_SYNTH", m.group(3)[0])
         found["RVA_SYNTH_PENDING"] = call_target(m, 4)
+    # Which files an export writes: the output lister and prepare read the project (via the synthesizer) and test
+    # its "export mix" flag, then each track's "render enabled" flag. sv_render_start overrides both for one start.
+    def site_in(label, start, length, pattern):
+        hits = list(re.compile(pattern, re.S).finditer(idx.image, start, start + length))
+        if len(hits) != 1:
+            problems.append(f"{label} not found ({len(hits)} matches after {start:#x})")
+            return None
+        found[f"RVA_{label}"] = hits[0].start()
+        found[f"BYTES_{label}"] = hits[0].group(0)
+        return hits[0]
+
+    track_loop = (rb"\x39(.)(....)(?:\x0f\x8e....\x4c\x89\x74\x24.|\x7e.)\x45\x33\xf6\x3b\1\2(?:\x4c\x89\x7c\x24.)?"
+                  rb"\x73.\x48\x8b\x86(....)\x49\x8b\x0c\x06\xeb\x02\x33\xc9\x80\x79(.)\x00(?:\x0f\x84..|\x74.)")
+    outputs = found.get("RVA_RENDER_LIST_OUTPUTS")
+    if outputs:
+        m = site_in("OUTPUTS_MIX_SITE", outputs, 0x40,
+                    rb"\x48\x8b\x41(.)\x4c\x8d\x25....\x48\x8b\xda\x4c\x8d\x2d....\x48\x8b\xe9\x48\x8b\xb0(....)"
+                    rb"\x80\xbe(....)\x00")
+        if m:
+            same("ENGINE_FIELD_SYNTH", m.group(1)[0])
+            found["SYNTH_FIELD_PROJECT"] = i32(m.group(2))
+            found["PROJECT_FIELD_EXPORT_MIX"] = i32(m.group(3))
+        m = site_in("OUTPUTS_TRACK_SITE", outputs, 0x200, track_loop)
+        if m:
+            found["PROJECT_FIELD_TRACK_COUNT"] = i32(m.group(2))
+            found["PROJECT_FIELD_TRACK_ARRAY"] = i32(m.group(3))
+            found["TRACK_FIELD_RENDER"] = m.group(4)[0]
+    prepare = found.get("RVA_RENDER_PREPARE")
+    if prepare:
+        m = site_in("PREPARE_HEAD_SITE", prepare, 0x40, rb"\x48\x8b\xf9\x48\x8b\x41(.)\x48\x8b\xb0(....)")
+        if m:
+            same("ENGINE_FIELD_SYNTH", m.group(1)[0])
+            same("SYNTH_FIELD_PROJECT", i32(m.group(2)))
+        m = site_in("PREPARE_MIX_SITE", prepare, 0x300, rb"\x80\xbe(....)\x00\x74.")
+        if m:
+            same("PROJECT_FIELD_EXPORT_MIX", i32(m.group(1)))
+        m = site_in("PREPARE_TRACK_SITE", prepare, 0x300, track_loop)
+        if m:
+            same("PROJECT_FIELD_TRACK_COUNT", i32(m.group(2)))
+            same("PROJECT_FIELD_TRACK_ARRAY", i32(m.group(3)))
+            same("TRACK_FIELD_RENDER", m.group(4)[0])
     # The .svp writer reads the render folder and file name from the render settings (a struct inside the project)
     # right before writing each key: `mov rax, [r13+disp8]` ... `lea rax, [key]`. The file name field's distance
     # from the folder field carries over to the project's own field offsets.
