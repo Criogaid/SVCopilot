@@ -14,7 +14,7 @@
 
 | 路径 | 职责与边界 |
 |---|---|
-| `server/src/sv_mcp.c` | `dwmapi.dll` 导出转发、宿主 UI 线程派发、本机 HTTP/JSON-RPC MCP 协议与工具分发。**严禁出现任何宿主 RVA 或对象偏移**。 |
+| `server/src/sv_mcp.c` | `dwmapi.dll` 导出转发、宿主 UI 线程派发、本机 HTTP/JSON-RPC MCP 协议与工具分发；设置 `SVMCP_CRASH_DIR` 时记录宿主崩溃（异常摘要与小型转储）。**严禁出现任何宿主 RVA 或对象偏移**。 |
 | `server/src/sv_lua.{h,c}` | 宿主 PE 版本核对、文档对象定位、Lua 环境构造/执行/销毁；向原生模块提供 `sv_host_verify`、`sv_host_base`、`sv_host_readable`、`sv_host_document`。 |
 | `server/src/sv_voice.{h,c}` | 2.3.1.0 原生 `VoiceDbManager` 枚举（含各声库的声线模式名列表）、`NoteGroupReference` 5 字段 `DBInfo` 读写与 `vocalModeInherited` 读写（均带撤销）。 |
 | `server/src/sv_project.{h,c}` | 2.3.1.0 原生保存、打开与音频导入。保存：调用宿主自己的 `Document::save`（菜单 File > Save）；另存时先像宿主的 Save As 回调一样替换工程的文件路径。拒绝恢复目录、非 `.svp` 与未授权覆盖，宿主没写出文件时恢复原路径。打开：调用菜单 Open Recent 的加载函数，按宿主自己的已保存标记判断未保存修改；宿主询问短停顿/重叠音符是否清理时，可把调用该询问的 `call` 改指向跳板钩子按 `noteCleanup` 代答，其余询问轮询等待用户在宿主窗口作答，宿主另有窗口未关时拒绝。导入：先用宿主的 `findFormatForFileExtension` 检查格式，经官方 Lua `newUndoRecord()` 开一步撤销，再调用菜单 Import Audio 的导入函数在末尾新建音频轨。 |

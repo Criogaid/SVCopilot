@@ -38,4 +38,5 @@ python -X utf8 server/tests/test_mcp.py
 ## 实机检查与文档
 
 - 串行实机检查（需先关闭现有 SynthV 进程）：`python -X utf8 server/tests/live_check.py`
+- 崩溃记录：环境变量 `SVMCP_CRASH_DIR` 指向一个已存在的文件夹时，DLL 会装一个顶层未处理异常过滤器。宿主崩溃时，它在该文件夹写入异常摘要 `synthv-<pid>-<时间>.txt` 和小型转储 `.dmp`，然后交回原来的过滤器。摘要包括异常码、出错地址和沿栈回溯的模块+偏移。`tools/host_session.py` 启动专用宿主时默认设成仓库的 `output/crash/`。这台机器关闭了 Windows 错误报告，不设这个变量时，宿主崩溃不会留下任何记录。转储里有宿主进程的内存，只留在本机，不外传。
 - 官方 `SV.*` Lua API 速查：[../docs/sv-lua-api.md](../docs/sv-lua-api.md)

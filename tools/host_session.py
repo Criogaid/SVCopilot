@@ -10,6 +10,8 @@ import time
 import urllib.request
 
 HOST_EXE = r"C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
+# 专用宿主崩溃时，DLL 把异常摘要（.txt）和小型转储（.dmp）写到这里；调用方可用 extra_env 改写或置空。
+CRASH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "crash")
 HOST_IMAGE = "synthv-studio.exe"
 MCP_URL = "http://127.0.0.1:28765/mcp"
 CREATE_NO_WINDOW = 0x08000000
@@ -73,7 +75,9 @@ def start_host(extra_env=None, arguments=(), startup_seconds=90):
     if other_host_running():
         raise RuntimeError("a Synthesizer V host is already running or an MCP endpoint is answering; "
                            "refusing to start another one next to a host this run did not start")
-    env = dict(os.environ, **(extra_env or {}))
+    env = {**os.environ, "SVMCP_CRASH_DIR": CRASH_DIR, **(extra_env or {})}
+    if env["SVMCP_CRASH_DIR"]:
+        os.makedirs(env["SVMCP_CRASH_DIR"], exist_ok=True)
     host = subprocess.Popen([HOST_EXE, *arguments], cwd=os.path.dirname(HOST_EXE), env=env,
                             creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, close_fds=True)
     deadline = time.time() + startup_seconds

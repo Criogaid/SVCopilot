@@ -13,6 +13,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <dbghelp.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -1238,8 +1239,135 @@ static void http_serve(SOCKET client) {
     free(request);
 }
 
+/* ------------------------------------------------------------------------ */
+/* 5b. 专用宿主的崩溃记录（仅当环境变量 SVMCP_CRASH_DIR 指向一个文件夹时启用）    */
+/* ------------------------------------------------------------------------ */
+
+/* 本机可能关闭了 Windows 错误报告，宿主崩溃时不会留下任何记录。tools/host_session.py
+   启动专用宿主时设置 SVMCP_CRASH_DIR，这里装一个顶层未处理异常过滤器：写一份文字摘要
+   （异常码、出错地址与沿栈回溯的模块+偏移）和一份小型转储，再交回原来的过滤器。
+   宿主自己或其运行库启动后可能替换过滤器，所以由后台线程每 10 秒检查一次并重新装上。
+   写入放在另一个线程里做，这样栈溢出时也有可用的栈。只读本进程内存，不改宿主状态。 */
+
+typedef BOOL (WINAPI* MiniDumpWriteDumpFn)(HANDLE, DWORD, HANDLE, MINIDUMP_TYPE,
+    PMINIDUMP_EXCEPTION_INFORMATION, PMINIDUMP_USER_STREAM_INFORMATION, PMINIDUMP_CALLBACK_INFORMATION);
+
+static wchar_t g_crashDir[MAX_PATH];
+static MiniDumpWriteDumpFn g_miniDumpWriteDump;
+static LPTOP_LEVEL_EXCEPTION_FILTER g_previousFilter;
+static volatile LONG g_crashWritten;
+
+typedef struct CrashJob {
+    EXCEPTION_POINTERS* info;
+    DWORD threadId;
+} CrashJob;
+
+static void crash_describe(FILE* out, DWORD64 address) {
+    HMODULE module = NULL;
+    wchar_t path[MAX_PATH] = L"?";
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCWSTR)(uintptr_t)address, &module) && module) {
+        GetModuleFileNameW(module, path, MAX_PATH);
+        const wchar_t* name = wcsrchr(path, L'\\');
+        fprintf(out, "%ls+0x%llx\n", name ? name + 1 : path, (unsigned long long)(address - (DWORD64)(uintptr_t)module));
+    } else {
+        fprintf(out, "0x%llx (no module)\n", (unsigned long long)address);
+    }
+}
+
+static DWORD WINAPI crash_writer(LPVOID parameter) {
+    CrashJob* job = (CrashJob*)parameter;
+    EXCEPTION_RECORD* record = job->info->ExceptionRecord;
+    SYSTEMTIME now;
+    GetLocalTime(&now);
+    wchar_t stem[MAX_PATH], path[MAX_PATH];
+    swprintf(stem, MAX_PATH, L"%ls\\synthv-%lu-%04u%02u%02u-%02u%02u%02u", g_crashDir, GetCurrentProcessId(),
+             now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
+
+    swprintf(path, MAX_PATH, L"%ls.txt", stem);
+    FILE* out = _wfopen(path, L"w");
+    if (out) {
+        fprintf(out, "exception 0x%08lx flags 0x%lx thread %lu\naddress ", (unsigned long)record->ExceptionCode,
+                (unsigned long)record->ExceptionFlags, (unsigned long)job->threadId);
+        crash_describe(out, (DWORD64)(uintptr_t)record->ExceptionAddress);
+        for (DWORD i = 0; i < record->NumberParameters && i < EXCEPTION_MAXIMUM_PARAMETERS; i++)
+            fprintf(out, "parameter %lu 0x%llx\n", (unsigned long)i, (unsigned long long)record->ExceptionInformation[i]);
+        /* x64 沿栈回溯：按各模块的展开信息逐帧还原返回地址。 */
+        CONTEXT context = *job->info->ContextRecord;
+        fprintf(out, "stack\n");
+        for (int frame = 0; frame < 48 && context.Rip; frame++) {
+            fprintf(out, "  ");
+            crash_describe(out, context.Rip);
+            DWORD64 imageBase = 0;
+            PRUNTIME_FUNCTION function = RtlLookupFunctionEntry(context.Rip, &imageBase, NULL);
+            if (function) {
+                PVOID handlerData = NULL;
+                DWORD64 establisher = 0;
+                RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, context.Rip, function, &context, &handlerData,
+                                 &establisher, NULL);
+            } else {
+                if (!sv_host_readable((const void*)(uintptr_t)context.Rsp, sizeof(DWORD64))) break;
+                context.Rip = *(DWORD64*)(uintptr_t)context.Rsp;
+                context.Rsp += sizeof(DWORD64);
+            }
+            if (!sv_host_readable((const void*)(uintptr_t)context.Rsp, sizeof(DWORD64))) break;
+        }
+        fclose(out);
+    }
+
+    if (g_miniDumpWriteDump) {
+        swprintf(path, MAX_PATH, L"%ls.dmp", stem);
+        HANDLE file = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (file != INVALID_HANDLE_VALUE) {
+            MINIDUMP_EXCEPTION_INFORMATION exception = { job->threadId, job->info, FALSE };
+            g_miniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), file,
+                (MINIDUMP_TYPE)(MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules),
+                &exception, NULL, NULL);
+            CloseHandle(file);
+        }
+    }
+    return 0;
+}
+
+static LONG WINAPI crash_filter(EXCEPTION_POINTERS* info) {
+    if (InterlockedExchange(&g_crashWritten, 1) == 0) {
+        CrashJob job = { info, GetCurrentThreadId() };
+        HANDLE writer = CreateThread(NULL, 1 << 20, crash_writer, &job, 0, NULL);
+        if (writer) {
+            WaitForSingleObject(writer, 60000);
+            CloseHandle(writer);
+        }
+    }
+    return g_previousFilter ? g_previousFilter(info) : EXCEPTION_CONTINUE_SEARCH;
+}
+
+static DWORD WINAPI crash_guard_thread(LPVOID unused) {
+    (void)unused;
+    for (;;) {
+        LPTOP_LEVEL_EXCEPTION_FILTER previous = SetUnhandledExceptionFilter(crash_filter);
+        if (previous != crash_filter) g_previousFilter = previous;
+        Sleep(10000);
+    }
+    return 0;
+}
+
+static void crash_guard_start(void) {
+    DWORD length = GetEnvironmentVariableW(L"SVMCP_CRASH_DIR", g_crashDir, MAX_PATH);
+    if (length == 0 || length >= MAX_PATH) return;
+    DWORD attributes = GetFileAttributesW(g_crashDir);
+    if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) return;
+    wchar_t path[MAX_PATH];
+    GetSystemDirectoryW(path, MAX_PATH);
+    wcscat_s(path, MAX_PATH, L"\\dbghelp.dll");
+    HMODULE dbghelp = LoadLibraryW(path);
+    if (dbghelp) g_miniDumpWriteDump = (MiniDumpWriteDumpFn)(void*)GetProcAddress(dbghelp, "MiniDumpWriteDump");
+    HANDLE thread = CreateThread(NULL, 0, crash_guard_thread, NULL, 0, NULL);
+    if (thread) CloseHandle(thread);
+}
+
 static DWORD WINAPI http_thread(LPVOID unused) {
     (void)unused;
+    crash_guard_start();
     WSADATA wsa;
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return 1;
     SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
