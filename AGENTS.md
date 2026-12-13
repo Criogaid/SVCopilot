@@ -18,7 +18,7 @@
 | `server/src/sv_lua.{h,c}` | 宿主 PE 版本核对、文档对象定位、Lua 环境构造/执行/销毁；向原生模块提供 `sv_host_verify`、`sv_host_base`、`sv_host_readable`、`sv_host_document`。 |
 | `server/src/sv_voice.{h,c}` | 2.3.1.0 原生 `VoiceDbManager` 枚举（含各声库的声线模式名列表）、`NoteGroupReference` 5 字段 `DBInfo` 读写与 `vocalModeInherited` 读写（均带撤销），以及从宿主合成结果只读取出各音素的合成起止时间。 |
 | `server/src/sv_project.{h,c}` | 2.3.1.0 原生保存、打开与音频导入。保存：调用宿主自己的 `Document::save`（菜单 File > Save）；另存时先像宿主的 Save As 回调一样替换工程的文件路径。拒绝恢复目录、非 `.svp` 与未授权覆盖，宿主没写出文件时恢复原路径。打开：调用菜单 Open Recent 的加载函数，按宿主自己的已保存标记判断未保存修改；宿主询问短停顿/重叠音符是否清理时，可把调用该询问的 `call` 改指向跳板钩子按 `noteCleanup` 代答，其余询问轮询等待用户在宿主窗口作答，宿主另有窗口未关时拒绝。导入：先用宿主的 `findFormatForFileExtension` 检查格式，经官方 Lua `newUndoRecord()` 开一步撤销，再调用菜单 Import Audio 的导入函数在末尾新建音频轨。 |
-| `server/src/sv_render.{h,c}` | 2.3.1.0 原生音频导出，重现 Render 面板“导出到文件”：按工程的渲染设置列出输出文件并检查已有文件，调用宿主导出准备函数后置引擎的等待/导出中标记，由宿主引擎自己完成写出；按时间范围导出时临时换掉引擎音频源虚表里的总长度槽位并定位读位置，导出结束后换回；另提供进度查询与中止。导出进行中 `sv_project` 拒绝打开工程。 |
+| `server/src/sv_render.{h,c}` | 2.3.1.0 原生音频导出，重现 Render 面板“导出到文件”：按工程的渲染设置列出输出文件并检查已有文件，调用宿主导出准备函数后置引擎的等待/导出中标记，由宿主引擎自己完成写出；按时间范围导出时临时换掉引擎音频源虚表的总长度与 `releaseResources` 槽位并定位读位置，导出结束时由 `releaseResources` 槽位换回；另提供进度查询与中止。导出进行中 `sv_project` 拒绝打开工程。 |
 | `server/lua/` | 构建时通过 `.incbin` 嵌入 DLL 的固定 Lua 脚本（修改后必须重新构建）。 |
 | `server/tests/` | `test_mcp.py`（假宿主离线协议与拒访测试）、`live_check.py`（专用宿主实机验收）。 |
 | `tools/` | `host_session.py`（专用宿主生命周期与 DLL 安装）、`reverify_host.py`（版本升级自动重定位）。严禁引入非标准库依赖。 |

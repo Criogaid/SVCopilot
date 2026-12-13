@@ -333,6 +333,9 @@ function SVMCP.pitchFrames(ref, step, params)
   if step < 1 then fail(fn .. ": step must be at least 1 blick") end
   if params ~= nil then
     if type(params) ~= "table" then fail(fn .. ": params must be a list of parameter names") end
+    local keys = 0
+    for _ in pairs(params) do keys = keys + 1 end
+    if keys ~= #params then fail(fn .. ": params must be a list of parameter names, such as {\"pitchDelta\"}") end
     for _, name in ipairs(params) do
       if type(name) ~= "string" then fail(fn .. ": params must be a list of parameter names") end
     end

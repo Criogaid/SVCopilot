@@ -305,8 +305,8 @@ static yyjson_mut_val* vocal_modes_json(yyjson_mut_doc* doc, const uint8_t* vers
 /* Why a listing may be incomplete. VoiceDbManager::getInstance runs a first voicebank scan and only then publishes the
    manager in its global slot; every scan (later ones run when another host service notifies the manager) sets
    +0x98 while it rebuilds the list and swaps the new list in under the lock. Right after the host starts, the first
-   scan can find nothing and a later one fill the list a fraction of a second after the project is open, so an
-   empty list is reported as "empty", not "ready". */
+   scan can find nothing and a later one fill the list a fraction of a second after the project is open, so a list
+   with no ready voicebank is reported as "empty", not "ready". */
 typedef enum { CATALOG_READY, CATALOG_SCANNING, CATALOG_BUSY, CATALOG_EMPTY, CATALOG_UNREADABLE } CatalogState;
 
 /* Iterate ready installed versions under VoiceDbManager lock. If match_name != NULL, fills out_match and stops.
@@ -342,6 +342,7 @@ static bool scan_installed(yyjson_mut_doc* doc, yyjson_mut_val* arr,
     }
 
     bool ok = false;
+    int usable = 0;   /* voicebanks whose database is ready: "ready" means at least one could be listed */
     HostArrayHeader entries;
     memcpy(&entries, mgr + DB_MANAGER_FIELD_ENTRIES, sizeof(entries));
     if (entries.count >= 0 && entries.count <= 4096 && entries.capacity >= entries.count
@@ -379,6 +380,7 @@ static bool scan_installed(yyjson_mut_doc* doc, yyjson_mut_val* arr,
                 (*not_ready)++;
                 continue;
             }
+            usable++;
 
             HostDbInfo info;
             db_info_init_empty(&info);
@@ -399,7 +401,7 @@ static bool scan_installed(yyjson_mut_doc* doc, yyjson_mut_val* arr,
         }
     }
     LeaveCriticalSection(lock);
-    if (ok) *state = scanning ? CATALOG_SCANNING : entries.count == 0 ? CATALOG_EMPTY : CATALOG_READY;
+    if (ok) *state = scanning ? CATALOG_SCANNING : usable == 0 ? CATALOG_EMPTY : CATALOG_READY;
     return ok;
 }
 
@@ -481,8 +483,10 @@ SvVoiceResult sv_voice_set_singer(int track_index, int group_index, const char* 
         resolved = true;
     } else {
         CatalogState state;
-        scan_installed(NULL, NULL, singer_name, &desc, &resolved, &state, NULL);
-        catalog_loading = state == CATALOG_SCANNING || state == CATALOG_BUSY || state == CATALOG_EMPTY;
+        int not_ready = 0;
+        scan_installed(NULL, NULL, singer_name, &desc, &resolved, &state, &not_ready);
+        /* A voicebank whose database is still loading is left out, so a missing name may only be late. */
+        catalog_loading = state == CATALOG_SCANNING || state == CATALOG_BUSY || state == CATALOG_EMPTY || not_ready > 0;
         if (!resolved) {
             /* Fall back to an existing bound singer in the current project. */
             for (int32_t i = 0; i < track_count && !resolved; i++) {
@@ -756,9 +760,10 @@ int sv_voice_group_has_singer(int track_index, int group_index) {
         HostDbInfo db;
         resolve_db(ref, &db);
         char name[8];
-        bool named = copy_host_str(db.name, name, sizeof(name)) && name[0] != '\0';
+        bool readable = copy_host_str(db.name, name, sizeof(name));
         db_info_destroy(&db);
-        if (named) return 1;
+        if (!readable) return -1;
+        if (name[0] != '\0') return 1;
         if (group_index == 1) break;
     }
     return 0;

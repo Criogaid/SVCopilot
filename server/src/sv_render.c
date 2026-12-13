@@ -24,7 +24,8 @@
  *   the total length, and releasing the source afterwards resets the position to 0. A start with a time range
  *   seeks the source to the range start after prepare, and for that one source object swaps in a copy of its
  *   vtable whose total length returns the range end while the engine is busy (and defers to the host otherwise).
- *   No host code changes; the original vtable pointer goes back on the next render call once the engine is idle.
+ *   No host code changes. The copy's releaseResources slot, which the engine calls when the export ends or is
+ *   aborted, calls the host's own and then puts the original vtable pointer back.
  *
  * Every step is the host's own code, checked byte for byte at the panel's call sites before use.
  */
@@ -98,6 +99,8 @@
 #define RVA_SOURCE_GET_POSITION   0x0099ace0u   /* int64 (source): [source+0x38] */
 #define RVA_SOURCE_TOTAL_LENGTH   0x0099cb90u   /* int64 (source): blocks of project content * block size */
 #define RVA_SOURCE_VTABLE_SITE    0x0099e13cu   /* lea rax, [vtable] in the engine constructor */
+#define RVA_SOURCE_RELEASE        0x0099cc80u   /* void (source): releaseResources, called when an export ends */
+#define SOURCE_SLOT_RELEASE       0x10
 #define SOURCE_VTABLE_SLOTS       13            /* slots before the next vtable's type information */
 #define SOURCE_SLOT_SET_POSITION  0x20
 #define SOURCE_FIELD_RATE         0x14          /* int: the source's sample rate (synthesizer +0x1a8) */
@@ -173,6 +176,11 @@ static const uint8_t BYTES_SOURCE_SET_POSITION[] = {
     0x38,0x74,0x49,
 };
 static const uint8_t BYTES_SOURCE_GET_POSITION[] = { 0x48,0x8b,0x41,0x38,0xc3 };
+static const uint8_t BYTES_SOURCE_RELEASE[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xec,0x20,0x48,
+    0x8b,0xb9,0xe8,0xe3,0x02,0x00,0x33,0xf6,0x48,0x89,0x71,0x38,0x48,0x8b,0xd9,0x89,
+    0x71,0x40,0x48,
+};
 static const uint8_t BYTES_SOURCE_TOTAL_LENGTH[] = {
     0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x83,0xc1,0x08,0xe8,0x5e,0xe1,
     0xff,0xff,0x48,0x63,0xd0,0x48,0x63,0x43,0x10,0x48,0x0f,0xaf,0xc2,0x48,0x83,0xc4,
@@ -200,6 +208,7 @@ typedef void (*ThreadStopFn)(void* thread, double milliseconds);
 typedef int64_t (*SourceIntFn)(void* source);
 typedef int (*SynthPendingFn)(void* synth);
 typedef void (*SourceSeekFn)(void* source, int64_t position);
+typedef void (*SourceVoidFn)(void* source);
 
 /* The time range of the latest export started here. The swapped vtable reads source and end from any thread. */
 static struct {
@@ -260,6 +269,7 @@ static const char* verify_render_host(void) {
         || !site_matches(RVA_SOURCE_SET_POSITION, BYTES_SOURCE_SET_POSITION, sizeof(BYTES_SOURCE_SET_POSITION))
         || !site_matches(RVA_SOURCE_GET_POSITION, BYTES_SOURCE_GET_POSITION, sizeof(BYTES_SOURCE_GET_POSITION))
         || !site_matches(RVA_SOURCE_TOTAL_LENGTH, BYTES_SOURCE_TOTAL_LENGTH, sizeof(BYTES_SOURCE_TOTAL_LENGTH))
+        || !site_matches(RVA_SOURCE_RELEASE, BYTES_SOURCE_RELEASE, sizeof(BYTES_SOURCE_RELEASE))
         || !site_matches(RVA_SOURCE_VTABLE_SITE, BYTES_SOURCE_VTABLE_SITE, sizeof(BYTES_SOURCE_VTABLE_SITE))) {
         render_problem = "Host code at a render export location does not match verified 2.3.1.0 bytes.";
     }
@@ -301,6 +311,14 @@ static int64_t range_total_length(void* source) {
 }
 
 /* Puts the source's own vtable back once its engine is idle (or always, with force). UI thread. */
+/* The swapped releaseResources slot: the engine calls it on the source when an export ends (finished or aborted).
+   Putting the original vtable back here means a later export started from the host's own Render panel, before any
+   other sv_render call, is not cut to this range. range_release then only forgets the range. */
+static void range_release_resources(void* source) {
+    ((SourceVoidFn)host_fn(RVA_SOURCE_RELEASE))(source);
+    if (source == g_range.source && *(void***)source == &g_range.vtable[1]) *(void***)source = g_range.original;
+}
+
 static void range_release(bool force) {
     uint8_t* source = g_range.source;
     if (!source) return;
@@ -319,7 +337,8 @@ static const char* range_apply(uint8_t* engine, double start, double end, double
     if (vtable != (void**)host_fn(RVA_SOURCE_VTABLE) || !sv_host_readable(vtable - 1, sizeof(g_range.vtable))
         || vtable[SOURCE_SLOT_SET_POSITION / sizeof(void*)] != host_fn(RVA_SOURCE_SET_POSITION)
         || vtable[SOURCE_SLOT_POSITION / sizeof(void*)] != host_fn(RVA_SOURCE_GET_POSITION)
-        || vtable[SOURCE_SLOT_LENGTH / sizeof(void*)] != host_fn(RVA_SOURCE_TOTAL_LENGTH)) {
+        || vtable[SOURCE_SLOT_LENGTH / sizeof(void*)] != host_fn(RVA_SOURCE_TOTAL_LENGTH)
+        || vtable[SOURCE_SLOT_RELEASE / sizeof(void*)] != host_fn(RVA_SOURCE_RELEASE)) {
         return "Could not read the host's render source, so a time range is not available.";
     }
     int rate = *(const int*)(source + SOURCE_FIELD_RATE);
@@ -333,6 +352,7 @@ static const char* range_apply(uint8_t* engine, double start, double end, double
     }
     memcpy(g_range.vtable, vtable - 1, sizeof(g_range.vtable));
     g_range.vtable[1 + SOURCE_SLOT_LENGTH / sizeof(void*)] = (void*)range_total_length;
+    g_range.vtable[1 + SOURCE_SLOT_RELEASE / sizeof(void*)] = (void*)range_release_resources;
     g_range.original = vtable;
     g_range.start = first;
     g_range.end = last;

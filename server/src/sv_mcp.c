@@ -1006,11 +1006,12 @@ static const Tool g_tools[] = {
       tool_eval },
     { "sv_list_singers",
       "List installed local Synthesizer V singers (voicebanks) with the vocal-mode names each one supports (the keys valid in setVoice vocalModeParams; null if unavailable) and each track's effective bound database. Read-only. "
-      "catalog is \"ready\" when the host's voicebank list was read and is not empty. Right after the host starts "
-      "it can be \"scanning\" (a voicebank scan is rebuilding the list), \"busy\" (another thread holds the list) or "
-      "\"empty\" (the list has no voicebanks yet; the host fills it a moment after start), and installed is then "
-      "empty or incomplete, so retry for a few seconds until it is \"ready\". notReady counts installed voicebanks "
-      "left out because their database is not ready.",
+      "catalog is \"ready\" when the host's voicebank list was read and at least one voicebank in it is ready. Right "
+      "after the host starts it can be \"scanning\" (a voicebank scan is rebuilding the list), \"busy\" (another "
+      "thread holds the list) or \"empty\" (no ready voicebank yet; the host fills the list a moment after start), "
+      "and installed is then empty or incomplete, so retry for a few seconds until it is \"ready\". notReady counts "
+      "installed voicebanks left out because their database is not ready yet; while it is above 0, a singer you "
+      "expect may still appear, so poll until it is listed.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_list_singers },
     { "sv_set_singer",
@@ -1045,9 +1046,10 @@ static const Tool g_tools[] = {
       "TimeAxis:getSecondsFromBlick of the project position) and phonemes [{symbol, start, end}] in seconds; a "
       "consonant before the note starts before the note's start, and the last phoneme runs until the next note's "
       "first phoneme or the note's end. Times are rounded to microseconds. phonemes is null for a note the host has not "
-      "computed yet and pending counts those notes; computed is false when the group has no synthesis result yet, and "
-      "phonemes is empty while the group has no singer. "
-      "Retry until pending is 0, and read again after any edit.",
+      "computed yet and pending counts those notes; computed is false when the group has no synthesis result yet (then "
+      "notes is empty and pending is 0), and phonemes is empty while the group has no singer. Retry until computed is "
+      "true, pending is 0 and notes has one entry per note of the group, and read again after any edit. Like Lua "
+      "getPhonemesForGroup, it reads each note's first syllable only.",
       "{\"type\":\"object\",\"properties\":{"
       "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
       "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1}"
@@ -1417,7 +1419,10 @@ static DWORD WINAPI crash_writer(LPVOID parameter) {
 
 static LONG WINAPI crash_filter(EXCEPTION_POINTERS* info) {
     if (InterlockedExchange(&g_crashWritten, 1) == 0) {
-        CrashJob job = { info, GetCurrentThreadId() };
+        /* Static, not on this stack: a writer still running after the wait below must not read a dead frame. */
+        static CrashJob job;
+        job.info = info;
+        job.threadId = GetCurrentThreadId();
         HANDLE writer = CreateThread(NULL, 1 << 20, crash_writer, &job, 0, NULL);
         if (writer) {
             WaitForSingleObject(writer, 60000);

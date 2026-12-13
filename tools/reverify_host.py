@@ -905,12 +905,14 @@ def locate_render_constants(idx):
         vtable = m.end(4) + i32(m.group(5))
         found["RVA_SOURCE_VTABLE"] = vtable
         slots = {"RVA_SOURCE_SET_POSITION": (0x20, 35), "RVA_SOURCE_GET_POSITION": (found.get("SOURCE_SLOT_POSITION", 0x28), 5),
-                 "RVA_SOURCE_TOTAL_LENGTH": (found.get("SOURCE_SLOT_LENGTH", 0x30), 35)}
+                 "RVA_SOURCE_TOTAL_LENGTH": (found.get("SOURCE_SLOT_LENGTH", 0x30), 35),
+                 "RVA_SOURCE_RELEASE": (0x10, 35)}
         for name, (slot, size) in slots.items():
             target = idx.qword_rva(vtable + slot)
             found[name] = target
             found["BYTES_" + name[4:]] = idx.image[target:target + size]
         found["SOURCE_SLOT_SET_POSITION"] = 0x20
+        found["SOURCE_SLOT_RELEASE"] = 0x10
         if idx.image[found["RVA_SOURCE_GET_POSITION"]:found["RVA_SOURCE_GET_POSITION"] + 3] != b"\x48\x8b\x41":
             problems.append("RVA_SOURCE_GET_POSITION: not the field read sv_render.c expects")
         count = 0

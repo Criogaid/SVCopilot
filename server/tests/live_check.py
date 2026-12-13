@@ -81,16 +81,24 @@ def wait_for_project(host, seconds=90):
             time.sleep(1)
 
 
+def check_singer_catalog(listing):
+    catalog = listing["catalog"]
+    assert catalog in ("ready", "scanning", "busy", "empty", "unreadable"), listing
+    assert type(listing["notReady"]) is int and listing["notReady"] >= 0, listing
+    if catalog == "ready":
+        assert len(listing["installed"]) >= 1, listing
+    elif catalog == "empty":
+        assert listing["installed"] == [], listing
+
+
 def wait_for_singers():
     deadline = time.monotonic() + 30
     while True:
+        # 所有轮询共用 30 秒，单次请求也不能超过剩余时间。
         listing = call_tool("sv_list_singers", timeout=deadline - time.monotonic())
-        catalog = listing["catalog"]
-        assert catalog in ("ready", "scanning", "busy", "empty", "unreadable"), listing
-        if catalog == "ready":
-            assert listing["installed"], listing
-            assert type(listing["notReady"]) is int and listing["notReady"] >= 0, listing
-            print("  singer catalog:", catalog, "notReady:", listing["notReady"])
+        check_singer_catalog(listing)
+        if listing["catalog"] == "ready":
+            print("  singer catalog:", listing["catalog"], "notReady:", listing["notReady"])
             return listing["installed"]
         time.sleep(0.1)
         assert time.monotonic() < deadline, listing
@@ -134,25 +142,25 @@ return {trackIndex=trackIndex, groupIndex=groupIndex}
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, result
         assert f"{field} is out of range" in result["content"][0]["text"], result
 
-    def read_timing():
-        timing = call_tool(tool, group)
-        assert timing["trackIndex"] == group["trackIndex"] and timing["groupIndex"] == group["groupIndex"], timing
-        assert timing["pending"] == sum(note["phonemes"] is None for note in timing["notes"]), timing
-        return timing
+    note_count = 4
 
-    unbound = read_timing()
-    assert unbound["computed"] is True, unbound
-    assert [note["phonemes"] for note in unbound["notes"]] == [[], [], [], []], unbound
+    def wait_for_notes():
+        deadline = time.monotonic() + 30
+        while True:
+            timing = call_tool(tool, group)
+            assert timing["trackIndex"] == group["trackIndex"] and timing["groupIndex"] == group["groupIndex"], timing
+            notes = timing["notes"]
+            assert timing["pending"] == sum(note["phonemes"] is None for note in notes), timing
+            if timing["computed"] is True and timing["pending"] == 0 and len(notes) == note_count:
+                return notes
+            assert time.monotonic() < deadline, timing
+            time.sleep(0.1)
+
+    unbound = wait_for_notes()
+    assert all(note["phonemes"] == [] for note in unbound), unbound
     call_tool("sv_set_singer", {**track, "singer": singer})
-    deadline = time.monotonic() + 30
-    while True:
-        timing = read_timing()
-        notes = timing["notes"]
-        if timing["pending"] == 0 and notes and all(note["phonemes"] for note in notes):
-            break
-        assert time.monotonic() < deadline, timing
-        time.sleep(0.1)
-    assert timing["computed"] is True, timing
+    notes = wait_for_notes()
+    assert all(note["phonemes"] for note in notes), notes
 
     expected = eval_lua("""
 local axis = SV:getProject():getTimeAxis()
@@ -168,7 +176,7 @@ for i = 1, group:getNumNotes() do
 end
 return notes
 """)
-    assert len(notes) == len(expected) == 4, (notes, expected)
+    assert len(notes) == len(expected) == note_count, (notes, expected)
     for note, target in zip(notes, expected):
         for field in ("onset", "duration"):
             assert type(note[field]) is int and note[field] == target[field], (note, target)
@@ -857,11 +865,14 @@ return {onset=ref:getOnset(), finish=ref:getEnd(), step=step, frames=frames,
     assert len(frames["f0"]) == frames["count"] == len(frames["pitchDelta"])
     assert any(pitch > 0 for pitch in frames["f0"]), "no computed pitch"
     assert frames["pitchDelta"][frames["count"] // 2] == observed["delta"] != 0, observed["delta"]
+    params_error = "params must be a list of parameter names"
     for arguments, reason in (
         ("5, step", "ref must be a NoteGroupReference"),
         ("ref, 0", "step must be at least 1 blick"),
         ("ref, math.huge", "expected a finite number"),
-        ("ref, step, {1}", "params must be a list of parameter names"),
+        ("ref, step, {1}", params_error),
+        ("ref, step, {pitchDelta = true}", params_error),
+        ('ref, step, {"pitchDelta", x = 1}', params_error),
         ('ref, step, {"noSuchParam"}', 'has no parameter "noSuchParam"'),
     ):
         error = expect_tool_error(source + f"return SVMCP.pitchFrames({arguments})")
@@ -869,7 +880,7 @@ return {onset=ref:getOnset(), finish=ref:getEnd(), step=step, frames=frames,
     print("  pitch frames checked:", frames["count"])
 
 
-def report_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
+def check_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
     def pcm(path: Path):
         with wave.open(str(path), "rb") as audio:
             params = audio.getparams()
@@ -883,12 +894,14 @@ def report_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
     a_params, a = pcm(a_path)
     b_params, b = pcm(b_path)
     assert params == a_params == b_params, (params, a_params, b_params)
-    # 逐样本用整数相减，包括全部声道和静音段；残差只记录，不设通过阈值。
+    # 逐样本用整数相减，包括全部声道和静音段。
+    max_residual_dbfs = -90
     power = sum((m - x - y) ** 2 for m, x, y in zip(mix, a, b))
     full_scale = 1 << (8 * params.sampwidth - 1)
     rms = math.sqrt(power / (params.nframes * params.nchannels)) / full_scale
     dbfs = 20 * math.log10(rms) if rms else -math.inf
     print(f"  MixDown - (A + B): {dbfs:.2f} dBFS RMS, {params}")
+    assert dbfs <= max_residual_dbfs, f"Stem residual {dbfs:.2f} dBFS RMS exceeds {max_residual_dbfs} dBFS RMS"
 
 
 def check_range_audio(full_path, excerpt_path, start, end):
@@ -909,8 +922,6 @@ def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
     file_name_source = "return SV:getProject():getFileName()"
-    wait_timeout_seconds = 310
-    open_timeout_seconds = 250  # 合成最多 180 秒，加载最多 60 秒，另留通信时间。
     idle = {"state": "idle", "progress": None, "synthesisJobs": 0, "lastExport": None}
 
     def expect_refusal(tool, arguments, reason):
@@ -925,14 +936,14 @@ def check_render(folder: Path, singer: str):
 
     def open_fixture(path):
         started = time.monotonic()
-        opened = call_tool("sv_open_project", {"path": str(path)}, timeout=open_timeout_seconds)
+        opened = call_tool("sv_open_project", {"path": str(path)})
         elapsed_seconds = time.monotonic() - started
         assert Path(opened["path"]) == path, opened
         assert Path(eval_lua(file_name_source)) == path, opened
         return elapsed_seconds
 
     def render_status(action="status"):
-        status = call_tool("sv_render", {"action": action}, timeout=wait_timeout_seconds)
+        status = call_tool("sv_render", {"action": action})
         jobs = status["synthesisJobs"]
         assert type(jobs) is int and jobs >= 0, status
         return status
@@ -1116,7 +1127,7 @@ curve:add(2 * SV.QUARTER, 0)
     expected = [render_folder / f"stems_{name}.wav" for name in outputs]
     assert sorted(map(Path, started["files"])) == sorted(expected), started
     wait_for_export(*started["files"])
-    report_stem_residual(*expected)
+    check_stem_residual(*expected)
     check_pitch_frames()
     assert saved_render_flags("after-stems") == before
 
@@ -1225,6 +1236,7 @@ return project:addTrack(track)
         print("  test track db:", bound["database"])
         assert bound["database"]["name"] == chosen["name"]
         listed_after = call_tool("sv_list_singers")
+        check_singer_catalog(listed_after)
         assert listed_after["tracks"][track_index - 1]["database"]["name"] == chosen["name"]
 
         track_source = ("local project = SV:getProject()\n"
