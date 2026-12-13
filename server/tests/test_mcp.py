@@ -130,6 +130,44 @@ def check_vocal_mode_inheritance():
         assert reason in result["content"][0]["text"], (arguments, result)
 
 
+def check_extract_notes():
+    bad_args = 'Invalid arguments: expected "trackIndex"'
+    bad_index = '"trackIndex" must be a positive 1-based integer'
+    bad_language = '"language" must be'
+    bad_sensitivity = '"sensitivity" must be a number from 0 to 100'
+    bad_flag = '"roundPitch" and "lyrics" must be booleans'
+    bad_timeout = '"timeoutSeconds" must be an integer from 1 to 3600'
+    wrong_host = "This host build is not the verified"
+    cases = [
+        ([], 'expected an object with "trackIndex"'),
+        ({}, bad_args),
+        ({"trackIndex": 1.5}, bad_args),
+        ({"trackIndex": 0}, bad_index),
+        ({"trackIndex": 4097}, bad_index),
+        ({"trackIndex": 1, "extra": 1}, bad_args),
+        ({"trackIndex": 1, "language": "french"}, bad_language),
+        ({"trackIndex": 1, "language": "auto\0"}, bad_language),
+        ({"trackIndex": 1, "sensitivity": -1}, bad_sensitivity),
+        ({"trackIndex": 1, "sensitivity": 101}, bad_sensitivity),
+        ({"trackIndex": 1, "sensitivity": "80"}, bad_sensitivity),
+        ({"trackIndex": 1, "roundPitch": 1}, bad_flag),
+        ({"trackIndex": 1, "lyrics": "true"}, bad_flag),
+        ({"trackIndex": 1, "timeoutSeconds": 0}, bad_timeout),
+        ({"trackIndex": 1, "timeoutSeconds": 3601}, bad_timeout),
+        ({"trackIndex": 1, "timeoutSeconds": 1.5}, bad_timeout),
+        ({"trackIndex": 1}, wrong_host),
+        ({"trackIndex": 1, "language": "auto", "sensitivity": 0, "timeoutSeconds": 1}, wrong_host),
+        ({"trackIndex": 4096, "language": "mandarin", "sensitivity": 100, "timeoutSeconds": 3600,
+          "roundPitch": True, "lyrics": False}, wrong_host),
+        ({"trackIndex": 1, "language": "english", "sensitivity": 80.5}, wrong_host),
+        ({"trackIndex": 1, "language": "japanese"}, wrong_host),
+    ]
+    for arguments, reason in cases:
+        result = call("sv_extract_notes", arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        assert reason in result["content"][0]["text"], (arguments, result)
+
+
 def check_phoneme_timing():
     bad_args = ('Invalid arguments: expected "trackIndex" (1-based integer) and optional '
                 '"groupIndex" (1-based integer).')
@@ -310,7 +348,8 @@ def main():
         tools = list_tools()
         assert [tool["name"] for tool in tools] == [
             "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
-            "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_phoneme_timing",
+            "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
+            "sv_extract_notes", "sv_phoneme_timing",
             "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
         ]
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
@@ -331,6 +370,19 @@ def main():
                 "trackIndex": {"type": "integer", "minimum": 1},
                 "groupIndex": {"type": "integer", "minimum": 1},
                 "inherited": {"type": "boolean"},
+            },
+            "required": ["trackIndex"],
+            "additionalProperties": False,
+        }
+        assert schemas["sv_extract_notes"] == {
+            "type": "object",
+            "properties": {
+                "trackIndex": {"type": "integer", "minimum": 1},
+                "language": {"type": "string", "enum": ["auto", "japanese", "english", "mandarin"]},
+                "sensitivity": {"type": "number", "minimum": 0, "maximum": 100},
+                "roundPitch": {"type": "boolean"},
+                "lyrics": {"type": "boolean"},
+                "timeoutSeconds": {"type": "integer", "minimum": 1, "maximum": 3600},
             },
             "required": ["trackIndex"],
             "additionalProperties": False,
@@ -399,6 +451,7 @@ def main():
         assert call("sv_set_singer", {"trackIndex": 0, "singer": "Mai 2"})["result"]["isError"] is True
         assert call("sv_set_singer", {"trackIndex": 1})["result"]["isError"] is True
         check_vocal_mode_inheritance()
+        check_extract_notes()
         check_phoneme_timing()
         check_save_project()
         check_add_audio_track()

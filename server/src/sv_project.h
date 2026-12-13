@@ -29,6 +29,22 @@ SvProjectResult sv_project_save(const char* path, bool overwrite);
 SvProjectResult sv_project_add_audio_track(const char* path);
 
 /**
+ * Start the host's own Voice-to-MIDI conversion (Extract Notes from Audio) on the audio of one audio track, with the
+ * settings of the host's "Voice-to-MIDI Conversion" dialog: language "" (Auto), "english", "mandarin" or "japanese";
+ * sensitivity 0..100 (the dialog's Note Detection Sensitivity); round_pitch and lyrics (its two switches). "Transfer
+ * pitch onto converted notes" and "Multi-threaded analysis" follow the dialog's saved settings. The host works in
+ * the background and then appends a new track; *tracks_before receives the track count to poll against. ok=true with
+ * text=NULL once started. Must run on UI thread.
+ */
+SvProjectResult sv_project_extract_notes(int track_index, const char* language, double sensitivity,
+                                         bool round_pitch, bool lyrics, int* tracks_before);
+
+/** ok=false with text=NULL while the host has not appended a track yet; otherwise JSON {"tracks":[...]} describing
+    the appended tracks (or an error). The host places the notes as if the audio started at the project start, so the
+    new groups are moved later by source_track's audio offset (one more undo step). Must run on UI thread. */
+SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_track);
+
+/**
  * Drop one reference to a host juce::String (such as one from sv_host_string_from_utf8). Does nothing when the
  * host is not verified. UI thread.
  */

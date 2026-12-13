@@ -697,6 +697,21 @@ int sv_voice_read_inherited(int track_index, int group_index) {
     return ref ? (ref[REF_FIELD_MODE_INHERITED] != 0) : -1;
 }
 
+int sv_voice_track_count(void) {
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (verify_voice_host() || !get_project_tracks(&tracks, &track_count)) return -1;
+    return (int)track_count;
+}
+
+void* sv_voice_group_ref(int track_index, int group_index) {
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (verify_voice_host() || !get_project_tracks(&tracks, &track_count)) return NULL;
+    if (track_index < 1 || track_index > track_count) return NULL;
+    return resolve_group_ref((uint8_t*)tracks[track_index - 1], group_index);
+}
+
 int sv_voice_track_index(const char* name) {
     if (verify_voice_host()) return -1;
     void** tracks = NULL;

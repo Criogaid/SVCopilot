@@ -43,6 +43,12 @@ int sv_voice_read_inherited(int track_index, int group_index);
     host cannot be read. UI thread only. */
 int sv_voice_track_index(const char* name);
 
+/** Number of tracks in the open project, or -1 when the host is not verified or unreadable. UI thread. */
+int sv_voice_track_count(void);
+
+/** The host's group reference object of a 1-based track and group (1 = the track's main group), or NULL. UI thread. */
+void* sv_voice_group_ref(int track_index, int group_index);
+
 /** malloc-allocated "trackIndex groupIndex inherited(0/1)" lines for every group reference of every track,
     or NULL when the host cannot be read. UI thread only. */
 char* sv_voice_inheritance_snapshot(void);

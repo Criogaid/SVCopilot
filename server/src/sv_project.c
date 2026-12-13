@@ -16,6 +16,7 @@
 
 #include <windows.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -73,6 +74,28 @@
    the next one; any other answer keeps the notes. Then (unless 0) it continues loading the project. */
 #define RVA_CLEANUP_ANSWER         0x00886c40u
 
+/* void extractNotes(Document*, const juce::Array<GroupReference*>* refs, ExtractSettings* settings): what the
+   "Voice-to-MIDI Conversion" dialog's OK button runs. The Extract Notes from Audio command (ID 0x3a08) hands the
+   dialog a std::function whose _Do_call (RVA_EXTRACT_NOTES_CALL) passes the Document and the arrangement's selected
+   group references. It copies the array and the settings into the host's own background job and returns; when the
+   job finishes, the host adds a new track with the extracted notes, at the audio reference's time offset, in a group
+   named after the audio file (or "Extracted From Audio"). It destroys the settings' language String, as MSVC does
+   with a by-value argument. */
+#define RVA_EXTRACT_NOTES          0x0088b390u
+#define RVA_EXTRACT_NOTES_CALL     0x00894f10u
+/* String audioFileName(GroupReference*): returns "" when the reference's audio source (+0x200) is NULL, that is
+   for note group references. */
+#define RVA_REF_AUDIO_FILE         0x00ae7a30u
+/* In the dialog's OK handler: the settings' first four doubles start from two 16-byte constants, the int from 20
+   and the two flags from 1 and 0; then the third double becomes 1 - sensitivity / 100 (both constants read from
+   RVA_EXTRACT_PERCENT and RVA_EXTRACT_ONE). */
+#define RVA_EXTRACT_DEFAULTS_SITE  0x00b2c06cu
+#define RVA_EXTRACT_SENSITIVITY_SITE 0x00b2c685u
+#define RVA_EXTRACT_DEFAULTS_A     0x0152de10u
+#define RVA_EXTRACT_DEFAULTS_B     0x0152dc50u
+#define RVA_EXTRACT_PERCENT        0x0152c080u
+#define RVA_EXTRACT_ONE            0x0152bc98u
+
 /* ---- Verified 2.3.1.0 object offsets ---- */
 #define DOCUMENT_FIELD_PROJECT     0x2ae8
 /* juce::File (one juce::String fullPath) of the project; Save As swaps this pointer, then calls save. */
@@ -87,6 +110,7 @@
 /* MSVC std::function: inline storage for small callables, then the pointer to the callable (the storage itself
    when the callable fits there). */
 #define STD_FUNCTION_FIELD_IMPL    0x38
+#define REF_FIELD_AUDIO_SOURCE     0x0200   /* NULL for note group references (RVA_REF_AUDIO_FILE checks it) */
 #define CLEANUP_CLOSURE_FIELD_GROUP_COUNT 0x1c
 
 /* Prologue through `mov r15, [rcx+DOCUMENT_FIELD_PROJECT]`. */
@@ -148,6 +172,43 @@ static const uint8_t BYTES_CLEANUP_ANSWER[] = {
     0xf1,0x00,0x48,0x33,0xc4,0x48,0x89,0x84,0x24,0x20,0x02,0x00,0x00,0x4c,0x8b,0xf1,
     0x45,0x33,0xff,0x85,0xd2,0x75,0x08,0x48,0x8b,0x09,0xe9,0x5a,0x01,0x00,0x00,0x83,
     0xfa,0x01,0x0f,0x85,0x25,0x01,0x00,0x00,0x48,0x8b,0x71,0x08,0x48,0x63,0x41,0x14 };
+
+/* Prologue through `mov rbx,rcx; mov ecx,0x18` (the job's shared state allocation). */
+static const uint8_t BYTES_EXTRACT_NOTES[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x4c,0x89,0x44,0x24,0x18,0x55,0x56,0x57,0x41,0x56,0x41,
+    0x57,0x48,0x81,0xec,0xf0,0x00,0x00,0x00,0x49,0x8b,0xe8,0x48,0x8b,0xfa,0x48,0x8b,
+    0xd9,0xb9,0x18,0x00,0x00,0x00 };
+/* The dialog closure's _Do_call up to `call extractNotes`: it copies the settings (four doubles at +0, an int at
+   +0x20, flags at +0x24 and +0x25, the language String at +0x28), then passes closure+8 (the Document) and the
+   selection's reference array (+0x138) with the copy. Every settings offset is encoded here. */
+static const uint8_t BYTES_EXTRACT_NOTES_CALL[] = {
+    0x48,0x8b,0xc4,0x53,0x48,0x81,0xec,0x80,0x00,0x00,0x00,0x4c,0x8b,0xca,0x4c,0x8b,
+    0xd1,0xf2,0x0f,0x10,0x1a,0xf2,0x0f,0x11,0x58,0x98,0xf2,0x0f,0x10,0x52,0x08,0xf2,
+    0x0f,0x11,0x50,0xa0,0xf2,0x0f,0x10,0x4a,0x10,0xf2,0x0f,0x11,0x48,0xa8,0xf2,0x0f,
+    0x10,0x42,0x18,0xf2,0x0f,0x11,0x40,0xb0,0x44,0x8b,0x42,0x20,0x44,0x89,0x40,0xb8,
+    0x0f,0xb6,0x52,0x24,0x88,0x50,0xbc,0x41,0x0f,0xb6,0x49,0x25,0x88,0x48,0xbd,0x49,
+    0x8b,0x41,0x28,0x48,0x89,0x44,0x24,0x48,0x4c,0x8d,0x1d,0x71,0xe5,0xf0,0x00,0x4d,
+    0x89,0x59,0x28,0x4c,0x8d,0x4c,0x24,0x20,0x4c,0x89,0x8c,0x24,0x90,0x00,0x00,0x00,
+    0xf2,0x0f,0x11,0x5c,0x24,0x50,0xf2,0x0f,0x11,0x54,0x24,0x58,0xf2,0x0f,0x11,0x4c,
+    0x24,0x60,0xf2,0x0f,0x11,0x44,0x24,0x68,0x44,0x89,0x44,0x24,0x70,0x88,0x54,0x24,
+    0x74,0x88,0x4c,0x24,0x75,0x48,0x89,0x44,0x24,0x78,0x48,0x83,0xc0,0xf0,0x48,0x8d,
+    0x1d,0x1b,0xe5,0xf0,0x00,0x48,0x3b,0xc3,0x74,0x03,0xf0,0xff,0x00,0x49,0x8b,0x52,
+    0x10,0x48,0x81,0xc2,0x38,0x01,0x00,0x00,0x4c,0x8d,0x44,0x24,0x50,0x49,0x8b,0x4a,
+    0x08,0xe8,0xba,0x63,0xff,0xff };
+/* Prologue through `cmp qword [rcx+REF_FIELD_AUDIO_SOURCE],0`. */
+static const uint8_t BYTES_REF_AUDIO_FILE[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x57,0x48,0x83,0xec,0x40,0x48,0x8b,0xfa,0x48,0x8b,0xd9,
+    0x48,0x83,0xb9,0x00,0x02,0x00,0x00,0x00 };
+/* movdqa xmm0,[DEFAULTS_A]; movups; movdqa xmm1,[DEFAULTS_B]; movups; mov dword [rbp-0x80],20; mov word [rbp-0x7c],1 */
+static const uint8_t BYTES_EXTRACT_DEFAULTS[] = {
+    0x66,0x0f,0x6f,0x05,0x9c,0x1d,0xa0,0x00,0x0f,0x11,0x44,0x24,0x60,0x66,0x0f,0x6f,
+    0x0d,0xcf,0x1b,0xa0,0x00,0x0f,0x11,0x4c,0x24,0x70,0xc7,0x45,0x80,0x14,0x00,0x00,
+    0x00,0x66,0xc7,0x45,0x84,0x01,0x00 };
+/* slider value; divsd by [PERCENT]; movsd xmm0,[ONE]; subsd; movsd [rsp+0x70] (the third double) */
+static const uint8_t BYTES_EXTRACT_SENSITIVITY[] = {
+    0x49,0x8b,0x45,0x10,0xf2,0x0f,0x10,0x88,0x80,0x01,0x00,0x00,0xf2,0x0f,0x5e,0x0d,
+    0xe7,0xf9,0x9f,0x00,0xf2,0x0f,0x10,0x05,0xf7,0xf5,0x9f,0x00,0xf2,0x0f,0x5c,0xc1,
+    0xf2,0x0f,0x11,0x44 };
 
 #define STRING_HEADER_BYTES 16      /* juce::String text points 16 bytes past {int refCount; size_t capacity} */
 #define PATH_MAX_UTF8       32768
@@ -985,4 +1046,117 @@ SvProjectResult sv_project_open_poll(SvProjectOpenWait* wait, bool last) {
 
 void sv_project_open_abandon(SvProjectOpenWait* wait) {
     open_wait_release(wait);
+}
+
+/* ---- Voice-to-MIDI (Extract Notes from Audio) ---- */
+
+typedef struct {
+    double values[4];        /* the third is 1 - sensitivity / 100; the others are the dialog's fixed constants */
+    int32_t count;           /* the dialog's fixed 20 */
+    uint8_t round_pitch;     /* "Round pitch to the nearest semitone" */
+    uint8_t lyrics;          /* "Phonetic lyrics transcription" */
+    uint8_t padding[2];
+    const char* language;    /* juce::String: "" (Auto), "english", "mandarin" or "japanese" */
+} ExtractSettings;
+_Static_assert(offsetof(ExtractSettings, count) == 0x20, "settings layout");
+_Static_assert(offsetof(ExtractSettings, round_pitch) == 0x24, "settings layout");
+_Static_assert(offsetof(ExtractSettings, lyrics) == 0x25, "settings layout");
+_Static_assert(offsetof(ExtractSettings, language) == 0x28, "settings layout");
+
+typedef struct {
+    void** data;
+    int32_t allocated;
+    int32_t size;
+} HostPointerArray;   /* juce::Array<T*> */
+
+typedef void (*ExtractNotesFn)(void* document, const HostPointerArray* refs, ExtractSettings* settings);
+
+static const char* verify_extract_host(void) {
+    const char* problem = verify_project_host();
+    if (problem) return problem;
+    static const char* extract_problem;
+    static bool done;
+    if (done) return extract_problem;
+    if (!project_bytes_match(RVA_EXTRACT_NOTES, BYTES_EXTRACT_NOTES, sizeof(BYTES_EXTRACT_NOTES))
+        || !project_bytes_match(RVA_EXTRACT_NOTES_CALL, BYTES_EXTRACT_NOTES_CALL, sizeof(BYTES_EXTRACT_NOTES_CALL))
+        || !project_bytes_match(RVA_REF_AUDIO_FILE, BYTES_REF_AUDIO_FILE, sizeof(BYTES_REF_AUDIO_FILE))
+        || !project_bytes_match(RVA_EXTRACT_DEFAULTS_SITE, BYTES_EXTRACT_DEFAULTS, sizeof(BYTES_EXTRACT_DEFAULTS))
+        || !project_bytes_match(RVA_EXTRACT_SENSITIVITY_SITE, BYTES_EXTRACT_SENSITIVITY, sizeof(BYTES_EXTRACT_SENSITIVITY))) {
+        extract_problem = "Host code at the Voice-to-MIDI location does not match verified 2.3.1.0 bytes.";
+    } else {
+        const double* a = (const double*)(sv_host_base() + RVA_EXTRACT_DEFAULTS_A);
+        const double* b = (const double*)(sv_host_base() + RVA_EXTRACT_DEFAULTS_B);
+        const double* percent = (const double*)(sv_host_base() + RVA_EXTRACT_PERCENT);
+        const double* one = (const double*)(sv_host_base() + RVA_EXTRACT_ONE);
+        if (!sv_host_readable(a, 16) || !sv_host_readable(b, 16) || !sv_host_readable(percent, 8)
+            || !sv_host_readable(one, 8) || *percent != 100.0 || *one != 1.0) {
+            extract_problem = "Host Voice-to-MIDI constants do not match verified 2.3.1.0 values.";
+        }
+    }
+    done = true;
+    return extract_problem;
+}
+
+SvProjectResult sv_project_extract_notes(int track_index, const char* language, double sensitivity,
+                                         bool round_pitch, bool lyrics, int* tracks_before) {
+    const char* problem = verify_extract_host();
+    if (problem) return project_error(problem);
+    void* doc = sv_host_document();
+    int count = sv_voice_track_count();
+    if (!doc || count < 0) return project_error("The open project could not be read.");
+    if (track_index < 1 || track_index > count) return project_error("No track has this trackIndex.");
+    uint8_t* ref = (uint8_t*)sv_voice_group_ref(track_index, 1);
+    if (!ref || !sv_host_readable(ref, REF_FIELD_AUDIO_SOURCE + sizeof(void*))) {
+        return project_error("The track's main group could not be read.");
+    }
+    if (!*(void**)(ref + REF_FIELD_AUDIO_SOURCE)) {
+        return project_error("This track is not an audio track; give the trackIndex of an audio track.");
+    }
+
+    const char* host_language = language[0] ? sv_host_string_from_utf8(language) : sv_host_empty_string();
+    if (!host_language) return project_error("Could not create the host language string.");
+    const double* a = (const double*)(sv_host_base() + RVA_EXTRACT_DEFAULTS_A);
+    const double* b = (const double*)(sv_host_base() + RVA_EXTRACT_DEFAULTS_B);
+    ExtractSettings settings = {
+        .values = { a[0], a[1], 1.0 - sensitivity / 100.0, b[1] },
+        .count = 20,
+        .round_pitch = round_pitch ? 1 : 0,
+        .lyrics = lyrics ? 1 : 0,
+        .language = host_language,
+    };
+    void* slot = ref;
+    HostPointerArray refs = { &slot, 1, 1 };
+    ((ExtractNotesFn)(sv_host_base() + RVA_EXTRACT_NOTES))(doc, &refs, &settings);   /* destroys settings.language */
+    *tracks_before = count;
+    SvProjectResult r = { NULL, true, false };
+    return r;
+}
+
+SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_track) {
+    int count = sv_voice_track_count();
+    if (count < 0) return project_error("The open project could not be read.");
+    if (count <= tracks_before) {
+        SvProjectResult pending = { NULL, false, false };
+        return pending;
+    }
+    /* The host places the notes as if the audio started at the project start: measured on 2.3.1.0 with the audio
+       reference moved to 1.1892 s, every extracted note came out exactly that much early. So the new groups are
+       moved later by the audio reference's offset, as one more undo step. */
+    char source[1536];
+    snprintf(source, sizeof(source),
+        "local p = SV:getProject() local axis = p:getTimeAxis() local out = {} "
+        "local shift = p:getTrack(%d):getGroupReference(1):getTimeOffset() "
+        "if shift ~= 0 then p:newUndoRecord() end "
+        "for i = %d, p:getNumTracks() do local t = p:getTrack(i) local groups = {} "
+        "for j = 1, t:getNumGroups() do local r = t:getGroupReference(j) local g = r:getTarget() "
+        "if j > 1 and shift ~= 0 then r:setTimeOffset(r:getTimeOffset() + shift) end "
+        "groups[#groups + 1] = {name = g:getName(), notes = g:getNumNotes(), "
+        "offsetSeconds = axis:getSecondsFromBlick(r:getTimeOffset())} end "
+        "out[#out + 1] = {trackIndex = i, trackName = t:getName(), groups = groups} end "
+        "return {tracks = out, audioOffsetSeconds = axis:getSecondsFromBlick(shift)}", source_track, tracks_before + 1);
+    SvLuaResult lua = sv_lua_run(source, NULL, NULL);
+    free(lua.deferred);
+    SvProjectResult r = { lua.text, lua.ok, lua.executed };
+    if (!lua.ok && !lua.text) r.text = _strdup("The host added a track, but it could not be described through Lua.");
+    return r;
 }

@@ -21,6 +21,7 @@ from tools.host_session import (  # noqa: E402
 )
 
 LIBRARY_COUNT_SOURCE = "return SV:getProject():getNumNoteGroupsInLibrary()"
+STEM_LANGUAGE = "english"
 
 VOCAL_MODE_GROUP_HELPERS = """
 local function findGroup(name)
@@ -918,6 +919,84 @@ def check_range_audio(full_path, excerpt_path, start, end):
         print(f"  {excerpt_path.name}: {frames} matching frames, {excerpt.getnframes() - frames} extra")
 
 
+def check_extract_notes(stem: Path):
+    tool = "sv_extract_notes"
+    before = call_tool("sv_project_overview")
+    for index, reason in (
+        (1, "This track is not an audio track"),
+        (len(before["tracks"]) + 1, "No track has this trackIndex."),
+    ):
+        result = rpc("tools/call", {"name": tool, "arguments": {"trackIndex": index}})["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, result
+        assert result["content"][0]["text"].startswith(reason), result
+
+    offset_seconds = 1.5
+    try:
+        audio = call_tool("sv_add_audio_track", {"path": str(stem)})
+        call_tool("sv_eval", {"args": {"name": audio["trackName"], "offset": offset_seconds}, "source": """
+local ref = SVMCP.track(SVMCP.args.name):getGroupReference(1)
+SV:getProject():newUndoRecord()
+ref:setTimeOffset(SVMCP.fromSeconds(SVMCP.args.offset))
+"""})
+        result = call_tool(tool, {"trackIndex": audio["trackIndex"], "language": STEM_LANGUAGE,
+                                  "roundPitch": True, "lyrics": True})
+        assert math.isclose(result["audioOffsetSeconds"], offset_seconds, abs_tol=1e-6), result
+        assert len(result["tracks"]) == 1, result
+        track = result["tracks"][0]
+        assert track["trackIndex"] == audio["trackIndex"] + 1, result
+        assert any(group["name"] == stem.stem and group["notes"] > 0 for group in track["groups"]), result
+        observed = eval_lua("""
+local project = SV:getProject()
+local function notes(track)
+    local out = {}
+    for _, ref in ipairs(SVMCP.refs(track)) do
+        local group, offset = ref:getTarget(), ref:getTimeOffset()
+        for i = 1, group:getNumNotes() do
+            local note = group:getNote(i)
+            out[#out + 1] = {SVMCP.toSeconds(offset + note:getOnset()), SVMCP.toSeconds(offset + note:getEnd()),
+                             ref:getPitchOffset() + note:getPitch()}
+        end
+    end
+    return out
+end
+local last = project:getTrack(project:getNumTracks())
+return {count=project:getNumTracks(), name=last:getName(), original=notes("A"), extracted=notes(last)}
+""")
+        assert observed["count"] == track["trackIndex"] == len(before["tracks"]) + 2, (observed, result)
+        assert observed["name"] == track["trackName"], (observed, result)
+        assert len(observed["extracted"]) == sum(group["notes"] for group in track["groups"]), (observed, result)
+    finally:
+        call_tool("sv_open_project", {"path": before["fileName"], "discardChanges": True})
+        assert call_tool("sv_project_overview") == before
+
+    # 按工程时间的交集从大到小一对一配对。漏掉的原音符也计入分母。
+    original: list[list[float]] = observed["original"]
+    extracted: list[list[float]] = observed["extracted"]
+    count = len(original)
+    assert count == before["tracks"][0]["notes"] > 0, observed
+    overlaps = [(min(end + offset_seconds, right) - max(start + offset_seconds, left), i, j)
+                for i, (start, end, _) in enumerate(original)
+                for j, (left, right, _) in enumerate(extracted)]
+    errors: dict[int, tuple[float, float]] = {}
+    used: set[int] = set()
+    for overlap, i, j in sorted(overlaps, reverse=True):
+        if overlap <= 0 or i in errors or j in used:
+            continue
+        used.add(j)
+        onset_ms = (extracted[j][0] - original[i][0] - offset_seconds) * 1000
+        errors[i] = onset_ms, extracted[j][2] - original[i][2]
+
+    onset_tolerance_ms = 80
+    minimum_hit_rate = 0.8
+    on_time = sum(abs(ms) <= onset_tolerance_ms for ms, _ in errors.values())
+    in_tune = sum(abs(semitones) in (0, 12) for _, semitones in errors.values())
+    print(f"  Voice-to-MIDI: offset {result['audioOffsetSeconds']} s, {len(errors)}/{count} matched,",
+          f"{on_time}/{count} within ±{onset_tolerance_ms} ms, {in_tune}/{count} same pitch or one octave away")
+    print("  note errors (ms, semitones):", {i + 1: (round(ms, 2), pitch) for i, (ms, pitch) in sorted(errors.items())})
+    assert on_time / count >= minimum_hit_rate, (on_time, count, observed)
+    assert in_tune / count >= minimum_hit_rate, (in_tune, count, observed)
+
+
 def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
@@ -992,18 +1071,18 @@ def check_render(folder: Path, singer: str):
     config = json.loads(short_project.read_bytes().rstrip(b"\0"))["renderConfig"]
     assert config["destination"] == str(render_folder) and config["filename"] == short_name, config
 
-    def add_render_group(note_count, track_index=1):
+    def add_render_group(pitches: list[int], track_index: int = 1):
         source = """
 local project = SV:getProject()
 local track = project:getTrack(SVMCP.args.track)
-local noteCount = SVMCP.args.count
+local pitches = SVMCP.args.pitches
 project:newUndoRecord()
 local group = SV:create("NoteGroup")
 group:setName("mcp live render")
-for i = 1, noteCount do
+for i, pitch in ipairs(pitches) do
     local note = SV:create("Note")
     note:setTimeRange((i - 1) * SV.QUARTER, SV.QUARTER)
-    note:setPitch(60)
+    note:setPitch(pitch)
     note:setLyrics("la")
     group:addNote(note)
 end
@@ -1011,12 +1090,12 @@ project:addNoteGroup(group)
 local ref = SV:create("NoteGroupReference")
 ref:setTarget(group)
 track:addGroupReference(ref)
-ref:setTimeRange(0, noteCount * SV.QUARTER)
+ref:setTimeRange(0, #pitches * SV.QUARTER)
 """
-        call_tool("sv_eval", {"source": source, "args": {"track": track_index, "count": note_count}})
+        call_tool("sv_eval", {"source": source, "args": {"track": track_index, "pitches": pitches}})
 
     # 加入长音符组，给忙碌状态的检查留出时间。
-    add_render_group(1200)
+    add_render_group([60] * 1200)
     long_project = folder / "render-long.svp"
     save_fixture(long_project)
     open_fixture(long_project)
@@ -1053,7 +1132,7 @@ ref:setTimeRange(0, noteCount * SV.QUARTER)
 
     # 空白工程的默认轨可能没有歌手，此时改响度不会触发合成。
     call_tool("sv_set_singer", {"trackIndex": 1, "singer": singer})
-    add_render_group(48)
+    add_render_group([60] * 48)
     wait_for_synthesis()
     eval_lua("""
 local project = SV:getProject()
@@ -1085,8 +1164,9 @@ local track = SV:create("Track")
 track:setName("B")
 project:addTrack(track)
 """)
-    add_render_group(4)
-    add_render_group(2, track_index=2)
+    # A 的独唱分轨也用于 Voice-to-MIDI，旋律要能区分相邻音符。
+    add_render_group([60, 64, 67, 62, 65, 69, 64, 62, 67, 60])
+    add_render_group([60, 60], track_index=2)
     eval_lua("""
 local ref = SVMCP.group("B", "mcp live render")
 local offset = SVMCP.beats(1.005)
@@ -1106,7 +1186,7 @@ curve:add(2 * SV.QUARTER, 0)
                and entry["message"] for entry in missing), missing
     assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"]), report
     for index in (1, 2):
-        bound = call_tool("sv_set_singer", {"trackIndex": index, "singer": singer})
+        bound = call_tool("sv_set_singer", {"trackIndex": index, "singer": singer, "languageOverride": STEM_LANGUAGE})
         assert bound["database"]["name"] == singer, bound
     report = call_tool("sv_check_project")
     assert report["summary"]["singersChecked"] is True, report
@@ -1155,6 +1235,7 @@ curve:add(2 * SV.QUARTER, 0)
     assert list(map(Path, solo["files"])) == [render_folder / "solo_B.wav"], solo
     wait_for_export(*solo["files"])
     assert saved_render_flags("after-solo") == before
+    check_extract_notes(expected[1])
     expect_refusal("sv_render", {"action": "start", "tracks": ["missing"]}, 'No track is named "missing"')
     expect_refusal("sv_render", {"action": "start", "mixdown": False, "tracks": []},
                    "The render settings produce no files")
@@ -1169,7 +1250,8 @@ def check(host, folder):
     names = tool_names()
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
-        "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_phoneme_timing",
+        "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
+        "sv_extract_notes", "sv_phoneme_timing",
         "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
     ], names
     overview = wait_for_project(host)
