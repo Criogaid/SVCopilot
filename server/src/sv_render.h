@@ -20,10 +20,13 @@ typedef struct {
  * mixdown (0/1, or -1 for the project's setting) and tracks (track_count names, or track_count -1 for the project's
  * setting) choose for this export only whether the mix is written and which tracks get their own file; the
  * project's own settings are back in place when this returns.
+ * range (NULL, or {start, end} in seconds from the start of the timeline) exports only that part: every file
+ * starts at range[0] and stops at range[1] (cut to the end of the project's content); the result then includes
+ * "range" with the seconds actually used.
  * Must run on UI thread.
  */
 SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
-                               const char* const* tracks, int track_count);
+                               const char* const* tracks, int track_count, const double* range);
 
 /**
  * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"synthesisJobs":n|null,"lastExport":{...}|null}.

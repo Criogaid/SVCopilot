@@ -51,6 +51,14 @@ char* sv_voice_inheritance_snapshot(void);
     neither is, -1 when the host cannot be read. UI thread only. */
 int sv_voice_group_has_singer(int track_index, int group_index);
 
+/**
+ * Synthesized phoneme timing of one group on a 1-based trackIndex and 1-based groupIndex (1 = main group), read
+ * from the host's synthesis results: per note its group-local onset/duration in blicks, its start/end on the
+ * project timeline in seconds and each phoneme's start/end in seconds (null while the note is not computed).
+ * Read-only. Must run on UI thread.
+ */
+SvVoiceResult sv_voice_phoneme_timing(int track_index, int group_index);
+
 /** The host's shared empty juce::String text, or NULL when the host string helpers are not verified. */
 const char* sv_host_empty_string(void);
 

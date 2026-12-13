@@ -7,9 +7,14 @@
  * or clear the per-group vocalModeInherited flag. This module accesses the verified 2.3.1.0
  * VoiceDbManager (including each ready version's vocal-mode name list), NoteGroupReference 5-field
  * DBInfo helpers and the reference edit/undo path on the host UI thread.
+ *
+ * It also reads the synthesized phoneme timing of a group: the duration model's per-phoneme durations sit in the
+ * same per-note result objects SV:getPhonemesForGroup and SV:getComputedAttributesForGroup read, but no Lua API
+ * returns them.
  */
 
 #include <windows.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -34,6 +39,10 @@
 #define RVA_TRACK_BEGIN_REF_EDIT    0x00aead60u
 #define RVA_REF_NOTIFY_CHANGE       0x00ae8bb0u
 #define RVA_TRACK_END_REF_EDIT      0x00aeae40u
+#define RVA_DB_SCAN_FLAG_SITE       0x008d9834u   /* the voicebank scan sets the manager's scanning flag on entry */
+#define RVA_GROUP_RESULT            0x0095ff60u   /* (document's synthesis results, NoteGroupReference*) -> group result */
+#define RVA_PHONEMES_BINDING_SITE   0x00a04a1au   /* SV:getPhonemesForGroup: fetch the group result, walk its notes */
+#define RVA_NOTE_PHONEME_TEXT_BODY  0x0096f77fu   /* the binding's per-note helper: first syllable's phoneme list */
 
 /* ---- Verified 2.3.1.0 object offsets ---- */
 #define DOCUMENT_FIELD_PROJECT      0x2ae8
@@ -45,6 +54,23 @@
 #define TRACK_FIELD_EXTRA_REF_COUNT 0x0644
 #define DB_MANAGER_FIELD_ENTRIES    0x0010
 #define DB_MANAGER_FIELD_LOCK       0x0030
+#define DB_MANAGER_FIELD_SCANNING   0x0098        /* bool: set while a voicebank scan rebuilds the list */
+
+/* Synthesis results, as the Lua phoneme bindings read them. */
+#define DOCUMENT_FIELD_SYNTH_RESULTS 0x2cb0       /* passed to RVA_GROUP_RESULT */
+#define GROUP_RESULT_FIELD_NOTES    0x0018        /* array of note results (HostArrayHeader) */
+#define NOTE_RESULT_FIELD_ONSET     0x0000        /* int64 group-local blicks */
+#define NOTE_RESULT_FIELD_END       0x0008        /* int64 group-local blicks */
+#define NOTE_RESULT_FIELD_START_SEC 0x0090        /* double: note start on the project timeline, seconds */
+#define NOTE_RESULT_FIELD_END_SEC   0x0098        /* double: note end, seconds */
+#define NOTE_RESULT_FIELD_SYLLABLES 0x00d0        /* array of syllables (HostArrayHeader); the bindings use the first */
+#define NOTE_RESULT_FIELD_STATUS    0x00f0        /* int: 1 once the note's phonemes are computed */
+#define NOTE_RESULT_ACCESS_BYTES    0x00f4
+#define SYLLABLE_FIELD_OFFSET       0x0000        /* double: first phoneme's start relative to the note start, seconds */
+#define SYLLABLE_FIELD_PHONEMES     0x0018        /* array of phonemes (HostArrayHeader) */
+#define PHONEME_FIELD_SYMBOL        0x0000        /* juce::String */
+#define PHONEME_FIELD_DURATION      0x0010        /* double: synthesized duration, seconds */
+#define NOTE_RESULT_STATUS_READY    1
 #define DB_ENTRY_FIELD_PREFERRED    0x004c
 #define DB_ENTRY_FIELD_VERSIONS     0x0148
 #define DB_ENTRY_ACCESS_BYTES       0x0160
@@ -58,6 +84,26 @@
 #define REF_FIELD_EDIT_SNAPSHOT     0x0208
 #define REF_ACCESS_BYTES            0x0210
 
+static const uint8_t BYTES_DB_SCAN_FLAG_SITE[] = {
+    0x48,0x8d,0xb1,0x88,0x00,0x00,0x00,0x48,0x89,0x75,0xf7,0xc6,0x46,0x10,0x01,
+};
+static const uint8_t BYTES_GROUP_RESULT[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x48,0x89,0x7c,0x24,0x20,0x41,0x57,0x48,0x83,0xec,
+    0x30,0x33,0xdb,0x4c,0x89,0x74,0x24,0x40,0x4c,0x8b,0xf2,0x4c,0x8b,0xf9,0xbf,0xff,0xff,0xff,0xff,0x38,
+};
+/* add rcx, DOCUMENT_FIELD_SYNTH_RESULTS; call RVA_GROUP_RESULT; ...; mov rdi, [rax+0x18]; movsxd rax, [rax+0x24];
+   ...; mov rcx, [rdi]; cmp dword [rcx+NOTE_RESULT_FIELD_STATUS], 1 */
+static const uint8_t BYTES_PHONEMES_BINDING_SITE[] = {
+    0x48,0x81,0xc1,0xb0,0x2c,0x00,0x00,0xe8,0x3a,0xb5,0xf5,0xff,0x4c,0x8b,0xe6,0x48,0x89,0x75,0xa7,0x44,
+    0x8b,0xee,0x48,0x89,0x75,0xaf,0x44,0x8b,0xf6,0x48,0x8b,0x78,0x18,0x48,0x63,0x40,0x24,0x48,0x8d,0x04,
+    0xc7,0x48,0x89,0x45,0x97,0x48,0x3b,0xf8,0x0f,0x84,0xfb,0x00,0x00,0x00,0x48,0x8d,0x35,0x79,0xea,0xd9,
+    0x00,0xbb,0xff,0xff,0xff,0xff,0x0f,0x1f,0x40,0x00,0x48,0x8b,0x0f,0x83,0xb9,0xf0,0x00,0x00,0x00,0x01,
+};
+/* mov eax, [rcx+0xdc]; test; jle; mov rax, [rcx+0xd0]; mov rcx, [rax]; mov rdi, [rcx+0x18]; movsxd rax, [rcx+0x24] */
+static const uint8_t BYTES_NOTE_PHONEME_TEXT_BODY[] = {
+    0x8b,0x81,0xdc,0x00,0x00,0x00,0x85,0xc0,0x0f,0x8e,0x87,0x00,0x00,0x00,0x48,0x8b,0x81,0xd0,0x00,0x00,
+    0x00,0x48,0x8b,0x08,0x48,0x8b,0x79,0x18,0x48,0x63,0x41,0x24,0x4c,0x8d,0x3c,0xc7,0x49,0x3b,0xff,0x74,
+};
 static const uint8_t BYTES_RESOLVE_DB[] = {
     0x48,0x89,0x5c,0x24,0x18,0x48,0x89,0x6c,0x24,0x20,0x48,0x89,0x54,0x24,0x10,0x56 };
 static const uint8_t BYTES_SET_DB[] = {
@@ -108,6 +154,8 @@ typedef void (*TrackBeginRefEditFn)(void* track, int32_t host_index);
 typedef void (*RefNotifyChangeFn)(void* ref, uint8_t final_change);
 /* Pushes an undo action built from snapshot + current copies, frees the snapshot, decrements edit depth. */
 typedef void (*TrackEndRefEditFn)(void* track, int32_t host_index, int32_t unused_minus_one, uint8_t undoable);
+/* Looks up a reference's result in the document's synthesis results; NULL when there is none. Reads only. */
+typedef void* (*GroupResultFn)(void* synth_results, void* ref);
 
 static SvVoiceResult voice_error(const char* message) {
     SvVoiceResult r = { _strdup(message), false };
@@ -130,7 +178,8 @@ static const char* verify_voice_host(void) {
         || !voice_bytes_match(RVA_DB_VERSION_POPULATE_DB, BYTES_POPULATE_DB, sizeof(BYTES_POPULATE_DB))
         || !voice_bytes_match(RVA_DB_VERSION_VOCAL_MODES, BYTES_VOCAL_MODES, sizeof(BYTES_VOCAL_MODES))
         || !voice_bytes_match(RVA_DB_INFO_DTOR, BYTES_DB_DTOR, sizeof(BYTES_DB_DTOR))
-        || !voice_bytes_match(RVA_STRING_FROM_UTF8, BYTES_STRING_UTF8, sizeof(BYTES_STRING_UTF8))) {
+        || !voice_bytes_match(RVA_STRING_FROM_UTF8, BYTES_STRING_UTF8, sizeof(BYTES_STRING_UTF8))
+        || !voice_bytes_match(RVA_DB_SCAN_FLAG_SITE, BYTES_DB_SCAN_FLAG_SITE, sizeof(BYTES_DB_SCAN_FLAG_SITE))) {
         voice_problem = "Host code at a voice-database location does not match verified 2.3.1.0 bytes.";
     }
     done = true;
@@ -253,19 +302,44 @@ static yyjson_mut_val* vocal_modes_json(yyjson_mut_doc* doc, const uint8_t* vers
     return arr;
 }
 
-/* Iterate ready installed versions under VoiceDbManager lock. If match_name != NULL, fills out_match and stops. */
+/* Why a listing may be incomplete. VoiceDbManager::getInstance runs a first voicebank scan and only then publishes the
+   manager in its global slot; every scan (later ones run when another host service notifies the manager) sets
+   +0x98 while it rebuilds the list and swaps the new list in under the lock. Right after the host starts, the first
+   scan can find nothing and a later one fill the list a fraction of a second after the project is open, so an
+   empty list is reported as "empty", not "ready". */
+typedef enum { CATALOG_READY, CATALOG_SCANNING, CATALOG_BUSY, CATALOG_EMPTY, CATALOG_UNREADABLE } CatalogState;
+
+/* Iterate ready installed versions under VoiceDbManager lock. If match_name != NULL, fills out_match and stops.
+   *state (optional) says whether the catalog could be read; *not_ready (optional) counts installed voicebanks
+   skipped because their preferred version is not ready yet. */
 static bool scan_installed(yyjson_mut_doc* doc, yyjson_mut_val* arr,
-                           const char* match_name, HostDbInfo* out_match, bool* found_match) {
+                           const char* match_name, HostDbInfo* out_match, bool* found_match,
+                           CatalogState* state, int* not_ready) {
+    CatalogState ignored_state;
+    int ignored_count;
+    if (!state) state = &ignored_state;
+    if (!not_ready) not_ready = &ignored_count;
+    *state = CATALOG_UNREADABLE;
+    *not_ready = 0;
     if (found_match) *found_match = false;
     uintptr_t base = sv_host_base();
     const uintptr_t* slot = (const uintptr_t*)(base + RVA_VOICE_DB_MANAGER_SLOT);
-    if (!sv_host_readable(slot, sizeof(uintptr_t)) || !*slot) return false;
+    if (!sv_host_readable(slot, sizeof(uintptr_t))) return false;
+    if (!*slot) {
+        *state = CATALOG_SCANNING;
+        return false;
+    }
     uint8_t* mgr = (uint8_t*)(*slot);
     if (!sv_host_readable(mgr, DB_MANAGER_FIELD_LOCK + sizeof(CRITICAL_SECTION))) return false;
     if (*(const uintptr_t*)mgr != base + RVA_VOICE_DB_MANAGER_VTABLE) return false;
+    if (!sv_host_readable(mgr + DB_MANAGER_FIELD_SCANNING, 1)) return false;
+    bool scanning = mgr[DB_MANAGER_FIELD_SCANNING] != 0;
 
     LPCRITICAL_SECTION lock = (LPCRITICAL_SECTION)(mgr + DB_MANAGER_FIELD_LOCK);
-    if (!TryEnterCriticalSection(lock)) return false;
+    if (!TryEnterCriticalSection(lock)) {
+        *state = scanning ? CATALOG_SCANNING : CATALOG_BUSY;
+        return false;
+    }
 
     bool ok = false;
     HostArrayHeader entries;
@@ -301,7 +375,10 @@ static bool scan_installed(yyjson_mut_doc* doc, yyjson_mut_val* arr,
                     break;
                 }
             }
-            if (!selected || !version_is_ready(selected)) continue;
+            if (!selected || !version_is_ready(selected)) {
+                (*not_ready)++;
+                continue;
+            }
 
             HostDbInfo info;
             db_info_init_empty(&info);
@@ -322,6 +399,7 @@ static bool scan_installed(yyjson_mut_doc* doc, yyjson_mut_val* arr,
         }
     }
     LeaveCriticalSection(lock);
+    if (ok) *state = scanning ? CATALOG_SCANNING : entries.count == 0 ? CATALOG_EMPTY : CATALOG_READY;
     return ok;
 }
 
@@ -340,7 +418,12 @@ SvVoiceResult sv_voice_list_singers(void) {
     yyjson_mut_doc_set_root(doc, root);
 
     yyjson_mut_val* installed = yyjson_mut_obj_add_arr(doc, root, "installed");
-    scan_installed(doc, installed, NULL, NULL, NULL);
+    CatalogState state;
+    int not_ready;
+    scan_installed(doc, installed, NULL, NULL, NULL, &state, &not_ready);
+    static const char* const STATE_NAMES[] = { "ready", "scanning", "busy", "empty", "unreadable" };
+    yyjson_mut_obj_add_str(doc, root, "catalog", STATE_NAMES[state]);
+    yyjson_mut_obj_add_int(doc, root, "notReady", not_ready);
 
     yyjson_mut_val* tracks_json = yyjson_mut_obj_add_arr(doc, root, "tracks");
     RefResolveDbFn resolve_db = (RefResolveDbFn)(sv_host_base() + RVA_REF_RESOLVE_DB);
@@ -391,12 +474,15 @@ SvVoiceResult sv_voice_set_singer(int track_index, int group_index, const char* 
 
     HostDbInfo desc;
     bool resolved = false;
+    bool catalog_loading = false;
     if (!singer_name || !singer_name[0]) {
         /* Clearing an extra group reference lets it inherit the track's main singer. */
         db_info_init_empty(&desc);
         resolved = true;
     } else {
-        scan_installed(NULL, NULL, singer_name, &desc, &resolved);
+        CatalogState state;
+        scan_installed(NULL, NULL, singer_name, &desc, &resolved, &state, NULL);
+        catalog_loading = state == CATALOG_SCANNING || state == CATALOG_BUSY || state == CATALOG_EMPTY;
         if (!resolved) {
             /* Fall back to an existing bound singer in the current project. */
             for (int32_t i = 0; i < track_count && !resolved; i++) {
@@ -413,6 +499,10 @@ SvVoiceResult sv_voice_set_singer(int track_index, int group_index, const char* 
                 }
             }
         }
+    }
+    if (!resolved && catalog_loading) {
+        return voice_error("The host is still loading its voicebank list; retry in a moment (sv_list_singers reports "
+                           "catalog \"ready\" once it can be read).");
     }
     if (!resolved) {
         return voice_error("Singer not found among installed local voicebanks or current project tracks. Call sv_list_singers to inspect available names.");
@@ -737,5 +827,131 @@ SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, 
     yyjson_mut_obj_add_bool(doc, root, "isMain", ref[REF_FIELD_IS_MAIN] != 0);
     yyjson_mut_obj_add_bool(doc, root, "vocalModeInherited", ref[REF_FIELD_MODE_INHERITED] != 0);
     yyjson_mut_obj_add_bool(doc, root, "changed", changed);
+    return finish_json(doc);
+}
+
+/* ---- Synthesized phoneme timing ---- */
+
+static const char* verify_timing_host(void) {
+    const char* problem = verify_voice_host();
+    if (problem) return problem;
+    if (!voice_bytes_match(RVA_GROUP_RESULT, BYTES_GROUP_RESULT, sizeof(BYTES_GROUP_RESULT))
+        || !voice_bytes_match(RVA_PHONEMES_BINDING_SITE, BYTES_PHONEMES_BINDING_SITE, sizeof(BYTES_PHONEMES_BINDING_SITE))
+        || !voice_bytes_match(RVA_NOTE_PHONEME_TEXT_BODY, BYTES_NOTE_PHONEME_TEXT_BODY, sizeof(BYTES_NOTE_PHONEME_TEXT_BODY))) {
+        return "The host's synthesis result layout does not match verified Synthesizer V Studio 2 Pro 2.3.1.0.";
+    }
+    return NULL;
+}
+
+static bool read_array(const uint8_t* object, size_t field, int32_t limit, HostArrayHeader* out) {
+    if (!sv_host_readable(object + field, sizeof(*out))) return false;
+    memcpy(out, object + field, sizeof(*out));
+    if (out->count < 0 || out->count > limit || out->capacity < out->count) return false;
+    return out->count == 0 || (out->data && sv_host_readable((const void*)out->data, (size_t)out->count * sizeof(void*)));
+}
+
+static bool plausible_seconds(double value) { return value == value && value > -1e6 && value < 1e6; }
+
+/* Microsecond precision: the host's sums of float durations otherwise print as 6.000000000000001. */
+static double round_us(double seconds) { return floor(seconds * 1e6 + 0.5) / 1e6; }
+
+/* One note's phonemes, laid end to end from the first syllable's offset. false when the layout looks wrong. */
+static bool add_note_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_obj, const uint8_t* note, double note_start) {
+    HostArrayHeader syllables;
+    if (!read_array(note, NOTE_RESULT_FIELD_SYLLABLES, 64, &syllables)) return false;
+    yyjson_mut_val* phonemes = yyjson_mut_obj_add_arr(doc, note_obj, "phonemes");
+    if (syllables.count == 0) return true;
+    const uint8_t* syllable = ((const uint8_t* const*)syllables.data)[0];
+    if (!syllable || !sv_host_readable(syllable, SYLLABLE_FIELD_PHONEMES + sizeof(HostArrayHeader))) return false;
+    double offset;
+    memcpy(&offset, syllable + SYLLABLE_FIELD_OFFSET, sizeof(offset));
+    HostArrayHeader list;
+    if (!(offset == offset && offset > -60.0 && offset < 60.0) || !read_array(syllable, SYLLABLE_FIELD_PHONEMES, 256, &list)) {
+        return false;
+    }
+    double at = note_start + offset;
+    for (int32_t i = 0; i < list.count; i++) {
+        const uint8_t* phoneme = ((const uint8_t* const*)list.data)[i];
+        if (!phoneme || !sv_host_readable(phoneme, PHONEME_FIELD_DURATION + sizeof(double))) return false;
+        double duration;
+        memcpy(&duration, phoneme + PHONEME_FIELD_DURATION, sizeof(duration));
+        if (!(duration >= 0.0 && duration < 600.0)) return false;
+        char symbol[64];
+        if (!copy_host_str(*(const char* const*)(phoneme + PHONEME_FIELD_SYMBOL), symbol, sizeof(symbol))) return false;
+        yyjson_mut_val* item = yyjson_mut_arr_add_obj(doc, phonemes);
+        yyjson_mut_obj_add_strcpy(doc, item, "symbol", symbol);
+        yyjson_mut_obj_add_real(doc, item, "start", round_us(at));
+        yyjson_mut_obj_add_real(doc, item, "end", round_us(at + duration));
+        at += duration;
+    }
+    return true;
+}
+
+SvVoiceResult sv_voice_phoneme_timing(int track_index, int group_index) {
+    const char* problem = verify_timing_host();
+    if (problem) return voice_error(problem);
+
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!get_project_tracks(&tracks, &track_count)) {
+        return voice_error("No open Synthesizer V project is available.");
+    }
+    if (track_index < 1 || track_index > track_count) {
+        return voice_error("trackIndex is out of range (1-based).");
+    }
+    uint8_t* track = (uint8_t*)tracks[track_index - 1];
+    void* ref = resolve_group_ref(track, group_index);
+    if (!ref) {
+        return voice_error("groupIndex is out of range (1-based; 1 is the track main group).");
+    }
+    uint8_t* document = (uint8_t*)sv_host_document();
+    if (!document || !sv_host_readable(document, DOCUMENT_FIELD_SYNTH_RESULTS + 0x10)) {
+        return voice_error("No open Synthesizer V project is available.");
+    }
+    const uint8_t* result = ((GroupResultFn)(sv_host_base() + RVA_GROUP_RESULT))(document + DOCUMENT_FIELD_SYNTH_RESULTS, ref);
+
+    yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = yyjson_mut_obj(doc);
+    yyjson_mut_doc_set_root(doc, root);
+    yyjson_mut_obj_add_int(doc, root, "trackIndex", track_index);
+    yyjson_mut_obj_add_int(doc, root, "groupIndex", group_index);
+    yyjson_mut_val* notes = yyjson_mut_obj_add_arr(doc, root, "notes");
+    int pending = 0;
+    HostArrayHeader list = { 0, 0, 0 };
+    if (result && !read_array(result, GROUP_RESULT_FIELD_NOTES, 1 << 20, &list)) {
+        yyjson_mut_doc_free(doc);
+        return voice_error("The group's synthesis result is not readable.");
+    }
+    for (int32_t i = 0; i < list.count; i++) {
+        const uint8_t* note = ((const uint8_t* const*)list.data)[i];
+        if (!note || !sv_host_readable(note, NOTE_RESULT_ACCESS_BYTES)) {
+            yyjson_mut_doc_free(doc);
+            return voice_error("The group's synthesis result is not readable.");
+        }
+        int64_t onset, end;
+        double start_sec, end_sec;
+        memcpy(&onset, note + NOTE_RESULT_FIELD_ONSET, sizeof(onset));
+        memcpy(&end, note + NOTE_RESULT_FIELD_END, sizeof(end));
+        memcpy(&start_sec, note + NOTE_RESULT_FIELD_START_SEC, sizeof(start_sec));
+        memcpy(&end_sec, note + NOTE_RESULT_FIELD_END_SEC, sizeof(end_sec));
+        if (end < onset || !plausible_seconds(start_sec) || !plausible_seconds(end_sec) || end_sec < start_sec) {
+            yyjson_mut_doc_free(doc);
+            return voice_error("The group's synthesis result does not have the verified layout.");
+        }
+        yyjson_mut_val* item = yyjson_mut_arr_add_obj(doc, notes);
+        yyjson_mut_obj_add_int(doc, item, "onset", onset);
+        yyjson_mut_obj_add_int(doc, item, "duration", end - onset);
+        yyjson_mut_obj_add_real(doc, item, "start", round_us(start_sec));
+        yyjson_mut_obj_add_real(doc, item, "end", round_us(end_sec));
+        if (*(const int32_t*)(note + NOTE_RESULT_FIELD_STATUS) != NOTE_RESULT_STATUS_READY) {
+            yyjson_mut_obj_add_null(doc, item, "phonemes");
+            pending++;
+        } else if (!add_note_phonemes(doc, item, note, start_sec)) {
+            yyjson_mut_doc_free(doc);
+            return voice_error("The group's phoneme results do not have the verified layout.");
+        }
+    }
+    yyjson_mut_obj_add_bool(doc, root, "computed", result != NULL);
+    yyjson_mut_obj_add_int(doc, root, "pending", pending);
     return finish_json(doc);
 }

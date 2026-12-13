@@ -314,6 +314,23 @@ def locate_voice_constants(idx):
     if "RVA_VOICE_DB_MANAGER_VTABLE" not in found:
         problems.append("RVA_VOICE_DB_MANAGER_VTABLE not found")
 
+    # 3b. The voicebank scan getInstance runs before publishing the manager: on entry it sets the manager's scanning
+    #     flag (`lea rsi, [rcx+disp32]; mov [rbp+..], rsi; mov byte [rsi+disp8], 1`). sv_list_singers reports it.
+    if mgr_get:
+        ms, me = idx.fn_bounds(mgr_get)
+        # getInstance's creator is a direct call inside mgr_get; the scan is a direct call inside the creator.
+        callees = [ct for _, ct in idx.find_calls_in(ms, me)]
+        callees += [t for ct in list(callees) if idx.fn_bounds(ct) for _, t in idx.find_calls_in(*idx.fn_bounds(ct))]
+        for ct in callees:
+            m_scan = re.compile(rb"\x48\x8d\xb1(....)\x48\x89\x75.\xc6\x46(.)\x01", re.S).search(idx.image, ct, ct + 0x60)
+            if m_scan:
+                found["RVA_DB_SCAN_FLAG_SITE"] = m_scan.start()
+                found["BYTES_DB_SCAN_FLAG_SITE"] = m_scan.group(0)
+                found["DB_MANAGER_FIELD_SCANNING"] = struct.unpack("<i", m_scan.group(1))[0] + m_scan.group(2)[0]
+                break
+    if "RVA_DB_SCAN_FLAG_SITE" not in found:
+        problems.append("RVA_DB_SCAN_FLAG_SITE not found (voicebank scan called by VoiceDbManager::getInstance)")
+
     # 4. DBVersion::populateDBInfo: function calling vtable slots +0x10, +0x28, +0x60 on rbx and reading [rcx+0x18].
     for fn_s, fn_e, _ in idx.functions:
         if 0x160 <= fn_e - fn_s <= 0x220:
@@ -445,6 +462,46 @@ def locate_voice_constants(idx):
             break
     if "RVA_DB_VERSION_VOCAL_MODES" not in found:
         problems.append("RVA_DB_VERSION_VOCAL_MODES not found")
+
+    # 9. Synthesis results (sv_phoneme_timing), from the SV:getPhonemesForGroup binding: `add rcx, <results field>;
+    #    call <group result>; ...; mov rdi, [rax+notes]; movsxd rax, [rax+notes+0xc]; ...; mov rcx, [rdi];
+    #    cmp dword [rcx+<status>], 1; jne ...; lea rdx, [rbp+..]; call <per-note phoneme text>`.
+    site_re = re.compile(rb"\x48\x81\xc1(....)\xe8(....)(?:(?!\xe8).){0,24}?\x48\x8b\x78(.)\x48\x63\x40(.)"
+                         rb".{0,40}?\x48\x8b\x0f\x83\xb9(....)\x01", re.S)
+    for s_rva in idx.find_exact_strings("getPhonemesForGroup"):
+        for ref in idx.find_rip_refs(s_rva):
+            bounds = idx.fn_bounds(ref)
+            if not bounds:
+                continue
+            m_site = site_re.search(idx.image, ref, bounds[1])
+            if not m_site or m_site.group(4)[0] != m_site.group(3)[0] + 0x0c:
+                continue
+            site = m_site.start()
+            found["RVA_PHONEMES_BINDING_SITE"] = site
+            found["BYTES_PHONEMES_BINDING_SITE"] = idx.image[site:m_site.end()]
+            found["DOCUMENT_FIELD_SYNTH_RESULTS"] = struct.unpack("<i", m_site.group(1))[0]
+            getter = site + 12 + struct.unpack("<i", m_site.group(2))[0]
+            found["RVA_GROUP_RESULT"] = getter
+            found["BYTES_GROUP_RESULT"] = idx.image[getter:getter + 40]
+            found["GROUP_RESULT_FIELD_NOTES"] = m_site.group(3)[0]
+            found["NOTE_RESULT_FIELD_STATUS"] = struct.unpack("<i", m_site.group(5))[0]
+            m_call = re.compile(rb"\x48\x8d\x55.\xe8(....)", re.S).search(idx.image, m_site.end(), m_site.end() + 0x20)
+            if m_call:
+                helper = m_call.end() + struct.unpack("<i", m_call.group(1))[0]
+                m_body = re.compile(rb"\x8b\x81(....)\x85\xc0\x0f\x8e....\x48\x8b\x81(....)\x48\x8b\x08"
+                                    rb"\x48\x8b\x79(.)\x48\x63\x41(.)\x4c\x8d\x3c\xc7\x49\x3b\xff\x74", re.S
+                                    ).search(idx.image, helper, helper + 0x80)
+                if m_body and struct.unpack("<i", m_body.group(1))[0] == struct.unpack("<i", m_body.group(2))[0] + 0x0c:
+                    found["RVA_NOTE_PHONEME_TEXT_BODY"] = m_body.start()
+                    found["BYTES_NOTE_PHONEME_TEXT_BODY"] = m_body.group(0)
+                    found["NOTE_RESULT_FIELD_SYLLABLES"] = struct.unpack("<i", m_body.group(2))[0]
+                    found["SYLLABLE_FIELD_PHONEMES"] = m_body.group(3)[0]
+            break
+        if "RVA_PHONEMES_BINDING_SITE" in found:
+            break
+    for name in ("RVA_PHONEMES_BINDING_SITE", "RVA_NOTE_PHONEME_TEXT_BODY"):
+        if name not in found:
+            problems.append(f"{name} not found (SV:getPhonemesForGroup binding)")
 
     return found, problems
 
@@ -834,6 +891,33 @@ def locate_render_constants(idx):
             same("PROJECT_FIELD_TRACK_COUNT", i32(m.group(2)))
             same("PROJECT_FIELD_TRACK_ARRAY", i32(m.group(3)))
             same("TRACK_FIELD_RENDER", m.group(4)[0])
+    # The engine source (a juce PositionableAudioSource at engine +0x18): the engine constructor stores its block size
+    # and sample rate from the synthesizer, then its final vtable. sv_render_start seeks it for a time range and swaps
+    # a copy of that vtable whose total length slot returns the range end.
+    m = one_site("SOURCE_VTABLE_SITE", None,
+                 rb"\x8b\x82(....)\x89\x46\x10\x8b\x82(....)\x89\x46(.)\xc7\x46\x30....\x66\xc7\x46\x34..\x44\x88\x7e."
+                 rb"(\x48\x8d\x05(....))\x48\x89\x06")
+    if m:
+        site = m.start(4)
+        found["RVA_SOURCE_VTABLE_SITE"] = site
+        found["BYTES_SOURCE_VTABLE_SITE"] = m.group(4)
+        found["SOURCE_FIELD_RATE"] = m.group(3)[0]
+        vtable = m.end(4) + i32(m.group(5))
+        found["RVA_SOURCE_VTABLE"] = vtable
+        slots = {"RVA_SOURCE_SET_POSITION": (0x20, 35), "RVA_SOURCE_GET_POSITION": (found.get("SOURCE_SLOT_POSITION", 0x28), 5),
+                 "RVA_SOURCE_TOTAL_LENGTH": (found.get("SOURCE_SLOT_LENGTH", 0x30), 35)}
+        for name, (slot, size) in slots.items():
+            target = idx.qword_rva(vtable + slot)
+            found[name] = target
+            found["BYTES_" + name[4:]] = idx.image[target:target + size]
+        found["SOURCE_SLOT_SET_POSITION"] = 0x20
+        if idx.image[found["RVA_SOURCE_GET_POSITION"]:found["RVA_SOURCE_GET_POSITION"] + 3] != b"\x48\x8b\x41":
+            problems.append("RVA_SOURCE_GET_POSITION: not the field read sv_render.c expects")
+        count = 0
+        while idx.text_va <= idx.qword_rva(vtable + 8 * count) < idx.text_end:
+            count += 1
+        if count != 13:
+            problems.append(f"SOURCE_VTABLE_SLOTS: the engine source vtable has {count} slots, sv_render.c copies 13")
     # The .svp writer reads the render folder and file name from the render settings (a struct inside the project)
     # right before writing each key: `mov rax, [r13+disp8]` ... `lea rax, [key]`. The file name field's distance
     # from the folder field carries over to the project's own field offsets.

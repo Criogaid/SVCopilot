@@ -81,6 +81,111 @@ def wait_for_project(host, seconds=90):
             time.sleep(1)
 
 
+def wait_for_singers():
+    deadline = time.monotonic() + 30
+    while True:
+        listing = call_tool("sv_list_singers", timeout=deadline - time.monotonic())
+        catalog = listing["catalog"]
+        assert catalog in ("ready", "scanning", "busy", "empty", "unreadable"), listing
+        if catalog == "ready":
+            assert listing["installed"], listing
+            assert type(listing["notReady"]) is int and listing["notReady"] >= 0, listing
+            print("  singer catalog:", catalog, "notReady:", listing["notReady"])
+            return listing["installed"]
+        time.sleep(0.1)
+        assert time.monotonic() < deadline, listing
+
+
+def check_phoneme_timing(singer):
+    tool = "sv_phoneme_timing"
+    group = eval_lua("""
+local project = SV:getProject()
+local Q = SV.QUARTER
+project:newUndoRecord()
+project:getTimeAxis():addTempoMark(2 * Q, 60)
+local track = SV:create("Track")
+track:setName("mcp timing")
+project:addTrack(track)
+local group = SV:create("NoteGroup")
+group:setName("mcp phonemes")
+local lyrics = {"la", "ka", "sa", "ta"}
+for i, beat in ipairs({0, 1, 3, 4}) do
+    local note = SV:create("Note")
+    note:setTimeRange(beat * Q, Q)
+    note:setPitch(60)
+    note:setLyrics(lyrics[i])
+    group:addNote(note)
+end
+project:addNoteGroup(group)
+local ref = SV:create("NoteGroupReference")
+ref:setTarget(group)
+ref:setTimeOffset(4 * Q)
+track:addGroupReference(ref)
+ref:setTimeRange(4 * Q, 5 * Q)
+local trackIndex, groupIndex = SVMCP.indexOf(ref)
+return {trackIndex=trackIndex, groupIndex=groupIndex}
+""")
+    track = {"trackIndex": group["trackIndex"]}
+    main = call_tool(tool, track)
+    assert main["groupIndex"] == 1 and main["notes"] == [], main
+    for field in ("trackIndex", "groupIndex"):
+        arguments = {**group, field: group[field] + 1}
+        result = rpc("tools/call", {"name": tool, "arguments": arguments})["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, result
+        assert f"{field} is out of range" in result["content"][0]["text"], result
+
+    def read_timing():
+        timing = call_tool(tool, group)
+        assert timing["trackIndex"] == group["trackIndex"] and timing["groupIndex"] == group["groupIndex"], timing
+        assert timing["pending"] == sum(note["phonemes"] is None for note in timing["notes"]), timing
+        return timing
+
+    unbound = read_timing()
+    assert unbound["computed"] is True, unbound
+    assert [note["phonemes"] for note in unbound["notes"]] == [[], [], [], []], unbound
+    call_tool("sv_set_singer", {**track, "singer": singer})
+    deadline = time.monotonic() + 30
+    while True:
+        timing = read_timing()
+        notes = timing["notes"]
+        if timing["pending"] == 0 and notes and all(note["phonemes"] for note in notes):
+            break
+        assert time.monotonic() < deadline, timing
+        time.sleep(0.1)
+    assert timing["computed"] is True, timing
+
+    expected = eval_lua("""
+local axis = SV:getProject():getTimeAxis()
+local ref = SVMCP.group("mcp timing", "mcp phonemes")
+local group, offset = ref:getTarget(), ref:getTimeOffset()
+local phonemes = SV:getPhonemesForGroup(ref)
+local notes = {}
+for i = 1, group:getNumNotes() do
+    local note = group:getNote(i)
+    notes[i] = {onset=note:getOnset(), duration=note:getDuration(), phonemes=phonemes[i],
+                start=axis:getSecondsFromBlick(offset + note:getOnset()),
+                finish=axis:getSecondsFromBlick(offset + note:getEnd())}
+end
+return notes
+""")
+    assert len(notes) == len(expected) == 4, (notes, expected)
+    for note, target in zip(notes, expected):
+        for field in ("onset", "duration"):
+            assert type(note[field]) is int and note[field] == target[field], (note, target)
+        assert abs(note["start"] - target["start"]) < 1e-6, (note, target)
+        assert abs(note["end"] - target["finish"]) < 1e-6, (note, target)
+        phonemes = note["phonemes"]
+        assert [p["symbol"] for p in phonemes] == target["phonemes"].split(), (note, target)
+        assert phonemes[0]["start"] <= note["start"], note
+        assert all(p["end"] >= p["start"] for p in phonemes), note
+        assert all(a["end"] == b["start"] for a, b in zip(phonemes, phonemes[1:])), note
+    for note, following in zip(notes, notes[1:]):
+        contiguous = note["onset"] + note["duration"] == following["onset"]
+        boundary = following["phonemes"][0]["start"] if contiguous else note["end"]
+        assert note["phonemes"][-1]["end"] == boundary, (note, following)
+    print("  phoneme timing checked:", [note["phonemes"] for note in notes])
+
+
 def check_vocal_mode_inheritance(track_index, fixture, mode):
     tool = "sv_vocal_mode_inheritance"
     track = {"trackIndex": track_index}
@@ -786,6 +891,20 @@ def report_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
     print(f"  MixDown - (A + B): {dbfs:.2f} dBFS RMS, {params}")
 
 
+def check_range_audio(full_path, excerpt_path, start, end):
+    with wave.open(str(full_path), "rb") as full, wave.open(str(excerpt_path), "rb") as excerpt:
+        assert full.getparams()[:3] == excerpt.getparams()[:3], (full.getparams(), excerpt.getparams())
+        rate = full.getframerate()
+        frames = round((end - start) * rate)
+        max_padding_frames = 8192
+        assert frames <= excerpt.getnframes() <= frames + max_padding_frames, (excerpt_path, excerpt.getparams())
+        full.setpos(round(start * rate))
+        expected = full.readframes(frames)
+        assert len(expected) == frames * full.getnchannels() * full.getsampwidth() and any(expected), full_path
+        assert excerpt.readframes(frames) == expected, (full_path, excerpt_path)
+        print(f"  {excerpt_path.name}: {frames} matching frames, {excerpt.getnframes() - frames} extra")
+
+
 def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
@@ -817,6 +936,14 @@ def check_render(folder: Path, singer: str):
         jobs = status["synthesisJobs"]
         assert type(jobs) is int and jobs >= 0, status
         return status
+
+    def wait_for_synthesis():
+        # 编辑后宿主还要一会儿才把合成任务入队。
+        time.sleep(0.5)
+        deadline = time.monotonic() + 180
+        while (status := render_status())["synthesisJobs"] and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert status["synthesisJobs"] == 0, status
 
     def start_export(filename, **arguments):
         started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
@@ -916,12 +1043,7 @@ ref:setTimeRange(0, noteCount * SV.QUARTER)
     # 空白工程的默认轨可能没有歌手，此时改响度不会触发合成。
     call_tool("sv_set_singer", {"trackIndex": 1, "singer": singer})
     add_render_group(48)
-    # 先让建组产生的任务入队并完成，单独观察响度修改触发的合成。
-    time.sleep(0.5)
-    deadline = time.monotonic() + 180
-    while (status := render_status())["synthesisJobs"] and time.monotonic() < deadline:
-        time.sleep(0.1)
-    assert status["synthesisJobs"] == 0, status
+    wait_for_synthesis()
     eval_lua("""
 local project = SV:getProject()
 local ref = SVMCP.group(project:getTrack(1), "mcp live render")
@@ -987,14 +1109,36 @@ curve:add(2 * SV.QUARTER, 0)
 
     before = saved_render_flags("before-stems")
     assert before == (True, {"A": False, "B": False}), before
-    started = call_tool("sv_render", {"action": "start", "filename": "stems", "mixdown": True, "tracks": ["A", "B"]})
-    expected = [render_folder / f"stems_{name}.wav" for name in ("MixDown", "A", "B")]
+    wait_for_synthesis()
+    stems = {"action": "start", "mixdown": True, "tracks": ["A", "B"]}
+    started = call_tool("sv_render", {**stems, "filename": "stems"})
+    outputs = ("MixDown", "A", "B")
+    expected = [render_folder / f"stems_{name}.wav" for name in outputs]
     assert sorted(map(Path, started["files"])) == sorted(expected), started
     wait_for_export(*started["files"])
     report_stem_residual(*expected)
     check_pitch_frames()
     assert saved_render_flags("after-stems") == before
-    wait_for_export(start_export("plain"))
+
+    start, end = 0.5, 1.5
+    excerpt = call_tool("sv_render", {**stems, "filename": "excerpt", "range": [start, end]})
+    assert excerpt["range"] == {"start": start, "end": end}, excerpt
+    excerpts = [render_folder / f"excerpt_{name}.wav" for name in outputs]
+    assert sorted(map(Path, excerpt["files"])) == sorted(excerpts), excerpt
+    wait_for_export(*excerpt["files"])
+    for full_path, excerpt_path in zip(expected, excerpts):
+        check_range_audio(full_path, excerpt_path, start, end)
+
+    plain = start_export("plain")
+    wait_for_export(plain)
+    assert Path(plain).read_bytes() == expected[0].read_bytes(), (plain, expected[0])
+    far_end = 86400
+    clipped = call_tool("sv_render", {"action": "start", "filename": "clipped", "range": [start, far_end]})
+    assert clipped["range"]["start"] == start and end <= clipped["range"]["end"] < far_end, clipped
+    wait_for_export(*clipped["files"])
+    message = expect_refusal("sv_render", {"action": "start", "filename": "past", "range": [far_end - 1, far_end]},
+                             "The time range starts at or after the end")
+    assert "nothing would be exported" in message, message
 
     solo = call_tool("sv_render", {"action": "start", "filename": "solo", "mixdown": False, "tracks": ["B"]})
     assert list(map(Path, solo["files"])) == [render_folder / "solo_B.wav"], solo
@@ -1014,10 +1158,11 @@ def check(host, folder):
     names = tool_names()
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
-        "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_save_project",
-        "sv_add_audio_track", "sv_open_project", "sv_render",
+        "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_phoneme_timing",
+        "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
     ], names
     overview = wait_for_project(host)
+    installed = wait_for_singers()
     print("  overview:", overview)
     assert isinstance(overview["fileName"], str)
     assert len(overview["tracks"]) >= 1 and isinstance(overview["tracks"][0]["name"], str)
@@ -1037,13 +1182,6 @@ def check(host, folder):
     check_svmcp_time()
     print("  SVMCP helpers: passed")
 
-    deadline = time.monotonic() + 90
-    while True:
-        installed = call_tool("sv_list_singers")["installed"]
-        chosen = next((singer for singer in installed if singer["vocalModes"]), None)
-        if chosen is not None or time.monotonic() >= deadline:
-            break
-        time.sleep(0.5)
     print("  installed singers:", [singer["name"] for singer in installed])
     for singer in installed:
         name = singer["name"]
@@ -1054,6 +1192,7 @@ def check(host, folder):
             assert isinstance(modes, list), (name, modes)
             assert all(isinstance(mode, str) and mode for mode in modes), (name, modes)
             assert len(set(modes)) == len(modes), (name, modes)
+    chosen = next((singer for singer in installed if singer["vocalModes"]), None)
     assert chosen is not None, "expected at least one singer with vocal modes"
     mode = chosen["vocalModes"][0]
     mode_literal = json.dumps(mode, ensure_ascii=False)
@@ -1146,6 +1285,7 @@ def main():
             check_save_project(temp_dir)
             check_open_project(temp_dir)
             check_render(temp_dir, singer)
+            check_phoneme_timing(singer)
             assert host.poll() is None, f"host exited with {host.returncode} during the check"
         finally:
             code = stop_host(host)

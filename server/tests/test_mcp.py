@@ -130,6 +130,31 @@ def check_vocal_mode_inheritance():
         assert reason in result["content"][0]["text"], (arguments, result)
 
 
+def check_phoneme_timing():
+    bad_args = ('Invalid arguments: expected "trackIndex" (1-based integer) and optional '
+                '"groupIndex" (1-based integer).')
+    bad_index = "Invalid arguments: trackIndex and groupIndex must be positive 1-based integers."
+    wrong_host = "This host build is not the verified"
+    cases = [
+        ([], 'Invalid arguments: expected an object with "trackIndex".'),
+        ({}, bad_args),
+        ({"groupIndex": 1}, bad_args),
+        ({"trackIndex": 1.5}, bad_args),
+        ({"trackIndex": 1, "groupIndex": "2"}, bad_args),
+        ({"trackIndex": 1, "extra": 1}, bad_args),
+        ({"trackIndex": 0}, bad_index),
+        ({"trackIndex": 4097}, bad_index),
+        ({"trackIndex": 1, "groupIndex": 0}, bad_index),
+        ({"trackIndex": 1, "groupIndex": 65537}, bad_index),
+        ({"trackIndex": 1}, wrong_host),
+        ({"trackIndex": 4096, "groupIndex": 65536}, wrong_host),
+    ]
+    for arguments, reason in cases:
+        result = call("sv_phoneme_timing", arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        assert result["content"][0]["text"].startswith(reason), (arguments, result)
+
+
 def check_save_project():
     bad_path = '"path" must be a non-empty string without NUL characters'
     cases = [
@@ -202,7 +227,8 @@ def check_open_project():
 
 
 def check_render():
-    bad_object = 'Invalid arguments: expected an object with "action"'
+    bad_object = ('Invalid arguments: expected an object with "action" and, for "start", optional '
+                  '"overwrite", "destination", "filename", "mixdown", "tracks" and "range".')
     bad_action = 'Invalid arguments: "action" must be "start", "status", "wait" or "abort".'
     bad_overwrite = 'Invalid arguments: "overwrite" is a boolean and only goes with action "start".'
     bad_destination = 'Invalid arguments: "destination" is a folder path'
@@ -210,6 +236,8 @@ def check_render():
     bad_mixdown = 'Invalid arguments: "mixdown" is a boolean and only goes with action "start".'
     bad_tracks = 'Invalid arguments: "tracks" is a list of at most 256 track names'
     bad_track = 'Invalid arguments: each entry of "tracks" must be a non-empty track name.'
+    bad_range = ('Invalid arguments: "range" is [start, end] in seconds (0 <= start < end <= 86400) '
+                 'and only goes with action "start".')
     max_tracks = [str(i) for i in range(256)]
     destination = "C:/test"
     filename = "live render 01"
@@ -246,12 +274,15 @@ def check_render():
         ({"action": "start", "tracks": ["A", "B", "A"]}, 'Invalid arguments: "tracks" names the same track twice.'),
         ({"action": "start", "tracks": max_tracks + ["extra"]}, bad_tracks),
     ]
+    for value in ("1,2", [1], [0, 1, 2], ["1", 2], [1, "2"], [False, 1], [-1, 1], [1, 1], [2, 1], [0, 86401]):
+        cases.append(({"action": "start", "range": value}, bad_range))
     for action in ("status", "wait", "abort"):
         cases.extend([
             ({"action": action, "destination": destination}, bad_destination),
             ({"action": action, "filename": filename}, bad_filename),
             ({"action": action, "mixdown": False}, bad_mixdown),
             ({"action": action, "tracks": ["A"]}, bad_tracks),
+            ({"action": action, "range": [1, 2]}, bad_range),
         ])
     cases.extend(({"action": "start", "filename": f"a{char}b"}, bad_filename)
                  for char in '<>:"/\\|?*')
@@ -264,6 +295,8 @@ def check_render():
         ({"action": "start", "destination": max_destination}, wrong_host),
         ({"action": "start", "filename": max_filename}, wrong_host),
         ({"action": "start", "mixdown": True, "tracks": max_tracks}, wrong_host),
+        ({"action": "start", "range": [0, 86400]}, wrong_host),
+        ({"action": "start", "range": [0.5, 1.5], "tracks": ["A"]}, wrong_host),
     ])
     for arguments, reason in cases:
         result = call("sv_render", arguments)["result"]
@@ -277,8 +310,8 @@ def main():
         tools = list_tools()
         assert [tool["name"] for tool in tools] == [
             "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
-            "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_save_project",
-            "sv_add_audio_track", "sv_open_project", "sv_render",
+            "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance", "sv_phoneme_timing",
+            "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
         ]
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
         assert schemas["sv_check_project"] == {
@@ -298,6 +331,15 @@ def main():
                 "trackIndex": {"type": "integer", "minimum": 1},
                 "groupIndex": {"type": "integer", "minimum": 1},
                 "inherited": {"type": "boolean"},
+            },
+            "required": ["trackIndex"],
+            "additionalProperties": False,
+        }
+        assert schemas["sv_phoneme_timing"] == {
+            "type": "object",
+            "properties": {
+                "trackIndex": {"type": "integer", "minimum": 1},
+                "groupIndex": {"type": "integer", "minimum": 1},
             },
             "required": ["trackIndex"],
             "additionalProperties": False,
@@ -335,6 +377,7 @@ def main():
                 "filename": {"type": "string"},
                 "mixdown": {"type": "boolean"},
                 "tracks": {"type": "array", "items": {"type": "string"}, "maxItems": 256},
+                "range": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2},
             },
             "required": ["action"],
             "additionalProperties": False,
@@ -356,6 +399,7 @@ def main():
         assert call("sv_set_singer", {"trackIndex": 0, "singer": "Mai 2"})["result"]["isError"] is True
         assert call("sv_set_singer", {"trackIndex": 1})["result"]["isError"] is True
         check_vocal_mode_inheritance()
+        check_phoneme_timing()
         check_save_project()
         check_add_audio_track()
         check_open_project()

@@ -16,6 +16,7 @@
 #include <dbghelp.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -509,7 +510,7 @@ static ToolResult tool_eval(yyjson_val* arguments) {
 
 /* ---- Native voice / singer tools ---- */
 
-typedef enum { VOICE_LIST_SINGERS, VOICE_SET_SINGER, VOICE_MODE_INHERITANCE } VoiceOp;
+typedef enum { VOICE_LIST_SINGERS, VOICE_SET_SINGER, VOICE_MODE_INHERITANCE, VOICE_PHONEME_TIMING } VoiceOp;
 
 typedef struct {
     VoiceOp op;
@@ -526,6 +527,8 @@ static void voice_call_on_ui(void* param) {
     VoiceCall* call = (VoiceCall*)param;
     if (call->op == VOICE_MODE_INHERITANCE) {
         call->result = sv_voice_vocal_mode_inheritance(call->track_index, call->group_index, call->inherited);
+    } else if (call->op == VOICE_PHONEME_TIMING) {
+        call->result = sv_voice_phoneme_timing(call->track_index, call->group_index);
     } else if (call->op == VOICE_SET_SINGER) {
         call->result = sv_voice_set_singer(call->track_index, call->group_index, call->singer,
                                            call->has_language_override, call->language_override);
@@ -623,6 +626,29 @@ static ToolResult tool_vocal_mode_inheritance(yyjson_val* arguments) {
         .group_index = (int)group_index,
         .inherited = inherited_val ? (yyjson_get_bool(inherited_val) ? 1 : 0) : -1,
     };
+    if (!ui_run(voice_call_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult result = { call.result.text, !call.result.ok, false };
+    return result;
+}
+
+static ToolResult tool_phoneme_timing(yyjson_val* arguments) {
+    if (!yyjson_is_obj(arguments)) {
+        return tool_error("Invalid arguments: expected an object with \"trackIndex\".");
+    }
+    yyjson_val* track_val = yyjson_obj_get(arguments, "trackIndex");
+    yyjson_val* group_val = yyjson_obj_get(arguments, "groupIndex");
+    if (!yyjson_is_int(track_val) || (group_val && !yyjson_is_int(group_val))
+        || yyjson_obj_size(arguments) != 1 + (group_val ? 1u : 0u)) {
+        return tool_error("Invalid arguments: expected \"trackIndex\" (1-based integer) and optional \"groupIndex\" (1-based integer).");
+    }
+    int64_t track_index = yyjson_get_sint(track_val);
+    int64_t group_index = group_val ? yyjson_get_sint(group_val) : 1;
+    if (track_index < 1 || track_index > 4096 || group_index < 1 || group_index > 65536) {
+        return tool_error("Invalid arguments: trackIndex and groupIndex must be positive 1-based integers.");
+    }
+    VoiceCall call = { .op = VOICE_PHONEME_TIMING, .track_index = (int)track_index, .group_index = (int)group_index };
     if (!ui_run(voice_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -817,6 +843,8 @@ typedef struct {
     int mixdown;                 /* -1 keeps the project's setting */
     const char* tracks[RENDER_TRACKS_MAX];
     int track_count;             /* -1 keeps the project's setting */
+    bool has_range;
+    double range[2];             /* seconds from the start of the timeline */
     bool busy;
     SvRenderResult result;
 } RenderCall;
@@ -826,7 +854,7 @@ static void render_call_on_ui(void* param) {
     switch (call->action) {
     case RENDER_START:
         call->result = sv_render_start(call->overwrite, call->destination, call->filename, call->mixdown, call->tracks,
-                                       call->track_count);
+                                       call->track_count, call->has_range ? call->range : NULL);
         break;
     case RENDER_STATUS: call->result = sv_render_status(); break;
     case RENDER_ABORT: call->result = sv_render_abort(); break;
@@ -841,11 +869,12 @@ static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* filename_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "filename") : NULL;
     yyjson_val* mixdown_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "mixdown") : NULL;
     yyjson_val* tracks_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "tracks") : NULL;
+    yyjson_val* range_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "range") : NULL;
     size_t known = 1u + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
-                   + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u);
+                   + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u) + (range_val ? 1u : 0u);
     if (!action_val || yyjson_obj_size(arguments) != known) {
         return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional "
-                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\" and \"tracks\".");
+                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\" and \"range\".");
     }
     const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
     bool wait = action && strcmp(action, "wait") == 0;
@@ -911,6 +940,23 @@ static ToolResult tool_render(yyjson_val* arguments) {
             call.tracks[call.track_count++] = yyjson_get_str(item);
         }
     }
+    if (range_val) {
+        yyjson_val* first = yyjson_arr_get(range_val, 0);
+        yyjson_val* last = yyjson_arr_get(range_val, 1);
+        bool ok = call.action == RENDER_START && yyjson_is_arr(range_val) && yyjson_arr_size(range_val) == 2
+                  && yyjson_is_num(first) && yyjson_is_num(last);
+        if (ok) {
+            call.range[0] = yyjson_get_num(first);
+            call.range[1] = yyjson_get_num(last);
+            ok = isfinite(call.range[0]) && isfinite(call.range[1]) && call.range[0] >= 0
+                 && call.range[1] > call.range[0] && call.range[1] <= 86400;
+        }
+        if (!ok) {
+            return tool_error("Invalid arguments: \"range\" is [start, end] in seconds (0 <= start < end <= 86400) "
+                              "and only goes with action \"start\".");
+        }
+        call.has_range = true;
+    }
 
     if (wait) {
         ULONGLONG started = GetTickCount64();
@@ -959,7 +1005,12 @@ static const Tool g_tools[] = {
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },
     { "sv_list_singers",
-      "List installed local Synthesizer V singers (voicebanks) with the vocal-mode names each one supports (the keys valid in setVoice vocalModeParams; null if unavailable) and each track's effective bound database. Read-only.",
+      "List installed local Synthesizer V singers (voicebanks) with the vocal-mode names each one supports (the keys valid in setVoice vocalModeParams; null if unavailable) and each track's effective bound database. Read-only. "
+      "catalog is \"ready\" when the host's voicebank list was read and is not empty. Right after the host starts "
+      "it can be \"scanning\" (a voicebank scan is rebuilding the list), \"busy\" (another thread holds the list) or "
+      "\"empty\" (the list has no voicebanks yet; the host fills it a moment after start), and installed is then "
+      "empty or incomplete, so retry for a few seconds until it is \"ready\". notReady counts installed voicebanks "
+      "left out because their database is not ready.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_list_singers },
     { "sv_set_singer",
@@ -985,6 +1036,23 @@ static const Tool g_tools[] = {
       "\"inherited\":{\"type\":\"boolean\"}"
       "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
       tool_vocal_mode_inheritance },
+    { "sv_phoneme_timing",
+      "Read where each phoneme of a group starts and ends as Synthesizer V synthesized it (the duration model's "
+      "output, the boundaries the piano roll's phoneme timing view shows). Lua getPhonemesForGroup and "
+      "getComputedAttributesForGroup return the same phonemes without their timing. Read-only. groupIndex is 1-based, "
+      "1 = main group, same order as Track:getGroupReference. Returns notes in the group's order, each with onset and "
+      "duration (group-local blicks, as Note:getOnset/getDuration), start and end (seconds on the project timeline, as "
+      "TimeAxis:getSecondsFromBlick of the project position) and phonemes [{symbol, start, end}] in seconds; a "
+      "consonant before the note starts before the note's start, and the last phoneme runs until the next note's "
+      "first phoneme or the note's end. Times are rounded to microseconds. phonemes is null for a note the host has not "
+      "computed yet and pending counts those notes; computed is false when the group has no synthesis result yet, and "
+      "phonemes is empty while the group has no singer. "
+      "Retry until pending is 0, and read again after any edit.",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
+      "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1}"
+      "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
+      tool_phoneme_timing },
     { "sv_save_project",
       "Save the open project through Synthesizer V's own File > Save. Without path it saves to the project's current "
       "file (fails if the project was never saved). With path (absolute, ending in .svp, in an existing folder) it "
@@ -1037,7 +1105,10 @@ static const Tool g_tools[] = {
       "mixdown (boolean) and tracks (track names) choose for this export only whether the mix is written and which "
       "tracks get a file of their own (<filename>_<track>.wav; start returns the exact paths); all files come from "
       "the same synthesis, and the "
-      "project's own settings are left as they were. "
+      "project's own settings are left as they were. range [start, end] (seconds from the start of the timeline, "
+      "as TimeAxis:getSecondsFromBlick gives them) exports only that part, so each file starts at start; it is cut to "
+      "the end of the project's content, start returns the seconds used as range, and a short range is written much "
+      "faster than the whole song (the host still finishes all pending synthesis first). "
       "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
       "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
       "synthesisJobs counts the synthesis jobs not yet done, export or not). \"wait\" blocks until the export "
@@ -1048,7 +1119,8 @@ static const Tool g_tools[] = {
       "\"destination\":{\"type\":\"string\"},"
       "\"filename\":{\"type\":\"string\"},"
       "\"mixdown\":{\"type\":\"boolean\"},"
-      "\"tracks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":256}"
+      "\"tracks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":256},"
+      "\"range\":{\"type\":\"array\",\"items\":{\"type\":\"number\",\"minimum\":0},\"minItems\":2,\"maxItems\":2}"
       "},\"required\":[\"action\"],\"additionalProperties\":false}",
       tool_render },
 };

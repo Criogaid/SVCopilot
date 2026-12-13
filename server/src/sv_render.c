@@ -18,6 +18,13 @@
  *   lets the host list and prepare, and puts the project's own values back before returning.
  * - "Abort" sets the engine's abort flag and wakes its bounce thread; progress is the engine source's read
  *   position over its total length, as the panel shows it.
+ * - The engine source (engine +0x18) is a juce PositionableAudioSource: +0x20 sets the read position (and seeks
+ *   the inner audio-track source), +0x28 returns it (a field, +0x38), +0x30 computes the total length from the
+ *   project. Each export block advances the position; the callback finishes the export once the position reaches
+ *   the total length, and releasing the source afterwards resets the position to 0. A start with a time range
+ *   seeks the source to the range start after prepare, and for that one source object swaps in a copy of its
+ *   vtable whose total length returns the range end while the engine is busy (and defers to the host otherwise).
+ *   No host code changes; the original vtable pointer goes back on the next render call once the engine is idle.
  *
  * Every step is the host's own code, checked byte for byte at the panel's call sites before use.
  */
@@ -86,6 +93,14 @@
 #define START_RATE                1.0           /* movsd xmm1, [1.0] in the start site */
 #define ABORT_WAIT_MS             200.0         /* movsd xmm1, [200.0] in the abort site */
 #define PATH_MAX_UTF8             32768
+#define RVA_SOURCE_VTABLE         0x014d8db8u   /* engine source vtable, stored by the engine constructor at 0x99e13c */
+#define RVA_SOURCE_SET_POSITION   0x0099cb10u   /* void (source, int64 sample) */
+#define RVA_SOURCE_GET_POSITION   0x0099ace0u   /* int64 (source): [source+0x38] */
+#define RVA_SOURCE_TOTAL_LENGTH   0x0099cb90u   /* int64 (source): blocks of project content * block size */
+#define RVA_SOURCE_VTABLE_SITE    0x0099e13cu   /* lea rax, [vtable] in the engine constructor */
+#define SOURCE_VTABLE_SLOTS       13            /* slots before the next vtable's type information */
+#define SOURCE_SLOT_SET_POSITION  0x20
+#define SOURCE_FIELD_RATE         0x14          /* int: the source's sample rate (synthesizer +0x1a8) */
 
 static const uint8_t BYTES_DOC_PROJECT_SITE[] = {
     0x48,0x8b,0x81,0x30,0xfb,0xff,0xff,0x48,0x8b,0xb8,0xe8,0x2a,0x00,0x00,
@@ -152,6 +167,18 @@ static const uint8_t BYTES_EXISTING_HEAD[] = {
     0x4c,0x8b,0xf2,0x33,0xc0,0x48,0x89,0x44,0x24,0x28,0x48,0x89,0x44,0x24,0x30,0x48,
     0x8d,0x54,0x24,0x28,0xe8,0x27,0xfd,0xff,0xff,
 };
+static const uint8_t BYTES_SOURCE_SET_POSITION[] = {
+    0x48,0x89,0x5c,0x24,0x10,0x56,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x8b,0xf2,
+    0x48,0x81,0xc1,0xc8,0x70,0x01,0x00,0x48,0x8b,0x01,0xff,0x50,0x20,0x48,0x3b,0x73,
+    0x38,0x74,0x49,
+};
+static const uint8_t BYTES_SOURCE_GET_POSITION[] = { 0x48,0x8b,0x41,0x38,0xc3 };
+static const uint8_t BYTES_SOURCE_TOTAL_LENGTH[] = {
+    0x40,0x53,0x48,0x83,0xec,0x20,0x48,0x8b,0xd9,0x48,0x83,0xc1,0x08,0xe8,0x5e,0xe1,
+    0xff,0xff,0x48,0x63,0xd0,0x48,0x63,0x43,0x10,0x48,0x0f,0xaf,0xc2,0x48,0x83,0xc4,
+    0x20,0x5b,0xc3,
+};
+static const uint8_t BYTES_SOURCE_VTABLE_SITE[] = { 0x48,0x8d,0x05,0x75,0xac,0xb3,0x00 };
 static const uint8_t BYTES_EXISTING_TAIL[] = {
     0x48,0x8d,0x4c,0x24,0x28,0xe8,0x11,0x93,0xec,0xff,0x48,0x8b,0x4c,0x24,0x28,0x48,
     0x8b,0x5c,0x24,0x70,0x48,0x83,0xc4,0x40,0x41,0x5f,0x41,0x5e,0x5f,0x5e,0x5d,0xe9,
@@ -172,6 +199,17 @@ typedef void (*HeapFreeFn)(void* block);
 typedef void (*ThreadStopFn)(void* thread, double milliseconds);
 typedef int64_t (*SourceIntFn)(void* source);
 typedef int (*SynthPendingFn)(void* synth);
+typedef void (*SourceSeekFn)(void* source, int64_t position);
+
+/* The time range of the latest export started here. The swapped vtable reads source and end from any thread. */
+static struct {
+    void* volatile source;         /* the engine source whose vtable is swapped, or NULL */
+    void** original;               /* its own vtable */
+    volatile int64_t end;          /* range end in source samples */
+    int64_t start;
+    int rate;
+    void* vtable[1 + SOURCE_VTABLE_SLOTS];   /* type information, then the slots */
+} g_range;
 
 /* The latest export started here, for sv_render_status. Touched on the UI thread only. */
 static struct {
@@ -218,7 +256,11 @@ static const char* verify_render_host(void) {
         || !site_matches(RVA_PREPARE_MIX_SITE, BYTES_PREPARE_MIX_SITE, sizeof(BYTES_PREPARE_MIX_SITE))
         || !site_matches(RVA_PREPARE_TRACK_SITE, BYTES_PREPARE_TRACK_SITE, sizeof(BYTES_PREPARE_TRACK_SITE))
         || !site_matches(RVA_EXISTING_HEAD, BYTES_EXISTING_HEAD, sizeof(BYTES_EXISTING_HEAD))
-        || !site_matches(RVA_EXISTING_TAIL, BYTES_EXISTING_TAIL, sizeof(BYTES_EXISTING_TAIL))) {
+        || !site_matches(RVA_EXISTING_TAIL, BYTES_EXISTING_TAIL, sizeof(BYTES_EXISTING_TAIL))
+        || !site_matches(RVA_SOURCE_SET_POSITION, BYTES_SOURCE_SET_POSITION, sizeof(BYTES_SOURCE_SET_POSITION))
+        || !site_matches(RVA_SOURCE_GET_POSITION, BYTES_SOURCE_GET_POSITION, sizeof(BYTES_SOURCE_GET_POSITION))
+        || !site_matches(RVA_SOURCE_TOTAL_LENGTH, BYTES_SOURCE_TOTAL_LENGTH, sizeof(BYTES_SOURCE_TOTAL_LENGTH))
+        || !site_matches(RVA_SOURCE_VTABLE_SITE, BYTES_SOURCE_VTABLE_SITE, sizeof(BYTES_SOURCE_VTABLE_SITE))) {
         render_problem = "Host code at a render export location does not match verified 2.3.1.0 bytes.";
     }
     done = true;
@@ -250,6 +292,59 @@ static void set_engine_flag(uint8_t* engine, size_t field) {
 }
 
 /* Copy a host juce::String (UTF-8 text) into malloc memory; NULL when unreadable or too long. */
+/* The swapped total length: the range end while this engine exports, the host's own length otherwise. */
+static int64_t range_total_length(void* source) {
+    if (source == g_range.source && engine_flag((const uint8_t*)source - ENGINE_FIELD_SOURCE, ENGINE_FIELD_BUSY)) {
+        return g_range.end;
+    }
+    return ((SourceIntFn)host_fn(RVA_SOURCE_TOTAL_LENGTH))(source);
+}
+
+/* Puts the source's own vtable back once its engine is idle (or always, with force). UI thread. */
+static void range_release(bool force) {
+    uint8_t* source = g_range.source;
+    if (!source) return;
+    if (!force && engine_flag(source - ENGINE_FIELD_SOURCE, ENGINE_FIELD_BUSY)) return;
+    if (sv_host_readable(source, sizeof(void*)) && *(void***)source == &g_range.vtable[1]) {
+        *(void***)source = g_range.original;
+    }
+    g_range.source = NULL;
+}
+
+/* Seeks the engine source to start and makes its total length end (both in seconds). After prepare, before the
+   busy flag. Returns NULL or a message; *start_out and *end_out get the seconds actually used. */
+static const char* range_apply(uint8_t* engine, double start, double end, double* start_out, double* end_out) {
+    uint8_t* source = engine + ENGINE_FIELD_SOURCE;
+    void** vtable = sv_host_readable(source, SOURCE_FIELD_RATE + sizeof(int)) ? *(void***)source : NULL;
+    if (vtable != (void**)host_fn(RVA_SOURCE_VTABLE) || !sv_host_readable(vtable - 1, sizeof(g_range.vtable))
+        || vtable[SOURCE_SLOT_SET_POSITION / sizeof(void*)] != host_fn(RVA_SOURCE_SET_POSITION)
+        || vtable[SOURCE_SLOT_POSITION / sizeof(void*)] != host_fn(RVA_SOURCE_GET_POSITION)
+        || vtable[SOURCE_SLOT_LENGTH / sizeof(void*)] != host_fn(RVA_SOURCE_TOTAL_LENGTH)) {
+        return "Could not read the host's render source, so a time range is not available.";
+    }
+    int rate = *(const int*)(source + SOURCE_FIELD_RATE);
+    if (rate < 8000 || rate > 768000) return "Could not read the host's render sample rate.";
+    int64_t length = ((SourceIntFn)host_fn(RVA_SOURCE_TOTAL_LENGTH))(source);
+    int64_t first = (int64_t)(start * rate + 0.5);
+    int64_t last = (int64_t)(end * rate + 0.5);
+    if (last > length) last = length;
+    if (first >= last) {
+        return "The time range starts at or after the end of the project's content; nothing would be exported.";
+    }
+    memcpy(g_range.vtable, vtable - 1, sizeof(g_range.vtable));
+    g_range.vtable[1 + SOURCE_SLOT_LENGTH / sizeof(void*)] = (void*)range_total_length;
+    g_range.original = vtable;
+    g_range.start = first;
+    g_range.end = last;
+    g_range.rate = rate;
+    ((SourceSeekFn)host_fn(RVA_SOURCE_SET_POSITION))(source, first);
+    g_range.source = source;
+    *(void***)source = &g_range.vtable[1];
+    *start_out = (double)first / rate;
+    *end_out = (double)last / rate;
+    return NULL;
+}
+
 static char* host_text_copy(const char* text) {
     if (!text) return NULL;
     size_t n = 0;
@@ -353,7 +448,7 @@ static const char* set_render_output(uint8_t* project, const char* folder, const
 }
 
 static SvRenderResult start_checked(uint8_t* engine, uint8_t* project, bool overwrite, const char* folder_setting,
-                                    const char* name_setting) {
+                                    const char* name_setting, const double* range) {
     if (engine_flag(engine, ENGINE_FIELD_BUSY)) {
         return render_error("The host is already exporting; check it with action \"status\" or stop it with \"abort\".");
     }
@@ -420,6 +515,16 @@ static SvRenderResult start_checked(uint8_t* engine, uint8_t* project, bool over
         return render_error("The host could not start the export; check the destination folder and file name in "
                             "the Render panel.");
     }
+    double range_used[2] = { 0, 0 };
+    if (range) {
+        const char* bad = range_apply(engine, range[0], range[1], &range_used[0], &range_used[1]);
+        if (bad) {
+            clear_writers(engine);
+            free_strings(files, count);
+            free_strings(existing, existing_count);
+            return render_error(bad);
+        }
+    }
     set_engine_flag(engine, ENGINE_FIELD_PENDING);
     set_engine_flag(engine, ENGINE_FIELD_BUSY);
     uint8_t* synth = *(uint8_t**)(engine + ENGINE_FIELD_SYNTH);
@@ -438,6 +543,12 @@ static SvRenderResult start_checked(uint8_t* engine, uint8_t* project, bool over
     yyjson_mut_doc_set_root(out, root);
     yyjson_mut_obj_add_val(out, root, "files", string_list(out, files, count));
     yyjson_mut_obj_add_val(out, root, "overwriting", string_list(out, existing, existing_count));
+    if (range) {
+        yyjson_mut_val* used = yyjson_mut_obj(out);
+        yyjson_mut_obj_add_real(out, used, "start", range_used[0]);
+        yyjson_mut_obj_add_real(out, used, "end", range_used[1]);
+        yyjson_mut_obj_add_val(out, root, "range", used);
+    }
     free_strings(existing, existing_count);
     return render_json(out);
 }
@@ -508,7 +619,7 @@ static const char* apply_selection(uint8_t* engine, int mixdown, const char* con
 }
 
 SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
-                               const char* const* tracks, int track_count) {
+                               const char* const* tracks, int track_count, const double* range) {
     const char* problem = verify_render_host();
     if (problem) return render_error(problem);
     uint8_t* project = NULL;
@@ -517,13 +628,14 @@ SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* n
     if (engine_flag(engine, ENGINE_FIELD_BUSY)) {
         return render_error("The host is already exporting; check it with action \"status\" or stop it with \"abort\".");
     }
+    range_release(false);
     RenderSelection saved;
     char message[320];
     const char* bad = apply_selection(engine, mixdown, tracks, track_count, &saved, message, sizeof(message));
     if (bad) return render_error(bad);
     /* The flags only matter to the listing and prepare inside start_checked; the writers it leaves behind keep
        their track indices, so the project's own settings can come back right away. */
-    SvRenderResult result = start_checked(engine, project, overwrite, folder, name);
+    SvRenderResult result = start_checked(engine, project, overwrite, folder, name, range);
     restore_selection(&saved);
     return result;
 }
@@ -572,6 +684,10 @@ SvRenderResult sv_render_status(void) {
         if (vtable && sv_host_readable(vtable, SOURCE_SLOT_LENGTH + sizeof(void*))) {
             int64_t position = ((SourceIntFn)vtable[SOURCE_SLOT_POSITION / sizeof(void*)])(source);
             int64_t length = ((SourceIntFn)vtable[SOURCE_SLOT_LENGTH / sizeof(void*)])(source);
+            if (source == g_range.source) {
+                position -= g_range.start;
+                length -= g_range.start;
+            }
             if (length > 0) {
                 double progress = (double)position / (double)length;
                 yyjson_mut_obj_add_real(out, root, "progress", progress < 0 ? 0 : progress > 1 ? 1 : progress);
@@ -580,6 +696,7 @@ SvRenderResult sv_render_status(void) {
         }
     }
     if (!have_progress) yyjson_mut_obj_add_null(out, root, "progress");
+    if (!busy) range_release(false);
     void* synth = engine_synth(engine);
     if (synth) {
         int pending = ((SynthPendingFn)host_fn(RVA_SYNTH_PENDING))(synth);
