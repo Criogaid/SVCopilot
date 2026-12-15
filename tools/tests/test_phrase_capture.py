@@ -1,0 +1,63 @@
+"""在现有采集清单和宿主工具响应之间校验组的身份。"""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools.phrase_capture import capture
+from tools.phrase_review import captions, read
+
+PID = {"pid": 21}
+ROWS = [{"name": "同一句", "id": "group", "offset": i, "track": "和声"} for i in (10, 100)]
+
+
+def index(lyric: str = "に"):
+    return {"path": "song.svp", "groups": [
+        dict(g, lyrics=[lyric], trackIndex=3, groupIndex=i) for i, g in enumerate(ROWS, 3)]}
+
+
+def timing(t: float, consonant: str = "n"):
+    return {"computed": True, "pending": 0, "notes": [{"onset": 0, "duration": 9, "phonemes": [
+        {"symbol": consonant, "start": t, "end": t + .1},
+        {"symbol": "i", "start": t + .1, "end": t + .2}]}]}
+
+
+class CaptureTests(unittest.TestCase):
+    def files(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source = root / "groups.json"
+        data = {"path": "song.svp", "groups": [
+            dict(g, notes=[dict(lyrics="に", onset=g["offset"], duration=9, phonemes="n i")]) for g in ROWS]}
+        source.write_text(json.dumps(data), encoding="utf-8")
+        return source, root / "phones.json", self.enterContext(patch("tools.phrase_capture.call_tool"))
+
+    def test_repeated_group_uses_each_real_reference_index(self):
+        source, output, call = self.files()
+        call.side_effect = [PID, index(), timing(1), timing(5), index(), PID]
+        self.assertEqual(capture(source, output)["notes"], 2)
+        notes = captions(read(source), read(output))["和声"]
+        self.assertEqual([notes[i].start for i in (10, 100)], [1, 5])
+        self.assertEqual([c.args[1] for c in call.call_args_list if c.args[0] == "sv_phoneme_timing"],
+                         [{"trackIndex": 3, "groupIndex": 3}, {"trackIndex": 3, "groupIndex": 4}])
+
+    def test_stale_host_or_lyrics_do_not_publish_timings(self):
+        source, output, call = self.files()
+        call.side_effect = [PID, index(), timing(1), timing(5), index(), {"pid": 2}]
+        with self.assertRaises(RuntimeError):
+            capture(source, output)
+        call.side_effect = [PID, index("よ")]
+        with self.assertRaises(ValueError):
+            capture(source, output)
+        self.assertFalse(output.exists())
+
+    def test_pending_or_mismatched_phones_do_not_publish_timings(self):
+        source, output, call = self.files()
+        call.side_effect = [PID, index(), dict(timing(1), pending=1)]
+        with self.assertRaises(RuntimeError):
+            capture(source, output)
+        call.side_effect = [PID, index(), timing(1, "b"), timing(5), index(), PID]
+        with self.assertRaises(ValueError):
+            capture(source, output)
+        self.assertFalse(output.exists())

@@ -4,29 +4,11 @@ import argparse
 import ctypes as ct
 import json
 import struct
-import zlib
 from ctypes import wintypes as wt
 from pathlib import Path
 
 from tools import host_session as host
-
-
-def _chunk(kind: bytes, data: bytes) -> bytes:
-    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-
-def _png(width: int, height: int, bgrx: bytes) -> bytes:
-    # DIB 自顶向下，每个像素的第四字节未定义。PNG 各行使用无过滤器的 RGB。
-    row = width * 3
-    rgb = bytearray((row + 1) * height)
-    for y in range(height):
-        source = bgrx[4 * width * y:4 * width * (y + 1)]
-        start = y * (row + 1) + 1
-        for i in range(3):
-            rgb[start + i:start + row:3] = source[2 - i::4]
-    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    return (b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", header)
-            + _chunk(b"IDAT", zlib.compress(rgb)) + _chunk(b"IEND", b""))
+from tools.bitmap import png
 
 
 def _capture(user, hwnd: wt.HWND, pid: int) -> bytes:
@@ -66,7 +48,7 @@ def _capture(user, hwnd: wt.HWND, pid: int) -> bytes:
         buf = ct.create_string_buffer(w * h * 4)
         if gdi.GetDIBits(target, bitmap, 0, h, buf, header, 0) != h:
             raise RuntimeError("窗口图像不完整")
-        return _png(w, h, buf.raw)
+        return png(w, h, buf.raw)
     finally:
         if bitmap:
             gdi.DeleteObject(bitmap)

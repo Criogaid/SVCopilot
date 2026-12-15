@@ -21,7 +21,7 @@
 | `server/src/sv_render.{h,c}` | 2.3.1.0 原生音频导出，重现 Render 面板“导出到文件”：按工程的渲染设置列出输出文件并检查已有文件，调用宿主导出准备函数后置引擎的等待/导出中标记，由宿主引擎自己完成写出；按时间范围导出时临时换掉引擎音频源虚表的总长度与 `releaseResources` 槽位并定位读位置，导出结束时由 `releaseResources` 槽位换回；另提供进度查询与中止。导出进行中 `sv_project` 拒绝打开工程。 |
 | `server/lua/` | 构建时通过 `.incbin` 嵌入 DLL 的固定 Lua 脚本（修改后必须重新构建）。 |
 | `server/tests/` | `test_mcp.py`（假宿主离线协议与拒访测试）、`live_check.py`（专用宿主实机验收）。 |
-| `tools/` | `host_session.py`（专用宿主生命周期与 DLL 安装）、`reverify_host.py`（版本升级自动重定位）。严禁引入非标准库依赖。 |
+| `tools/` | `host_session.py` 管理专用宿主与 DLL 安装，`probe.py` 隔离试验，`host_window.py` 只读截图，`reverify_host.py` 核对升级。`phrase_capture.py` 采集音素，`phrase_review.py` 离线核验乐句并按需出图，见 [docs/phrase-review.md](docs/phrase-review.md)。仅使用 Python 标准库。 |
 | `docs/sv-lua-api.md` | 面向 `sv_eval` 的官方 `SV.*` API 与坐标系速查；遇到新的宿主 API 实测约束时同步补充。 |
 | `docs/sv-tuning-guide.md` | 调教规则（分组、声线模式、组级参数、和声、发音）与自检清单，依据本地 `reference/`（不入库）中的参考工程统计。 |
 | `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）与 `skills/sv2-host-upgrade/`（宿主升级适配技能）。本地 `.pi/mcp.json` 不入库。 |

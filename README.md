@@ -46,12 +46,27 @@
 - 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
 - 运行离线检查用 `python -X utf8 -m unittest discover -s tools/tests`。
 
+## 按乐句核对调音
+
+先写清这句想表达什么、哪些声部要变、哪些要保留。用同一版的两次导出估计波动，再与变体逐轨比较。已有渲染和音素表时，核验与出图都可以离线完成。
+
+```powershell
+python -X utf8 -m tools.phrase_capture groups.json phones.json
+python -X utf8 -m tools.phrase_review job.json
+python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.png
+```
+
+第一行只在需要新音素表时连接宿主。后两行可任选其一。输入格式、状态与声部对齐示例见[乐句核验](docs/phrase-review.md)。
+
+
 ## 目录结构
 
 | 路径 | 内容 |
 |---|---|
 | [server/](server/README.md) | 进程内 MCP 服务（C / Lua）与离线、实机测试 |
 | [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
+| [tools/probe.py](tools/probe.py)、[tools/host_window.py](tools/host_window.py) | 独立宿主试验与只读窗口截图 |
+| [tools/phrase_capture.py](tools/phrase_capture.py)、[tools/phrase_review.py](tools/phrase_review.py) | 音素采集、分轨核验与乐句图 |
 | [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
 | [docs/sv-tuning-guide.md](docs/sv-tuning-guide.md) | 从参考工程统计出的 SV2 调教规则与自检清单 |
