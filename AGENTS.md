@@ -57,6 +57,8 @@
   python -X utf8 server/tests/live_check.py
   ```
 - **绝不干扰用户会话**：只操作 `tools/host_session.py` 本次启动并持有句柄的进程；严禁按进程名查杀 `synthv-studio.exe`，严禁在用户宿主运行期间强行替换 `dwmapi.dll`，不使用桌面 UI 自动化。
+- Run unverified Lua API and effect parameter probes only with `python -X utf8 -m tools.probe FILE.lua` from the repo root. Do not run them via a connected `sv_eval` or a hand-written PID file, even on detached objects. When a host is already open, continue offline checks and leave its lifecycle alone unless it is your own dedicated session.
+- For uncertain UI state, capture only the SV2 window with `python -X utf8 -m tools.host_window NEW.png` and inspect the image before any edit. An enabled main window may contain an inline dialog. Never answer a recovery prompt on the user’s behalf.
 - **文档与测试同步**：新增、删除或变更 MCP 工具时，必须同步更新 `server/tests/test_mcp.py`、`server/tests/live_check.py`、`README.md`、`server/README.md`。
 
 ## 6. SynthV 版本升级

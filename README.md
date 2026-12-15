@@ -38,6 +38,14 @@
    http://127.0.0.1:28765/mcp
    ```
 
+## 宿主试验与窗口核对
+
+从仓库根目录运行，均使用 Python 标准库。
+
+- 试验未知的参数写法时先退出调音会话，再运行 `python -X utf8 -m tools.probe tools/tests/probe_smoke.lua`。将示例路径换成要试的 Lua 文件。程序拒绝接管已运行的宿主，只在自己启动的空白工程内执行一次，然后结束该进程。它隔离的是宿主进程，Lua 仍有本机文件权限，只运行可信脚本。
+- 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
+- 运行离线检查用 `python -X utf8 -m unittest discover -s tools/tests`。
+
 ## 目录结构
 
 | 路径 | 内容 |

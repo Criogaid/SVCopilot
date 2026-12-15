@@ -96,8 +96,8 @@ def start_host(extra_env=None, arguments=(), startup_seconds=90):
     raise RuntimeError("host did not become ready")
 
 
-def _main_window(pid):
-    """该进程可见的、面积最大的带标题顶层窗口句柄（宿主主窗口）；找不到时返回 None。"""
+def titled_windows(pid: int) -> list[int]:
+    """宿主可见的带标题顶层窗口，按面积从大到小排列。"""
     import ctypes
     from ctypes import wintypes
     user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -118,7 +118,7 @@ def _main_window(pid):
         return True
 
     user32.EnumWindows(visit, 0)
-    return max(found)[1] if found else None
+    return [hwnd for _, hwnd in sorted(found, reverse=True)]
 
 
 def stop_host(host, close_seconds=20):
@@ -137,8 +137,9 @@ def stop_host(host, close_seconds=20):
                 call_tool("sv_save_project", {"path": exit_project, "overwrite": True}, timeout=30)
         except (OSError, ToolError, KeyError):
             pass
-        window = _main_window(host.pid)
-        if window:
+        windows = titled_windows(host.pid)
+        if windows:
+            window = windows[0]
             import ctypes
             from ctypes import wintypes
             WM_QUERYENDSESSION, SMTO_ABORTIFHUNG = 0x0011, 0x0002
