@@ -11,38 +11,43 @@ from tools import host_window
 
 @unittest.skipUnless(sys.platform == "win32", "Windows only")
 class WindowTests(unittest.TestCase):
-    def setUp(self):
-        self.path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "shot.png"
-        self.user = self.enterContext(patch.object(host_window.ct, "WinDLL")).return_value
-        self.host = self.enterContext(patch.object(host_window, "host"))
-        self.host.call_tool.return_value = {"pid": 99}
-        self.host.host_processes.return_value = [99]
-        self.host.titled_windows.return_value = [30]
-        self.user.GetWindowTextLengthW.return_value = 8
-        self.user.IsWindowEnabled.return_value = True
-        self.capture = self.enterContext(patch.object(host_window, "_capture", return_value=b"png"))
+    def prepare(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "shot.png"
+        user = self.enterContext(patch.object(host_window.ct, "WinDLL")).return_value
+        host = self.enterContext(patch.object(host_window, "host"))
+        host.call_tool.return_value = {"pid": 99}
+        host.host_processes.return_value = [99]
+        host.titled_windows.return_value = [30]
+        user.GetWindowTextLengthW.return_value = 8
+        user.IsWindowEnabled.return_value = True
+        capture = self.enterContext(patch.object(host_window, "_capture", return_value=b"png"))
+        return path, user, host, capture
 
     def test_enabled_window_still_needs_visual_inspection(self):
-        report = host_window.snapshot(self.path)
+        path, _, _, _ = self.prepare()
+        report = host_window.snapshot(path)
         self.assertEqual(report["check"], "inspect_image")
-        self.assertEqual(self.path.read_bytes(), b"png")
+        self.assertEqual(path.read_bytes(), b"png")
 
     def test_separate_dialog_or_disabled_owner_requires_inspection(self):
+        path, user, host, _ = self.prepare()
         for enabled, handles in [(True, [30, 31]), (False, [30])]:
             with self.subTest(enabled=enabled):
-                self.user.IsWindowEnabled.return_value = enabled
-                self.host.titled_windows.return_value = handles
-                self.assertEqual(host_window.snapshot(self.path)["check"], "inspect_windows")
-                self.path.unlink()
+                user.IsWindowEnabled.return_value = enabled
+                host.titled_windows.return_value = handles
+                self.assertEqual(host_window.snapshot(path)["check"], "inspect_windows")
+                path.unlink()
 
     def test_host_replaced_during_capture_does_not_publish_image(self):
-        self.host.call_tool.side_effect = [{"pid": 99}, {"pid": 12}]
+        path, _, host, _ = self.prepare()
+        host.call_tool.side_effect = [{"pid": 99}, {"pid": 12}]
         with self.assertRaises(RuntimeError):
-            host_window.snapshot(self.path)
-        self.assertFalse(self.path.exists())
+            host_window.snapshot(path)
+        self.assertFalse(path.exists())
 
     def test_foreign_pid_is_not_captured(self):
-        self.host.host_processes.return_value = [11]
+        path, _, host, capture = self.prepare()
+        host.host_processes.return_value = [11]
         with self.assertRaises(RuntimeError):
-            host_window.snapshot(self.path)
-        self.capture.assert_not_called()
+            host_window.snapshot(path)
+        capture.assert_not_called()
