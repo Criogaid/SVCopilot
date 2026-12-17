@@ -37,7 +37,7 @@
 /* 等待界面线程开始执行回调的上限；回调一旦开始就必须等它结束。 */
 #define UI_DISPATCH_SEND_TIMEOUT_MS 1000
 #define UI_DISPATCH_START_TIMEOUT_MS 30000
-/* 等待期间检查派发目标窗口是否还在的间隔。 */
+/* 单次消息发送超时后，给排队中的回调留出启动时间。 */
 #define UI_DISPATCH_CHECK_MS 100
 
 /* 服务器接受的协议版本，第一项是客户端请求未知版本时的回答。 */
@@ -205,8 +205,8 @@ static HWND ui_dispatch_target(UINT* message) {
 
 /**
  * 在宿主界面线程同步执行 callback。返回 false 表示回调没有执行。
- * 启动时挂接的窗口可能是随后销毁的隐藏启动画面：消息送到正在销毁的窗口会无声丢失，所以回调开始前目标窗口
- * 消失时，把同一 token 重新发给当前目标（token 与 running 标记保证回调至多执行一次）。
+ * 宿主暂时未泵消息时，SendMessageTimeout 可能在接收前撤销消息。启动画面销毁时消息也可能丢失。
+ * 回调尚未开始就用同一个 token 重试。ui_execute 在锁内检查 running，迟到或重复的消息不会重做修改。
  */
 static bool ui_run(UiCallback callback, void* param) {
     UINT message = 0;
@@ -228,10 +228,12 @@ static bool ui_run(UiCallback callback, void* param) {
     while (window) {
         SendMessageTimeoutW(window, message, (WPARAM)entry.token, 0, SMTO_NORMAL,
                             UI_DISPATCH_SEND_TIMEOUT_MS, &ignored);
-        while ((wait = WaitForSingleObject(completed, UI_DISPATCH_CHECK_MS)) != WAIT_OBJECT_0
-               && IsWindow(window) && GetTickCount64() - started < UI_DISPATCH_START_TIMEOUT_MS) {
-        }
+        wait = WaitForSingleObject(completed, UI_DISPATCH_CHECK_MS);
         if (wait == WAIT_OBJECT_0 || GetTickCount64() - started >= UI_DISPATCH_START_TIMEOUT_MS) break;
+        AcquireSRWLockShared(&g_dispatchLock);
+        bool running = entry.running;
+        ReleaseSRWLockShared(&g_dispatchLock);
+        if (running) break;   /* 回调正在使用 param，下面等它完成。 */
         window = ui_dispatch_target(&message);
     }
     AcquireSRWLockExclusive(&g_dispatchLock);

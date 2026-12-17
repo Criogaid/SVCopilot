@@ -2,7 +2,7 @@
 
 `server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_check_project`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
 
-所有宿主读写都派发到界面线程执行：服务端子类化宿主经 `dwmapi.dll` 转发入口最先传入的顶层窗口，向它发送带 token 的消息；没有可用窗口时改用界面线程上的 `WH_CALLWNDPROC` 钩子。启动时挂接的可能是随后销毁的隐藏启动画面，送到正在销毁窗口的消息会无声丢失，所以回调开始前目标窗口消失时，`ui_run` 把同一 token 重新发给当前目标；token 与执行标记保证回调至多执行一次。回调 30 秒内仍未开始时返回 “The host UI thread is not available yet”。
+所有宿主读写都派发到界面线程执行：服务端子类化宿主经 `dwmapi.dll` 转发入口最先传入的顶层窗口，向它发送带 token 的消息；没有可用窗口时改用界面线程上的 `WH_CALLWNDPROC` 钩子。启动画面销毁或宿主一时忙于别的工作时，发给界面线程的消息可能在接收前失效。单次发送超时且回调还没启动时，`ui_run` 用同一个 token 重试。锁内的 `running` 标记保证同一请求至多执行一次。回调 30 秒内仍未开始时返回 “The host UI thread is not available yet”。
 
 `sv_save_project` 调用宿主自己的 `Document::save`（与菜单 File > Save 相同，含最近文件列表与“未保存”标记的更新）。带 `path` 时先把工程的文件路径换成该绝对 `.svp` 路径（与宿主 Save As 回调相同），再调用同一个保存函数。若保存目录改变，先让宿主按旧工程位置解析音频轨的相对路径，再按新位置重算（跨盘等无法相对表示时用绝对路径）。所有路径准备好才一起切换，未写出时同时恢复音频引用。保存前拒绝相对路径、非 `.svp`、不存在的目录、宿主恢复目录，以及未带 `overwrite=true` 时覆盖当前文件以外的已有文件；保存后按目标文件的修改时间判断宿主是否写出，未写出时恢复原路径并报错（宿主可能另外弹出自己的 “Save Failed” 提示）。
 

@@ -19,6 +19,8 @@ int wmain(int argc, wchar_t** argv) {
     if (!extend) return 6;
     int margins[4] = { 0 };
     extend(window, margins);   /* 与真实宿主一样，从界面线程经 DWM 入口挂接派发 */
+    /* 模拟宿主仍在初始化。超过单次发送的 1 秒，但在派发的 30 秒预算内恢复。 */
+    Sleep(1600);
     MSG message;
     while (GetMessageW(&message, NULL, 0, 0) > 0) DispatchMessageW(&message);
     return 0;
