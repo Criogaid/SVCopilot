@@ -287,7 +287,8 @@ def check_open_project():
 
 def check_render():
     bad_object = ('Invalid arguments: expected an object with "action" and, for "start", optional '
-                  '"overwrite", "destination", "filename", "mixdown", "tracks" and "range".')
+                  '"overwrite", "destination", "filename", "mixdown", "tracks", "range", '
+                  '"channels", "sampleRate" and "bitDepth".')
     bad_action = 'Invalid arguments: "action" must be "start", "status", "wait", "waitSynthesis" or "abort".'
     bad_overwrite = 'Invalid arguments: "overwrite" is a boolean and only goes with action "start".'
     bad_destination = 'Invalid arguments: "destination" is a folder path'
@@ -348,6 +349,15 @@ def check_render():
     # 共用的 HTTP 超时也验证假宿主上的 wait 会及时返回。
     wrong_host = "This host build is not the verified"
     cases.extend(({"action": action}, wrong_host) for action in ("start", "status", "abort", "wait", "waitSynthesis"))
+    for field, valid, invalid in (("channels", (1, 2), 3), ("sampleRate", (44100, 48000, 96000), 88200),
+                                   ("bitDepth", (16, 24, 32), 8)):
+        reason = f'Invalid arguments: "{field}" must be'
+        for value in (None, 0, -1, invalid, True, str(valid[0]), float(valid[0]), 2 ** 32 + valid[0]):
+            cases.append(({"action": "start", field: value}, reason))
+        for action in ("status", "wait", "abort"):
+            cases.append(({"action": action, field: valid[0]}, reason))
+        cases.append(({"action": "waitSynthesis", field: valid[0]}, "Invalid arguments: waitSynthesis accepts only"))
+        cases.extend(({"action": "start", field: value}, wrong_host) for value in valid)
     for value in (None, 0, -1, 301, True, "3", 1.5):
         cases.append(({"action": "waitSynthesis", "timeoutSeconds": value}, "Invalid arguments: timeoutSeconds must be an integer"))
     for option in ("overwrite", "range", "filename", "extra"):
@@ -462,6 +472,9 @@ def main():
             "properties": {
                 "action": {"type": "string", "enum": ["start", "status", "wait", "waitSynthesis", "abort"]},
                 "timeoutSeconds": {"type": "integer", "minimum": 1, "maximum": 300},
+                "channels": {"type": "integer", "enum": [1, 2]},
+                "sampleRate": {"type": "integer", "enum": [44100, 48000, 96000]},
+                "bitDepth": {"type": "integer", "enum": [16, 24, 32]},
                 "overwrite": {"type": "boolean"},
                 "destination": {"type": "string"},
                 "filename": {"type": "string"},

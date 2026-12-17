@@ -971,6 +971,28 @@ def locate_render_constants(idx):
             same("PROJECT_FIELD_TRACK_COUNT", i32(m.group(2)))
             same("PROJECT_FIELD_TRACK_ARRAY", i32(m.group(3)))
             same("TRACK_FIELD_RENDER", m.group(4)[0])
+        m = site_in("PREPARE_RATE_SITE", prepare, 0x60, rb"\x8b\x86(....)\x89\x81....")
+        if m:
+            found["PROJECT_FIELD_SAMPLE_RATE"] = i32(m.group(1))
+    # The WAV writer receives depth, channels (doubled for packed aspiration) and sample rate.
+    m = one_site("WRITER_FORMAT_SITE", None,
+                 rb"\x41\x8b\x96(....)\x48\x8b\x47(.)\x48\x8b\x88(....)\x8b\x81...."
+                 rb"\x83\xf8\x01\x74.\x83\xf8\x03\x41\xb9\x01\x00\x00\x00\x75.\x41\xb9\x02\x00\x00\x00"
+                 rb"\x44\x0f\xaf\x89(....)\x66\x41\x0f\x6e\x96(....)")
+    if m:
+        found["PROJECT_FIELD_BIT_DEPTH"] = i32(m.group(1))
+        same("ENGINE_FIELD_SYNTH", m.group(2)[0])
+        same("SYNTH_FIELD_PROJECT", i32(m.group(3)))
+        found["PROJECT_FIELD_CHANNELS"] = i32(m.group(4))
+        same("PROJECT_FIELD_SAMPLE_RATE", i32(m.group(5)))
+    # The engine callback still reads channels after prepare, once for each block of audio.
+    wait = found.get("RVA_SYNTH_WAIT_SITE")
+    if wait:
+        m = site_in("BLOCK_CHANNELS_SITE", wait, 0x300, rb"\x49\x8b\x46(.)\x48\x8b\x88(....)\x44\x8b\x99(....)")
+        if m:
+            same("ENGINE_FIELD_SYNTH", m.group(1)[0])
+            same("SYNTH_FIELD_PROJECT", i32(m.group(2)))
+            same("PROJECT_FIELD_CHANNELS", i32(m.group(3)))
     # The engine source (a juce PositionableAudioSource at engine +0x18): the engine constructor stores its block size
     # and sample rate from the synthesizer, then its final vtable. sv_render_start seeks it for a time range and swaps
     # a copy of that vtable whose total length slot returns the range end.

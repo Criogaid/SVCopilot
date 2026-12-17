@@ -10,6 +10,13 @@ typedef struct {
     bool ok;
 } SvRenderResult;
 
+/** A zero field uses the project's setting for that part of the format. */
+typedef struct {
+    int channels;
+    int sample_rate;
+    int bit_depth;
+} SvRenderFormat;
+
 /**
  * Start exporting with the project's render settings (the Render panel: destination folder, file name, format and
  * the tracks marked for export), the way the panel's "Export to Files" button does. Existing output files are
@@ -22,11 +29,16 @@ typedef struct {
  * project's own settings are back in place when this returns.
  * range (NULL, or {start, end} in seconds from the start of the timeline) exports only that part: every file
  * starts at range[0] and stops at range[1] (cut to the end of the project's content); the result then includes
- * "range" with the seconds actually used.
+ * "range" with the seconds actually used. format overrides only this export. The engine reads the
+ * channel count on every block, so a temporary channel count stays in effect until the engine is idle.
  * Must run on UI thread.
  */
 SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
-                               const char* const* tracks, int track_count, const double* range);
+                               const char* const* tracks, int track_count, const double* range,
+                               SvRenderFormat format);
+
+/** A save would persist a temporary channel count. UI thread only. */
+bool sv_render_channels_overridden(void);
 
 /**
  * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"synthesisJobs":n|null,"lastExport":{...}|null}.

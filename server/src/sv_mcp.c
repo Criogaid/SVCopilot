@@ -1079,6 +1079,7 @@ typedef struct {
     int track_count;             /* -1 keeps the project's setting */
     bool has_range;
     double range[2];             /* seconds from the start of the timeline */
+    SvRenderFormat format;
     bool busy;
     SvRenderResult result;
 } RenderCall;
@@ -1088,7 +1089,7 @@ static void render_call_on_ui(void* param) {
     switch (call->action) {
     case RENDER_START:
         call->result = sv_render_start(call->overwrite, call->destination, call->filename, call->mixdown, call->tracks,
-                                       call->track_count, call->has_range ? call->range : NULL);
+                                       call->track_count, call->has_range ? call->range : NULL, call->format);
         break;
     case RENDER_STATUS: call->result = sv_render_status(); break;
     case RENDER_ABORT: call->result = sv_render_abort(); break;
@@ -1104,12 +1105,17 @@ static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* filename_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "filename") : NULL;
     yyjson_val* mixdown_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "mixdown") : NULL;
     yyjson_val* tracks_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "tracks") : NULL;
-    yyjson_val* range_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "range") : NULL;
+    yyjson_val* range_val = yyjson_obj_get(arguments, "range");
+    yyjson_val* channels_val = yyjson_obj_get(arguments, "channels");
+    yyjson_val* rate_val = yyjson_obj_get(arguments, "sampleRate");
+    yyjson_val* depth_val = yyjson_obj_get(arguments, "bitDepth");
     size_t known = 1u + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
-                   + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u) + (range_val ? 1u : 0u);
+                   + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u) + (range_val ? 1u : 0u)
+                   + (channels_val ? 1u : 0u) + (rate_val ? 1u : 0u) + (depth_val ? 1u : 0u);
     if (!action_val || yyjson_obj_size(arguments) != known) {
         return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional "
-                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\" and \"range\".");
+                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\", \"range\", "
+                          "\"channels\", \"sampleRate\" and \"bitDepth\".");
     }
     const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
     bool wait = action && strcmp(action, "wait") == 0;
@@ -1122,6 +1128,27 @@ static ToolResult tool_render(yyjson_val* arguments) {
         call.action = RENDER_ABORT;
     } else if (strcmp(action, "status") != 0 && !wait) {
         return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\", \"waitSynthesis\" or \"abort\".");
+    }
+    if (channels_val) {
+        int64_t channels = yyjson_get_sint(channels_val);
+        if (call.action != RENDER_START || !yyjson_is_int(channels_val) || (channels != 1 && channels != 2)) {
+            return tool_error("Invalid arguments: \"channels\" must be 1 or 2 and only goes with action \"start\".");
+        }
+        call.format.channels = (int)channels;
+    }
+    if (rate_val) {
+        int64_t rate = yyjson_get_sint(rate_val);
+        if (call.action != RENDER_START || !yyjson_is_int(rate_val) || (rate != 44100 && rate != 48000 && rate != 96000)) {
+            return tool_error("Invalid arguments: \"sampleRate\" must be 44100, 48000 or 96000 and only goes with action \"start\".");
+        }
+        call.format.sample_rate = (int)rate;
+    }
+    if (depth_val) {
+        int64_t depth = yyjson_get_sint(depth_val);
+        if (call.action != RENDER_START || !yyjson_is_int(depth_val) || (depth != 16 && depth != 24 && depth != 32)) {
+            return tool_error("Invalid arguments: \"bitDepth\" must be 16, 24 or 32 and only goes with action \"start\".");
+        }
+        call.format.bit_depth = (int)depth;
     }
     if (overwrite_val && (call.action != RENDER_START || !yyjson_is_bool(overwrite_val))) {
         return tool_error("Invalid arguments: \"overwrite\" is a boolean and only goes with action \"start\".");
@@ -1326,7 +1353,8 @@ static const Tool g_tools[] = {
       "saves there and the project then points at that file, like Save As; an existing file other than the current "
       "one is replaced only with overwrite=true. Returns {path, savedAs}. If the host writes nothing it may show its "
       "own \"Save Failed\" message, and the project keeps its previous path. Saving to another directory rebases "
-      "relative audio track paths to keep pointing to the same media; files are not copied.",
+      "relative audio track paths to keep pointing to the same media; files are not copied. Saving is refused "
+      "while a render uses a temporary channel count.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
       "\"overwrite\":{\"type\":\"boolean\"}"
@@ -1372,8 +1400,9 @@ static const Tool g_tools[] = {
       "project's export folder and file name, as typing them into the panel does; they stay set. "
       "mixdown (boolean) and tracks (track names) choose for this export only whether the mix is written and which "
       "tracks get a file of their own (<filename>_<track>.wav; start returns the exact paths); all files come from "
-      "the same synthesis, and the "
-      "project's own settings are left as they were. range [start, end] (seconds from the start of the timeline, "
+      "the same synthesis. Optional channels (1 or 2), sampleRate (44100, 48000 or 96000 Hz) and bitDepth "
+      "(16, 24 or 32) override only this export. Wait for idle before saving or changing settings, since the "
+      "engine reads channels throughout the export. range [start, end] (seconds from the start of the timeline, "
       "as TimeAxis:getSecondsFromBlick gives them) exports only that part, so each file starts at start; it is cut to "
       "the end of the project's content, start returns the seconds used as range, and a short range is written much "
       "faster than the whole song (the host still finishes all pending synthesis first). "
@@ -1386,6 +1415,9 @@ static const Tool g_tools[] = {
       "{\"type\":\"object\",\"properties\":{"
       "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"waitSynthesis\",\"abort\"]},"
       "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":300},"
+      "\"channels\":{\"type\":\"integer\",\"enum\":[1,2]},"
+      "\"sampleRate\":{\"type\":\"integer\",\"enum\":[44100,48000,96000]},"
+      "\"bitDepth\":{\"type\":\"integer\",\"enum\":[16,24,32]},"
       "\"overwrite\":{\"type\":\"boolean\"},"
       "\"destination\":{\"type\":\"string\"},"
       "\"filename\":{\"type\":\"string\"},"

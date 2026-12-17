@@ -7,6 +7,7 @@ import json
 import math
 import os
 import shutil
+import struct
 import sys
 import time
 import wave
@@ -613,8 +614,9 @@ project:getTrack(1):setName({})
     media.mkdir()
     backing = media / "伴奏.wav"
     with wave.open(str(backing), "wb") as wav:
-        wav.setparams((1, 2, 44100, 0, "NONE", ""))
-        wav.writeframes((b"\x00\x20" * 50 + b"\x00\xe0" * 50) * 441)
+        wav.setparams((2, 2, 44100, 0, "NONE", ""))
+        # Only the left input has signal. Two copies of a mono export must fail the stereo check.
+        wav.writeframes((b"\x00\x20\x00\x00" * 50 + b"\x00\xe0\x00\x00" * 50) * 441)
     imported = call_tool("sv_add_audio_track", {"path": str(backing)})
     eval_lua('local p=SV:getProject(); p:newUndoRecord(); p:getTrack(p:getNumTracks()):setName("SaveAs BGM")')
     source = folder / "source.svp"
@@ -645,6 +647,26 @@ def check_relocated_audio(folder):
     with wave.open(export["files"][0], "rb") as wav:
         pcm = wav.readframes(wav.getnframes())
         assert any(8 <= v < 128 for v in pcm[wav.getsampwidth() - 1::wav.getsampwidth()]), "Reopened audio is silent"
+    original = json.loads(target.read_bytes().rstrip(b"\0"))["renderConfig"]
+    stereo = call_tool("sv_render", {"action": "start", "filename": "stereo", "tracks": ["SaveAs BGM"],
+                                     "mixdown": True, "channels": 2, "sampleRate": 44100, "bitDepth": 16})
+    # No status/wait call. The host must restore the format on its own before permitting a save.
+    restored = target.with_name("restored.svp")
+    deadline = time.monotonic() + 15
+    while True:
+        saved = save_project_result({"path": str(restored)})
+        if not saved["isError"]:
+            break
+        assert "temporary channel count" in saved["content"][0]["text"] and time.monotonic() < deadline, saved
+        time.sleep(0.1)
+    check_saved_format(restored, original)
+    assert len(stereo["files"]) == 2, stereo
+    for path in stereo["files"]:
+        with wave.open(path, "rb") as wav:
+            assert (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) == (2, 44100, 2), wav.getparams()
+            left, right = zip(*struct.iter_unpack("<hh", wav.readframes(44100)))
+            assert max(left) > 1000 and max(map(abs, right)) < max(left) // 4, (max(left), max(right))
+    print("  stereo mix and stem preserve the left-only input; automatic format restoration passed")
     backing = folder / "media" / "伴奏.wav"
     tracks = call_tool("sv_project_overview")["tracks"]
     index = next(i for i, t in enumerate(tracks) if t["name"] == "SaveAs BGM")
@@ -1104,6 +1126,12 @@ return {count=project:getNumTracks(), name=last:getName(), original=notes("A"), 
     assert in_tune / count >= minimum_hit_rate, (in_tune, count, observed)
 
 
+def check_saved_format(path: Path, original):
+    config = json.loads(path.read_bytes().rstrip(b"\0"))["renderConfig"]
+    for key in ("numChannels", "sampleRate", "bitDepth"):
+        assert config[key] == original[key], (path, config, original)
+
+
 def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
@@ -1208,7 +1236,11 @@ ref:setTimeRange(0, #pitches * SV.QUARTER)
     save_fixture(long_project)
     open_fixture(long_project)
 
-    long_output = start_export("live render long")
+    override = {"channels": 3 - config["numChannels"], "sampleRate": 44100, "bitDepth": 16}
+    long_output = start_export("live render long", **override)
+    blocked = folder / "during-export.svp"
+    expect_refusal("sv_save_project", {"path": str(blocked)}, "The current export uses a temporary channel count")
+    assert not blocked.exists()
     running = render_status()
     assert running["state"] in ("waiting", "rendering"), running
     progress = running["progress"]
@@ -1226,6 +1258,9 @@ ref:setTimeRange(0, #pitches * SV.QUARTER)
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": True}
     aborted = render_status("wait")
     assert aborted["state"] == "idle" and aborted["lastExport"]["aborted"] is True, aborted
+    after_abort = folder / "after-abort.svp"
+    save_fixture(after_abort)
+    check_saved_format(after_abort, config)
 
     open_fixture(short_project)
     before_refusal = render_status()
@@ -1335,9 +1370,34 @@ curve:add(2 * SV.QUARTER, 0)
     clipped = call_tool("sv_render", {"action": "start", "filename": "clipped", "range": [start, far_end]})
     assert clipped["range"]["start"] == start and end <= clipped["range"]["end"] < far_end, clipped
     wait_for_export(*clipped["files"])
-    message = expect_refusal("sv_render", {"action": "start", "filename": "past", "range": [far_end - 1, far_end]},
+    message = expect_refusal("sv_render", {"action": "start", "filename": "past", **override,
+                                           "range": [far_end - 1, far_end]},
                              "The time range starts at or after the end")
     assert "nothing would be exported" in message, message
+    after_error = folder / "after-range-error.svp"
+    save_fixture(after_error)
+    check_saved_format(after_error, config)
+
+    preview = call_tool("sv_render", {**stems, **override, "filename": "preview", "range": [start, end]})
+    wait_for_export(*preview["files"])
+    assert len(preview["files"]) == len(outputs), preview
+    for path in preview["files"]:
+        with wave.open(path, "rb") as wav:
+            assert (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) == (override["channels"], 44100, 2)
+            assert 44100 <= wav.getnframes() < 44100 * 1.1, wav.getparams()
+    high = start_export("high", channels=1, sampleRate=96000, bitDepth=32)
+    wait_for_export(high)
+    # JUCE can mark a 32-bit WAV as IEEE float, which wave.open does not support on all Python versions.
+    header = Path(high).read_bytes()[:96]
+    fmt = header.index(b"fmt ") + 8
+    encoding, channels, rate, _, _, bits = struct.unpack_from("<HHIIHH", header, fmt)
+    assert (channels, rate, bits) == (1, 96000, 32), (encoding, channels, rate, bits)
+    restored = start_export("plain-again")
+    wait_for_export(restored)
+    with wave.open(restored, "rb") as wav:
+        assert wav.getnchannels() == config["numChannels"] and wav.getframerate() == config["sampleRate"]
+        assert 8 * wav.getsampwidth() == config["bitDepth"], wav.getparams()
+    print("  temporary render format checks passed, 32-bit WAV encoding", encoding)
 
     solo = call_tool("sv_render", {"action": "start", "filename": "solo", "mixdown": False, "tracks": ["B"]})
     assert list(map(Path, solo["files"])) == [render_folder / "solo_B.wav"], solo

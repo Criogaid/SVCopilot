@@ -562,6 +562,9 @@ static uint8_t* open_document(void) {
 SvProjectResult sv_project_save(const char* path, bool overwrite) {
     const char* problem = verify_project_host();
     if (problem) return project_error(problem);
+    if (sv_render_channels_overridden()) {
+        return project_error("The current export uses a temporary channel count. Wait for sv_render to finish before saving.");
+    }
 
     uint8_t* doc = open_document();
     if (!doc) return project_error("No project window is open in the host.");
