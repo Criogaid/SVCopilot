@@ -192,7 +192,40 @@ return notes
         contiguous = note["onset"] + note["duration"] == following["onset"]
         boundary = following["phonemes"][0]["start"] if contiguous else note["end"]
         assert note["phonemes"][-1]["end"] == boundary, (note, following)
-    print("  phoneme timing checked:", [note["phonemes"] for note in notes])
+    references = eval_lua("""
+local project = SV:getProject()
+local track, ti = SVMCP.track("mcp timing")
+local target = SVMCP.group(track, "mcp phonemes"):getTarget()
+project:newUndoRecord()
+local ref = SV:create("NoteGroupReference")
+ref:setTarget(target)
+ref:setTimeOffset(12 * SV.QUARTER)
+track:addGroupReference(ref)
+ref:setTimeRange(12 * SV.QUARTER, 5 * SV.QUARTER)
+local targets = {}
+for gi, current in ipairs(SVMCP.refs(track)) do
+    if not current:isMain() then
+        local key = current:getTimeOffset() == 4 * SV.QUARTER and "original" or "repeated"
+        targets[key] = {trackIndex=ti, groupIndex=gi}
+    end
+end
+return targets
+""")
+    call_tool("sv_render", {"action": "waitSynthesis"})
+    # Adding another reference can renumber the original, even when it points to the same target.
+    group = references["original"]
+    ordered = [references["repeated"], track, group]
+    batch = call_tool(tool, {"groups": ordered})
+    assert batch == {"groups": [call_tool(tool, target) for target in ordered]}, batch
+    later, empty, first = batch["groups"]
+    assert empty["notes"] == [] and empty["groupIndex"] == 1, empty
+    assert first["notes"] == notes and len(later["notes"]) == len(notes), batch
+    assert math.isclose(later["notes"][0]["start"] - notes[0]["start"], 8.0), batch
+    assert call_tool(tool, {"groups": [group]}) == {"groups": [first]}
+    bad = {"groups": [group, {"trackIndex": 4096}]}
+    result = rpc("tools/call", {"name": tool, "arguments": bad})["result"]
+    assert result["isError"] and "groups entry 2" in result["content"][0]["text"], result
+    print("  phoneme timing checked for individual and repeated group references")
 
 
 def check_vocal_mode_inheritance(track_index, fixture, mode):

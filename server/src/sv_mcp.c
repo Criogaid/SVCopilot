@@ -585,7 +585,7 @@ static ToolResult tool_eval(yyjson_val* arguments) {
 
 /* ---- Native voice / singer tools ---- */
 
-typedef enum { VOICE_LIST_SINGERS, VOICE_SET_SINGER, VOICE_MODE_INHERITANCE, VOICE_PHONEME_TIMING } VoiceOp;
+typedef enum { VOICE_LIST_SINGERS, VOICE_SET_SINGER, VOICE_MODE_INHERITANCE } VoiceOp;
 
 typedef struct {
     VoiceOp op;
@@ -602,8 +602,6 @@ static void voice_call_on_ui(void* param) {
     VoiceCall* call = (VoiceCall*)param;
     if (call->op == VOICE_MODE_INHERITANCE) {
         call->result = sv_voice_vocal_mode_inheritance(call->track_index, call->group_index, call->inherited);
-    } else if (call->op == VOICE_PHONEME_TIMING) {
-        call->result = sv_voice_phoneme_timing(call->track_index, call->group_index);
     } else if (call->op == VOICE_SET_SINGER) {
         call->result = sv_voice_set_singer(call->track_index, call->group_index, call->singer,
                                            call->has_language_override, call->language_override);
@@ -708,23 +706,51 @@ static ToolResult tool_vocal_mode_inheritance(yyjson_val* arguments) {
     return result;
 }
 
+#define TIMING_GROUP_LIMIT 256
+
+typedef struct {
+    SvTimingTarget targets[TIMING_GROUP_LIMIT];
+    int count;
+    bool batch;
+    SvVoiceResult result;
+} TimingCall;
+
+static void timing_on_ui(void* param) {
+    TimingCall* call = param;
+    call->result = sv_voice_phoneme_timing(call->targets, call->count, call->batch);
+}
+
+static const char* timing_target(yyjson_val* args, SvTimingTarget* target) {
+    if (!yyjson_is_obj(args)) return "expected an object with \"trackIndex\".";
+    yyjson_val* track = yyjson_obj_get(args, "trackIndex");
+    yyjson_val* group = yyjson_obj_get(args, "groupIndex");
+    if (!yyjson_is_int(track) || (group && !yyjson_is_int(group)) || yyjson_obj_size(args) != (group ? 2u : 1u)) {
+        return "expected \"trackIndex\" (1-based integer) and optional \"groupIndex\" (1-based integer).";
+    }
+    int64_t ti = yyjson_get_sint(track), gi = group ? yyjson_get_sint(group) : 1;
+    if (ti < 1 || ti > 4096 || gi < 1 || gi > 65536) {
+        return "trackIndex and groupIndex must be positive 1-based integers. Maximums are 4096 and 65536.";
+    }
+    *target = (SvTimingTarget){ (int)ti, (int)gi };
+    return NULL;
+}
+
 static ToolResult tool_phoneme_timing(yyjson_val* arguments) {
-    if (!yyjson_is_obj(arguments)) {
-        return tool_error("Invalid arguments: expected an object with \"trackIndex\".");
+    yyjson_val* groups = yyjson_obj_get(arguments, "groups");
+    if (groups && (yyjson_obj_size(arguments) != 1 || !yyjson_arr_size(groups) || yyjson_arr_size(groups) > TIMING_GROUP_LIMIT)) {
+        return tool_error("Invalid arguments: pass groups alone as an array of 1 to 256 targets.");
     }
-    yyjson_val* track_val = yyjson_obj_get(arguments, "trackIndex");
-    yyjson_val* group_val = yyjson_obj_get(arguments, "groupIndex");
-    if (!yyjson_is_int(track_val) || (group_val && !yyjson_is_int(group_val))
-        || yyjson_obj_size(arguments) != 1 + (group_val ? 1u : 0u)) {
-        return tool_error("Invalid arguments: expected \"trackIndex\" (1-based integer) and optional \"groupIndex\" (1-based integer).");
+    TimingCall call = { .count = groups ? (int)yyjson_arr_size(groups) : 1, .batch = groups != NULL };
+    for (int i = 0; i < call.count; ++i) {
+        const char* problem = timing_target(groups ? yyjson_arr_get(groups, (size_t)i) : arguments, &call.targets[i]);
+        if (problem) {
+            char message[224];
+            if (groups) snprintf(message, sizeof(message), "Invalid arguments: groups entry %d: %s", i + 1, problem);
+            else snprintf(message, sizeof(message), "Invalid arguments: %s", problem);
+            return tool_error(message);
+        }
     }
-    int64_t track_index = yyjson_get_sint(track_val);
-    int64_t group_index = group_val ? yyjson_get_sint(group_val) : 1;
-    if (track_index < 1 || track_index > 4096 || group_index < 1 || group_index > 65536) {
-        return tool_error("Invalid arguments: trackIndex and groupIndex must be positive 1-based integers.");
-    }
-    VoiceCall call = { .op = VOICE_PHONEME_TIMING, .track_index = (int)track_index, .group_index = (int)group_index };
-    if (!ui_run(voice_call_on_ui, &call)) {
+    if (!ui_run(timing_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
     ToolResult result = { call.result.text, !call.result.ok, false };
@@ -1181,6 +1207,9 @@ static ToolResult tool_render(yyjson_val* arguments) {
     return result;
 }
 
+#define TIMING_FIELDS "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":4096}," \
+                      "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":65536}"
+
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
@@ -1282,11 +1311,14 @@ static const Tool g_tools[] = {
       "computed yet and pending counts those notes; computed is false when the group has no synthesis result yet (then "
       "notes is empty and pending is 0), and phonemes is empty while the group has no singer. Retry until computed is "
       "true, pending is 0 and notes has one entry per note of the group, and read again after any edit. Like Lua "
-      "getPhonemesForGroup, it reads each note's first syllable only.",
-      "{\"type\":\"object\",\"properties\":{"
-      "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
-      "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1}"
-      "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
+      "getPhonemesForGroup, it reads each note's first syllable only. Pass trackIndex and optional groupIndex "
+      "(default 1), or groups alone (1..256 such targets). A batch returns {groups:[...]} in request order "
+      "from one UI dispatch. An invalid target fails the batch. After edits use sv_render waitSynthesis first.",
+      "{\"type\":\"object\",\"properties\":{" TIMING_FIELDS ","
+      "\"groups\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{"
+      "\"type\":\"object\",\"properties\":{" TIMING_FIELDS "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}}"
+      "},\"if\":{\"required\":[\"groups\"]},\"then\":{\"maxProperties\":1},\"else\":{\"required\":[\"trackIndex\"]},"
+      "\"additionalProperties\":false}",
       tool_phoneme_timing },
     { "sv_save_project",
       "Save the open project through Synthesizer V's own File > Save. Without path it saves to the project's current "

@@ -193,6 +193,20 @@ def check_phoneme_timing():
         ({"trackIndex": 1}, wrong_host),
         ({"trackIndex": 4096, "groupIndex": 65536}, wrong_host),
     ]
+    bad_groups = "Invalid arguments: pass groups alone"
+    for groups in (None, {}, "A", [], [{"trackIndex": 1}] * 257):
+        cases.append(({"groups": groups}, bad_groups))
+    target = {"trackIndex": 2, "groupIndex": 3}
+    for bad in ([], {}, {"trackIndex": 1.1}, {"trackIndex": True}, {"trackIndex": 0},
+                {**target, "extra": 1}, {**target, "groupIndex": 65537}, {**target, "groupIndex": None}):
+        cases.append(({"groups": [target, bad]}, "Invalid arguments: groups entry 2:"))
+    cases.extend([
+        ({"groups": [target], "trackIndex": 1}, bad_groups),
+        ({"groups": [target], "groupIndex": 3}, bad_groups),
+        ({"groups": [target], "extra": 0}, bad_groups),
+        ({"groups": [target]}, wrong_host),
+        ({"groups": [{"trackIndex": i} for i in range(1, 257)]}, wrong_host),
+    ])
     for arguments, reason in cases:
         result = call("sv_phoneme_timing", arguments)["result"]
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
@@ -401,13 +415,22 @@ def main():
             "required": ["trackIndex"],
             "additionalProperties": False,
         }
+        timing_fields = {
+            "trackIndex": {"type": "integer", "minimum": 1, "maximum": 4096},
+            "groupIndex": {"type": "integer", "minimum": 1, "maximum": 65536},
+        }
         assert schemas["sv_phoneme_timing"] == {
             "type": "object",
             "properties": {
-                "trackIndex": {"type": "integer", "minimum": 1},
-                "groupIndex": {"type": "integer", "minimum": 1},
+                **timing_fields,
+                "groups": {"type": "array", "minItems": 1, "maxItems": 256, "items": {
+                    "type": "object", "properties": timing_fields, "required": ["trackIndex"],
+                    "additionalProperties": False,
+                }},
             },
-            "required": ["trackIndex"],
+            "if": {"required": ["groups"]},
+            "then": {"maxProperties": 1},
+            "else": {"required": ["trackIndex"]},
             "additionalProperties": False,
         }
         assert schemas["sv_save_project"] == {

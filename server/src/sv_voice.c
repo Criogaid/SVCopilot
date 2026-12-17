@@ -907,46 +907,24 @@ static bool add_note_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_obj, con
     return true;
 }
 
-SvVoiceResult sv_voice_phoneme_timing(int track_index, int group_index) {
-    const char* problem = verify_timing_host();
-    if (problem) return voice_error(problem);
+#define TIMING_NOTE_LIMIT (1 << 20)
 
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!get_project_tracks(&tracks, &track_count)) {
-        return voice_error("No open Synthesizer V project is available.");
-    }
-    if (track_index < 1 || track_index > track_count) {
-        return voice_error("trackIndex is out of range (1-based).");
-    }
-    uint8_t* track = (uint8_t*)tracks[track_index - 1];
-    void* ref = resolve_group_ref(track, group_index);
-    if (!ref) {
-        return voice_error("groupIndex is out of range (1-based; 1 is the track main group).");
-    }
-    uint8_t* document = (uint8_t*)sv_host_document();
-    if (!document || !sv_host_readable(document, DOCUMENT_FIELD_SYNTH_RESULTS + 0x10)) {
-        return voice_error("No open Synthesizer V project is available.");
-    }
-    const uint8_t* result = ((GroupResultFn)(sv_host_base() + RVA_GROUP_RESULT))(document + DOCUMENT_FIELD_SYNTH_RESULTS, ref);
-
-    yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
-    yyjson_mut_val* root = yyjson_mut_obj(doc);
-    yyjson_mut_doc_set_root(doc, root);
+static const char* add_group_timing(yyjson_mut_doc* doc, yyjson_mut_val* root, const uint8_t* result,
+                                    int track_index, int group_index, int* remaining) {
     yyjson_mut_obj_add_int(doc, root, "trackIndex", track_index);
     yyjson_mut_obj_add_int(doc, root, "groupIndex", group_index);
     yyjson_mut_val* notes = yyjson_mut_obj_add_arr(doc, root, "notes");
     int pending = 0;
     HostArrayHeader list = { 0, 0, 0 };
-    if (result && !read_array(result, GROUP_RESULT_FIELD_NOTES, 1 << 20, &list)) {
-        yyjson_mut_doc_free(doc);
-        return voice_error("The group's synthesis result is not readable.");
+    if (result && !read_array(result, GROUP_RESULT_FIELD_NOTES, TIMING_NOTE_LIMIT, &list)) {
+        return "The group's synthesis result is not readable.";
     }
+    if (list.count > *remaining) return "Too many notes in this batch. Request fewer groups.";
+    *remaining -= list.count;
     for (int32_t i = 0; i < list.count; i++) {
         const uint8_t* note = ((const uint8_t* const*)list.data)[i];
         if (!note || !sv_host_readable(note, NOTE_RESULT_ACCESS_BYTES)) {
-            yyjson_mut_doc_free(doc);
-            return voice_error("The group's synthesis result is not readable.");
+            return "The group's synthesis result is not readable.";
         }
         int64_t onset, end;
         double start_sec, end_sec;
@@ -955,8 +933,7 @@ SvVoiceResult sv_voice_phoneme_timing(int track_index, int group_index) {
         memcpy(&start_sec, note + NOTE_RESULT_FIELD_START_SEC, sizeof(start_sec));
         memcpy(&end_sec, note + NOTE_RESULT_FIELD_END_SEC, sizeof(end_sec));
         if (end < onset || !plausible_seconds(start_sec) || !plausible_seconds(end_sec) || end_sec < start_sec) {
-            yyjson_mut_doc_free(doc);
-            return voice_error("The group's synthesis result does not have the verified layout.");
+            return "The group's synthesis result does not have the verified layout.";
         }
         yyjson_mut_val* item = yyjson_mut_arr_add_obj(doc, notes);
         yyjson_mut_obj_add_int(doc, item, "onset", onset);
@@ -967,11 +944,53 @@ SvVoiceResult sv_voice_phoneme_timing(int track_index, int group_index) {
             yyjson_mut_obj_add_null(doc, item, "phonemes");
             pending++;
         } else if (!add_note_phonemes(doc, item, note, start_sec)) {
-            yyjson_mut_doc_free(doc);
-            return voice_error("The group's phoneme results do not have the verified layout.");
+            return "The group's phoneme results do not have the verified layout.";
         }
     }
     yyjson_mut_obj_add_bool(doc, root, "computed", result != NULL);
     yyjson_mut_obj_add_int(doc, root, "pending", pending);
+    return NULL;
+}
+
+SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch) {
+    const char* problem = verify_timing_host();
+    if (problem) return voice_error(problem);
+
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    uint8_t* document = sv_host_document();
+    if (!get_project_tracks(&tracks, &track_count) || !document ||
+        !sv_host_readable(document, DOCUMENT_FIELD_SYNTH_RESULTS + 0x10)) {
+        return voice_error("No open Synthesizer V project is available.");
+    }
+
+    yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
+    yyjson_mut_val* root = yyjson_mut_obj(doc);
+    yyjson_mut_doc_set_root(doc, root);
+    yyjson_mut_val* groups = batch ? yyjson_mut_obj_add_arr(doc, root, "groups") : NULL;
+    GroupResultFn lookup = (GroupResultFn)(sv_host_base() + RVA_GROUP_RESULT);
+    int remaining = TIMING_NOTE_LIMIT;
+    for (int i = 0; i < count; ++i) {
+        int track = targets[i].track_index, group = targets[i].group_index;
+        if (track < 1 || track > track_count) {
+            problem = "trackIndex is out of range (1-based).";
+        } else {
+            void* ref = resolve_verified_ref(tracks[track - 1], group);
+            if (!ref) {
+                problem = "groupIndex is out of range (1-based; 1 is the track main group) or the reference layout is unknown.";
+            } else {
+                const uint8_t* result = lookup(document + DOCUMENT_FIELD_SYNTH_RESULTS, ref);
+                yyjson_mut_val* item = batch ? yyjson_mut_arr_add_obj(doc, groups) : root;
+                problem = add_group_timing(doc, item, result, track, group, &remaining);
+            }
+        }
+        if (problem) {
+            yyjson_mut_doc_free(doc);
+            if (!batch) return voice_error(problem);
+            char message[256];
+            snprintf(message, sizeof(message), "groups entry %d (track %d, group %d): %s", i + 1, track, group, problem);
+            return voice_error(message);
+        }
+    }
     return finish_json(doc);
 }

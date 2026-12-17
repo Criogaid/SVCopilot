@@ -10,6 +10,7 @@ from tools.phrase_capture import capture
 from tools.phrase_review import captions, read
 
 PID = {"pid": 21}
+READY = {"ready": True, "synthesisJobs": 0, "waitedMs": 500}
 ROWS = [{"name": "同一句", "id": "group", "offset": i, "track": "和声"} for i in (10, 100)]
 
 
@@ -24,6 +25,10 @@ def timing(t: float, consonant: str = "n"):
         {"symbol": "i", "start": t + .1, "end": t + .2}]}]}
 
 
+def batch(*rows):
+    return {"groups": [dict(row, trackIndex=3, groupIndex=i) for i, row in enumerate(rows, 3)]}
+
+
 class CaptureTests(unittest.TestCase):
     def files(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -35,29 +40,55 @@ class CaptureTests(unittest.TestCase):
 
     def test_repeated_group_uses_each_real_reference_index(self):
         source, output, call = self.files()
-        call.side_effect = [PID, index(), timing(1), timing(5), index(), PID]
+        call.side_effect = [PID, READY, index(), batch(timing(1), timing(5)), index(), PID]
         self.assertEqual(capture(source, output)["notes"], 2)
         notes = captions(read(source), read(output))["和声"]
         self.assertEqual([notes[i].start for i in (10, 100)], [1, 5])
         self.assertEqual([c.args[1] for c in call.call_args_list if c.args[0] == "sv_phoneme_timing"],
-                         [{"trackIndex": 3, "groupIndex": 3}, {"trackIndex": 3, "groupIndex": 4}])
+                         [{"groups": [{"trackIndex": 3, "groupIndex": 3}, {"trackIndex": 3, "groupIndex": 4}]}])
+        self.assertEqual(call.call_args_list[1].args, ("sv_render", {"action": "waitSynthesis"}))
+
+    def test_large_capture_splits_at_the_protocol_limit(self):
+        source, output, call = self.files()
+        count = 257
+        groups = [dict(ROWS[0], offset=i * 10) for i in range(count)]
+        live = {"path": "song.svp", "groups": [
+            dict(g, lyrics=["に"], trackIndex=3, groupIndex=i) for i, g in enumerate(groups, 2)]}
+        source.write_text(json.dumps({"path": live["path"], "groups": [
+            dict(g, notes=[dict(lyrics="に", onset=g["offset"], duration=9, phonemes="n i")])
+            for g in groups]}), encoding="utf-8")
+        results = [dict(timing(i), trackIndex=3, groupIndex=i) for i in range(2, count + 2)]
+        call.side_effect = [PID, READY, live, {"groups": results[:256]}, {"groups": results[256:]}, live, PID]
+        self.assertEqual(capture(source, output)["groups"], count)
+        self.assertEqual([len(c.args[1]["groups"]) for c in call.call_args_list if c.args[0] == "sv_phoneme_timing"],
+                         [256, 1])
 
     def test_stale_host_or_lyrics_do_not_publish_timings(self):
         source, output, call = self.files()
-        call.side_effect = [PID, index(), timing(1), timing(5), index(), {"pid": 2}]
+        call.side_effect = [PID, READY, index(), batch(timing(1), timing(5)), index(), {"pid": 2}]
         with self.assertRaises(RuntimeError):
             capture(source, output)
-        call.side_effect = [PID, index("よ")]
+        call.side_effect = [PID, READY, index("よ")]
         with self.assertRaises(ValueError):
             capture(source, output)
         self.assertFalse(output.exists())
 
+    def test_missing_or_reordered_batch_does_not_publish_timings(self):
+        source, output, call = self.files()
+        swapped = batch(timing(1), timing(5))
+        swapped["groups"].reverse()
+        for result in (swapped, batch(timing(1))):
+            call.side_effect = [PID, READY, index(), result]
+            with self.assertRaises(RuntimeError):
+                capture(source, output)
+            self.assertFalse(output.exists())
+
     def test_pending_or_mismatched_phones_do_not_publish_timings(self):
         source, output, call = self.files()
-        call.side_effect = [PID, index(), dict(timing(1), pending=1)]
+        call.side_effect = [PID, READY, index(), batch(dict(timing(1), pending=1), timing(5))]
         with self.assertRaises(RuntimeError):
             capture(source, output)
-        call.side_effect = [PID, index(), timing(1, "b"), timing(5), index(), PID]
+        call.side_effect = [PID, READY, index(), batch(timing(1, "b"), timing(5)), index(), PID]
         with self.assertRaises(ValueError):
             capture(source, output)
         self.assertFalse(output.exists())

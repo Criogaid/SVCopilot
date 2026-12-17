@@ -7,6 +7,8 @@ from pathlib import Path
 from tools.host_session import call_tool
 from tools.phrase_review import captions, group_keys, read
 
+BATCH_SIZE = 256  # sv_phoneme_timing.groups 的 MCP 上限。
+
 # 在同一次只读调用里建立索引。主组、空组和音频组占用下标，但不在 read_groups 的采集结果中。
 INDEX = """
 local rows = {}
@@ -37,20 +39,31 @@ def capture(source: Path, destination: Path):
     tracks = list(dict.fromkeys(g["track"] for g in groups))
     query = {"source": INDEX, "args": {"tracks": tracks}}
     pid = call_tool("sv_host_info")["pid"]
+    call_tool("sv_render", {"action": "waitSynthesis"})
     live = call_tool("sv_eval", query)
     if live["path"] != data["path"] or len(live["groups"]) != len(groups):
         raise ValueError("当前工程路径或组数与采集文件不一致，请重新读取")
-    phones = {}
-    for key, row, group in zip(keys, live["groups"], groups, strict=True):
+    targets = []
+    for row, group in zip(live["groups"], groups, strict=True):
         name = group["name"]
         if (any(row[k] != group[k] for k in ("track", "name", "id", "offset"))
                 or row["lyrics"] != [n["lyrics"] for n in group["notes"]]):
             raise ValueError(f"组或歌词已变动，请重新读取：{name}")
-        indexes = {k: row[k] for k in ("trackIndex", "groupIndex")}
-        result = call_tool("sv_phoneme_timing", indexes)
-        if not result["computed"] or result["pending"] or len(result["notes"]) != len(group["notes"]):
-            raise RuntimeError(f"音素尚未全部合成，请等合成结束后重新采集：{name}")
-        phones[key] = result["notes"]
+        targets.append({k: row[k] for k in ("trackIndex", "groupIndex")})
+
+    phones = {}
+    for start in range(0, len(targets), BATCH_SIZE):
+        batch = targets[start:start + BATCH_SIZE]
+        results = call_tool("sv_phoneme_timing", {"groups": batch})["groups"]
+        if len(results) != len(batch):
+            raise RuntimeError("批量音素结果数量与请求不一致，未写出音素表")
+        for i, (target, result) in enumerate(zip(batch, results, strict=True), start):
+            group = groups[i]
+            if any(result[k] != v for k, v in target.items()):
+                raise RuntimeError(f"音素结果的轨道或组索引不匹配：{group['name']}")
+            if not result["computed"] or result["pending"] or len(result["notes"]) != len(group["notes"]):
+                raise RuntimeError(f"音素尚未全部合成，请等合成结束后重新采集：{group['name']}")
+            phones[keys[i]] = result["notes"]
     if call_tool("sv_eval", query) != live or call_tool("sv_host_info")["pid"] != pid:
         raise RuntimeError("采集过程中宿主或工程索引发生变化，未写出音素表")
     captions(data, phones)
