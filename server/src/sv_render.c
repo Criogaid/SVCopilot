@@ -676,13 +676,16 @@ static void* engine_synth(const uint8_t* engine) {
     return synth && sv_host_readable(synth, SYNTH_FIELD_RATE + sizeof(double)) ? synth : NULL;
 }
 
-int sv_render_synth_pending(void) {
-    if (verify_render_host()) return -1;
-    uint8_t* engine = render_engine(NULL);
+static int synthesis_jobs(const uint8_t* engine) {
     void* synth = engine ? engine_synth(engine) : NULL;
-    if (!synth) return -1;
-    int pending = ((SynthPendingFn)host_fn(RVA_SYNTH_PENDING))(synth);
-    return pending < 0 ? 0 : pending;
+    return synth ? ((SynthPendingFn)host_fn(RVA_SYNTH_PENDING))(synth) : -1;
+}
+
+const char* sv_render_synth_pending(int* jobs) {
+    const char* problem = verify_render_host();
+    if (problem) return problem;
+    *jobs = synthesis_jobs(render_engine(NULL));
+    return *jobs < 0 ? "Could not read the open project's synthesis job count." : NULL;
 }
 
 SvRenderResult sv_render_status(void) {
@@ -717,13 +720,9 @@ SvRenderResult sv_render_status(void) {
     }
     if (!have_progress) yyjson_mut_obj_add_null(out, root, "progress");
     if (!busy) range_release(false);
-    void* synth = engine_synth(engine);
-    if (synth) {
-        int pending = ((SynthPendingFn)host_fn(RVA_SYNTH_PENDING))(synth);
-        yyjson_mut_obj_add_int(out, root, "synthesisJobs", pending < 0 ? 0 : pending);
-    } else {
-        yyjson_mut_obj_add_null(out, root, "synthesisJobs");
-    }
+    int jobs = synthesis_jobs(engine);
+    if (jobs >= 0) yyjson_mut_obj_add_int(out, root, "synthesisJobs", jobs);
+    else yyjson_mut_obj_add_null(out, root, "synthesisJobs");
     if (g_last.started) {
         yyjson_mut_val* last = yyjson_mut_obj(out);
         yyjson_mut_val* files = yyjson_mut_arr(out);

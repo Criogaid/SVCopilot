@@ -41,9 +41,9 @@ SvRenderResult sv_render_abort(void);
 
 /**
  * The synthesizer's count of synthesis jobs not yet done for the open project (the count the host's export waits
- * on), or -1 when the host cannot be read. Must run on UI thread.
+ * on). Returns NULL on success and an error if the count is unavailable. Must run on UI thread.
  */
-int sv_render_synth_pending(void);
+const char* sv_render_synth_pending(int* jobs);
 
 /** Whether an export is running (false when the host cannot be read). Must run on UI thread. */
 bool sv_render_busy(void);

@@ -274,7 +274,7 @@ def check_open_project():
 def check_render():
     bad_object = ('Invalid arguments: expected an object with "action" and, for "start", optional '
                   '"overwrite", "destination", "filename", "mixdown", "tracks" and "range".')
-    bad_action = 'Invalid arguments: "action" must be "start", "status", "wait" or "abort".'
+    bad_action = 'Invalid arguments: "action" must be "start", "status", "wait", "waitSynthesis" or "abort".'
     bad_overwrite = 'Invalid arguments: "overwrite" is a boolean and only goes with action "start".'
     bad_destination = 'Invalid arguments: "destination" is a folder path'
     bad_filename = 'Invalid arguments: "filename" is a file name without folder or extension'
@@ -333,7 +333,14 @@ def check_render():
                  for char in '<>:"/\\|?*')
     # 共用的 HTTP 超时也验证假宿主上的 wait 会及时返回。
     wrong_host = "This host build is not the verified"
-    cases.extend(({"action": action}, wrong_host) for action in ("start", "status", "abort", "wait"))
+    cases.extend(({"action": action}, wrong_host) for action in ("start", "status", "abort", "wait", "waitSynthesis"))
+    for value in (None, 0, -1, 301, True, "3", 1.5):
+        cases.append(({"action": "waitSynthesis", "timeoutSeconds": value}, "Invalid arguments: timeoutSeconds must be an integer"))
+    for option in ("overwrite", "range", "filename", "extra"):
+        cases.append(({"action": "waitSynthesis", option: False}, "Invalid arguments: waitSynthesis accepts only"))
+    for action in ("start", "status", "abort", "wait"):
+        cases.append(({"action": action, "timeoutSeconds": 15}, bad_object))
+    cases.extend(({"action": "waitSynthesis", "timeoutSeconds": n}, wrong_host) for n in (1, 300))
     cases.append(({"action": "start", "overwrite": True}, wrong_host))
     cases.extend([
         ({"action": "start", "destination": destination, "filename": filename}, wrong_host),
@@ -430,7 +437,8 @@ def main():
         assert schemas["sv_render"] == {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["start", "status", "wait", "abort"]},
+                "action": {"type": "string", "enum": ["start", "status", "wait", "waitSynthesis", "abort"]},
+                "timeoutSeconds": {"type": "integer", "minimum": 1, "maximum": 300},
                 "overwrite": {"type": "boolean"},
                 "destination": {"type": "string"},
                 "filename": {"type": "string"},

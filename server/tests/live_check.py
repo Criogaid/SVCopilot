@@ -1101,13 +1101,12 @@ def check_render(folder: Path, singer: str):
         assert type(jobs) is int and jobs >= 0, status
         return status
 
-    def wait_for_synthesis():
-        # 编辑后宿主还要一会儿才把合成任务入队。
-        time.sleep(0.5)
-        deadline = time.monotonic() + 180
-        while (status := render_status())["synthesisJobs"] and time.monotonic() < deadline:
-            time.sleep(0.1)
-        assert status["synthesisJobs"] == 0, status
+    def wait_for_synthesis(**options):
+        before = time.monotonic()
+        result = call_tool("sv_render", {"action": "waitSynthesis", **options})
+        assert result["ready"] is True and result["synthesisJobs"] == 0, result
+        assert 500 <= result["waitedMs"] <= (time.monotonic() - before) * 1000 + 30, result
+        assert render_status()["synthesisJobs"] == 0, result
 
     def start_export(filename, **arguments):
         started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
@@ -1125,6 +1124,8 @@ def check_render(folder: Path, singer: str):
         for path in paths:
             assert Path(path).stat().st_size > wav_header_bytes, status
 
+    assert render_status() == idle
+    wait_for_synthesis(timeoutSeconds=2)
     assert render_status() == idle
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": False}
     expect_refusal("sv_render", {"action": "start"}, "The project has no export folder.")

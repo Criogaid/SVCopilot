@@ -911,16 +911,65 @@ static ToolResult tool_extract_notes(yyjson_val* arguments) {
  * newly opened file, with no error (seen after an sv_eval edit, sv_save_project and an immediate open of the saved
  * file); the host's own export waits on the same count before it writes.
  */
-#define OPEN_SYNTH_WAIT_MS 180000
+#define SYNTH_WAIT_SECONDS 180
 /*
  * The host queues an edit's synthesis jobs about 90 ms after the edit (measured on 2.3.1.0), so a count of 0 right
  * after an sv_eval edit does not mean it is done: the count must stay 0 this long before the open goes ahead.
  */
-#define OPEN_SYNTH_SETTLE_MS 500
-#define OPEN_SYNTH_POLL_MS 100
+#define SYNTH_SETTLE_MS 500
+#define SYNTH_POLL_MS 100
+
+typedef struct {
+    int jobs;
+    const char* error;
+} SynthPoll;
 
 static void synth_pending_on_ui(void* param) {
-    *(int*)param = sv_render_synth_pending();
+    SynthPoll* poll = param;
+    poll->error = sv_render_synth_pending(&poll->jobs);
+}
+
+/* Each dispatch just samples the host. Only the HTTP worker sleeps. */
+static ToolResult wait_for_synthesis(int seconds, ULONGLONG* elapsed) {
+    ULONGLONG started = GetTickCount64(), idle_since = 0;
+    ULONGLONG limit = (ULONGLONG)seconds * 1000;
+    SynthPoll poll = { 0 };
+    for (;;) {
+        if (!ui_run(synth_pending_on_ui, &poll)) {
+            return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+        }
+        if (poll.error) return tool_error(poll.error);
+        ULONGLONG now = GetTickCount64();
+        *elapsed = now - started;
+        if (poll.jobs > 0) idle_since = 0;
+        else if (!idle_since) idle_since = now;
+        else if (now - idle_since >= SYNTH_SETTLE_MS && *elapsed <= limit) return (ToolResult){ 0 };
+        if (*elapsed >= limit) {
+            char message[224];
+            snprintf(message, sizeof(message), "Synthesis did not stay idle for %d ms within %d s (%d jobs at last "
+                     "check). No operation was started. Check sv_render status and retry.", SYNTH_SETTLE_MS, seconds, poll.jobs);
+            return tool_error(message);
+        }
+        DWORD remaining = (DWORD)(limit - *elapsed);
+        Sleep(remaining < SYNTH_POLL_MS ? remaining : SYNTH_POLL_MS);
+    }
+}
+
+static ToolResult tool_wait_synthesis(yyjson_val* arguments) {
+    yyjson_val* timeout = yyjson_obj_get(arguments, "timeoutSeconds");
+    if (yyjson_obj_size(arguments) != (timeout ? 2u : 1u)) {
+        return tool_error("Invalid arguments: waitSynthesis accepts only action and optional timeoutSeconds.");
+    }
+    if (timeout && (!yyjson_is_int(timeout) || yyjson_get_sint(timeout) < 1 || yyjson_get_sint(timeout) > 300)) {
+        return tool_error("Invalid arguments: timeoutSeconds must be an integer from 1 to 300.");
+    }
+    ULONGLONG elapsed;
+    ToolResult result = wait_for_synthesis(timeout ? (int)yyjson_get_sint(timeout) : SYNTH_WAIT_SECONDS, &elapsed);
+    if (result.is_error) return result;
+    char text[112];
+    snprintf(text, sizeof(text), "{\"ready\":true,\"synthesisJobs\":0,\"waitedMs\":%llu}", (unsigned long long)elapsed);
+    result.text = _strdup(text);
+    return result;
 }
 
 typedef struct {
@@ -965,27 +1014,9 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
 
     OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val),
                       .note_cleanup = note_cleanup };
-    ULONGLONG synth_started = GetTickCount64();
-    ULONGLONG idle_since = 0;   /* the first poll since the last positive count that read 0 */
-    int pending = 0;
-    for (;;) {
-        if (!ui_run(synth_pending_on_ui, &pending)) {
-            return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
-        }
-        ULONGLONG now = GetTickCount64();
-        if (pending < 0) break;   /* the host cannot be read: sv_project_open reports that itself */
-        if (pending > 0) idle_since = 0;
-        else if (!idle_since) idle_since = now;
-        else if (now - idle_since >= OPEN_SYNTH_SETTLE_MS) break;
-        if (now - synth_started >= OPEN_SYNTH_WAIT_MS) {
-            char message[256];
-            snprintf(message, sizeof(message), "The host is still synthesizing the open project (%d jobs left after "
-                     "%d s); opening now could leave edited groups with their old audio. Retry when sv_render "
-                     "status shows synthesisJobs 0.", pending, OPEN_SYNTH_WAIT_MS / 1000);
-            return tool_error(message);
-        }
-        Sleep(OPEN_SYNTH_POLL_MS);
-    }
+    ULONGLONG elapsed;
+    ToolResult settled = wait_for_synthesis(SYNTH_WAIT_SECONDS, &elapsed);
+    if (settled.is_error) return settled;
     if (!ui_run(open_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -1041,6 +1072,7 @@ static void render_call_on_ui(void* param) {
 
 static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* action_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "action") : NULL;
+    if (yyjson_equals_str(action_val, "waitSynthesis")) return tool_wait_synthesis(arguments);
     yyjson_val* overwrite_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "overwrite") : NULL;
     yyjson_val* destination_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "destination") : NULL;
     yyjson_val* filename_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "filename") : NULL;
@@ -1057,13 +1089,13 @@ static ToolResult tool_render(yyjson_val* arguments) {
     bool wait = action && strcmp(action, "wait") == 0;
     RenderCall call = { .action = RENDER_STATUS, .mixdown = -1, .track_count = -1 };
     if (!action) {
-        return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\" or \"abort\".");
+        return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\", \"waitSynthesis\" or \"abort\".");
     } else if (strcmp(action, "start") == 0) {
         call.action = RENDER_START;
     } else if (strcmp(action, "abort") == 0) {
         call.action = RENDER_ABORT;
     } else if (strcmp(action, "status") != 0 && !wait) {
-        return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\" or \"abort\".");
+        return tool_error("Invalid arguments: \"action\" must be \"start\", \"status\", \"wait\", \"waitSynthesis\" or \"abort\".");
     }
     if (overwrite_val && (call.action != RENDER_START || !yyjson_is_bool(overwrite_val))) {
         return tool_error("Invalid arguments: \"overwrite\" is a boolean and only goes with action \"start\".");
@@ -1315,10 +1347,13 @@ static const Tool g_tools[] = {
       "faster than the whole song (the host still finishes all pending synthesis first). "
       "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
       "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
-      "synthesisJobs counts the synthesis jobs not yet done, export or not). \"wait\" blocks until the export "
+      "synthesisJobs counts pending synthesis jobs, export or not). \"waitSynthesis\" waits for 500 ms of zero jobs "
+      "after edits (optional timeoutSeconds 1..300, default 180), returns {ready:true,synthesisJobs:0,waitedMs} "
+      "or errors on timeout or unknown count. It does not export. \"wait\" blocks until the export "
       "ends (at most 300 s) and then returns the status. \"abort\" stops a running export, as the panel's Abort button.",
       "{\"type\":\"object\",\"properties\":{"
-      "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"abort\"]},"
+      "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"waitSynthesis\",\"abort\"]},"
+      "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":300},"
       "\"overwrite\":{\"type\":\"boolean\"},"
       "\"destination\":{\"type\":\"string\"},"
       "\"filename\":{\"type\":\"string\"},"
