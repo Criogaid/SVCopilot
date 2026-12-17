@@ -10,6 +10,7 @@ for trackIndex = 1, project:getNumTracks() do
       notes = notes + reference:getTarget():getNumNotes()
     end
   end
-  tracks[trackIndex] = { name = track:getName(), groups = groups, notes = notes }
+  tracks[trackIndex] = { name = track:getName(), groups = groups, notes = notes,
+    displayOrder = track:getDisplayOrder(), instrumental = track:getGroupReference(1):isInstrumental() }
 end
 return { fileName = project:getFileName(), tracks = tracks }

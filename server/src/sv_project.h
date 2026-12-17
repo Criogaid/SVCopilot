@@ -11,6 +11,23 @@ typedef struct {
     bool lua_executed;   /* true when host Lua ran (the audio import opens its undo record through Lua) */
 } SvProjectResult;
 
+/** Snapshot on the UI thread. other_windows=-1 when no main window was found.
+    file_name=NULL when the project cannot be verified or read. Caller frees file_name. */
+typedef struct {
+    int other_windows;
+    bool enabled;
+    bool minimized;
+    char* file_name;
+    bool modified;
+} SvProjectStatus;
+SvProjectStatus sv_project_status(void);
+
+/** Resolved audio file name on the UI thread, or NULL if unknown. Caller frees the result. */
+char* sv_project_audio_path(int track_index);
+
+/** Check a copied UTF-8 path off the UI thread. 1=file, 0=missing or directory, -1=unknown. */
+int sv_audio_file_exists(const char* path);
+
 /**
  * Save the open project through the host's own File > Save routine. path=NULL saves to the project's
  * current file. Otherwise path must be an absolute .svp path in an existing folder outside the host's

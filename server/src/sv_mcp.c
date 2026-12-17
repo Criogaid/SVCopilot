@@ -283,11 +283,13 @@ typedef struct {
     DWORD ui_thread;
     char exe_path[MAX_PATH * 3];
     char product_version[32];
+    SvProjectStatus status;
 } HostInfo;
 
 static void host_info_on_ui(void* param) {
     HostInfo* info = (HostInfo*)param;
     info->ui_thread = GetCurrentThreadId();
+    info->status = sv_project_status();
 
     wchar_t path[MAX_PATH];
     if (!GetModuleFileNameW(NULL, path, MAX_PATH)) return;
@@ -308,7 +310,9 @@ static void host_info_on_ui(void* param) {
 }
 
 static ToolResult tool_host_info(yyjson_val* arguments) {
-    (void)arguments;
+    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments))) {
+        return tool_error("Invalid arguments: sv_host_info takes no parameters.");
+    }
     HostInfo info = { 0 };
     if (!ui_run(host_info_on_ui, &info)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
@@ -324,6 +328,18 @@ static ToolResult tool_host_info(yyjson_val* arguments) {
     yyjson_mut_obj_add_str(doc, root, "executable", info.exe_path);
     yyjson_mut_obj_add_str(doc, root, "productVersion", info.product_version);
     yyjson_mut_obj_add_str(doc, root, "imageBase", image_base);
+    if (info.status.other_windows >= 0) {
+        yyjson_mut_val* window = yyjson_mut_obj_add_obj(doc, root, "window");
+        yyjson_mut_obj_add_bool(doc, window, "enabled", info.status.enabled);
+        yyjson_mut_obj_add_bool(doc, window, "minimized", info.status.minimized);
+        yyjson_mut_obj_add_int(doc, window, "otherWindows", info.status.other_windows);
+    } else yyjson_mut_obj_add_null(doc, root, "window");
+    if (info.status.file_name) {
+        yyjson_mut_val* project = yyjson_mut_obj_add_obj(doc, root, "project");
+        yyjson_mut_obj_add_strcpy(doc, project, "fileName", info.status.file_name);
+        yyjson_mut_obj_add_bool(doc, project, "modified", info.status.modified);
+        free(info.status.file_name);
+    } else yyjson_mut_obj_add_null(doc, root, "project");
     ToolResult result = { yyjson_mut_write(doc, 0, NULL), false, false };
     yyjson_mut_doc_free(doc);
     return result;
@@ -347,15 +363,14 @@ extern const char sv_lua_check_project[];
 
 typedef struct {
     const char* source;
-    const char* args;     /* sv_eval only: JSON text of "args", or NULL */
-    bool is_eval;         /* sv_eval scripts get SVMCP.getVocalModeInherited's snapshot */
+    const char* args;     /* JSON text of "args", or NULL */
     SvLuaResult result;
 } LuaCall;
 
 static void lua_call_on_ui(void* param) {
     LuaCall* call = (LuaCall*)param;
     /* Read every group's vocalModeInherited in the same UI-thread turn, just before the script runs. */
-    char* inherited = call->is_eval ? sv_voice_inheritance_snapshot() : NULL;
+    char* inherited = sv_voice_inheritance_snapshot();
     call->result = sv_lua_run(call->source, call->args, inherited);
     free(inherited);
     if (!call->result.deferred) return;
@@ -388,38 +403,50 @@ static ToolResult run_lua_call(LuaCall* call) {
     return result;
 }
 
-static ToolResult run_lua_tool(const char* source) {
-    LuaCall call = { source, NULL, false, { NULL, false, false, NULL } };
-    return run_lua_call(&call);
-}
+typedef struct {
+    bool overview;
+    SvLuaResult result;
+    yyjson_mut_doc* doc;
+} ProjectReport;
 
-static ToolResult tool_project_overview(yyjson_val* arguments) {
-    (void)arguments;
-    return run_lua_tool(sv_lua_project_overview);
-}
-
-/* sv_check_project：Lua 检查之后，在同一次界面线程调用里原生读取设了组级声线的组的 vocalModeInherited，
-   以及有音符的组（或其轨道）是否绑定了歌手。 */
-static void check_project_on_ui(void* param) {
-    LuaCall* call = (LuaCall*)param;
-    call->result = sv_lua_run(sv_lua_check_project, NULL, NULL);
+/* 同一次 UI 派发里取得轨道、组和宿主解析的路径，文件系统检查留给 HTTP 线程。 */
+static void project_report_on_ui(void* param) {
+    ProjectReport* call = param;
+    call->result = sv_lua_run(call->overview ? sv_lua_project_overview : sv_lua_check_project, NULL, NULL);
     if (!call->result.ok) return;
     yyjson_doc* parsed = yyjson_read(call->result.text, strlen(call->result.text), 0);
     yyjson_mut_doc* doc = yyjson_doc_mut_copy(parsed, NULL);
     yyjson_doc_free(parsed);
-    yyjson_mut_val* root = doc ? yyjson_mut_doc_get_root(doc) : NULL;
-    yyjson_mut_val* findings = root ? yyjson_mut_obj_get(root, "findings") : NULL;
-    yyjson_mut_val* summary = root ? yyjson_mut_obj_get(root, "summary") : NULL;
-    yyjson_mut_val* groups = root ? yyjson_mut_obj_remove_key(root, "modeGroups") : NULL;
-    yyjson_mut_val* sung = root ? yyjson_mut_obj_remove_key(root, "sungGroups") : NULL;
+    yyjson_mut_val* root = yyjson_mut_doc_get_root(doc);
+    yyjson_mut_val* tracks = yyjson_mut_obj_get(root, call->overview ? "tracks" : "audioTracks");
+    if (!yyjson_mut_is_arr(tracks)) {
+        yyjson_mut_doc_free(doc);
+        return;
+    }
+    size_t index, count;
+    yyjson_mut_val* item;
+    yyjson_mut_arr_foreach(tracks, index, count, item) {
+        if (call->overview && !yyjson_mut_get_bool(yyjson_mut_obj_get(item, "instrumental"))) continue;
+        int track = call->overview ? (int)index + 1 : (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
+        char* path = sv_project_audio_path(track);
+        if (path) yyjson_mut_obj_add_strcpy(doc, item, "audioPath", path);
+        else yyjson_mut_obj_add_null(doc, item, "audioPath");
+        free(path);
+    }
+    if (call->overview) {
+        call->doc = doc;
+        return;
+    }
+    yyjson_mut_val* findings = yyjson_mut_obj_get(root, "findings");
+    yyjson_mut_val* summary = yyjson_mut_obj_get(root, "summary");
+    yyjson_mut_val* groups = yyjson_mut_obj_remove_key(root, "modeGroups");
+    yyjson_mut_val* sung = yyjson_mut_obj_remove_key(root, "sungGroups");
     if (!findings || !summary || !yyjson_mut_is_arr(groups) || !yyjson_mut_is_arr(sung)) {
         yyjson_mut_doc_free(doc);
         return;
     }
     int64_t warnings = yyjson_mut_get_sint(yyjson_mut_obj_get(summary, "warnings"));
     bool unverified = false;
-    size_t index, count;
-    yyjson_mut_val* item;
     yyjson_mut_arr_foreach(groups, index, count, item) {
         int track = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
         int group = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "group"));
@@ -458,24 +485,72 @@ static void check_project_on_ui(void* param) {
     yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "warnings"), yyjson_mut_sint(doc, warnings));
     yyjson_mut_obj_add_bool(doc, summary, "inheritanceChecked", !unverified);
     yyjson_mut_obj_add_bool(doc, summary, "singersChecked", !singers_unverified);
-    char* text = yyjson_mut_write(doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL);
-    yyjson_mut_doc_free(doc);
-    if (text) {
-        free(call->result.text);
-        call->result.text = text;
+    call->doc = doc;
+}
+
+static void check_audio_files(yyjson_mut_doc* doc, bool overview) {
+    yyjson_mut_val* root = yyjson_mut_doc_get_root(doc);
+    yyjson_mut_val* tracks = overview ? yyjson_mut_obj_get(root, "tracks") : yyjson_mut_obj_remove_key(root, "audioTracks");
+    yyjson_mut_val* findings = yyjson_mut_obj_get(root, "findings");
+    bool checked = true;
+    int warnings = 0;
+    size_t index, count;
+    yyjson_mut_val* item;
+    yyjson_mut_arr_foreach(tracks, index, count, item) {
+        yyjson_mut_val* path = yyjson_mut_obj_get(item, "audioPath");
+        if (!path) continue;
+        int exists = sv_audio_file_exists(yyjson_mut_get_str(path));
+        if (overview) {
+            if (exists < 0) yyjson_mut_obj_add_null(doc, item, "audioExists");
+            else yyjson_mut_obj_add_bool(doc, item, "audioExists", exists);
+            continue;
+        }
+        if (exists == 1) continue;
+        if (exists < 0) checked = false;
+        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
+        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
+        yyjson_mut_obj_add_str(doc, f, "code", exists == 0 ? "missing_audio" : "audio_unverified");
+        yyjson_mut_obj_add_int(doc, f, "track", yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track")));
+        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
+        yyjson_mut_obj_add_val(doc, f, "audioPath", yyjson_mut_val_mut_copy(doc, path));
+        yyjson_mut_obj_add_str(doc, f, "message", exists == 0 ? "the audio track's file is missing or is a directory"
+                                                             : "could not resolve or check the audio track's file");
+        warnings++;
+    }
+    if (!overview) {
+        yyjson_mut_val* summary = yyjson_mut_obj_get(root, "summary");
+        int64_t total = yyjson_mut_get_sint(yyjson_mut_obj_get(summary, "warnings")) + warnings;
+        yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "warnings"), yyjson_mut_sint(doc, total));
+        yyjson_mut_obj_add_bool(doc, summary, "audioChecked", checked);
     }
 }
 
-static ToolResult tool_check_project(yyjson_val* arguments) {
-    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments) != 0)) {
-        return tool_error("Invalid arguments: sv_check_project takes no parameters.");
-    }
-    LuaCall call = { NULL, NULL, false, { NULL, false, false, NULL } };
-    if (!ui_run(check_project_on_ui, &call)) {
+static ToolResult project_report(bool overview) {
+    ProjectReport call = { .overview = overview };
+    if (!ui_run(project_report_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
-    ToolResult result = { call.result.text, !call.result.ok, call.result.executed };
-    return result;
+    if (!call.result.ok) return (ToolResult){ call.result.text, true, call.result.executed };
+    free(call.result.text);
+    if (call.doc) check_audio_files(call.doc, overview);
+    char* text = call.doc ? yyjson_mut_write(call.doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL) : NULL;
+    yyjson_mut_doc_free(call.doc);
+    if (!text) return (ToolResult){ _strdup("Could not construct the project report."), true, true };
+    return (ToolResult){ text, false, true };
+}
+
+static ToolResult tool_project_overview(yyjson_val* arguments) {
+    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments))) {
+        return tool_error("Invalid arguments: sv_project_overview takes no parameters.");
+    }
+    return project_report(true);
+}
+
+static ToolResult tool_check_project(yyjson_val* arguments) {
+    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments))) {
+        return tool_error("Invalid arguments: sv_check_project takes no parameters.");
+    }
+    return project_report(false);
 }
 
 /* "args" is handed to the script as JSON text and decoded there into SVMCP.args. */
@@ -502,7 +577,7 @@ static ToolResult tool_eval(yyjson_val* arguments) {
         return tool_error("Invalid arguments: \"args\" must be under 16 MiB as JSON; "
                           "pass large data in a file read with SVMCP.readJson.");
     }
-    LuaCall call = { yyjson_get_str(source), args_text, true, { NULL, false, false, NULL } };
+    LuaCall call = { .source = yyjson_get_str(source), .args = args_text };
     ToolResult result = run_lua_call(&call);
     free(args_text);
     return result;
@@ -1077,17 +1152,19 @@ static ToolResult tool_render(yyjson_val* arguments) {
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
-      "executable path, product version and image base. Read-only.",
+      "executable path, product version, image base, window {enabled,minimized,otherWindows (count)} and "
+      "project {fileName,modified}. Unknown window or project is null. Inline dialogs may not be detected. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_host_info },
     { "sv_project_overview",
       "Read the project open in Synthesizer V: its file name and, for each track, the name and the "
-      "number of groups and notes. Read-only.",
+      "number of groups and notes, displayOrder (1-based), instrumental and, for audio tracks, resolved "
+      "audioPath and audioExists (null if unknown). Tracks stay in 1-based project index order. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_project_overview },
     { "sv_check_project",
       "Check the open project against the tuning guide's self-check list and return findings (severity warning or info). "
-      "Warnings: groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and "
+      "Warnings: missing or unverified audio files, groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and "
       "groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the "
       "group or its track. Infos: several phrases in one group (with the notes they break after), notes in "
       "a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, "
@@ -1102,7 +1179,8 @@ static const Tool g_tools[] = {
       "so a saved script can be reused with different inputs. The script also gets an SVMCP table: "
       "setVocalModeInherited/getVocalModeInherited, readJson/writeJson (exchange data files with outside tools), "
       "track/group (find by name), refs/indexOf, pitchFrames (the host's computed pitch on a grid aligned to project "
-      "time 0) and beats/toBeats/toSeconds/fromSeconds; see docs/sv-lua-api.md.",
+      "time 0) and beats/toBeats/toSeconds/fromSeconds. Replace a tempo mark by removing it before adding "
+      "at the same position, including beat 0. See docs/sv-lua-api.md.",
       "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"args\":{\"type\":\"object\"}},"
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },

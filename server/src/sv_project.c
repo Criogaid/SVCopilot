@@ -368,6 +368,33 @@ static void free_audio_paths(AudioPathChange* changes, int count) {
 
 static char* wide_to_utf8(const wchar_t* text);
 
+char* sv_project_audio_path(int track_index) {
+    if (verify_project_host() || !audio_layout_verified()) return NULL;
+    const char** field;
+    wchar_t* path = malloc(PATH_MAX_UTF8 * sizeof(*path));
+    char* result = path && audio_path(track_index, &field, path) && field && path[0] ? wide_to_utf8(path) : NULL;
+    free(path);
+    return result;
+}
+
+int sv_audio_file_exists(const char* path) {
+    if (!path) return -1;
+    int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+    wchar_t* wide = size ? malloc((size_t)size * sizeof(*wide)) : NULL;
+    if (!wide) return -1;
+    int exists = -1;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, size)) {
+        DWORD attributes = GetFileAttributesW(wide);
+        if (attributes != INVALID_FILE_ATTRIBUTES) exists = !(attributes & FILE_ATTRIBUTE_DIRECTORY);
+        else {
+            DWORD error = GetLastError();
+            if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) exists = 0;
+        }
+    }
+    free(wide);
+    return exists;
+}
+
 /* Preserve relative paths when possible, including missing files. A different drive or a path
    beyond PathRelativePathToW's MAX_PATH contract requires an absolute name. */
 static const char* plan_audio_paths(const wchar_t* target, wchar_t* absolute, AudioPathChange** out, int* count,
@@ -827,17 +854,21 @@ static long long window_area(HWND window) {
     return (long long)(r->right - r->left) * (r->bottom - r->top);
 }
 
-/* Whether the host shows a window besides its main one, such as a question it asks before opening a file (its
-   drop shadows are untitled windows and are skipped). The main window is the largest titled top-level window of
-   the UI thread. The first other window's title goes to title as UTF-8. Must run on UI thread. */
-static bool host_dialog_shown(char* title) {
-    WindowScan scan = { .count = 0 };
-    EnumThreadWindows(GetCurrentThreadId(), collect_titled_window, (LPARAM)&scan);
-    if (scan.count < 2) return false;
+/* The main window is the largest titled top-level window of this UI thread. Skip untitled drop shadows. */
+static int scan_windows(WindowScan* scan) {
+    scan->count = 0;
+    EnumThreadWindows(GetCurrentThreadId(), collect_titled_window, (LPARAM)scan);
     int main = 0;
-    for (int i = 1; i < scan.count; i++) {
-        if (window_area(scan.windows[i]) > window_area(scan.windows[main])) main = i;
+    for (int i = 1; i < scan->count; i++) {
+        if (window_area(scan->windows[i]) > window_area(scan->windows[main])) main = i;
     }
+    return main;
+}
+
+static bool host_dialog_shown(char* title) {
+    WindowScan scan;
+    int main = scan_windows(&scan);
+    if (scan.count < 2) return false;
     wchar_t wide[128];
     GetWindowTextW(scan.windows[main == 0 ? 1 : 0], wide, 128);
     if (!WideCharToMultiByte(CP_UTF8, 0, wide, -1, title, WINDOW_TITLE_UTF8, NULL, NULL)) title[0] = '\0';
@@ -861,6 +892,34 @@ static bool current_undo_mark(const uint8_t* doc, uintptr_t* mark) {
         }
     }
     return true;
+}
+
+static bool project_modified(const uint8_t* doc, bool* modified) {
+    uintptr_t mark;
+    if (!current_undo_mark(doc, &mark)) return false;
+    *modified = mark != *(const uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK);
+    return true;
+}
+
+SvProjectStatus sv_project_status(void) {
+    WindowScan scan;
+    int main = scan_windows(&scan);
+    SvProjectStatus status = { .other_windows = scan.count - 1 };
+    if (scan.count) {
+        status.enabled = IsWindowEnabled(scan.windows[main]);
+        status.minimized = IsIconic(scan.windows[main]);
+    }
+    if (verify_project_host()) return status;
+    uint8_t* doc = open_document();
+    if (!doc || !project_modified(doc, &status.modified)) return status;
+    uint8_t* project = *(uint8_t**)(doc + DOCUMENT_FIELD_PROJECT);
+    if (!project || !sv_host_readable(project, PROJECT_FIELD_FILE + sizeof(void*))) return status;
+    wchar_t* path = malloc(PATH_MAX_UTF8 * sizeof(*path));
+    if (path && host_string_to_wide(*(const char**)(project + PROJECT_FIELD_FILE), path, PATH_MAX_UTF8)) {
+        status.file_name = wide_to_utf8(path);
+    }
+    free(path);
+    return status;
 }
 
 /* A version-1 project keeps voice settings (loudness, tension, ..., vocal mode) on each track's main reference,
@@ -1076,9 +1135,8 @@ static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool di
         return project_error(message);
     }
 
-    uintptr_t mark;
-    if (!current_undo_mark(doc, &mark)) return project_error("Could not read the open project's undo history from the host.");
-    bool unsaved = mark != *(const uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK);
+    bool unsaved;
+    if (!project_modified(doc, &unsaved)) return project_error("Could not read the open project's undo history from the host.");
     if (unsaved && !discard_changes) {
         return project_error("The open project has unsaved changes. Save it first with sv_save_project, "
                              "or pass discardChanges=true to drop them.");

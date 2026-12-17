@@ -75,6 +75,12 @@ def check_protocol(host):
     info = json.loads(result["content"][0]["text"])
     assert info["pid"] == host.pid
     assert info["uiThreadId"] > 0
+    assert info["project"] is None, info
+    assert "window" in info
+    for name in ("sv_host_info", "sv_project_overview"):
+        rejected = call(name, {"extra": 1})["result"]
+        assert rejected["isError"] and not rejected["_meta"]["sv-mcp/luaExecuted"], rejected
+        assert f"{name} takes no parameters" in rejected["content"][0]["text"], rejected
     assert Path(info["executable"]).name == "synthv-studio.exe"
 
     assert "error" in call("nope")

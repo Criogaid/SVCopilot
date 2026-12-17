@@ -1,13 +1,12 @@
 -- 工具 sv_check_project：只读，按 docs/sv-tuning-guide.md 的自检清单检查工程。
--- 返回 { summary, findings, modeGroups, sungGroups }；modeGroups 列出设了组级声线的非主组，sungGroups 列出有音符的组。
--- DLL 随后原生读取 vocalModeInherited 和歌手绑定，补充 inherited_modes_ignored、no_singer，并删除这两个字段。
+-- DLL 用 modeGroups、sungGroups、audioTracks 核对声线继承、歌手绑定和音频文件，随后删除这三个内部字段。
 local Q = SV.QUARTER
 -- Steps seen in the reference projects (docs/sv-tuning-guide.md section 2): the author's 0/20/25/50/80/100/150
 -- plus the community projects' 5/15/30/35/60/70.
 local MODE_STEPS = { [0] = true, [5] = true, [15] = true, [20] = true, [25] = true, [30] = true, [35] = true,
   [50] = true, [60] = true, [70] = true, [80] = true, [100] = true, [150] = true }
 local project = SV:getProject()
-local findings, modeGroups, sungGroups = {}, {}, {}
+local findings, modeGroups, sungGroups, audioTracks = {}, {}, {}, {}
 local warnings, infos = 0, 0
 
 local function beats(b) return math.floor(b / Q * 1000 + 0.5) / 1000 end
@@ -23,6 +22,9 @@ end
 for ti = 1, project:getNumTracks() do
   local track = project:getTrack(ti)
   local tname = track:getName()
+  if track:getGroupReference(1):isInstrumental() then
+    audioTracks[#audioTracks + 1] = { track = ti, trackName = tname }
+  end
   local ok, pan = pcall(function() return track:getMixer():getPan() end)
   if ok and type(pan) == "number" and math.abs(pan) > 1e-6 then
     add("info", "pan_nonzero", ti, tname, nil, nil, "pan is " .. pan .. "; reference projects keep every vocal track at 0 and pan in the DAW")
@@ -114,4 +116,4 @@ for ti = 1, project:getNumTracks() do
 end
 
 return { summary = { warnings = warnings, infos = infos }, findings = findings, modeGroups = modeGroups,
-  sungGroups = sungGroups }
+  sungGroups = sungGroups, audioTracks = audioTracks }

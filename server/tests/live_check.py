@@ -499,7 +499,10 @@ return offset
     actual_offset = eval_lua(reference_source + "return ref:getTimeOffset()")
     assert actual_offset == expected_offset, (expected_offset, actual_offset)
 
+    track = call_tool("sv_project_overview")["tracks"][track_index - 1]
+    assert track["instrumental"] and track["audioExists"] and Path(track["audioPath"]) == audio_path, track
     report = call_tool("sv_check_project")
+    assert report["summary"]["audioChecked"] is True, report
     assert isinstance(report["findings"], list), report
     assert all(entry["track"] != track_index and entry["trackName"] != track_name
                for entry in report["findings"]), report
@@ -531,6 +534,7 @@ project:getTrack(1):setName({})
         saved = json.loads(result["content"][0]["text"])
         assert saved["savedAs"] is saved_as and Path(saved["path"]) == target, (arguments, saved)
         assert eval_lua(file_name_source) == saved["path"], saved
+        assert call_tool("sv_host_info")["project"] == {"fileName": saved["path"], "modified": False}
         return saved["path"]
 
     def saved_track_name(path):
@@ -608,7 +612,40 @@ def check_relocated_audio(folder):
     with wave.open(export["files"][0], "rb") as wav:
         pcm = wav.readframes(wav.getnframes())
         assert any(8 <= v < 128 for v in pcm[wav.getsampwidth() - 1::wav.getsampwidth()]), "Reopened audio is silent"
-    print("  relocated audio playback check passed")
+    backing = folder / "media" / "伴奏.wav"
+    tracks = call_tool("sv_project_overview")["tracks"]
+    index = next(i for i, t in enumerate(tracks) if t["name"] == "SaveAs BGM")
+    assert Path(tracks[index]["audioPath"]) == backing and tracks[index]["audioExists"] is True, tracks
+    moved = backing.rename(backing.with_suffix(".moved"))
+    try:
+        assert call_tool("sv_project_overview")["tracks"][index]["audioExists"] is False
+        report = call_tool("sv_check_project")
+        missing = [f for f in report["findings"] if f["code"] == "missing_audio"]
+        assert len(missing) == 1 and missing[0]["track"] == index + 1, report
+        assert Path(missing[0]["audioPath"]) == backing and missing[0]["trackName"] == "SaveAs BGM", missing
+        assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"])
+    finally:
+        moved.rename(backing)
+    assert call_tool("sv_host_info")["project"]["modified"] is False
+    print("  relocated audio playback and missing file checks passed")
+
+
+def check_initial_tempo():
+    observed = eval_lua("""
+local project = SV:getProject()
+local axis = project:getTimeAxis()
+project:newUndoRecord()
+assert(axis:removeTempoMark(0))
+axis:addTempoMark(0, 121)
+assert(axis:removeMeasureMark(0))
+axis:addMeasureMark(0, 3, 4)
+return { bpm = axis:getTempoMarkAt(0).bpm, seconds = axis:getSecondsFromBlick(121 * SV.QUARTER),
+         measure = axis:getMeasureAt(3 * SV.QUARTER) }
+""")
+    assert observed["bpm"] == 121 and math.isclose(observed["seconds"], 60), observed
+    assert observed["measure"] == 1, observed
+    assert call_tool("sv_host_info")["project"]["modified"] is True
+    print("  beat-zero tempo and meter checks passed")
 
 
 def check_open_project(folder):
@@ -1295,6 +1332,10 @@ def check(host, folder):
     installed = wait_for_singers()
     print("  overview:", overview)
     assert isinstance(overview["fileName"], str)
+    info = call_tool("sv_host_info")
+    assert info["project"] == {"fileName": overview["fileName"], "modified": False}, info
+    assert isinstance(info["window"]["enabled"], bool) and isinstance(info["window"]["minimized"], bool), info
+    assert info["window"]["otherWindows"] >= 0, info
     assert len(overview["tracks"]) >= 1 and isinstance(overview["tracks"][0]["name"], str)
 
     assert eval_lua("return 7") == 7
@@ -1345,6 +1386,9 @@ return project:addTrack(track)
 """)
         before = call_tool("sv_project_overview")["tracks"][track_index - 1]
         assert before["name"] == track_name, before
+        assert before["instrumental"] is False and before["displayOrder"] == 1, before
+        assert "audioPath" not in before and "audioExists" not in before
+        assert call_tool("sv_host_info")["project"]["modified"] is True
         track = {"trackIndex": track_index}
         try:
             call_tool("sv_set_singer", {**track, "singer": "__nonexistent_singer__"})
@@ -1418,6 +1462,7 @@ def main():
             check_render(temp_dir, singer)
             check_phoneme_timing(singer)
             check_relocated_audio(temp_dir)
+            check_initial_tempo()
             assert host.poll() is None, f"host exited with {host.returncode} during the check"
         finally:
             code = stop_host(host)

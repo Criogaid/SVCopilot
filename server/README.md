@@ -30,6 +30,10 @@
 
 读取用 `SVMCP.getVocalModeInherited(ref)`：每次 `sv_eval` 运行前，DLL 在同一次界面线程调用里用 `sv_voice_inheritance_snapshot` 原生读出全部组引用的 `vocalModeInherited`，以 “轨道 组 0/1” 文本交给包装脚本；包装脚本在用户脚本运行前按引用签名（与 `indexOf` 相同）建表。脚本里已请求过 `setVocalModeInherited` 的引用返回请求值，本脚本新建或移动过的引用报错，请在下一次 `sv_eval` 里读。
 
+`sv_host_info` 的 `project` 返回 `fileName` 和 `modified`，后者和 `sv_open_project` 使用同一撤销记录标记。新建未命名工程的文件名为空字符串。`window` 返回主窗口是否可用、是否最小化和其他可见带标题窗口数（`enabled`、`minimized`、`otherWindows`）。无法读取时对应对象为 `null`。窗口可用仍可能有内嵌对话框，拿不准时用 `tools.host_window` 查看宿主截图。
+
+`sv_project_overview` 的轨道数组仍按工程索引排列，`displayOrder` 是从 1 起算的界面顺序。`instrumental=true` 的轨道另给出宿主解析的绝对路径 `audioPath` 和文件是否存在 `audioExists`。无法确认的字段为 `null`。`sv_check_project` 对缺失文件或目录报 `missing_audio`，路径无法解析或无权检查时另报 `audio_unverified` 并将 `summary.audioChecked` 置为 false。文件检查在 UI 线程外进行，只确认文件存在，能否解码、是否出声仍需渲染核验。
+
 `sv_check_project` 的 Lua 部分另返回有音符的组列表，DLL 用宿主的 `NoteGroupReference` 声库解析函数（与 `sv_list_singers` 相同）逐组检查：组自己或其轨道主组都没有声库名时报 `no_singer` 警告（宿主不会合成这些音符），`summary.singersChecked` 表示是否全部读到。
 
 ## 构建与检查
