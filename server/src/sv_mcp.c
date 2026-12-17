@@ -1335,7 +1335,7 @@ static const Tool g_tools[] = {
       "notes is empty and pending is 0), and phonemes is empty while the group has no singer. Retry until computed is "
       "true, pending is 0 and notes has one entry per note of the group, and read again after any edit. Like Lua "
       "getPhonemesForGroup, it reads each note's first syllable only. Pass trackIndex and optional groupIndex "
-      "(default 1), or groups alone (1..256 such targets). A batch returns {groups:[...]} in request order "
+      "(default 1), or groups alone (1..256 targets, at most 1048576 notes total). A batch returns {groups:[...]} in request order "
       "from one UI dispatch. An invalid target fails the batch. After edits use sv_render waitSynthesis first.",
       "{\"type\":\"object\",\"properties\":{" TIMING_FIELDS ","
       "\"groups\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{"

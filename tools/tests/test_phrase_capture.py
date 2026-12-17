@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.phrase_capture import capture
+from tools.phrase_capture import capture, timing_batches
 from tools.phrase_review import captions, read
 
 PID = {"pid": 21}
@@ -47,6 +47,12 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual([c.args[1] for c in call.call_args_list if c.args[0] == "sv_phoneme_timing"],
                          [{"groups": [{"trackIndex": 3, "groupIndex": 3}, {"trackIndex": 3, "groupIndex": 4}]}])
         self.assertEqual(call.call_args_list[1].args, ("sv_render", {"action": "waitSynthesis"}))
+
+    def test_note_budget_splits_before_group_count_limit(self):
+        self.assertEqual(list(timing_batches([1_048_575, 1, 7, 12])), [(0, 2), (2, 4)])
+        self.assertEqual(list(timing_batches([4097] * 256)), [(0, 255), (255, 256)])
+        with self.assertRaises(ValueError):
+            list(timing_batches([1_048_577]))
 
     def test_large_capture_splits_at_the_protocol_limit(self):
         source, output, call = self.files()

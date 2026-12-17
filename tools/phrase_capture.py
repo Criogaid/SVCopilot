@@ -2,12 +2,15 @@
 
 import argparse
 import json
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from tools.host_session import call_tool
 from tools.phrase_review import captions, group_keys, read
 
-BATCH_SIZE = 256  # sv_phoneme_timing.groups 的 MCP 上限。
+# sv_phoneme_timing 限制整批的引用数和音符总数。
+BATCH_SIZE = 256
+BATCH_NOTES = 1 << 20
 
 # 在同一次只读调用里建立索引。主组、空组和音频组占用下标，但不在 read_groups 的采集结果中。
 INDEX = """
@@ -28,6 +31,19 @@ for _, name in ipairs(SVMCP.args.tracks) do
 end
 return {path=SV:getProject():getFileName(), groups=rows}
 """
+
+
+def timing_batches(note_counts: Sequence[int]) -> Iterator[tuple[int, int]]:
+    start = total = 0
+    for i, count in enumerate(note_counts):
+        if count > BATCH_NOTES:
+            raise ValueError(f"第 {i + 1} 个组的音符数超出单批上限 {BATCH_NOTES}，请拆分该组")
+        if i - start == BATCH_SIZE or total + count > BATCH_NOTES:
+            yield start, i
+            start, total = i, 0
+        total += count
+    if start < len(note_counts):
+        yield start, len(note_counts)
 
 
 def capture(source: Path, destination: Path):
@@ -52,8 +68,8 @@ def capture(source: Path, destination: Path):
         targets.append({k: row[k] for k in ("trackIndex", "groupIndex")})
 
     phones = {}
-    for start in range(0, len(targets), BATCH_SIZE):
-        batch = targets[start:start + BATCH_SIZE]
+    for start, end in timing_batches([len(g["notes"]) for g in groups]):
+        batch = targets[start:end]
         results = call_tool("sv_phoneme_timing", {"groups": batch})["groups"]
         if len(results) != len(batch):
             raise RuntimeError("批量音素结果数量与请求不一致，未写出音素表")
