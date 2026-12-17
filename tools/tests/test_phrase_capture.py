@@ -19,10 +19,21 @@ def index(lyric: str = "に"):
         dict(g, lyrics=[lyric], trackIndex=3, groupIndex=i) for i, g in enumerate(ROWS, 3)]}
 
 
-def timing(t: float, consonant: str = "n"):
-    return {"computed": True, "pending": 0, "notes": [{"onset": 0, "duration": 9, "phonemes": [
-        {"symbol": consonant, "start": t, "end": t + .1},
-        {"symbol": "i", "start": t + .1, "end": t + .2}]}]}
+def timing(t: float, consonant: str = "n", *, consonant_end: float | None = None):
+    return {
+        "computed": True,
+        "pending": 0,
+        "notes": [
+            {
+                "onset": 0,
+                "duration": 9,
+                "phonemes": [
+                    {"symbol": consonant, "start": t, "end": t + 0.1 if consonant_end is None else consonant_end},
+                    {"symbol": "i", "start": t + 0.1, "end": t + 0.2},
+                ],
+            }
+        ],
+    }
 
 
 def batch(*rows):
@@ -47,6 +58,24 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual([c.args[1] for c in call.call_args_list if c.args[0] == "sv_phoneme_timing"],
                          [{"groups": [{"trackIndex": 3, "groupIndex": 3}, {"trackIndex": 3, "groupIndex": 4}]}])
         self.assertEqual(call.call_args_list[1].args, ("sv_render", {"action": "waitSynthesis"}))
+
+    def test_consonant_before_project_zero_preserves_signed_model_times(self):
+        source, output, call = self.files()
+        call.side_effect = [PID, READY, index(), batch(timing(-0.125), timing(5)), index(), PID]
+        capture(source, output)
+        notes = captions(read(source), read(output))["和声"]
+        self.assertEqual(notes[10].start, -0.125)
+        self.assertAlmostEqual(notes[10].phones[0][2], -0.025)
+
+    def test_signed_times_still_reject_nonfinite_and_reversed_boundaries(self):
+        for end in (float("nan"), float("inf"), True, -0.2):
+            with self.subTest(end=end):
+                source, output, call = self.files()
+                row = timing(-0.125, consonant_end=end)
+                call.side_effect = [PID, READY, index(), batch(row, timing(5)), index(), PID]
+                with self.assertRaises(ValueError):
+                    capture(source, output)
+                self.assertFalse(output.exists())
 
     def test_note_budget_splits_before_group_count_limit(self):
         self.assertEqual(list(timing_batches([1_048_575, 1, 7, 12])), [(0, 2), (2, 4)])

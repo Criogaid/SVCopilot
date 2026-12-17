@@ -34,8 +34,15 @@ def fields(obj: object, required: tuple[str, ...], optional: tuple[str, ...] = (
     return obj
 
 
+def finite_seconds(value: object) -> float:
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+        raise ValueError(f"时间或容差必须为有限数值，实际为 {value!r}")
+    return value
+
+
 def seconds(value: object) -> float:
-    if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0:
+    value = finite_seconds(value)
+    if value < 0:
         raise ValueError(f"时间或容差必须为非负有限数值，实际为 {value!r}")
     return value
 
@@ -103,7 +110,10 @@ def captions(groups: dict[str, list[Group]], phones: dict[str, list[TimedNote]])
                 raise ValueError(f"音素表与音符的时间不匹配：{name} / {onset}")
             if timed["phonemes"] is None:
                 raise ValueError(f"音素尚未合成：{name} / {onset}")
-            parts = tuple((p["symbol"], seconds(p["start"]), seconds(p["end"])) for p in timed["phonemes"])
+            # 第一拍起唱时，辅音可能完整地落在工程零点之前。
+            parts = tuple(
+                (p["symbol"], finite_seconds(p["start"]), finite_seconds(p["end"])) for p in timed["phonemes"]
+            )
             if "phonemes" in note and (not isinstance(note["phonemes"], str)
                                        or note["phonemes"].split() != [s for s, _, _ in parts]):
                 raise ValueError(f"音素表与采集到的发音不匹配：{name} / {onset}")
