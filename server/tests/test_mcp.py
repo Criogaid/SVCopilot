@@ -381,6 +381,7 @@ def check_render():
 
 
 def main():
+    subprocess.run([str(ROOT / "build" / "test_synth_wait.exe")], check=True)
     with FakeHost() as host:
         check_protocol(host)
         tools = list_tools()

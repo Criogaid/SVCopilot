@@ -25,6 +25,7 @@
 #include "sv_voice.h"
 #include "sv_project.h"
 #include "sv_render.h"
+#include "sv_synth_wait.h"
 
 #define MCP_PORT 28765
 #define MCP_PATH "/mcp"
@@ -938,12 +939,6 @@ static ToolResult tool_extract_notes(yyjson_val* arguments) {
  * file); the host's own export waits on the same count before it writes.
  */
 #define SYNTH_WAIT_SECONDS 180
-/*
- * The host queues an edit's synthesis jobs about 90 ms after the edit (measured on 2.3.1.0), so a count of 0 right
- * after an sv_eval edit does not mean it is done: the count must stay 0 this long before the open goes ahead.
- */
-#define SYNTH_SETTLE_MS 500
-#define SYNTH_POLL_MS 100
 
 typedef struct {
     int jobs;
@@ -957,7 +952,8 @@ static void synth_pending_on_ui(void* param) {
 
 /* Each dispatch just samples the host. Only the HTTP worker sleeps. */
 static ToolResult wait_for_synthesis(int seconds, ULONGLONG* elapsed) {
-    ULONGLONG started = GetTickCount64(), idle_since = 0;
+    ULONGLONG started = GetTickCount64();
+    SvSynthWindow window = { 0 };
     ULONGLONG limit = (ULONGLONG)seconds * 1000;
     SynthPoll poll = { 0 };
     for (;;) {
@@ -967,9 +963,7 @@ static ToolResult wait_for_synthesis(int seconds, ULONGLONG* elapsed) {
         if (poll.error) return tool_error(poll.error);
         ULONGLONG now = GetTickCount64();
         *elapsed = now - started;
-        if (poll.jobs > 0) idle_since = 0;
-        else if (!idle_since) idle_since = now;
-        else if (now - idle_since >= SYNTH_SETTLE_MS && *elapsed <= limit) return (ToolResult){ 0 };
+        if (sv_synth_settled(&window, now, poll.jobs) && *elapsed <= limit) return (ToolResult){ 0 };
         if (*elapsed >= limit) {
             char message[224];
             snprintf(message, sizeof(message), "Synthesis did not stay idle for %d ms within %d s (%d jobs at last "
