@@ -12,7 +12,7 @@ import sys
 import time
 import wave
 from pathlib import Path
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory, mkdtemp
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -632,7 +632,23 @@ project:getTrack(1):setName({})
         audio = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]
         assert not Path(audio["filename"]).is_absolute(), audio["filename"]
         assert (path.parent / audio["filename"]).resolve() == backing, (path, audio["filename"])
-    call_tool("sv_open_project", {"path": str(second_file)})
+    build = ROOT / "server" / "build"
+    if build.drive.casefold() != folder.drive.casefold():
+        # The temp folder and checkout can be on different drives. An absolute path is then required.
+        with TemporaryDirectory(dir=build) as other:
+            cross = Path(other) / "other-drive.svp"
+            save({"path": str(cross)}, cross, saved_as=True)
+            doc = json.loads(cross.read_bytes().rstrip(b"\0"))
+            raw = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]["filename"]
+            assert Path(raw).is_absolute() and Path(raw) == backing, raw
+            call_tool("sv_open_project", {"path": str(second_file)})
+            call_tool("sv_open_project", {"path": str(cross)})
+            track = call_tool("sv_project_overview")["tracks"][imported["trackIndex"] - 1]
+            assert Path(track["audioPath"]) == backing and track["audioExists"] is True, track
+            call_tool("sv_open_project", {"path": str(second_file)})
+            print("  cross-drive Save As and reopen passed")
+    else:
+        call_tool("sv_open_project", {"path": str(second_file)})
     print("  save project checks passed")
 
 
@@ -679,8 +695,13 @@ def check_relocated_audio(folder):
         assert len(missing) == 1 and missing[0]["track"] == index + 1, report
         assert Path(missing[0]["audioPath"]) == backing and missing[0]["trackName"] == "SaveAs BGM", missing
         assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"])
+        # Save As must preserve where the missing media belongs so reconnecting the file works.
+        call_tool("sv_save_project", {"path": str(folder / "without-media.svp")})
+        missing_track = call_tool("sv_project_overview")["tracks"][index]
+        assert Path(missing_track["audioPath"]) == backing and missing_track["audioExists"] is False, missing_track
     finally:
         moved.rename(backing)
+    assert call_tool("sv_project_overview")["tracks"][index]["audioExists"] is True
     assert call_tool("sv_host_info")["project"]["modified"] is False
     print("  relocated audio playback and missing file checks passed")
 
@@ -818,6 +839,7 @@ return notes
         assert Path(opened["path"]) == overlap_path and opened["discardedChanges"] is False, opened
         cleanup = opened["noteCleanup"]
         assert cleanup["answer"] == answer, cleanup
+        assert call_tool("sv_host_info")["project"]["modified"] is (answer == "clean")
         assert type(cleanup["groups"]) is int and cleanup["groups"] >= 1, cleanup
         assert isinstance(cleanup["note"], str) and cleanup["note"], cleanup
         observed_notes = eval_lua(notes_source)
