@@ -77,6 +77,24 @@ class CaptureTests(unittest.TestCase):
                     capture(source, output)
                 self.assertFalse(output.exists())
 
+    def test_same_blicks_after_tempo_change_do_not_publish_stale_timings(self):
+        source, output, call = self.files()
+        data = read(source)
+        for group in data["groups"]:
+            group["notes"][0].update(startSeconds=1, endSeconds=1.2)
+        source.write_text(json.dumps(data), encoding="utf-8")
+        live = {
+            "path": "song.svp",
+            "groups": [
+                dict(g, lyrics=["に"], trackIndex=3, groupIndex=i, bounds=[[1.0, end]])
+                for i, (g, end) in enumerate(zip(ROWS, (1.2, 1.3), strict=True), 3)
+            ],
+        }
+        call.side_effect = [PID, READY, live, batch(timing(1), timing(1)), live, PID]
+        with self.assertRaisesRegex(ValueError, "工程秒"):
+            capture(source, output)
+        self.assertFalse(output.exists())
+
     def test_note_budget_splits_before_group_count_limit(self):
         self.assertEqual(list(timing_batches([1_048_575, 1, 7, 12])), [(0, 2), (2, 4)])
         self.assertEqual(list(timing_batches([4097] * 256)), [(0, 255), (255, 256)])

@@ -14,17 +14,24 @@ BATCH_NOTES = 1 << 20
 
 # 在同一次只读调用里建立索引。主组、空组和音频组占用下标，但不在 read_groups 的采集结果中。
 INDEX = """
-local rows = {}
+local rows, axis = {}, SV:getProject():getTimeAxis()
 for _, name in ipairs(SVMCP.args.tracks) do
     local track, ti = SVMCP.track(name)
     for gi, ref in ipairs(SVMCP.refs(track)) do
         if not ref:isMain() and not ref:isInstrumental() then
             local g = ref:getTarget()
             if g:getNumNotes() > 0 then
-                local lyrics = {}
-                for i = 1, g:getNumNotes() do lyrics[i] = g:getNote(i):getLyrics() end
+                local lyrics, bounds = {}, {}
+                for i = 1, g:getNumNotes() do
+                    local note = g:getNote(i)
+                    lyrics[i] = note:getLyrics()
+                    if SVMCP.args.scoreTimes then
+                        bounds[i] = {axis:getSecondsFromBlick(note:getOnset()+ref:getTimeOffset()),
+                                     axis:getSecondsFromBlick(note:getEnd()+ref:getTimeOffset())}
+                    end
+                end
                 rows[#rows+1] = {track=name, name=g:getName(), id=g:getUUID(),
-                    offset=ref:getTimeOffset(), lyrics=lyrics, trackIndex=ti, groupIndex=gi}
+                    offset=ref:getTimeOffset(), lyrics=lyrics, bounds=bounds, trackIndex=ti, groupIndex=gi}
             end
         end
     end
@@ -53,7 +60,8 @@ def capture(source: Path, destination: Path):
         raise ValueError("采集范围需要至少一个有音符的组")
     keys = group_keys(groups)
     tracks = list(dict.fromkeys(g["track"] for g in groups))
-    query = {"source": INDEX, "args": {"tracks": tracks}}
+    score_times = any("startSeconds" in n or "endSeconds" in n for g in groups for n in g["notes"])
+    query = {"source": INDEX, "args": {"tracks": tracks, "scoreTimes": score_times}}
     pid = call_tool("sv_host_info")["pid"]
     call_tool("sv_render", {"action": "waitSynthesis"})
     live = call_tool("sv_eval", query)
@@ -79,6 +87,10 @@ def capture(source: Path, destination: Path):
                 raise RuntimeError(f"音素结果的轨道或组索引不匹配：{group['name']}")
             if not result["computed"] or result["pending"] or len(result["notes"]) != len(group["notes"]):
                 raise RuntimeError(f"音素尚未全部合成，请等合成结束后重新采集：{group['name']}")
+            if score_times:
+                # 合成时钟有自己的帧网格，另存当前速度图换算的谱面时间供配对。
+                for note, (left, right) in zip(result["notes"], live["groups"][i]["bounds"], strict=True):
+                    note["scoreStart"], note["scoreEnd"] = left, right
             phones[keys[i]] = result["notes"]
     if call_tool("sv_eval", query) != live or call_tool("sv_host_info")["pid"] != pid:
         raise RuntimeError("采集过程中宿主或工程索引发生变化，未写出音素表")

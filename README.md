@@ -59,6 +59,10 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 第一行只在需要新音素表时连接宿主。后两行可任选其一。输入格式、状态与声部对齐示例见[乐句核验](docs/phrase-review.md)。
 
 
+### 按日语歌曲任务选技能
+
+从[技能和方法索引](docs/sv2-methods.md)按实际问题进入。可从 UST 开始核对歌词与拍位，用星尘、AVER 的日语分唱示例建谱，或从现有工程检查促音、尾颤、声部交接和混音。只听现有录音时直接用[乐句听审](.agents/skills/sv2-phrase-critique/SKILL.md)。
+
 ## 目录结构
 
 | 路径 | 内容 |
@@ -70,7 +74,7 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 | [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
 | [docs/sv-tuning-guide.md](docs/sv-tuning-guide.md) | 从参考工程统计出的 SV2 调教规则与自检清单 |
-| [.agents/skills/sv2-host-upgrade/SKILL.md](.agents/skills/sv2-host-upgrade/SKILL.md) | SynthV 宿主版本升级适配工作区技能 |
+| [.agents/skills/](.agents/skills) | [日语歌曲制作和听审](docs/sv2-methods.md)、[宿主升级适配](.agents/skills/sv2-host-upgrade/SKILL.md) |
 | [COMPLIANCE.md](COMPLIANCE.md) | 互操作与合规说明 |
 
 历史版本归档分支：

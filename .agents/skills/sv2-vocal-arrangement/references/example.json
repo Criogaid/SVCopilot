@@ -1,0 +1,23 @@
+{
+  "bpm": 120,
+  "tempo": [{"beat": 4, "bpm": 108}],
+  "phrases": {
+    "a": [
+      {"onset": 1, "duration": 1, "pitch": 64, "lyrics": "きっ"},
+      {"onset": 2, "duration": 1, "pitch": 65, "lyrics": "と"}
+    ],
+    "b": [{"onset": 3.25, "duration": 1, "pitch": 67, "lyrics": "ね"}]
+  },
+  "tracks": [
+    {"name": "Lead", "singer": "MEDIUM5·Stardust", "language": "japanese", "parts": [
+      {"name": "Call", "phrase": "a", "role": "line"},
+      {"name": "Echo", "phrase": "b", "role": "response", "at": 4.5}
+    ]},
+    {"name": "Reply", "singer": "AVER AI 2", "language": "japanese", "parts": [
+      {"name": "Answer", "phrase": "b", "role": "line", "octaves": -1},
+      {"name": "Third", "phrase": "a", "role": "lower", "scale": [0,2,4,5,7,9,11],
+       "chords": [{"onset": 1, "duration": 1, "pcs": [0,4,7]},
+                  {"onset": 2, "duration": 1, "pcs": [2,5,9]}]}
+    ]}
+  ]
+}

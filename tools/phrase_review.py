@@ -56,6 +56,9 @@ class Note(TypedDict):
     duration: int
     lyrics: str
     phonemes: NotRequired[str]
+    startSeconds: NotRequired[float]
+    endSeconds: NotRequired[float]
+    attr: NotRequired[dict[str, object]]
 
 
 class Group(TypedDict):
@@ -76,6 +79,10 @@ class TimedNote(TypedDict):
     onset: int
     duration: int
     phonemes: list[Phone] | None
+    start: NotRequired[float]
+    end: NotRequired[float]
+    scoreStart: NotRequired[float]
+    scoreEnd: NotRequired[float]
 
 
 def group_keys(groups: list[Group]):
@@ -108,6 +115,16 @@ def captions(groups: dict[str, list[Group]], phones: dict[str, list[TimedNote]])
             onset = note["onset"]
             if (timed["onset"] + group["offset"], timed["duration"]) != (onset, note["duration"]):
                 raise ValueError(f"音素表与音符的时间不匹配：{name} / {onset}")
+            if "startSeconds" in note or "endSeconds" in note:
+                # 两次独立读取谱面时间。合成结果的 start、end 落在合成帧上。
+                edges = (
+                    (note.get("startSeconds"), timed.get("scoreStart")),
+                    (note.get("endSeconds"), timed.get("scoreEnd")),
+                )
+                if any(x is None or y is None for x, y in edges):
+                    raise ValueError(f"缺少谱面工程秒，请用同一版重新采集：{name} / {onset}")
+                if any(abs(finite_seconds(x) - finite_seconds(y)) > 1e-6 for x, y in edges):
+                    raise ValueError(f"音素表与音符的工程秒不匹配，请核对速度图：{name} / {onset}")
             if timed["phonemes"] is None:
                 raise ValueError(f"音素尚未合成：{name} / {onset}")
             # 第一拍起唱时，辅音可能完整地落在工程零点之前。
