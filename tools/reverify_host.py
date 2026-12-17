@@ -658,6 +658,18 @@ def locate_extract_constants(idx):
     found["RVA_REF_AUDIO_FILE"] = getter
     found["BYTES_REF_AUDIO_FILE"] = idx.image[getter:end]
     found["REF_FIELD_AUDIO_SOURCE"] = field
+    # The last call with this=audio source, out=File, arg=parent folder returns its resolved path.
+    resolver = re.compile(rb"\x4c\x8b\xc0\x48\x8b\xd7\x48\x8b\xcb\xe8(....)", re.S)
+    call = resolver.search(idx.image, getter, idx.fn_bounds(getter)[1])
+    if call:
+        target = call.end() + i32(call.group(1))
+        load = re.compile(rb"\x48\x8b\x41(.)\x80\x38\x00", re.S).search(idx.image, target, target + 0x30)
+        if load:
+            found["RVA_AUDIO_PATH_RESOLVER"] = target
+            found["AUDIO_SOURCE_FIELD_PATH"] = load.group(1)[0]
+            found["BYTES_AUDIO_PATH_RESOLVER"] = idx.image[target:load.end()]
+    if "RVA_AUDIO_PATH_RESOLVER" not in found:
+        problems.append("Audio file path field not found in the reference's path resolver")
     return found, problems
 
 

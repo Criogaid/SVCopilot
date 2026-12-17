@@ -15,6 +15,7 @@
  */
 
 #include <windows.h>
+#include <shlwapi.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -86,6 +87,10 @@
 /* String audioFileName(GroupReference*): returns "" when the reference's audio source (+0x200) is NULL, that is
    for note group references. */
 #define RVA_REF_AUDIO_FILE         0x00ae7a30u
+/* The getter passes the project's parent folder to AudioSource's path resolver.
+   Its prologue loads the owned juce::String also assigned by the importer at 0xaab31c. */
+#define RVA_AUDIO_PATH_RESOLVER    0x00aab5b0u
+#define AUDIO_SOURCE_FIELD_PATH    0x30
 /* In the dialog's OK handler: the settings' first four doubles start from two 16-byte constants, the int from 20
    and the two flags from 1 and 0; then the third double becomes 1 - sensitivity / 100 (both constants read from
    RVA_EXTRACT_PERCENT and RVA_EXTRACT_ONE). */
@@ -195,6 +200,9 @@ static const uint8_t BYTES_EXTRACT_NOTES_CALL[] = {
     0x1d,0x1b,0xe5,0xf0,0x00,0x48,0x3b,0xc3,0x74,0x03,0xf0,0xff,0x00,0x49,0x8b,0x52,
     0x10,0x48,0x81,0xc2,0x38,0x01,0x00,0x00,0x4c,0x8d,0x44,0x24,0x50,0x49,0x8b,0x4a,
     0x08,0xe8,0xba,0x63,0xff,0xff };
+static const uint8_t BYTES_AUDIO_PATH_RESOLVER[] = {
+    0x48,0x89,0x74,0x24,0x10,0x4c,0x89,0x44,0x24,0x18,0x57,0x41,0x56,0x41,0x57,
+    0x48,0x83,0xec,0x40,0x4d,0x8b,0xf8,0x4c,0x8b,0xf2,0x48,0x8b,0x41,0x30,0x80,0x38,0x00 };
 /* Prologue through `cmp qword [rcx+REF_FIELD_AUDIO_SOURCE],0`. */
 static const uint8_t BYTES_REF_AUDIO_FILE[] = {
     0x48,0x89,0x5c,0x24,0x10,0x57,0x48,0x83,0xec,0x40,0x48,0x8b,0xfa,0x48,0x8b,0xd9,
@@ -316,6 +324,89 @@ static bool file_time(const wchar_t* path, bool* is_dir, FILETIME* written) {
     return true;
 }
 
+/* Audio tracks own their media through the main reference. The getter returns an owned File,
+   resolved against the CURRENT project directory, so read all paths before changing that directory. */
+typedef const char** (*RefAudioFileFn)(void* ref, const char** out);
+
+static bool audio_path(int index, const char*** field, wchar_t* absolute) {
+    *field = NULL;
+    uint8_t* ref = sv_voice_group_ref(index, 1);
+    if (!ref || !sv_host_readable(ref, REF_FIELD_AUDIO_SOURCE + sizeof(void*))) return false;
+    uint8_t* source = *(uint8_t**)(ref + REF_FIELD_AUDIO_SOURCE);
+    if (!source) return true;
+    if (!sv_host_readable(source, AUDIO_SOURCE_FIELD_PATH + sizeof(void*))) return false;
+    *field = (const char**)(source + AUDIO_SOURCE_FIELD_PATH);
+    if (!**field || !sv_host_readable(**field - STRING_HEADER_BYTES, STRING_HEADER_BYTES + 2)) return false;
+    const char* file = NULL;
+    ((RefAudioFileFn)(sv_host_base() + RVA_REF_AUDIO_FILE))(ref, &file);
+    if (!file || !sv_host_readable(file - STRING_HEADER_BYTES, STRING_HEADER_BYTES + 1)) return false;
+    bool ok = host_string_to_wide(file, absolute, PATH_MAX_UTF8);
+    host_string_release(file);
+    return ok;
+}
+
+static bool audio_layout_verified(void) {
+    return project_bytes_match(RVA_REF_AUDIO_FILE, BYTES_REF_AUDIO_FILE, sizeof(BYTES_REF_AUDIO_FILE))
+        && project_bytes_match(RVA_AUDIO_PATH_RESOLVER, BYTES_AUDIO_PATH_RESOLVER, sizeof(BYTES_AUDIO_PATH_RESOLVER));
+}
+
+typedef struct {
+    const char** field;
+    const char* value;
+} AudioPathChange;
+
+static void swap_audio_paths(AudioPathChange* changes, int count) {
+    for (int i = 0; i < count; ++i) {
+        changes[i].value = InterlockedExchangePointer((void* volatile*)changes[i].field, (void*)changes[i].value);
+    }
+}
+
+static void free_audio_paths(AudioPathChange* changes, int count) {
+    for (int i = 0; i < count; ++i) host_string_release(changes[i].value);
+    free(changes);
+}
+
+static char* wide_to_utf8(const wchar_t* text);
+
+/* Preserve relative paths when possible, including missing files. A different drive or a path
+   beyond PathRelativePathToW's MAX_PATH contract requires an absolute name. */
+static const char* plan_audio_paths(const wchar_t* target, wchar_t* absolute, AudioPathChange** out, int* count,
+                                    int* track) {
+    int tracks = sv_voice_track_count();
+    if (tracks < 0 || !audio_layout_verified()) return "Cannot verify the project's audio references for Save As.";
+    AudioPathChange* changes = calloc((size_t)tracks + 1, sizeof(*changes));
+    if (!changes) return "Out of memory.";
+    *out = changes;
+    for (int i = 1; i <= tracks; ++i) {
+        *track = i;
+        const char** field;
+        if (!audio_path(i, &field, absolute)) return "Cannot resolve an audio track's path for Save As.";
+        if (!field) continue;
+        const char* raw = *field;
+        if (!raw[0] || raw[0] == '/' || raw[0] == '\\' || raw[1] == ':') continue;
+        if (!absolute[0] || (absolute[1] != L':' && absolute[0] != L'\\')) return "The host did not resolve a relative audio path.";
+        wchar_t relative[MAX_PATH];
+        const wchar_t* path = absolute;
+        if (wcslen(target) < MAX_PATH && wcslen(absolute) < MAX_PATH
+            && PathRelativePathToW(relative, target, FILE_ATTRIBUTE_NORMAL, absolute, FILE_ATTRIBUTE_NORMAL)) {
+            /* PathRelativePathToW can truncate a long result even with two short inputs. */
+            wchar_t folder[MAX_PATH], check[MAX_PATH];
+            wcscpy(folder, target);
+            if (PathRemoveFileSpecW(folder) && PathCombineW(check, folder, relative) && same_path(check, absolute)) {
+                path = wcsncmp(relative, L".\\", 2) == 0 ? relative + 2 : relative;
+            }
+        }
+        char* utf8 = wide_to_utf8(path);
+        if (!utf8) return "Could not encode a relocated audio path.";
+        for (char* c = utf8; *c; c++) if (*c == '\\') *c = '/';
+        const char* value = sv_host_string_from_utf8(utf8);
+        free(utf8);
+        if (!value || value == sv_host_empty_string()) return "Cannot allocate the relocated audio path.";
+        changes[(*count)++] = (AudioPathChange){field, value};
+    }
+    return NULL;
+}
+
 static SvProjectResult save_checked(void* doc, const char** file_field, const char* requested, bool overwrite,
                                     wchar_t* current, wchar_t* target, wchar_t* scratch) {
     const int cap = PATH_MAX_UTF8;
@@ -372,6 +463,8 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
         return project_error("Out of memory.");
     }
 
+    AudioPathChange* changes = NULL;
+    int change_count = 0;
     const char* previous = NULL;
     const char* assigned = NULL;
     if (save_as) {
@@ -379,6 +472,26 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
         if (!assigned || assigned == sv_host_empty_string()) {
             free(target_utf8);
             return project_error("Could not create the host path string.");
+        }
+        wchar_t* old_name = wcsrchr(current, L'\\');
+        const wchar_t* new_name = wcsrchr(target, L'\\');
+        if (old_name && new_name) {
+            size_t length = (size_t)(new_name - target);
+            if ((size_t)(old_name - current) != length ||
+                CompareStringOrdinal(current, (int)length, target, (int)length, TRUE) != CSTR_EQUAL) {
+                int track = 0;
+                const char* error = plan_audio_paths(target, scratch, &changes, &change_count, &track);
+                if (error) {
+                    free_audio_paths(changes, change_count);
+                    host_string_release(assigned);
+                    free(target_utf8);
+                    if (!track) return project_error(error);
+                    char message[256];
+                    snprintf(message, sizeof(message), "Track %d: %s Nothing was saved.", track, error);
+                    return project_error(message);
+                }
+                swap_audio_paths(changes, change_count);
+            }
         }
         previous = InterlockedExchangePointer((void* volatile*)file_field, (void*)assigned);
     }
@@ -388,6 +501,8 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
     FILETIME after = { 0, 0 };
     bool written = file_time(target, &is_dir, &after) && !is_dir
                    && (!existed || CompareFileTime(&before, &after) != 0);
+    if (!written) swap_audio_paths(changes, change_count);
+    free_audio_paths(changes, change_count);
     if (!written) {
         if (save_as && *file_field == assigned) {
             InterlockedExchangePointer((void* volatile*)file_field, (void*)previous);

@@ -1183,7 +1183,8 @@ static const Tool g_tools[] = {
       "file (fails if the project was never saved). With path (absolute, ending in .svp, in an existing folder) it "
       "saves there and the project then points at that file, like Save As; an existing file other than the current "
       "one is replaced only with overwrite=true. Returns {path, savedAs}. If the host writes nothing it may show its "
-      "own \"Save Failed\" message, and the project keeps its previous path.",
+      "own \"Save Failed\" message, and the project keeps its previous path. Saving to another directory rebases "
+      "relative audio track paths to keep pointing to the same media; files are not copied.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
       "\"overwrite\":{\"type\":\"boolean\"}"

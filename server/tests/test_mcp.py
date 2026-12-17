@@ -201,6 +201,7 @@ def check_save_project():
         ({"path": 7}, bad_path),
         ({"path": ""}, bad_path),
         ({"path": "C:/test\0.svp"}, bad_path),
+        ({"path": "C:/子目录/copy.svp"}, "This host build is not the verified"),
         ({"path": "C:/test.svp", "overwrite": 1}, '"overwrite" must be a boolean'),
         ({"overwrite": False}, '"overwrite" requires "path"'),
         ({}, "This host build is not the verified"),

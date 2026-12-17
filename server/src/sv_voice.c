@@ -709,7 +709,7 @@ void* sv_voice_group_ref(int track_index, int group_index) {
     int32_t track_count = 0;
     if (verify_voice_host() || !get_project_tracks(&tracks, &track_count)) return NULL;
     if (track_index < 1 || track_index > track_count) return NULL;
-    return resolve_group_ref((uint8_t*)tracks[track_index - 1], group_index);
+    return resolve_verified_ref((uint8_t*)tracks[track_index - 1], group_index);
 }
 
 int sv_voice_track_index(const char* name) {

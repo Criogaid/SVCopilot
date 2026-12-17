@@ -16,7 +16,7 @@ typedef struct {
  * current file. Otherwise path must be an absolute .svp path in an existing folder outside the host's
  * recovery folder; the project then points at it, as after the host's Save As. An existing file other
  * than the current one is replaced only when overwrite is true. When the host writes nothing, the
- * project's previous path is restored. ok=true yields {"path":...,"savedAs":bool}. Must run on UI thread.
+ * project's previous path and any rebased audio references are restored. ok=true yields {"path":...,"savedAs":bool}. Must run on UI thread.
  */
 SvProjectResult sv_project_save(const char* path, bool overwrite);
 

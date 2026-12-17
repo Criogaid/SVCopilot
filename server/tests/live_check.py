@@ -571,7 +571,44 @@ project:getTrack(1):setName({})
 
     time.sleep(1.1)
     assert save({"path": str(second_file.with_name("B.SVP"))}, second_file, saved_as=False) == second_path
+    # Import into a *named* project. An untitled one stores absolute paths and hides Save As failures.
+    media = folder / "media"
+    media.mkdir()
+    backing = media / "伴奏.wav"
+    with wave.open(str(backing), "wb") as wav:
+        wav.setparams((1, 2, 44100, 0, "NONE", ""))
+        wav.writeframes((b"\x00\x20" * 50 + b"\x00\xe0" * 50) * 441)
+    imported = call_tool("sv_add_audio_track", {"path": str(backing)})
+    eval_lua('local p=SV:getProject(); p:newUndoRecord(); p:getTrack(p:getNumTracks()):setName("SaveAs BGM")')
+    source = folder / "source.svp"
+    save({"path": str(source)}, source, saved_as=True)
+    target_dir = folder / "sub" / "take"
+    target_dir.mkdir(parents=True)
+    target = target_dir / "copy.svp"
+    save({"path": str(target)}, target, saved_as=True)
+    upstairs = folder / "sub" / "upstairs.svp"
+    save({"path": str(upstairs)}, upstairs, saved_as=True)
+    for path in (source, target, upstairs):
+        doc = json.loads(path.read_bytes().rstrip(b"\0"))
+        audio = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]
+        assert not Path(audio["filename"]).is_absolute(), audio["filename"]
+        assert (path.parent / audio["filename"]).resolve() == backing, (path, audio["filename"])
+    call_tool("sv_open_project", {"path": str(second_file)})
     print("  save project checks passed")
+
+
+def check_relocated_audio(folder):
+    # Run after the initial idle-state check. The host retains the last export across opens.
+    target = folder / "sub" / "upstairs.svp"
+    call_tool("sv_open_project", {"path": str(target), "discardChanges": True})
+    export = call_tool("sv_render", {"action": "start", "destination": str(folder), "filename": "rebased",
+                                     "tracks": ["SaveAs BGM"], "mixdown": False})
+    status = call_tool("sv_render", {"action": "wait"})
+    assert status["state"] == "idle" and not status["lastExport"]["aborted"], status
+    with wave.open(export["files"][0], "rb") as wav:
+        pcm = wav.readframes(wav.getnframes())
+        assert any(8 <= v < 128 for v in pcm[wav.getsampwidth() - 1::wav.getsampwidth()]), "Reopened audio is silent"
+    print("  relocated audio playback check passed")
 
 
 def check_open_project(folder):
@@ -1380,6 +1417,7 @@ def main():
             check_open_project(temp_dir)
             check_render(temp_dir, singer)
             check_phoneme_timing(singer)
+            check_relocated_audio(temp_dir)
             assert host.poll() is None, f"host exited with {host.returncode} during the check"
         finally:
             code = stop_host(host)
