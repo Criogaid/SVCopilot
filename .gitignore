@@ -14,6 +14,7 @@ __pycache__/
 !/.pi/extensions/
 /.pi/extensions/*
 !/.pi/extensions/sv-curve.ts
+!/.pi/extensions/sv-audio.ts
 .serena/
 .agent-tools/
 .vscode/
