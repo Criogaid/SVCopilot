@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { basename, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
 import { type Static, Type } from "typebox";
+import { Value } from "typebox/value";
 
 const limit = 60;
 const clip = Type.Object(
@@ -48,8 +50,49 @@ function supported(ctx: ExtensionContext) {
 	);
 }
 
+const messageType = "sv-audio";
+const preview = Type.Object(
+	{
+		waveform: Type.String({ pattern: "^[·▁▂▃▄▅▆▇█]{48}$" }),
+		duration: Type.Number({ exclusiveMinimum: 0, maximum: limit }),
+		digest: Type.String({ pattern: "^[0-9a-f]{64}$" }),
+	},
+	{ additionalProperties: false },
+);
+const cardSchema = Type.Object(
+	{
+		clips: Type.Array(
+			Type.Object({ ...clip.properties, ...preview.properties }, { additionalProperties: false }),
+			{ minItems: 1, maxItems: 2 },
+		),
+		question: Type.String(),
+	},
+	{ additionalProperties: false },
+);
+type Card = Static<typeof cardSchema>;
+
+function caption(c: Card["clips"][number], i: number) {
+	const start = c.startSeconds ?? 0;
+	return `${i === 0 ? "A" : "B"}  ${basename(c.path)}  ·  ${start.toFixed(2)}–${(start + c.duration).toFixed(2)} s`;
+}
+
+function renderCard(data: unknown, expanded: boolean, pad: number) {
+	if (!Value.Check(cardSchema, data)) return;
+	const rows = data.clips.flatMap((c, i) => [
+		`♫  ${caption(c, i)}`,
+		c.waveform,
+		...(expanded ? [c.path] : []),
+	]);
+	if (data.question) rows.push(data.question);
+	rows.push("24 kHz · 单声道    /audio-replay 重听");
+	return new Text(rows.join("\n"), pad, 0);
+}
+
 export default function audio(pi: ExtensionAPI) {
-	// Keep media in memory only. Never resolve file references supplied by prior messages.
+	pi.registerMessageRenderer(messageType, (message, options) =>
+		renderCard(message.details, options.expanded, options.outputPad),
+	);
+	// Only a new attachment or an explicit replay may populate the one-request audio buffer.
 	let pending: { marker: string; audio: readonly string[]; endpoint: string; injected: boolean } | undefined;
 	let busy = false;
 	const lifetime = new AbortController();
@@ -123,12 +166,13 @@ export default function audio(pi: ExtensionAPI) {
 					!(endSeconds > startSeconds && endSeconds - startSeconds <= limit + 1e-9))
 			)
 				throw new Error(`请选择本地文件，起点非负，终点晚于起点，每段最多 ${limit} 秒。`);
-			return { file, startSeconds, endSeconds, range: `${startSeconds}–${endSeconds ?? "结尾"} 秒` };
+			return { file, startSeconds, endSeconds };
 		});
 		busy = true;
 		try {
 			if (abort.aborted) return;
 			const audio: string[] = [];
+			const metadata: Card["clips"] = [];
 			for (const f of files) {
 				const result = await pi.exec(
 					"python",
@@ -146,17 +190,20 @@ export default function audio(pi: ExtensionAPI) {
 					{ cwd: ctx.cwd, signal: abort, maxBuffer: 5 * 1024 * 1024 },
 				);
 				if (abort.aborted) return;
-				if (result.code !== 0 || !result.stdout.startsWith("UklGR"))
-					throw new Error(result.stderr.trim().slice(0, 400) || "未能生成音频片段。");
-				audio.push(result.stdout.trim());
+				const [info, data, extra] = result.stdout.trim().split(/\r?\n/);
+				if (result.code !== 0) throw new Error(result.stderr.trim().slice(0, 400) || "未能生成音频片段。");
+				const summary: unknown = JSON.parse(info);
+				if (!Value.Check(preview, summary) || !data?.startsWith("UklGR") || extra !== undefined)
+					throw new Error("音频预览格式不正确。");
+				const source = clips[metadata.length];
+				if ("digest" in source && source.digest !== summary.digest)
+					throw new Error(`片段内容已改变，未发送：${f.file}。请用 /audio 选择新版本。`);
+				metadata.push({ ...summary, path: f.file, startSeconds: f.startSeconds, endSeconds: f.endSeconds });
+				audio.push(data);
 			}
 			const marker = `[audio:${randomUUID()}]`;
 			pending = { marker, audio, endpoint, injected: false };
-			return (
-				marker +
-				" " +
-				files.map((f, i) => `${i === 0 ? "A" : "B"}: ${basename(f.file)} (${f.range})`).join("; ")
-			);
+			return { label: `${marker} ${metadata.map(caption).join("; ")}`, clips: metadata };
 		} finally {
 			busy = false;
 		}
@@ -173,12 +220,18 @@ export default function audio(pi: ExtensionAPI) {
 		promptGuidelines: [
 			"Use listen_audio for requested listening with known local files. Only report listening if actual audio accompanies the request.",
 		],
+		renderResult(result, options) {
+			return (
+				renderCard(result.details, options.expanded, 0) ??
+				new Text(result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n"), 0, 0)
+			);
+		},
 		async execute(_id, input, signal, _update, ctx) {
 			try {
 				const attached = await attach(ctx, input.clips, signal);
 				return {
-					content: [{ type: "text", text: attached ?? "User cancelled audio attachment." }],
-					details: undefined,
+					content: [{ type: "text", text: attached?.label ?? "User cancelled audio attachment." }],
+					details: attached ? { clips: attached.clips, question: "" } : undefined,
 				};
 			} catch (error) {
 				ctx.ui.notify(String(error), "error");
@@ -190,14 +243,24 @@ export default function audio(pi: ExtensionAPI) {
 		},
 	});
 
-	async function manual(ctx: ExtensionContext, request: NonNullable<ReturnType<typeof parse>>) {
+	async function manual(ctx: ExtensionContext, clips: readonly Clip[], question: string) {
 		if (!ctx.isIdle()) {
 			ctx.ui.notify("请等当前回复结束后再发音频。", "warning");
 			return;
 		}
 		try {
-			const label = await attach(ctx, [request.clip]);
-			if (label) return `${label}\n${request.question || "请听这段音频，描述你听到的内容。"}`;
+			const attachment = await attach(ctx, clips);
+			if (!attachment) return;
+			const prompt = question || "请听这段音频，描述你听到的内容。";
+			pi.sendMessage(
+				{
+					customType: messageType,
+					display: true,
+					content: `${attachment.label}\n${prompt}`,
+					details: { clips: attachment.clips, question: prompt },
+				},
+				{ triggerTurn: true },
+			);
 		} catch (error) {
 			ctx.ui.notify(String(error), "error");
 		}
@@ -212,8 +275,36 @@ export default function audio(pi: ExtensionAPI) {
 				ctx.ui.notify('用法：/audio "文件路径" 10-16 这句听起来怎么样？', "warning");
 				return;
 			}
-			const text = await manual(ctx, request);
-			if (text) pi.sendUserMessage(text);
+			await manual(ctx, [request.clip], request.question);
+		},
+	});
+
+	pi.registerCommand("audio-replay", {
+		description: "从当前对话选择音频让模型重听，可在命令后写新问题",
+		async handler(args, ctx) {
+			if (!ctx.hasUI) return;
+			const history: Card[] = [];
+			for (const entry of ctx.sessionManager.getBranch()) {
+				const data: unknown =
+					entry.type === "custom_message" && entry.customType === messageType
+						? entry.details
+						: entry.type === "message" &&
+								entry.message.role === "toolResult" &&
+								entry.message.toolName === "listen_audio"
+							? entry.message.details
+							: undefined;
+				if (Value.Check(cardSchema, data)) history.push(data);
+			}
+			if (!history.length) {
+				ctx.ui.notify("当前分支还没有可重听的音频卡片。", "info");
+				return;
+			}
+			const labels = history.reverse().map((card, i) => `${i + 1}. ${card.clips.map(caption).join(" / ")}`);
+			const choice = await ctx.ui.select("选择片段重新发送给模型（最近的在前）", labels);
+			if (!choice) return;
+			const card = history[labels.indexOf(choice)];
+			if (card)
+				await manual(ctx, card.clips, args.trim() || card.question || "请重听所选音频，描述听到的内容。");
 		},
 	});
 
@@ -224,7 +315,7 @@ export default function audio(pi: ExtensionAPI) {
 		// A bare path may just be a filename mentioned in conversation.
 		const ok = await ctx.ui.confirm("发送音频给当前模型？", event.text, { signal: lifetime.signal });
 		if (!ok) return { action: "handled" };
-		const text = await manual(ctx, request);
-		return text ? { action: "transform", text } : { action: "handled" };
+		await manual(ctx, [request.clip], request.question);
+		return { action: "handled" };
 	});
 }

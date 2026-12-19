@@ -9,7 +9,7 @@ import unittest
 import wave
 from pathlib import Path
 
-from tools.audio_input import RATE, excerpt
+from tools.audio_input import RATE, excerpt, preview
 
 FFMPEG = shutil.which("ffmpeg") or str(Path.home() / ".agent-tools/bin/ffmpeg.exe")
 
@@ -33,6 +33,14 @@ class AudioInputTests(unittest.TestCase):
                              + struct.pack("<h", -1024) * (RATE // 4))
         self.assertEqual(path.read_bytes(), original)
         self.assertEqual(excerpt(path, .5, None, 1), excerpt(path, .5, 1.5, 1))
+
+    def test_preview_follows_samples_and_fingerprints_the_selected_range(self):
+        path = self.source()
+        data = preview(excerpt(path, 0, None, 2))
+        self.assertEqual(data["duration"], 1.5)
+        self.assertEqual(data["waveform"], "·" * 16 + "▃" * 16 + "▁" * 16)
+        self.assertEqual(data, preview(excerpt(path, 0, 1.5, 2)))
+        self.assertNotEqual(data["digest"], preview(excerpt(path, 0, 1, 2))["digest"])
 
     def test_refuses_silent_truncation_and_invalid_windows(self):
         path = self.source()

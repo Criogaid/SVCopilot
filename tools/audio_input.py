@@ -1,7 +1,9 @@
 """Prepare one bounded local audio excerpt for the project Pi extension."""
 
 import base64
+import hashlib
 import io
+import json
 import math
 from pathlib import Path
 import shutil
@@ -54,10 +56,25 @@ def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
     return data.getvalue()
 
 
+def preview(wav: bytes) -> dict[str, str | float]:
+    """Summarize the exact mono samples sent to the model, not the source file."""
+    with wave.open(io.BytesIO(wav), "rb") as audio:
+        count = audio.getnframes()
+        samples = memoryview(audio.readframes(count)).cast("h")
+    levels = "·▁▂▃▄▅▆▇█"
+    bars: list[str] = []
+    for i in range(48):
+        block = samples[i * count // 48:(i + 1) * count // 48]
+        peak = max(abs(min(block)), abs(max(block)))
+        bars.append(levels[round(8 * math.sqrt(peak / 32768))])
+    return {"waveform": "".join(bars), "duration": count / RATE, "digest": hashlib.sha256(wav).hexdigest()}
+
+
 if __name__ == "__main__":
     try:
         name, first, last, maximum = sys.argv[1:]
         wav = excerpt(Path(name), float(first), float(last) if last else None, int(maximum))
+        print(json.dumps(preview(wav)))
         print(base64.b64encode(wav).decode("ascii"))
     except (OSError, ValueError, OverflowError) as error:
         sys.exit(str(error))
