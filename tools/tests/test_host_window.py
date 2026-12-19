@@ -20,7 +20,7 @@ class WindowTests(unittest.TestCase):
         host.titled_windows.return_value = [30]
         user.GetWindowTextLengthW.return_value = 8
         user.IsWindowEnabled.return_value = True
-        capture = self.enterContext(patch.object(host_window, "_capture", return_value=b"png"))
+        capture = self.enterContext(patch.object(host_window, "capture_window", return_value=b"png"))
         return path, user, host, capture
 
     def test_enabled_window_still_needs_visual_inspection(self):

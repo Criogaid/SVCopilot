@@ -11,7 +11,8 @@ from tools import host_session as host
 from tools.bitmap import png
 
 
-def _capture(user, hwnd: wt.HWND, pid: int) -> bytes:
+def capture_window(user: "ct.WinDLL", hwnd: wt.HWND, pid: int) -> bytes:
+    """让指定进程的一个窗口或子控件绘制自身，不读取屏幕上的其他内容。"""
     gdi = ct.WinDLL("gdi32", use_last_error=True)
     user.GetWindowDC.restype = wt.HDC
     gdi.CreateCompatibleDC.restype = wt.HDC
@@ -40,7 +41,7 @@ def _capture(user, hwnd: wt.HWND, pid: int) -> bytes:
         try:
             # PW_RENDERFULLCONTENT 只请求这个窗口绘制，不激活窗口，也不读取桌面。
             if not user.PrintWindow(hwnd, target, 2):
-                raise RuntimeError("SV2 未能绘制窗口")
+                raise RuntimeError("目标窗口未能绘制")
         finally:
             gdi.SelectObject(target, old)
         header = ct.create_string_buffer(40)
@@ -74,7 +75,7 @@ def snapshot(path: Path):
         user.GetWindowTextW(hwnd, title, len(title))
         titles.append(title.value)
     enabled = bool(user.IsWindowEnabled(main))
-    image = _capture(user, main, pid)
+    image = capture_window(user, main, pid)
     if host.call_tool("sv_host_info")["pid"] != pid or host.titled_windows(pid) != windows:
         raise RuntimeError("截图期间宿主或窗口列表发生变化，请重新观察")
     with path.open("xb") as stream:

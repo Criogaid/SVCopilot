@@ -9,6 +9,11 @@ __pycache__/
 *.py[cod]
 .venv/
 .pi/
+!/.pi/
+/.pi/*
+!/.pi/extensions/
+/.pi/extensions/*
+!/.pi/extensions/sv-curve.ts
 .serena/
 .agent-tools/
 .vscode/
