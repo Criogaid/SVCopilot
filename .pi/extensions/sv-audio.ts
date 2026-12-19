@@ -127,16 +127,7 @@ export default function audio(pi: ExtensionAPI) {
 		});
 		busy = true;
 		try {
-			const ok = await ctx.ui.confirm(
-				"发送音频给当前模型？",
-				[
-					`${ctx.model.id} · ${new URL(endpoint).host}`,
-					...files.map((f) => `${f.file}  ${f.range}`),
-					`每段最多 ${limit} 秒，转为单声道 WAV。取消不会发送。`,
-				].join("\n"),
-				{ signal: abort },
-			);
-			if (!ok || abort.aborted) return;
+			if (abort.aborted) return;
 			const audio: string[] = [];
 			for (const f of files) {
 				const result = await pi.exec(
@@ -177,10 +168,10 @@ export default function audio(pi: ExtensionAPI) {
 		parameters: params,
 		executionMode: "sequential",
 		exposure: "model-only",
-		description: `Attach one or two local audio excerpts to your next Responses request after user confirmation. Max ${limit} seconds each, default start 0, end EOF. Mono 24 kHz WAV, no level matching. Never claim to hear audio based on a text marker alone.`,
+		description: `Attach one or two local audio excerpts to your next Responses request directly. Max ${limit} seconds each, default start 0, end EOF. Mono 24 kHz WAV, no level matching. Never claim to hear audio based on a text marker alone.`,
 		promptSnippet: "Listen to a local audio file or compare two excerpts in this conversation",
 		promptGuidelines: [
-			"Use listen_audio for requested listening with known local files. Only report listening if actual audio accompanies the request. Do not retry a declined attachment.",
+			"Use listen_audio for requested listening with known local files. Only report listening if actual audio accompanies the request.",
 		],
 		async execute(_id, input, signal, _update, ctx) {
 			try {
@@ -230,6 +221,9 @@ export default function audio(pi: ExtensionAPI) {
 		if (event.source !== "interactive" || !ctx.hasUI || !supported(ctx) || event.images?.length) return;
 		const request = parse(event.text);
 		if (!request || !/^[a-z]:[\\/]/i.test(request.clip.path)) return;
+		// A bare path may just be a filename mentioned in conversation.
+		const ok = await ctx.ui.confirm("发送音频给当前模型？", event.text, { signal: lifetime.signal });
+		if (!ok) return { action: "handled" };
 		const text = await manual(ctx, request);
 		return text ? { action: "transform", text } : { action: "handled" };
 	});
