@@ -1127,9 +1127,6 @@ typedef struct {
     SvRenderResult result;
 } RenderCall;
 
-static void synth_jobs_on_ui(void* param) {
-    *(int*)param = sv_render_synth_jobs();
-}
 
 static void render_call_on_ui(void* param) {
     RenderCall* call = (RenderCall*)param;
@@ -1267,21 +1264,9 @@ static ToolResult tool_render(yyjson_val* arguments) {
         call.has_range = true;
     }
 
-    if (call.action == RENDER_START) {
-        /* Arming while background jobs are still open leaves the worker at "pending" and those jobs never finish. */
-        ULONGLONG started = GetTickCount64();
-        for (;;) {
-            int jobs = -1;
-            if (!ui_run(synth_jobs_on_ui, &jobs)) {
-                return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
-            }
-            if (jobs <= 0) break;
-            if (GetTickCount64() - started >= 60000) {
-                return tool_error("Synthesis did not finish, so the export was not started.");
-            }
-            Sleep(200);
-        }
-    }
+    /* No synthesis wait before arming: on this build open jobs are rendered by the export itself and do not
+       progress while the host is idle, so arming at once is the only way to get them done. status reports the "
+       backlog as synthesisJobs while the export waits. */
     if (wait) {
         ULONGLONG started = GetTickCount64();
         RenderCall probe = { .action = RENDER_BUSY };
@@ -1463,11 +1448,16 @@ static const Tool g_tools[] = {
       "the same synthesis. Optional channels (1 or 2), sampleRate (44100, 48000 or 96000 Hz) and bitDepth "
       "(16, 24 or 32) override only this export. Wait for idle before saving or changing settings, since the "
       "engine reads channels throughout the export. range is rejected: this host has no time-range export. "
-      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, lastExport: {files: "
-      "[{path, written}], aborted}|null}. progress is the host's own position/length ratio while bouncing, "
-      "and null otherwise. There is no synthesisJobs count. \"waitSynthesis\" fails for that reason. "
-      "\"wait\" blocks until the export "
-      "ends (at most 300 s) and then returns the status. \"abort\" stops a running export, as the panel's Abort button.",
+      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
+      "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
+      "synthesisJobs counts pending synthesis jobs, export or not, and is null when it cannot be read; on this "
+      "host open jobs are rendered when the host renders, for example during an export, not while it sits idle). "
+      "\"start\" arms at once, even with jobs open: the export renders them first, which can take minutes. "
+      "\"waitSynthesis\" waits for 500 ms of zero jobs (optional timeoutSeconds 1..300, default 180) and returns "
+      "{ready:true,synthesisJobs:0,waitedMs}; it errors on timeout or unknown count and does not render. "
+      "\"wait\" blocks until the export ends (at most 300 s) and then returns the status; call it again while "
+      "the export still waits on synthesis. "
+      "\"abort\" stops a running export, as the panel's Abort button.",
       "{\"type\":\"object\",\"properties\":{"
       "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"waitSynthesis\",\"abort\"]},"
       "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":300},"

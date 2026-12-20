@@ -2,7 +2,9 @@
  * Audio export for Synthesizer V Studio Pro 1.11.0b1, the Render panel's "Export to Files".
  *
  * The engine chain, prepare, rate, abort and progress sites are pinned on this build.
- * There is no time-range export and no synthesis-job count. A range argument is rejected.
+ * There is no time-range export; a range argument is rejected. The synthesis-job count is walked the way
+ * the export worker does at RVA 0x4B65A0: synth+0x58 tracks, each track's group references at +0x30/+0x3C,
+ * then each group's pair vector (the host's own unfinished count, RVA 0x4A6F00).
  * Channel, rate and depth overrides are restored before start returns, so a save is not
  * blocked by a leftover channel count.
  */
@@ -95,6 +97,8 @@ bool sv_render_channels_overridden(void) {
 #define FLAT_SYNTH           0x0010u
 #define FLAT_SYNTH_PROJECT   0x01a8u
 #define FLAT_SYNTH_RATE      0x01c8u
+#define FLAT_SYNTH_TRACK_GROUPS      0x0030u   /* synth-side track: group reference array, count at +0x3C */
+#define FLAT_SYNTH_TRACK_GROUP_COUNT 0x003cu
 #define FLAT_SAVED_RATE      0x0348u
 #define FLAT_THREAD          0x0358u
 #define FLAT_BUSY_FLAG       0x0400u
@@ -659,6 +663,9 @@ static SvRenderResult flat_render_status(void) {
         }
     }
     if (!have_progress) yyjson_mut_obj_add_null(out, root, "progress");
+    int jobs = sv_render_synth_jobs();
+    if (jobs >= 0) yyjson_mut_obj_add_int(out, root, "synthesisJobs", jobs);
+    else yyjson_mut_obj_add_null(out, root, "synthesisJobs");
     if (g_last.started) {
         yyjson_mut_val* last = yyjson_mut_obj(out);
         yyjson_mut_val* files = yyjson_mut_arr(out);
@@ -714,9 +721,13 @@ SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* n
 }
 
 const char* sv_render_synth_pending(int* jobs) {
-    *jobs = -1;
-    if (sv_host_verify()) return sv_host_verify();
-    return "Synthesizer V Studio Pro 1.11.0b1 does not report a synthesis job count.";
+    const char* problem = sv_host_verify();
+    if (problem) {
+        *jobs = -1;
+        return problem;
+    }
+    *jobs = sv_render_synth_jobs();
+    return *jobs < 0 ? "The synthesizer's job list could not be read." : NULL;
 }
 
 SvRenderResult sv_render_status(void) {
@@ -737,9 +748,9 @@ bool sv_render_busy(void) {
     return engine && flat_flag(engine, FLAT_BUSY_FLAG);
 }
 
-/* Same list the export worker walks at RVA 0x4B65A0: synth+0x58 / count at +0x64,
-   then each group's pair vector at +0x38. A live object whose key byte +0x11 is 0 is unfinished.
-   Read only. The host function that does this also takes and drops refcounts. */
+/* Pairs of one group the way the host's unfinished count (RVA 0x4A6F00) reads them: the vector at +0x38,
+   count at +0x44. A live object whose key byte +0x11 is 0 is unfinished. Read only; the host
+   function also takes and drops refcounts. */
 static int flat_unfinished_in(const uint8_t* group) {
     if (!group || !sv_host_readable(group + 0x38, sizeof(void*)) || !sv_host_readable(group + 0x44, sizeof(int32_t)))
         return -1;
@@ -766,6 +777,9 @@ static int flat_unfinished_in(const uint8_t* group) {
     return unfinished;
 }
 
+/* The export worker's walk at RVA 0x4B65A0: synth+0x58 lists the tracks (count at +0x64); each track's
+   group references are the array at +0x30 (count at +0x3C); every group's pairs are counted as 0x4A6F00
+   does. Reading the tracks as groups missed every job and let exports arm while synthesis was open. */
 int sv_render_synth_jobs(void) {
     if (sv_host_verify() || !flat_render_ready()) return -1;
     uint8_t* engine = flat_engine(NULL);
@@ -783,12 +797,24 @@ int sv_render_synth_jobs(void) {
     if (!list || !sv_host_readable(list, (size_t)count * sizeof(void*))) return -1;
     int total = 0;
     for (int32_t i = 0; i < count; i++) {
-        const uint8_t* item = NULL;
-        memcpy(&item, list + (size_t)i * sizeof(void*), sizeof(item));
-        if (!item) continue;
-        int part = flat_unfinished_in(item);
-        if (part < 0) return -1;
-        total += part;
+        const uint8_t* track = NULL;
+        memcpy(&track, list + (size_t)i * sizeof(void*), sizeof(track));
+        if (!track) continue;
+        if (!sv_host_readable(track + FLAT_SYNTH_TRACK_GROUPS, FLAT_SYNTH_TRACK_GROUP_COUNT + sizeof(int32_t))) return -1;
+        const uint8_t* const* groups = NULL;
+        memcpy(&groups, track + FLAT_SYNTH_TRACK_GROUPS, sizeof(groups));
+        int32_t groups_count = 0;
+        memcpy(&groups_count, track + FLAT_SYNTH_TRACK_GROUP_COUNT, sizeof(groups_count));
+        if (groups_count < 0 || groups_count > 100000) return -1;
+        if (groups_count == 0) continue;
+        if (!groups || !sv_host_readable(groups, (size_t)groups_count * sizeof(void*))) return -1;
+        for (int32_t j = 0; j < groups_count; j++) {
+            const uint8_t* group = NULL;
+            memcpy(&group, groups + j, sizeof(group));
+            int part = flat_unfinished_in(group);
+            if (part < 0) return -1;
+            total += part;
+        }
     }
     return total;
 }

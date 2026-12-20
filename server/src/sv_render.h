@@ -41,8 +41,9 @@ bool sv_render_channels_overridden(void);
 /**
  * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"synthesisJobs":n|null,"lastExport":{...}|null}.
  * "waiting" means the host still synthesizes before it writes; synthesisJobs is the synthesizer's count of jobs not
- * yet done, export or not. Studio Pro 1.11.0b1 has no such count, so its status omits synthesisJobs; its progress
- * is the host's own position/length ratio while bouncing, and null otherwise. lastExport describes the latest export
+ * yet done, export or not. On 1.11.0b1 that count is walked read-only from the synthesizer's job list the way
+ * the export worker does, and is null when the list cannot be read; progress is the host's own position/length
+ * ratio while bouncing, and null otherwise. lastExport describes the latest export
  * started through sv_render_start:
  * its files, whether each was written since, and whether it was aborted. Must run on UI thread.
  */

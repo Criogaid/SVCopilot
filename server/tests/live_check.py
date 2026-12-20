@@ -1052,7 +1052,13 @@ def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
     file_name_source = "return SV:getProject():getFileName()"
-    idle = {"state": "idle", "progress": None, "lastExport": None}
+
+    def is_idle(status, jobs=None, no_export=False):
+        """1.11 keeps unrendered jobs while idle, so synthesisJobs is judged separately from the idle shape."""
+        shape = {key: value for key, value in status.items() if key not in ("synthesisJobs", "lastExport")}
+        return (shape == {"state": "idle", "progress": None}
+                and (jobs is None or status["synthesisJobs"] == jobs)
+                and (not no_export or status.get("lastExport") is None))
 
     def expect_refusal(tool, arguments, reason):
         result = rpc("tools/call", {"name": tool, "arguments": arguments})["result"]
@@ -1074,16 +1080,16 @@ def check_render(folder: Path, singer: str):
 
     def render_status(action="status"):
         status = call_tool("sv_render", {"action": action})
-        assert "synthesisJobs" not in status, status
+        jobs = status["synthesisJobs"]
+        assert type(jobs) is int and jobs >= 0, status
         return status
 
     def wait_for_synthesis(**options):
-        try:
-            call_tool("sv_render", {"action": "waitSynthesis", **options})
-        except ToolError as exc:
-            assert "does not report a synthesis job count" in str(exc), exc
-            return
-        raise AssertionError("1.11.0b1 should refuse waitSynthesis")
+        before = time.monotonic()
+        result = call_tool("sv_render", {"action": "waitSynthesis", **options})
+        assert result["ready"] is True and result["synthesisJobs"] == 0, result
+        assert 500 <= result["waitedMs"] <= (time.monotonic() - before) * 1000 + 30, result
+        assert render_status()["synthesisJobs"] == 0, result
 
     def start_export(filename, **arguments):
         started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
@@ -1096,24 +1102,40 @@ def check_render(folder: Path, singer: str):
         return started["files"]
 
     def wait_for_export(*paths):
+        # 1.11 renders open synthesis jobs during the export, so one 300 s "wait" can end while it still waits.
+        # A backlog that never shrinks means the host cannot render the bound voicebank at all (seen with SVR2AI
+        # voicebanks on the 1.11.0b1 engine); stop with that diagnosis instead of hanging for the whole budget.
+        budget, stall = 1500, 180
+        started = time.monotonic()
+        status = render_status()
+        while status["state"] == "waiting" and time.monotonic() - started < budget:
+            jobs, since = status["synthesisJobs"], time.monotonic()
+            while status["state"] == "waiting" and status["synthesisJobs"] == jobs and time.monotonic() - since < stall:
+                time.sleep(5)
+                status = render_status()
+            if status["state"] == "waiting" and status["synthesisJobs"] == jobs:
+                raise AssertionError(f"synthesis is not progressing: {jobs} job(s) stayed open for {stall} s while "
+                                     f"the export waits; the host cannot render the bound voicebank. status={status}")
         status = render_status("wait")
-        assert status == {
-            **idle,
-            "lastExport": {"files": [{"path": path, "written": True} for path in paths], "aborted": False},
+        while status["state"] != "idle" and time.monotonic() - started < budget:
+            status = render_status("wait")
+        assert status["lastExport"] == {
+            "files": [{"path": path, "written": True} for path in paths], "aborted": False,
         }, status
+        assert is_idle(status, jobs=0), status
         wav_header_bytes = 44
         for path in paths:
             assert Path(path).stat().st_size > wav_header_bytes, status
 
-    assert render_status() == idle
+    assert is_idle(render_status(), no_export=True)
     wait_for_synthesis(timeoutSeconds=2)
-    assert render_status() == idle
+    assert is_idle(render_status(), no_export=True)
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": False}
     # 1.11 resolves a blank destination to the project directory, so start is not refused.
     bad_destination = '"destination" must be an existing folder given as an absolute path.'
     for destination in (".", str(folder / "missing-render-folder")):
         expect_refusal("sv_render", {"action": "start", "destination": destination}, bad_destination)
-        assert render_status() == idle
+        assert is_idle(render_status(), no_export=True)
     assert not list(render_folder.iterdir()), render_folder
 
     first_output = start_export("live render 01", destination=str(render_folder))
@@ -1197,7 +1219,7 @@ track:addGroupReference(ref)
     # 空白工程的默认轨可能没有歌手，此时改响度不会触发合成。
     call_tool("sv_set_singer", {"trackIndex": 1, "singer": singer})
     add_render_group([60] * 48)
-    wait_for_synthesis()
+    assert render_status()["synthesisJobs"] > 0, render_status()
     eval_lua("""
 local project = SV:getProject()
 local ref = SVMCP.group(project:getTrack(1), "mcp live render")
@@ -1258,7 +1280,8 @@ curve:add(2 * SV.QUARTER, 0)
 
     before = saved_render_flags("before-stems")
     assert before == (True, {"A": False, "B": False}), before
-    wait_for_synthesis()
+    # 1.11 keeps the groups' jobs open until an export renders them; waiting cannot finish, so check the backlog.
+    assert render_status()["synthesisJobs"] > 0, render_status()
     stems = {"action": "start", "mixdown": True, "tracks": ["A", "B"]}
     started = call_tool("sv_render", {**stems, "filename": "stems"})
     outputs = ("MixDown", "A", "B")
