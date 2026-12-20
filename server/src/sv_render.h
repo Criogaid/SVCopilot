@@ -1,4 +1,4 @@
-/** Native audio export (the Render panel's "Export to Files") for Synthesizer V Studio 2 Pro 2.3.1.0. */
+/** Audio export (the Render panel's "Export to Files") for Synthesizer V Studio Pro 1.11.0b1. */
 #ifndef SV_RENDER_H
 #define SV_RENDER_H
 
@@ -27,23 +27,23 @@ typedef struct {
  * mixdown (0/1, or -1 for the project's setting) and tracks (track_count names, or track_count -1 for the project's
  * setting) choose for this export only whether the mix is written and which tracks get their own file; the
  * project's own settings are back in place when this returns.
- * range (NULL, or {start, end} in seconds from the start of the timeline) exports only that part: every file
- * starts at range[0] and stops at range[1] (cut to the end of the project's content); the result then includes
- * "range" with the seconds actually used. format overrides only this export. The engine reads the
- * channel count on every block, so a temporary channel count stays in effect until the engine is idle.
+ * range is rejected: this host has no time-range export. format overrides only this export. Channel, rate and
+ * depth overrides are restored before this returns.
  * Must run on UI thread.
  */
 SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
                                const char* const* tracks, int track_count, const double* range,
                                SvRenderFormat format);
 
-/** A save would persist a temporary channel count. UI thread only. */
+/** False. This host restores a temporary channel count before sv_render_start returns. UI thread only. */
 bool sv_render_channels_overridden(void);
 
 /**
  * {"state":"idle"|"waiting"|"rendering","progress":0..1|null,"synthesisJobs":n|null,"lastExport":{...}|null}.
  * "waiting" means the host still synthesizes before it writes; synthesisJobs is the synthesizer's count of jobs not
- * yet done, export or not. lastExport describes the latest export started through sv_render_start:
+ * yet done, export or not. Studio Pro 1.11.0b1 has no such count, so its status omits synthesisJobs; its progress
+ * is the host's own position/length ratio while bouncing, and null otherwise. lastExport describes the latest export
+ * started through sv_render_start:
  * its files, whether each was written since, and whether it was aborted. Must run on UI thread.
  */
 SvRenderResult sv_render_status(void);
@@ -59,5 +59,11 @@ const char* sv_render_synth_pending(int* jobs);
 
 /** Whether an export is running (false when the host cannot be read). Must run on UI thread. */
 bool sv_render_busy(void);
+
+/**
+ * Background synthesis jobs the 1.11 export worker waits on before it bounces.
+ * 0 means it would start writing. Negative means the list could not be read. UI thread only.
+ */
+int sv_render_synth_jobs(void);
 
 #endif

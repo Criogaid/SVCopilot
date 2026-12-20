@@ -19,11 +19,16 @@ typedef struct {
     char* deferred;
 } SvLuaResult;
 
-/** Verify the running host matches the verified Synthesizer V Studio 2 Pro build. Returns NULL if ok. */
+/** Verify the running host matches a verified build. Returns NULL if ok. */
 const char* sv_host_verify(void);
 uintptr_t sv_host_base(void);
 bool sv_host_readable(const void* address, size_t size);
 void* sv_host_document(void);
+
+/** True only after verification, and only for Studio Pro 1.11.0b1. */
+bool sv_host_is_flat(void);
+/** The one open 1.11 document, or NULL when there is not exactly one. */
+void* sv_host_flat_document(void);
 
 /**
  * Create a fresh host Lua environment, run source (UTF-8, NUL-terminated), and destroy it.

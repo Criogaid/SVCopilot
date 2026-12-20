@@ -1,4 +1,4 @@
-/** Native project saving, opening and audio import for Synthesizer V Studio 2 Pro 2.3.1.0. */
+/** Project saving, opening and audio import for Synthesizer V Studio Pro 1.11.0b1. */
 #ifndef SV_PROJECT_H
 #define SV_PROJECT_H
 
@@ -12,7 +12,8 @@ typedef struct {
 } SvProjectResult;
 
 /** Snapshot on the UI thread. other_windows=-1 when no main window was found.
-    file_name=NULL when the project cannot be verified or read. Caller frees file_name. */
+    file_name=NULL when the project cannot be verified or read; on 1.11.0b1 an empty string means the project
+    has never been saved, and modified is the host's own unsaved check. Caller frees file_name. */
 typedef struct {
     int other_windows;
     bool enabled;
@@ -22,7 +23,7 @@ typedef struct {
 } SvProjectStatus;
 SvProjectStatus sv_project_status(void);
 
-/** Resolved audio file name on the UI thread, or NULL if unknown. Caller frees the result. */
+/** Resolved audio file name on the UI thread, or NULL. The 1.11 media-path field is not pinned, so this returns NULL. */
 char* sv_project_audio_path(int track_index);
 
 /** Check a copied UTF-8 path off the UI thread. 1=file, 0=missing or directory, -1=unknown. */
@@ -33,7 +34,8 @@ int sv_audio_file_exists(const char* path);
  * current file. Otherwise path must be an absolute .svp path in an existing folder outside the host's
  * recovery folder; the project then points at it, as after the host's Save As. An existing file other
  * than the current one is replaced only when overwrite is true. When the host writes nothing, the
- * project's previous path and any rebased audio references are restored. ok=true yields {"path":...,"savedAs":bool}. Must run on UI thread.
+ * project's previous path is restored. Save As only exchanges the project path and does not rebase audio
+ * references. ok=true yields {"path":...,"savedAs":bool}. Must run on UI thread.
  */
 SvProjectResult sv_project_save(const char* path, bool overwrite);
 
@@ -46,20 +48,27 @@ SvProjectResult sv_project_save(const char* path, bool overwrite);
 SvProjectResult sv_project_add_audio_track(const char* path);
 
 /**
- * Start the host's own Voice-to-MIDI conversion (Extract Notes from Audio) on the audio of one audio track, with the
- * settings of the host's "Voice-to-MIDI Conversion" dialog: language "" (Auto), "english", "mandarin" or "japanese";
- * sensitivity 0..100 (the dialog's Note Detection Sensitivity); round_pitch and lyrics (its two switches). "Transfer
- * pitch onto converted notes" and "Multi-threaded analysis" follow the dialog's saved settings. The host works in
- * the background and then appends a new track; *tracks_before receives the track count to poll against. ok=true with
- * text=NULL once started. Must run on UI thread.
+ * Refused. Extract Notes from Audio fills its converter settings inside an obfuscated dialog, and those numbers
+ * are not pinned. Must run on UI thread.
  */
 SvProjectResult sv_project_extract_notes(int track_index, const char* language, double sensitivity,
                                          bool round_pitch, bool lyrics, int* tracks_before);
 
-/** ok=false with text=NULL while the host has not appended a track yet; otherwise JSON {"tracks":[...]} describing
-    the appended tracks (or an error). The host places the notes as if the audio started at the project start, so the
-    new groups are moved later by source_track's audio offset (one more undo step). Must run on UI thread. */
+/** Refused for the same reason as sv_project_extract_notes. Must run on UI thread. */
 SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_track);
+
+/**
+ * Queue Edit > Extract Pitch from Audio (command 0x3A0C) on Studio Pro 1.11.0b1.
+ * Uses the note editor the host passes into command dispatch. ok=true yields {"started":true}.
+ * UI thread.
+ */
+SvProjectResult sv_project_extract_pitch(void);
+
+/**
+ * Run Edit > Reset Pitch under Instant Mode (command 0x3A06) on Studio Pro 1.11.0b1,
+ * on the note editor's current group. ok=true yields {"reset":true}. UI thread.
+ */
+SvProjectResult sv_project_reset_pitch(void);
 
 /**
  * Drop one reference to a host juce::String (such as one from sv_host_string_from_utf8). Does nothing when the
@@ -88,18 +97,13 @@ typedef struct {
 } SvProjectOpenWait;
 
 /**
- * Open a .svp project in place of the open one, through the host's own File > Open Recent routine. path must be
+ * Open a .svp project in place of the open one, through the File > Open button's loader. path must be
  * an absolute path to an existing .svp JSON file. When the open project has unsaved changes (the host's own rule)
- * the call fails unless discard_changes is true. ok=true yields {"path":...,"discardedChanges":bool}, and the new
- * project counts as saved. A Synthesizer V Studio 1 file is converted by the host after it asks the user, and
- * opens untitled and unsaved: the result then adds "converted":true and a note, and "lostTrackVoices" when the
- * conversion dropped track voice settings (see the note for where they belong). When loading finds groups where
- * more than 10% of the notes overlap the next note or end at most 1/32 note before it, the host asks how to handle
- * them; unless note_cleanup is SV_NOTE_CLEANUP_ASK that question is answered with note_cleanup and the result adds
- * "noteCleanup":{"answer","groups","note"}. A cleaned project counts as unsaved. The call fails while the host shows
- * a window besides its main one. ok=false with text=NULL means the host is still busy with the file, typically
- * waiting for an answer in its window: call sv_project_open_poll on the UI thread until it returns text, or
- * sv_project_open_abandon. Must run on UI thread.
+ * the call fails unless discard_changes is true. ok=true yields {"path":...,"discardedChanges":bool}.
+ * note_cleanup is ignored. If the host asks a question, the call blocks on the UI thread until the window is
+ * answered. The result has no noteCleanup or converted fields. The call fails while another titled window is
+ * showing, or while an export is running. The open finishes inside this call, so a later poll reports that
+ * nothing is in progress. Must run on UI thread.
  */
 SvProjectResult sv_project_open(const char* path, bool discard_changes, SvNoteCleanup note_cleanup,
                                 SvProjectOpenWait* wait);

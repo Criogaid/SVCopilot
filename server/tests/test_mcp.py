@@ -9,7 +9,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = "http://127.0.0.1:28765/mcp"
+URL = "http://127.0.0.1:28761/mcp"
 
 
 def post(payload, headers=None):
@@ -273,7 +273,7 @@ def check_open_project():
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
         assert result["content"][0]["text"] == reason, (arguments, result)
 
-    # 假宿主读不到合成器。四次合法请求若都误等 0.5 秒，合计至少要 2 秒。
+    # 假宿主不是 1.11.0b1，合法请求应立刻拒绝，不能去等宿主。
     started = time.monotonic()
     without_cleanup = call("sv_open_project", {"path": path})["result"]
     assert without_cleanup["isError"] is True and without_cleanup["_meta"]["sv-mcp/luaExecuted"] is False
@@ -388,7 +388,7 @@ def main():
         assert [tool["name"] for tool in tools] == [
             "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
             "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
-            "sv_extract_notes", "sv_phoneme_timing",
+            "sv_extract_notes", "sv_extract_pitch", "sv_reset_pitch", "sv_phoneme_timing",
             "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
         ]
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
@@ -426,6 +426,9 @@ def main():
             "required": ["trackIndex"],
             "additionalProperties": False,
         }
+        empty = {"type": "object", "properties": {}, "additionalProperties": False}
+        assert schemas["sv_extract_pitch"] == empty
+        assert schemas["sv_reset_pitch"] == empty
         timing_fields = {
             "trackIndex": {"type": "integer", "minimum": 1, "maximum": 4096},
             "groupIndex": {"type": "integer", "minimum": 1, "maximum": 65536},
@@ -504,6 +507,12 @@ def main():
         assert call("sv_set_singer", {"trackIndex": 1})["result"]["isError"] is True
         check_vocal_mode_inheritance()
         check_extract_notes()
+        for name in ("sv_extract_pitch", "sv_reset_pitch"):
+            refused = call(name)["result"]
+            assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False, refused
+            assert "This host build is not the verified" in refused["content"][0]["text"], refused
+            extra = call(name, {"extra": 1})["result"]
+            assert extra["isError"] is True and f"{name} takes no parameters" in extra["content"][0]["text"], extra
         check_phoneme_timing()
         check_save_project()
         check_add_audio_track()

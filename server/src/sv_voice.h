@@ -1,4 +1,4 @@
-/** Native singer inventory, database binding and vocal-mode inheritance for Synthesizer V Studio 2 Pro 2.3.1.0. */
+/** Singer inventory, database binding and vocal-mode inheritance for Synthesizer V Studio Pro 1.11.0b1. */
 #ifndef SV_VOICE_H
 #define SV_VOICE_H
 
@@ -63,10 +63,10 @@ typedef struct {
 } SvTimingTarget;
 
 /**
- * Synthesized phoneme timing for one target or an ordered batch (1-based track and group, 1 = main group), read
- * from the host's synthesis results: per note its group-local onset/duration in blicks, its start/end on the
- * project timeline in seconds and each phoneme's start/end in seconds (null while the note is not computed).
- * Read-only. Must run on UI thread.
+ * Phoneme timing for one target or an ordered batch (1-based track and group, 1 = main group).
+ * Times come from the note: group-local onset/duration in blicks,
+ * start/end on the project timeline in seconds, and each phoneme's start/end from the note's relative dur weights
+ * (null while that note has no weight array). Read-only. Must run on UI thread.
  */
 SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch);
 

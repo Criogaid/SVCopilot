@@ -111,7 +111,7 @@ for ti = 1, project:getNumTracks() do
   end
   if deltaGroups > 0 then
     add("info", "pitch_delta", ti, tname, nil, nil, string.format(
-      "%d groups carry %d pitchDelta points; SV2 reference works leave pitch to SVR3 (fine when it is a deliberate retune)", deltaGroups, deltaPoints))
+      "%d groups carry %d pitchDelta points (fine when the curve is a deliberate retune)", deltaGroups, deltaPoints))
   end
 end
 

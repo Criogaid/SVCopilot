@@ -22,8 +22,12 @@ def run_script(skill: str, script: str, args: dict[str, object]):
 
 
 def wait():
-    result = call_tool("sv_render", {"action": "waitSynthesis"})
-    assert result["ready"] and result["synthesisJobs"] == 0
+    try:
+        call_tool("sv_render", {"action": "waitSynthesis"})
+    except ToolError as exc:
+        assert "does not report a synthesis job count" in str(exc), exc
+        return
+    raise AssertionError("1.11.0b1 should refuse waitSynthesis")
 
 
 def notes(args):

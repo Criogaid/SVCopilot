@@ -1,5 +1,16 @@
 /**
- * Synthesizer V Studio 2 Pro 进程内 MCP 服务器（最小实现）。
+ * Synthesizer V Studio Pro 1.11.0b1 进程内 MCP 服务器。
+ * 监听在 Flat 的引擎进程（synthv-studio.mz）和启动器（synthv-flat.exe）里启动。
+ * synthv-studio.exe 也会启动监听，离线假宿主用这个进程名；原生工具只接受 1.11.0b1。
+ * 保存（含换文件夹的另存）、打开工程、音频导入，以及渲染的 start/status/abort，在各自的字节核对通过后启用。
+ * 另存只换工程路径，不改写音频引用。打开不代答音符清理问题。
+ * 这一版没有区间导出，也没有可查询的合成任务数，status 不返回 synthesisJobs。
+ * 声线里，各组引用、vocalModeInherited，以及音轨上已保存的声库，在字节核对通过后启用。
+ * 已安装声库和 vocalModes 走这一版自己的库对象和版本虚表。
+ * 音素时值读音符的 attributes.dur（空则用 systemAttributes.dur），按权重摊在音符区间上。
+ * sv_host_info 读工程路径（工程 +0x118，没保存过则为空）和宿主自己的未保存判断。
+ * 提取音符还没有核对，调用会拒绝。提取音高（0x3A0C）和 Instant Mode 下重置音高（0x3A06）
+ * 走命令分发里已核对的编辑器对象。
  *
  * 合规说明见仓库根目录 COMPLIANCE.md：本模块只做互操作，不含任何授权或 DRM 相关代码。
  *
@@ -27,12 +38,17 @@
 #include "sv_render.h"
 #include "sv_synth_wait.h"
 
-#define MCP_PORT 28765
+/* 1.11 worktree. The SV2 tree keeps 28765. */
+#define MCP_PORT 28761
 #define MCP_PATH "/mcp"
 #define MCP_MAX_REQUEST_BYTES (16 * 1024 * 1024)
 #define MCP_SERVER_NAME "sv-mcp"
 #define MCP_SERVER_VERSION "0.1.0"
-#define HOST_EXE_NAME L"synthv-studio.exe"
+/* 服务器只在这些进程里启动。引擎代码在 synthv-studio.mz 的主模块里，不在 synthv-flat.exe 里。
+   synthv-studio.exe 是离线假宿主的进程名，不是另一套宿主实现。 */
+#define HOST_EXE_SV2  L"synthv-studio.exe"
+#define HOST_EXE_FLAT L"synthv-flat.exe"
+#define HOST_EXE_MZ   L"synthv-studio.mz"
 
 /* 等待界面线程开始执行回调的上限；回调一旦开始就必须等它结束。 */
 #define UI_DISPATCH_SEND_TIMEOUT_MS 1000
@@ -931,6 +947,40 @@ static ToolResult tool_extract_notes(yyjson_val* arguments) {
     return result;
 }
 
+static void extract_pitch_on_ui(void* param) {
+    SvProjectResult* result = param;
+    *result = sv_project_extract_pitch();
+}
+
+static ToolResult tool_extract_pitch(yyjson_val* arguments) {
+    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments))) {
+        return tool_error("Invalid arguments: sv_extract_pitch takes no parameters.");
+    }
+    SvProjectResult result = { 0 };
+    if (!ui_run(extract_pitch_on_ui, &result)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult out = { result.text, !result.ok, false };
+    return out;
+}
+
+static void reset_pitch_on_ui(void* param) {
+    SvProjectResult* result = param;
+    *result = sv_project_reset_pitch();
+}
+
+static ToolResult tool_reset_pitch(yyjson_val* arguments) {
+    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments))) {
+        return tool_error("Invalid arguments: sv_reset_pitch takes no parameters.");
+    }
+    SvProjectResult result = { 0 };
+    if (!ui_run(reset_pitch_on_ui, &result)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+    }
+    ToolResult out = { result.text, !result.ok, false };
+    return out;
+}
+
 /* How long sv_open_project waits for the host to finish, for example while it asks the user a question. */
 #define OPEN_WAIT_MS 60000
 #define OPEN_POLL_MS 200
@@ -1036,9 +1086,6 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
 
     OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val),
                       .note_cleanup = note_cleanup };
-    ULONGLONG elapsed;
-    ToolResult settled = wait_for_synthesis(SYNTH_WAIT_SECONDS, &elapsed);
-    if (settled.is_error) return settled;
     if (!ui_run(open_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -1079,6 +1126,10 @@ typedef struct {
     bool busy;
     SvRenderResult result;
 } RenderCall;
+
+static void synth_jobs_on_ui(void* param) {
+    *(int*)param = sv_render_synth_jobs();
+}
 
 static void render_call_on_ui(void* param) {
     RenderCall* call = (RenderCall*)param;
@@ -1216,6 +1267,21 @@ static ToolResult tool_render(yyjson_val* arguments) {
         call.has_range = true;
     }
 
+    if (call.action == RENDER_START) {
+        /* Arming while background jobs are still open leaves the worker at "pending" and those jobs never finish. */
+        ULONGLONG started = GetTickCount64();
+        for (;;) {
+            int jobs = -1;
+            if (!ui_run(synth_jobs_on_ui, &jobs)) {
+                return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+            }
+            if (jobs <= 0) break;
+            if (GetTickCount64() - started >= 60000) {
+                return tool_error("Synthesis did not finish, so the export was not started.");
+            }
+            Sleep(200);
+        }
+    }
     if (wait) {
         ULONGLONG started = GetTickCount64();
         RenderCall probe = { .action = RENDER_BUSY };
@@ -1237,7 +1303,9 @@ static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
       "executable path, product version, image base, window {enabled,minimized,otherWindows (count)} and "
-      "project {fileName,modified}. Unknown window or project is null. Inline dialogs may not be detected. Read-only.",
+      "project {fileName,modified}. fileName is the project path, empty when it has never been saved. On 1.11.0b1 "
+      "modified is that build's own unsaved check. Unknown window or project is null. Inline dialogs may not be "
+      "detected. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_host_info },
     { "sv_project_overview",
@@ -1275,7 +1343,8 @@ static const Tool g_tools[] = {
       "thread holds the list) or \"empty\" (no ready voicebank yet; the host fills the list a moment after start), "
       "and installed is then empty or incomplete, so retry for a few seconds until it is \"ready\". notReady counts "
       "installed voicebanks left out because their database is not ready yet; while it is above 0, a singer you "
-      "expect may still appear, so poll until it is listed.",
+      "expect may still appear, so poll until it is listed. On 1.11.0b1 installed and vocalModes come from "
+      "that build's own voicebank library.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_list_singers },
     { "sv_set_singer",
@@ -1302,17 +1371,8 @@ static const Tool g_tools[] = {
       "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
       tool_vocal_mode_inheritance },
     { "sv_extract_notes",
-      "Convert the singing in an audio track into notes with Synthesizer V's own Voice-to-MIDI (Edit > Extract Notes "
-      "from Audio), as its \"Voice-to-MIDI Conversion\" dialog would with these settings, then wait until the host "
-      "adds the result: a new track whose group is named after the audio file, placed at the audio's time offset. "
-      "trackIndex is the 1-based index of an audio track (use a clean vocal stem for usable notes). language: auto "
-      "(default), japanese, english or mandarin. sensitivity 0-100 is the dialog's Note Detection Sensitivity "
-      "(default 80). roundPitch and lyrics are its \"Round pitch to the nearest semitone\" and \"Phonetic lyrics "
-      "transcription\" switches (default false). Transfer pitch and multi-threading follow the settings last saved "
-      "in that dialog. The host's window is busy while it converts (about 45 s for a 4.5-minute stem). The host places "
-      "the notes as if the audio started at the project start, so this tool moves the new groups later by the audio's "
-      "offset. timeoutSeconds (default 600) bounds the wait. Returns {tracks:[{trackIndex, trackName, groups:[{name, "
-      "notes, offsetSeconds}]}], audioOffsetSeconds}.",
+      "Not available on Synthesizer V Studio Pro 1.11.0b1. Edit > Extract Notes from Audio fills its converter "
+      "settings inside an obfuscated dialog, and those numbers are not pinned, so the call is refused.",
       "{\"type\":\"object\",\"properties\":{"
       "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
       "\"language\":{\"type\":\"string\",\"enum\":[\"auto\",\"japanese\",\"english\",\"mandarin\"]},"
@@ -1322,21 +1382,32 @@ static const Tool g_tools[] = {
       "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3600}"
       "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
       tool_extract_notes },
+    { "sv_extract_pitch",
+      "Queue Synthesizer V's Edit > Extract Pitch from Audio (command 0x3A0C) on the note editor the host itself "
+      "passes into command dispatch. Studio Pro 1.11.0b1 only. The host queues the job and this returns {started:true}; "
+      "it does not wait for the pitch to appear. Fails when that editor is not available. No arguments.",
+      "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      tool_extract_pitch },
+    { "sv_reset_pitch",
+      "Run Edit > Reset Pitch under Instant Mode (command 0x3A06) on the note editor's current group, through the "
+      "host's own undo and reset. Studio Pro 1.11.0b1 only. Returns {reset:true}. Fails when that editor or its "
+      "group reference is not available. No arguments.",
+      "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+      tool_reset_pitch },
     { "sv_phoneme_timing",
-      "Read where each phoneme of a group starts and ends as Synthesizer V synthesized it (the duration model's "
-      "output, the boundaries the piano roll's phoneme timing view shows). Lua getPhonemesForGroup and "
-      "getComputedAttributesForGroup return the same phonemes without their timing. Read-only. groupIndex is 1-based, "
-      "1 = main group, same order as Track:getGroupReference. Returns notes in the group's order, each with onset and "
-      "duration (group-local blicks, as Note:getOnset/getDuration), start and end (seconds on the project timeline, as "
-      "TimeAxis:getSecondsFromBlick of the project position) and phonemes [{symbol, start, end}] in seconds; a "
-      "consonant before the note starts before the note's start, and the last phoneme runs until the next note's "
-      "first phoneme or the note's end. Times are rounded to microseconds. phonemes is null for a note the host has not "
-      "computed yet and pending counts those notes; computed is false when the group has no synthesis result yet (then "
-      "notes is empty and pending is 0), and phonemes is empty while the group has no singer. Retry until computed is "
-      "true, pending is 0 and notes has one entry per note of the group, and read again after any edit. Like Lua "
-      "getPhonemesForGroup, it reads each note's first syllable only. Pass trackIndex and optional groupIndex "
-      "(default 1), or groups alone (1..256 targets, at most 1048576 notes total). A batch returns {groups:[...]} in request order "
-      "from one UI dispatch. An invalid target fails the batch. After edits use sv_render waitSynthesis first.",
+      "Read each phoneme's start and end in a group. Read-only. groupIndex is 1-based, 1 = main group, same order as "
+      "Track:getGroupReference. Returns notes in the group's order, each with onset and duration (group-local blicks), "
+      "start and end (seconds on the project timeline) and phonemes [{symbol, start, end}] in seconds. Times are rounded "
+      "to microseconds. phonemes is null while that note has no stored timing and pending counts those notes. computed "
+      "is false when the group has no timing source yet (then notes is empty and pending is 0). Pass trackIndex and "
+      "optional groupIndex (default 1), or groups alone (1..256 targets, at most 1048576 notes total). A batch returns "
+      "{groups:[...]} in request order from one UI dispatch. An invalid target fails the batch. "
+      "The source is the note. onset and duration are its blicks. start and end use the project's tempo map "
+      "at the group's blickOffset. The phoneme text is the note's phonemes string, split on spaces. Durations are the "
+      "relative weights in attributes.dur, or systemAttributes.dur when that array is empty: the numbers Lua "
+      "getAttributes returns, shown in the note panel as a percent (1 = 100%). Each phoneme takes weight/sum of the "
+      "note's own span, so a phoneme does not start before the note. phonemes is null when the text and the weight "
+      "array disagree, or when the text is present and no weights are stored.",
       "{\"type\":\"object\",\"properties\":{" TIMING_FIELDS ","
       "\"groups\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{"
       "\"type\":\"object\",\"properties\":{" TIMING_FIELDS "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}}"
@@ -1348,8 +1419,8 @@ static const Tool g_tools[] = {
       "file (fails if the project was never saved). With path (absolute, ending in .svp, in an existing folder) it "
       "saves there and the project then points at that file, like Save As; an existing file other than the current "
       "one is replaced only with overwrite=true. Returns {path, savedAs}. If the host writes nothing it may show its "
-      "own \"Save Failed\" message, and the project keeps its previous path. Saving to another directory rebases "
-      "relative audio track paths to keep pointing to the same media; files are not copied. Saving is refused "
+      "own \"Save Failed\" message, and the project keeps its previous path. "
+      "Save As only exchanges the project path and does not rewrite audio references. Saving is refused "
       "while a render uses a temporary channel count.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
@@ -1367,20 +1438,13 @@ static const Tool g_tools[] = {
       "},\"required\":[\"path\"],\"additionalProperties\":false}",
       tool_add_audio_track },
     { "sv_open_project",
-      "Open a .svp project file in Synthesizer V in place of the open project, through the host's own File > Open "
-      "Recent. path is an absolute path to an existing .svp file. It first waits (up to 180 s) until the host has "
-      "finished synthesizing the open project: opening during synthesis can leave edited groups with their old "
-      "audio in the new project's exports. If the open project has unsaved changes the call "
-      "fails unless discardChanges=true (save first with sv_save_project to keep them). When loading finds groups "
-      "where more than 10% of the notes overlap the next note or end at most 1/32 note before it, the host asks how "
-      "to handle them; noteCleanup answers for the user: \"keep\" (default) leaves the notes as in the file, "
-      "\"clean\" lets the host make each such note end where the next starts and remove a note starting together "
-      "with the next (the project then counts as unsaved), \"ask\" shows the host's question. When answered, the "
-      "result adds noteCleanup {answer, groups, note}. When the host asks a question in its window (a Synthesizer V "
-      "Studio 1 file, or noteCleanup=\"ask\") the call waits up to 60 s for the user to answer it there, and fails "
-      "at once if it is cancelled; while the host shows such a window the call is refused. Returns {path, "
-      "discardedChanges}; the opened project counts as saved unless cleaned. A Synthesizer V Studio 1 file is "
-      "converted after the host asks, opens untitled, and adds converted=true and a note.",
+      "Open a .svp project file in place of the open project, through the File > Open button's loader "
+      "(the file dialog is skipped). path is an absolute path to an existing .svp file. "
+      "If the open project has unsaved changes the call fails unless discardChanges=true "
+      "(save first with sv_save_project to keep them). noteCleanup is ignored: this host is not answered "
+      "for you, and a question it shows blocks the call until it is dismissed in the window. "
+      "The result has no noteCleanup or converted fields. Returns {path, discardedChanges}. "
+      "Refused while another titled window is already showing, or while an export is running.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
       "\"discardChanges\":{\"type\":\"boolean\"},"
@@ -1398,15 +1462,11 @@ static const Tool g_tools[] = {
       "tracks get a file of their own (<filename>_<track>.wav; start returns the exact paths); all files come from "
       "the same synthesis. Optional channels (1 or 2), sampleRate (44100, 48000 or 96000 Hz) and bitDepth "
       "(16, 24 or 32) override only this export. Wait for idle before saving or changing settings, since the "
-      "engine reads channels throughout the export. range [start, end] (seconds from the start of the timeline, "
-      "as TimeAxis:getSecondsFromBlick gives them) exports only that part, so each file starts at start; it is cut to "
-      "the end of the project's content, start returns the seconds used as range, and a short range is written much "
-      "faster than the whole song (the host still finishes all pending synthesis first). "
-      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
-      "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
-      "synthesisJobs counts pending synthesis jobs, export or not). \"waitSynthesis\" waits for 500 ms of zero jobs "
-      "after edits (optional timeoutSeconds 1..300, default 180), returns {ready:true,synthesisJobs:0,waitedMs} "
-      "or errors on timeout or unknown count. It does not export. \"wait\" blocks until the export "
+      "engine reads channels throughout the export. range is rejected: this host has no time-range export. "
+      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, lastExport: {files: "
+      "[{path, written}], aborted}|null}. progress is the host's own position/length ratio while bouncing, "
+      "and null otherwise. There is no synthesisJobs count. \"waitSynthesis\" fails for that reason. "
+      "\"wait\" blocks until the export "
       "ends (at most 300 s) and then returns the status. \"abort\" stops a running export, as the panel's Abort button.",
       "{\"type\":\"object\",\"properties\":{"
       "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"waitSynthesis\",\"abort\"]},"
@@ -1795,9 +1855,14 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
         wcscat_s(path, MAX_PATH, L"\\dwmapi.dll");
         g_realDwmapi = LoadLibraryW(path);
 
-        /* 其它进程即使加载到这份 DLL，也只做转发。 */
+        /* 其它进程即使加载到这份 DLL，也只做转发。按可执行文件名判断，避免目录名里的子串误触发。 */
         GetModuleFileNameW(NULL, path, MAX_PATH);
-        if (wcsstr(path, HOST_EXE_NAME)) CreateThread(NULL, 0, http_thread, NULL, 0, NULL);
+        const wchar_t* base = wcsrchr(path, L'\\');
+        base = base ? base + 1 : path;
+        if (_wcsicmp(base, HOST_EXE_SV2) == 0 || _wcsicmp(base, HOST_EXE_FLAT) == 0
+            || _wcsicmp(base, HOST_EXE_MZ) == 0) {
+            CreateThread(NULL, 0, http_thread, NULL, 0, NULL);
+        }
     } else if (reason == DLL_PROCESS_DETACH) {
         InterlockedExchange(&g_serverRunning, 0);
         if (g_listenSocket != INVALID_SOCKET) closesocket(g_listenSocket);

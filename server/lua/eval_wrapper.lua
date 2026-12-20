@@ -317,11 +317,7 @@ function SVMCP.fromSeconds(seconds)
   return SV:getProject():getTimeAxis():getBlickFromSeconds(seconds)
 end
 
--- ---- 宿主计算音高：按工程零点对齐的网格采样 ----
-
--- 引用 ref 覆盖范围内、以工程 0 为原点、间隔 step blick 的网格上的宿主计算音高（MIDI，无音高的帧为 0）。
--- 第 i 个值对应工程位置 (frame + i - 1) * step，不同组、不同版本的同一帧号就是同一时刻，可以逐帧配对。
--- params 可选，是曲线名列表（如 {"pitchDelta", "loudness"}）：在同一网格上取各曲线的值（内部减去组偏移）。
+-- 1.11.0b1 没有 SV:getComputedPitchForGroup，不能按网格读宿主计算音高。
 function SVMCP.pitchFrames(ref, step, params)
   local fn = "SVMCP.pitchFrames(ref, step, params)"
   local kind = type(ref)
@@ -340,28 +336,7 @@ function SVMCP.pitchFrames(ref, step, params)
       if type(name) ~= "string" then fail(fn .. ": params must be a list of parameter names") end
     end
   end
-  local first = math.floor(ref:getOnset() / step)
-  local count = math.ceil(ref:getEnd() / step) - first
-  local out = { frame = first, step = step, count = math.max(count, 0), f0 = {} }
-  if count <= 0 then return out end
-  local group = ref:getTarget()
-  local f0 = SV:getComputedPitchForGroup(ref, first * step, step, count)
-  if type(f0) ~= "table" or #f0 ~= count then
-    fail(string.format("SVMCP.pitchFrames: the host returned %d of %d frames for group %q; it may not have computed "
-      .. "this group yet (for example right after the project was opened); try again", type(f0) == "table" and #f0 or 0,
-      count, group:getName()))
-  end
-  out.f0 = f0
-  local offset = ref:getTimeOffset()
-  for _, name in ipairs(params or {}) do
-    local ok, curve = pcall(function() return group:getParameter(name) end)
-    if not ok or not curve then fail("SVMCP.pitchFrames: group " .. string.format("%q", group:getName())
-      .. " has no parameter " .. string.format("%q", name)) end
-    local values = {}
-    for i = 1, count do values[i] = curve:get((first + i - 1) * step - offset) end
-    out[name] = values
-  end
-  return out
+  fail(fn .. ": Synthesizer V Studio Pro 1.11.0b1 has no SV:getComputedPitchForGroup")
 end
 
 -- 宿主对象每次取到的都是新的包装，不能用 == 比较；按目标组 UUID 与引用的时间/音高属性找出它现在的位置。
