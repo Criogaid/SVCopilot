@@ -1086,6 +1086,9 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
 
     OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val),
                       .note_cleanup = note_cleanup };
+    ULONGLONG elapsed;
+    ToolResult settled = wait_for_synthesis(SYNTH_WAIT_SECONDS, &elapsed);
+    if (settled.is_error) return settled;
     if (!ui_run(open_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
@@ -1105,10 +1108,16 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
 
 /* How long action "wait" of sv_render waits for an export to finish. */
 #define RENDER_WAIT_MS 300000
+/* How long action "start" of sv_render waits for open synthesis jobs before it refuses. */
+#define RENDER_SYNTH_WAIT_MS 60000
 #define RENDER_DESTINATION_MAX 1024
 #define RENDER_FILENAME_MAX 200
 #define RENDER_POLL_MS 500
 #define RENDER_TRACKS_MAX 256
+
+static void synth_jobs_on_ui(void* param) {
+    *(int*)param = sv_render_synth_jobs();
+}
 
 typedef enum { RENDER_START, RENDER_STATUS, RENDER_ABORT, RENDER_BUSY } RenderAction;
 
@@ -1264,9 +1273,26 @@ static ToolResult tool_render(yyjson_val* arguments) {
         call.has_range = true;
     }
 
-    /* No synthesis wait before arming: on this build open jobs are rendered by the export itself and do not
-       progress while the host is idle, so arming at once is the only way to get them done. status reports the "
-       backlog as synthesisJobs while the export waits. */
+    if (call.action == RENDER_START) {
+        /* Open jobs must drain before arming. A group whose voicebank cannot render its language keeps them
+           open indefinitely (sv_set_singer refuses such overrides), so refuse and name the count instead of
+           arming an export that would wait forever. */
+        ULONGLONG started = GetTickCount64();
+        for (;;) {
+            int jobs = -1;
+            if (!ui_run(synth_jobs_on_ui, &jobs)) {
+                return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
+            }
+            if (jobs <= 0) break;
+            if (GetTickCount64() - started >= RENDER_SYNTH_WAIT_MS) {
+                char message[176];
+                snprintf(message, sizeof(message), "Synthesis still has %d open job%s, so the export was not started; "
+                         "check the singers' languages and retry.", jobs, jobs == 1 ? "" : "s");
+                return tool_error(message);
+            }
+            Sleep(200);
+        }
+    }
     if (wait) {
         ULONGLONG started = GetTickCount64();
         RenderCall probe = { .action = RENDER_BUSY };
@@ -1451,9 +1477,8 @@ static const Tool g_tools[] = {
       "engine reads channels throughout the export. range is rejected: this host has no time-range export. "
       "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
       "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
-      "synthesisJobs counts pending synthesis jobs, export or not, and is null when it cannot be read; on this "
-      "host open jobs are rendered when the host renders, for example during an export, not while it sits idle). "
-      "\"start\" arms at once, even with jobs open: the export renders them first, which can take minutes. "
+      "synthesisJobs counts pending synthesis jobs, export or not, and is null when it cannot be read). "
+      "\"start\" first waits up to 60 s for zero jobs and refuses while jobs stay open; call \"waitSynthesis\" first. "
       "\"waitSynthesis\" waits for 500 ms of zero jobs (optional timeoutSeconds 1..300, default 180) and returns "
       "{ready:true,synthesisJobs:0,waitedMs}; it errors on timeout or unknown count and does not render. "
       "\"wait\" blocks until the export ends (at most 300 s) and then returns the status; call it again while "

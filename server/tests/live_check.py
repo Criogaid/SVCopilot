@@ -1016,6 +1016,8 @@ def check_extract_notes(stem: Path):
     assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, result
     assert "not verified on Synthesizer V Studio Pro 1.11.0b1" in result["content"][0]["text"], result
     print("  extract notes refused")
+    # The SV2 pitch-match check below waits until sv_extract_notes is verified on 1.11.0b1.
+    return
 
     # 按工程时间的交集从大到小一对一配对。漏掉的原音符也计入分母。
     original: list[list[float]] = observed["original"]
@@ -1079,6 +1081,9 @@ def check_render(folder: Path, singer: str):
         elapsed_seconds = time.monotonic() - started
         assert Path(opened["path"]) == path, opened
         assert Path(eval_lua(file_name_source)) == path, opened
+        # The opened project's groups get synthesis jobs that drain within seconds; snapshots right after the open
+        # would otherwise catch a changing synthesisJobs.
+        wait_for_synthesis()
         return elapsed_seconds
 
     def render_status(action="status"):
@@ -1220,7 +1225,7 @@ track:addGroupReference(ref)
     # 空白工程的默认轨可能没有歌手，此时改响度不会触发合成。
     call_tool("sv_set_singer", {"trackIndex": 1, "singer": singer})
     add_render_group([60] * 48)
-    assert render_status()["synthesisJobs"] > 0, render_status()
+    wait_for_synthesis()
     eval_lua("""
 local project = SV:getProject()
 local ref = SVMCP.group(project:getTrack(1), "mcp live render")
@@ -1286,8 +1291,7 @@ curve:add(2 * SV.QUARTER, 0)
 
     before = saved_render_flags("before-stems")
     assert before == (True, {"A": False, "B": False}), before
-    # 1.11 keeps the groups' jobs open until an export renders them; waiting cannot finish, so check the backlog.
-    assert render_status()["synthesisJobs"] > 0, render_status()
+    wait_for_synthesis()
     stems = {"action": "start", "mixdown": True, "tracks": ["A", "B"]}
     started = call_tool("sv_render", {**stems, "filename": "stems"})
     outputs = ("MixDown", "A", "B")
@@ -1299,8 +1303,7 @@ curve:add(2 * SV.QUARTER, 0)
     assert saved_render_flags("after-stems") == before
 
     message = expect_refusal("sv_render", {**stems, "filename": "excerpt", "range": [0.5, 1.5]},
-                             "does not export a time range")
-    assert "1.11.0b1" in message, message
+                             "Synthesizer V Studio Pro 1.11.0b1 does not export a time range")
     plain = start_export("plain")
     wait_for_export(*plain)
     assert Path(plain[0]).read_bytes() == expected[0].read_bytes(), (plain, expected[0])

@@ -22,10 +22,8 @@ def run_script(skill: str, script: str, args: dict[str, object]):
 
 
 def wait():
-    # 1.11 renders open jobs only during an export, so waiting on them cannot finish; settle a quiet project only.
-    if call_tool("sv_render", {"action": "status"})["synthesisJobs"] == 0:
-        result = call_tool("sv_render", {"action": "waitSynthesis"})
-        assert result["ready"] and result["synthesisJobs"] == 0
+    result = call_tool("sv_render", {"action": "waitSynthesis"})
+    assert result["ready"] and result["synthesisJobs"] == 0
 
 
 def notes(args):
