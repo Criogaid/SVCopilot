@@ -19,3 +19,16 @@ __pycache__/
 
 # Local tuning work (projects, audio, analysis scripts and their environments)
 /output/
+
+# IDA Nexus state and databases written in the repo root.
+/logs/
+/instances/
+/spawn/
+*.i64
+*.mem
+/synthv-studio.mz
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
