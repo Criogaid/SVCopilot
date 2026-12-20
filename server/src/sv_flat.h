@@ -32,5 +32,13 @@ bool sv_flat_tracks(void*** tracks, int32_t* count);
 bool sv_flat_copy_text(const char* src, char* dst, size_t cap);
 /** 1-based index, 0 if none, -2 if several, -1 if the project cannot be read. */
 int sv_flat_track_index(const char* name);
+/**
+ * Slot of the audio file name on a track's reference (1 = main group, 2.. = extra references): a host
+ * juce::String, relative to the project folder when the host stored it that way. NULL for note groups and
+ * unreadable references. The slot stays valid while the track is not edited.
+ */
+const char** sv_flat_audio_name_slot(uint8_t* track, int group_index);
+/** 1 for the main group plus the extra references; 0 when the track cannot be read. */
+int sv_flat_group_count(uint8_t* track);
 
 #endif

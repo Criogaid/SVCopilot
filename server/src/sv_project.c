@@ -102,11 +102,6 @@ int sv_audio_file_exists(const char* path) {
 }
 
 
-/* The 1.11 field that holds an audio track's media path is not pinned. */
-char* sv_project_audio_path(int track_index) {
-    (void)track_index;
-    return NULL;
-}
 
 void sv_host_string_release(const char* text) {
     if (!sv_host_verify()) sv_flat_release(text);
@@ -412,6 +407,138 @@ static void flat_slashes(wchar_t* path) {
     for (wchar_t* p = path; *p; ++p) if (*p == L'/') *p = L'\\';
 }
 
+static bool is_absolute_w(const wchar_t* path) {
+    return (iswalpha(path[0]) && path[1] == L':' && (path[2] == L'\\' || path[2] == L'/'))
+           || (path[0] == L'\\' && path[1] == L'\\') || (path[0] == L'/' && path[1] == L'/');
+}
+
+/* Folder of the project's file with a trailing backslash; false when the project has no file yet. */
+static bool project_folder(uint8_t* project, wchar_t* folder) {
+    if (!sv_host_readable(project + FLAT_PROJECT_FILE, sizeof(void*))) return false;
+    const char* file = *(const char* const*)(project + FLAT_PROJECT_FILE);
+    if (!file || !host_string_to_wide(file, folder, PATH_MAX_UTF8)) return false;
+    wchar_t* slash = wcsrchr(folder, L'\\');
+    if (!slash) return false;
+    slash[1] = L'\0';
+    return true;
+}
+
+/* Absolute path of a stored audio file name, which the host keeps relative to the project folder when it can.
+   malloc'd UTF-8 with backslashes, or NULL. */
+static char* absolute_audio_path(uint8_t* project, const wchar_t* name) {
+    wchar_t full[PATH_MAX_UTF8];
+    if (is_absolute_w(name)) {
+        wcscpy(full, name);
+    } else {
+        wchar_t folder[PATH_MAX_UTF8];
+        if (!project_folder(project, folder) || !PathCombineW(full, folder, name)) return NULL;
+    }
+    wchar_t normalized[PATH_MAX_UTF8];
+    DWORD n = GetFullPathNameW(full, PATH_MAX_UTF8, normalized, NULL);
+    if (n == 0 || n >= PATH_MAX_UTF8) return NULL;
+    flat_slashes(normalized);
+    return wide_to_utf8(normalized);
+}
+
+char* sv_project_audio_path(int track_index) {
+    if (sv_host_verify()) return NULL;
+    uint8_t* project = sv_flat_project();
+    void** tracks;
+    int32_t count;
+    if (!project || !sv_flat_tracks(&tracks, &count) || track_index < 1 || track_index > count) return NULL;
+    const char** slot = sv_flat_audio_name_slot((uint8_t*)tracks[track_index - 1], 1);
+    if (!slot || !*slot) return NULL;
+    char name[PATH_MAX_UTF8];
+    wchar_t wide[PATH_MAX_UTF8];
+    if (!sv_flat_copy_text(*slot, name, sizeof(name))
+        || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, wide, PATH_MAX_UTF8)) return NULL;
+    return absolute_audio_path(project, wide);
+}
+
+typedef struct { const char** slot; const char* previous; const char* assigned; } AudioName;
+
+/* Store an audio file name for the Save As folder. The stored name is resolved against folder, the project's
+   folder so far, and stored relative to target's folder when PathRelativePathToW reproduces the absolute path
+   through PathCombineW; a different drive or a path beyond that API's MAX_PATH contract needs an absolute
+   name. Exchanges the slot and records both strings for undo. */
+static const char* relocate_audio_name(const wchar_t* folder, const wchar_t* target, AudioName* change) {
+    char name[PATH_MAX_UTF8];
+    wchar_t wide[PATH_MAX_UTF8], absolute[PATH_MAX_UTF8];
+    if (!*change->slot || !sv_flat_copy_text(*change->slot, name, sizeof(name))
+        || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, wide, PATH_MAX_UTF8)) {
+        return "Could not read an audio file name from the host.";
+    }
+    flat_slashes(wide);
+    if (is_absolute_w(wide)) {
+        wcscpy(absolute, wide);
+    } else {
+        if (!folder[0]) return "The project has no folder to resolve a relative audio file name against.";
+        if (!PathCombineW(absolute, folder, wide)) return "Could not resolve a relative audio file name.";
+    }
+    wchar_t full[PATH_MAX_UTF8];
+    DWORD n = GetFullPathNameW(absolute, PATH_MAX_UTF8, full, NULL);
+    if (n == 0 || n >= PATH_MAX_UTF8) return "Could not resolve an audio file name to a full path.";
+    const wchar_t* path = full;
+    wchar_t relative[MAX_PATH];
+    if (wcslen(target) < MAX_PATH && wcslen(full) < MAX_PATH
+        && PathRelativePathToW(relative, target, FILE_ATTRIBUTE_NORMAL, full, FILE_ATTRIBUTE_NORMAL)) {
+        /* PathRelativePathToW can truncate a long result even with two short inputs. */
+        wchar_t sub_folder[MAX_PATH], check[MAX_PATH];
+        wcscpy(sub_folder, target);
+        if (PathRemoveFileSpecW(sub_folder) && PathCombineW(check, sub_folder, relative) && same_path(check, full)) {
+            path = wcsncmp(relative, L".\\", 2) == 0 ? relative + 2 : relative;
+        }
+    }
+    char* utf8 = wide_to_utf8(path);
+    if (!utf8) return "Could not encode a relocated audio path.";
+    for (char* c = utf8; *c; c++) if (*c == '\\') *c = '/';
+    const char* value = sv_flat_from_utf8(utf8);
+    free(utf8);
+    if (!value || value == sv_flat_empty()) return "Cannot allocate the relocated audio path.";
+    change->assigned = value;
+    change->previous = InterlockedExchangePointer((void* volatile*)change->slot, (void*)value);
+    return NULL;
+}
+
+/* Re-point the audio file name of every reference at the Save As folder; a name that stayed relative would
+   resolve elsewhere after the move. Undoes its own exchanges when one name fails. */
+static const char* rebase_audio_names(const wchar_t* folder, const wchar_t* target, AudioName** out, size_t* out_count) {
+    *out = NULL;
+    *out_count = 0;
+    void** tracks;
+    int32_t count;
+    if (!sv_flat_tracks(&tracks, &count)) return "Could not read the project's tracks from the host.";
+    size_t total = 0;
+    for (int32_t i = 0; i < count; i++) {
+        for (int g = 1, groups = sv_flat_group_count(tracks[i]); g <= groups; g++) {
+            if (sv_flat_audio_name_slot(tracks[i], g)) total++;
+        }
+    }
+    AudioName* changes = calloc(total + 1, sizeof(*changes));
+    if (!changes) return "Out of memory.";
+    const char* error = NULL;
+    for (int32_t i = 0; i < count && !error; i++) {
+        for (int g = 1, groups = sv_flat_group_count(tracks[i]); g <= groups && !error; g++) {
+            AudioName change = { sv_flat_audio_name_slot(tracks[i], g), NULL, NULL };
+            if (!change.slot) continue;
+            error = relocate_audio_name(folder, target, &change);
+            if (!error) changes[(*out_count)++] = change;
+        }
+    }
+    if (error) {
+        for (size_t i = 0; i < *out_count; i++) {
+            if (*changes[i].slot == changes[i].assigned) {
+                InterlockedExchangePointer((void* volatile*)changes[i].slot, (void*)changes[i].previous);
+            }
+            sv_flat_release(changes[i].assigned);
+        }
+        free(changes);
+        return error;
+    }
+    *out = changes;
+    return NULL;
+}
+
 /* 1 = the host would refuse, 0 = it would save, -1 = the recovery path could not be read.
    file_slot points at the juce::String* Document::save compares, which is the path it is about to write. */
 static int flat_recovery_blocks(const char** file_slot) {
@@ -507,7 +634,23 @@ static SvProjectResult flat_save_checked(void* doc, uint8_t* project, const char
         free(target_utf8);
         return project_error("A file already exists at that path; pass overwrite=true to replace it.");
     }
+    AudioName* renamed = NULL;
+    size_t renamed_count = 0;
     if (save_as) {
+        wchar_t* folder = malloc(sizeof(wchar_t) * PATH_MAX_UTF8);
+        const char* bad = folder ? NULL : "Out of memory.";
+        if (!bad) {
+            wcscpy(folder, current);
+            wchar_t* slash = wcsrchr(folder, L'\\');
+            if (slash) slash[1] = L'\0';
+            bad = rebase_audio_names(folder, target, &renamed, &renamed_count);
+        }
+        free(folder);
+        if (bad) {
+            if (assigned) sv_flat_release(assigned);
+            free(target_utf8);
+            return project_error(bad);
+        }
         previous = InterlockedExchangePointer((void* volatile*)file_field, (void*)assigned);
     }
 
@@ -522,6 +665,16 @@ static SvProjectResult flat_save_checked(void* doc, uint8_t* project, const char
     } else if (written && save_as) {
         sv_flat_release(previous);
     }
+    for (size_t i = 0; i < renamed_count; i++) {
+        AudioName* change = &renamed[i];
+        if (!written && *change->slot == change->assigned) {
+            InterlockedExchangePointer((void* volatile*)change->slot, (void*)change->previous);
+            sv_flat_release(change->assigned);
+        } else if (written) {
+            sv_flat_release(change->previous);
+        }
+    }
+    free(renamed);
     if (!written) {
         free(target_utf8);
         return project_error("The host did not write the file; it may show a \"Save Failed\" message with the reason. "

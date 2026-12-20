@@ -141,3 +141,62 @@ int sv_flat_track_index(const char* name) {
     }
     return found;
 }
+
+/* Audio file name of a reference: reference +0x90 -> target group, group +0x2a8 -> audio source object
+   (vtable 0xb15e30, NULL for note groups), +0x30 -> juce::String. */
+#define FLAT_TRACK_MAIN_REF     0x0228u
+#define FLAT_TRACK_EXTRAS       0x04e0u
+#define FLAT_TRACK_EXTRA_COUNT 0x04ecu
+#define FLAT_REF_TARGET         0x0090u
+#define FLAT_GROUP_AUDIO        0x02a8u
+#define FLAT_AUDIO_VTABLE       0x00b15e30u
+#define FLAT_AUDIO_NAME         0x0030u
+/* mov rax,[rcx+2a8h]; test rax,rax; je; mov rax,[rax+30h]  (copies the audio file name) */
+#define FLAT_RVA_AUDIO_COPY     0x0053d91fu
+static const uint8_t BYTES_FLAT_AUDIO_COPY[] = { 0x48, 0x8b, 0x81, 0xa8, 0x02, 0x00, 0x00, 0x48, 0x85, 0xc0, 0x74, 0x23, 0x48, 0x8b, 0x40, 0x30 };
+/* mov rax,[rbx+2a8h]; lea rcx,[rip+..]; mov [rbp+1d8h],rcx; mov rax,[rax+30h]  (serializes the audio file name) */
+#define FLAT_RVA_AUDIO_SERIAL   0x005572c9u
+static const uint8_t BYTES_FLAT_AUDIO_SERIAL[] = { 0x48, 0x8b, 0x83, 0xa8, 0x02, 0x00, 0x00, 0x48, 0x8d, 0x0d, 0x79, 0xcc, 0x5d, 0x00 };
+
+static bool flat_audio_layout_ok(void) {
+    static int ok;
+    if (!ok) {
+        ok = sv_flat_bytes(FLAT_RVA_AUDIO_COPY, BYTES_FLAT_AUDIO_COPY, sizeof(BYTES_FLAT_AUDIO_COPY))
+             && sv_flat_bytes(FLAT_RVA_AUDIO_SERIAL, BYTES_FLAT_AUDIO_SERIAL, sizeof(BYTES_FLAT_AUDIO_SERIAL)) ? 1 : -1;
+    }
+    return ok > 0;
+}
+
+static uint8_t* flat_reference(uint8_t* track, int group_index) {
+    if (!sv_host_readable(track, FLAT_TRACK_EXTRA_COUNT + sizeof(int32_t))) return NULL;
+    if (group_index == 1) return track + FLAT_TRACK_MAIN_REF;
+    int32_t extra = *(const int32_t*)(track + FLAT_TRACK_EXTRA_COUNT);
+    if (extra < 0 || extra > 65535 || group_index < 2 || group_index - 2 >= extra) return NULL;
+    void** extras = *(void***)(track + FLAT_TRACK_EXTRAS);
+    if (!extras || !sv_host_readable(extras, (size_t)extra * sizeof(void*))) return NULL;
+    return (uint8_t*)extras[group_index - 2];
+}
+
+const char** sv_flat_audio_name_slot(uint8_t* track, int group_index) {
+    if (!track || group_index < 1 || !flat_audio_layout_ok()) return NULL;
+    uint8_t* ref = flat_reference(track, group_index);
+    if (!ref || !sv_host_readable(ref, FLAT_REF_TARGET + sizeof(void*))) return NULL;
+    uint8_t* group = *(uint8_t**)(ref + FLAT_REF_TARGET);
+    if (!group || !sv_host_readable(group, FLAT_GROUP_AUDIO + sizeof(void*))) return NULL;
+    uint8_t* audio = *(uint8_t**)(group + FLAT_GROUP_AUDIO);
+    if (!audio) return NULL;
+    if (!sv_host_readable(audio, FLAT_AUDIO_NAME + sizeof(void*))) return NULL;
+    /* Only the audio source class carries the file name; anything else is a layout mismatch. */
+    if (*(const uintptr_t*)audio != sv_host_base() + FLAT_AUDIO_VTABLE) return NULL;
+    return (const char**)(audio + FLAT_AUDIO_NAME);
+}
+
+int sv_flat_group_count(uint8_t* track) {
+    if (!track || !sv_host_readable(track, FLAT_TRACK_EXTRA_COUNT + sizeof(int32_t))) return 0;
+    int32_t extra = *(const int32_t*)(track + FLAT_TRACK_EXTRA_COUNT);
+    if (extra <= 0) return 1;
+    if (extra > 65535) return 0;
+    void** extras = *(void***)(track + FLAT_TRACK_EXTRAS);
+    if (!extras || !sv_host_readable(extras, (size_t)extra * sizeof(void*))) return 1;
+    return 1 + (int)extra;
+}

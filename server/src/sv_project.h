@@ -23,7 +23,9 @@ typedef struct {
 } SvProjectStatus;
 SvProjectStatus sv_project_status(void);
 
-/** Resolved audio file name on the UI thread, or NULL. The 1.11 media-path field is not pinned, so this returns NULL. */
+/** Absolute audio file name of a track's main group on the UI thread: the host keeps names relative to the
+ * project folder when it can, and this resolves them. malloc'd UTF-8, or NULL when the track has no audio.
+ * Must run on UI thread. */
 char* sv_project_audio_path(int track_index);
 
 /** Check a copied UTF-8 path off the UI thread. 1=file, 0=missing or directory, -1=unknown. */
@@ -34,8 +36,9 @@ int sv_audio_file_exists(const char* path);
  * current file. Otherwise path must be an absolute .svp path in an existing folder outside the host's
  * recovery folder; the project then points at it, as after the host's Save As. An existing file other
  * than the current one is replaced only when overwrite is true. When the host writes nothing, the
- * project's previous path is restored. Save As only exchanges the project path and does not rebase audio
- * references. ok=true yields {"path":...,"savedAs":bool}. Must run on UI thread.
+ * project's previous path and audio file names are restored. A Save As to another folder re-stores every
+ * reference's audio file name relative to that folder, or absolute when it is on another drive; the host
+ * itself keeps the names relative to the old folder and would lose the audio after the move.
  */
 SvProjectResult sv_project_save(const char* path, bool overwrite);
 

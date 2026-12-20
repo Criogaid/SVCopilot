@@ -508,11 +508,12 @@ return offset
     assert actual_offset == expected_offset, (expected_offset, actual_offset)
 
     track = call_tool("sv_project_overview")["tracks"][track_index - 1]
-    assert track["instrumental"] is True and track.get("audioPath") is None and track.get("audioExists") is None, track
+    assert track["instrumental"] is True and track["audioExists"] is True, track
+    assert Path(track["audioPath"]).resolve() == audio_path.resolve(), track
     report = call_tool("sv_check_project")
-    assert report["summary"]["audioChecked"] is False, report
-    unverified = [entry for entry in report["findings"] if entry["code"] == "audio_unverified"]
-    assert len(unverified) == 1 and unverified[0]["track"] == track_index, report
+    assert report["summary"]["audioChecked"] is True, report
+    assert isinstance(report["findings"], list), report
+    assert all(entry["track"] != track_index and entry["trackName"] != track_name for entry in report["findings"]), report
     print("  add audio track checks passed")
 
 
@@ -596,17 +597,12 @@ project:getTrack(1):setName({})
     save({"path": str(target)}, target, saved_as=True)
     upstairs = folder / "sub" / "upstairs.svp"
     save({"path": str(upstairs)}, upstairs, saved_as=True)
-    stored_audio = None
+    # Every copy stores the audio relative to its own folder, as the host does when it relocates a project.
     for path in (source, target, upstairs):
         doc = json.loads(path.read_bytes().rstrip(b"\0"))
-        filename = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]["filename"]
-        if stored_audio is None:
-            stored_audio = filename
-            raw = Path(filename)
-            resolved = raw if raw.is_absolute() else (source.parent / raw).resolve()
-            assert resolved == backing, (path, filename)
-        else:
-            assert filename == stored_audio, (path, filename, stored_audio)
+        audio = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]
+        assert not Path(audio["filename"]).is_absolute(), audio["filename"]
+        assert (path.parent / audio["filename"]).resolve() == backing.resolve(), (path, audio["filename"])
     build = ROOT / "server" / "build"
     if build.drive.casefold() != folder.drive.casefold():
         # The temp folder and checkout can be on different drives. An absolute path is then required.
@@ -615,11 +611,12 @@ project:getTrack(1):setName({})
             save({"path": str(cross)}, cross, saved_as=True)
             doc = json.loads(cross.read_bytes().rstrip(b"\0"))
             raw = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]["filename"]
-            assert raw == stored_audio, raw
+            assert Path(raw).is_absolute() and Path(raw).resolve() == backing.resolve(), raw
             open_when_idle(second_file)
             open_when_idle(cross)
             track = call_tool("sv_project_overview")["tracks"][imported["trackIndex"] - 1]
-            assert track["name"] == "SaveAs BGM" and track.get("audioPath") is None, track
+            assert track["name"] == "SaveAs BGM" and track["audioExists"] is True, track
+            assert Path(track["audioPath"]).resolve() == backing.resolve(), track
             open_when_idle(second_file)
             print("  cross-drive Save As and reopen passed")
     else:
@@ -661,15 +658,22 @@ def check_relocated_audio(folder):
     backing = folder / "media" / "伴奏.wav"
     tracks = call_tool("sv_project_overview")["tracks"]
     index = next(i for i, t in enumerate(tracks) if t["name"] == "SaveAs BGM")
-    assert tracks[index].get("audioPath") is None, tracks[index]
+    assert Path(tracks[index]["audioPath"]).resolve() == backing.resolve() and tracks[index]["audioExists"] is True, tracks[index]
     moved = backing.rename(backing.with_suffix(".moved"))
     try:
+        assert call_tool("sv_project_overview")["tracks"][index]["audioExists"] is False
         report = call_tool("sv_check_project")
-        assert not any(f["code"] == "missing_audio" for f in report["findings"]), report
+        missing = [f for f in report["findings"] if f["code"] == "missing_audio"]
+        assert len(missing) == 1 and missing[0]["track"] == index + 1, report
+        assert Path(missing[0]["audioPath"]).resolve() == backing.resolve() and missing[0]["trackName"] == "SaveAs BGM", missing
+        assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"])
+        # Save As must preserve where the missing media belongs so reconnecting the file works.
         call_tool("sv_save_project", {"path": str(folder / "without-media.svp")})
-        assert call_tool("sv_project_overview")["tracks"][index].get("audioPath") is None
+        missing_track = call_tool("sv_project_overview")["tracks"][index]
+        assert Path(missing_track["audioPath"]).resolve() == backing.resolve() and missing_track["audioExists"] is False, missing_track
     finally:
         moved.rename(backing)
+    assert call_tool("sv_project_overview")["tracks"][index]["audioExists"] is True
     assert call_tool("sv_host_info")["project"]["modified"] is False
     print("  relocated audio playback and missing file checks passed")
 
