@@ -34,13 +34,20 @@ class AudioInputTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), original)
         self.assertEqual(excerpt(path, .5, None, 1), excerpt(path, .5, 1.5, 1))
 
-    def test_preview_follows_samples_and_fingerprints_the_selected_range(self):
+    def test_preview_follows_selected_samples(self):
         path = self.source()
         data = preview(excerpt(path, 0, None, 2))
         self.assertEqual(data["duration"], 1.5)
         self.assertEqual(data["waveform"], "·" * 16 + "▃" * 16 + "▁" * 16)
         self.assertEqual(data, preview(excerpt(path, 0, 1.5, 2)))
-        self.assertNotEqual(data["digest"], preview(excerpt(path, 0, 1, 2))["digest"])
+        self.assertEqual(preview(excerpt(path, 0, 1, 2)),
+                         {"duration": 1, "waveform": "·" * 24 + "▃" * 24})
+
+    def test_excerpt_accepts_limit_300_and_rejects_301(self):
+        path = self.source()
+        self.assertEqual(preview(excerpt(path, 0, None, 300))["duration"], 1.5)
+        with self.assertRaises(ValueError):
+            _ = excerpt(path, 0, None, 301)
 
     def test_refuses_silent_truncation_and_invalid_windows(self):
         path = self.source()

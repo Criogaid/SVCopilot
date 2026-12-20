@@ -12,7 +12,7 @@ const parameters = Type.Object(
 		startSeconds: Type.Number({ minimum: 0 }),
 		endSeconds: Type.Number({ exclusiveMinimum: 0 }),
 		question: Type.Optional(
-			Type.String({ maxLength: 100, description: "Short Chinese cue about the phrase to draw." }),
+			Type.String({ maxLength: 100, description: "Short cue about the phrase to draw, in the user's language." }),
 		),
 	},
 	{ additionalProperties: false },
@@ -31,7 +31,7 @@ export default function (pi: ExtensionAPI) {
 		const cancel = signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
 		active = controller;
 		try {
-			ctx.ui.setStatus("sv-curve", "等待画线 · 在「唱法草图」窗口发送或取消");
+			ctx.ui.setStatus("sv-curve", "Waiting for sketch · send or cancel in the Pitch Sketch window");
 			const result = await pi.exec("python", ["-B", "-X", "utf8", "-m", "tools.curve_window", ...args], {
 				cwd: ctx.cwd,
 				signal: cancel,
@@ -68,7 +68,7 @@ export default function (pi: ExtensionAPI) {
 
 	pi.registerTool({
 		name: "ask_pitch_curve",
-		label: "唱法草图",
+		label: "Pitch sketch",
 		description:
 			"Invite the user to draw a pitch gesture over real SynthV computed pitch and timed lyrics. Pick one short phrase (up to 12 project seconds and 32 notes) from the relevant capture. Returns the canvas and sparse gesture samples, never edits a project.",
 		promptSnippet: "Ask the user to sketch a vocal gesture over a SynthV phrase and its lyrics",
@@ -102,29 +102,29 @@ export default function (pi: ExtensionAPI) {
 			const text = result.content.find((part) => part.type === "text")?.text ?? "";
 			if (ctx.isError || options.expanded) return new Text(text, 0, 0);
 			const sent = result.content.some((part) => part.type === "image");
-			return new Text(sent ? theme.fg("success", "已收到唱法草图") : theme.fg("muted", "已取消画线"), 0, 0);
+			return new Text(sent ? theme.fg("success", "Sketch received") : theme.fg("muted", "Sketch cancelled"), 0, 0);
 		},
 	});
 
 	pi.registerCommand("sv-curve", {
-		description: "画唱法给 Pi 看。可在命令后写歌词，空格分隔各音节。",
+		description: "Draw a vocal gesture for Pi. Optionally add lyrics, with spaces between syllables.",
 		async handler(args, ctx) {
 			if (!ctx.hasUI) return;
 			if (active) {
-				ctx.ui.notify("已有一张唱法草图，请先发送或取消。", "warning");
+				ctx.ui.notify("A sketch is already open. Send or cancel it first.", "warning");
 				return;
 			}
 			try {
 				const sketch = await draw(ctx, [`--lyrics=${args.trim()}`]);
 				if (!sketch) return;
-				const caption = ["唱法草图（只表示走向，不改工程）", args.trim(), sketch.comment]
+				const caption = ["Vocal gesture sketch (direction only, no project edits)", args.trim(), sketch.comment]
 					.filter(Boolean)
 					.join(" · ");
 				const text = ctx.model?.input.includes("image") ? caption : sketch.text;
 				pi.sendUserMessage([{ type: "text", text }, sketch.image], { deliverAs: "steer" });
 			} catch (error) {
 				ctx.ui.notify(
-					`无法打开或发送唱法草图：${error instanceof Error ? error.message : String(error)}`,
+					`Could not open or send the sketch: ${error instanceof Error ? error.message : String(error)}`,
 					"error",
 				);
 			}

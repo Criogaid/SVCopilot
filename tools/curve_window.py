@@ -43,7 +43,7 @@ class SketchWindow:
         self.redo_stack: list[list[Point]] = []
         self.drawing = False
         self.result: tuple[str, bytes] | None = None
-        root.title("唱法草图  ·  SynthV × Pi")
+        root.title("Pitch Sketch  ·  SynthV × Pi")
         _ = root.configure(bg=BG)
         width = min(960, root.winfo_screenwidth() - 60)
         height = min(560, root.winfo_screenheight() - 90)
@@ -55,25 +55,25 @@ class SketchWindow:
 
         head = tk.Frame(root, bg=BG)
         head.pack(fill="x", padx=20, pady=(15, 3))
-        tk.Label(head, text="━━  我的画线", fg=INK, bg=BG, font=(FONT, -14, "bold")).pack(side="right")
+        tk.Label(head, text="━━  My sketch", fg=INK, bg=BG, font=(FONT, -14, "bold")).pack(side="right")
         if chart.runs:
-            tk.Label(head, text="━━  原音高", fg=ORIGINAL, bg=BG, font=(FONT, -14)).pack(side="right", padx=20)
+            tk.Label(head, text="━━  Original pitch", fg=ORIGINAL, bg=BG, font=(FONT, -14)).pack(side="right", padx=20)
         tk.Label(head, text=chart.title, fg=TEXT, bg=BG, font=(FONT, -18, "bold"), anchor="w").pack(fill="x")
-        hint = "按住左键画想要的走向，只画想改的字就好。"
+        hint = "Hold the left button to draw the gesture you want. Draw only the words to change."
         if not chart.runs:
-            hint = "横向是先后，越往上唱得越高。按住左键画线，松开可另起一笔。"
+            hint = "Left to right is time, higher is higher pitch. Hold the left button to draw; release to start another stroke."
         tk.Label(root, text=question or hint, fg=MUTED, bg=BG, font=(FONT, -14), anchor="w",
                  wraplength=650, justify="left").pack(fill="x", padx=20, pady=(0, 10))
 
-        self.canvas = tk.Canvas(root, bg=PANEL, highlightthickness=0, cursor="crosshair")
+        self.canvas = tk.Canvas(root, height=120, bg=PANEL, highlightthickness=0, cursor="crosshair")
         self.canvas.pack(fill="both", expand=True, padx=20)
-        self.hint = "左键画线  ·  Ctrl+Z 撤销  ·  Esc 取消" if chart.runs else "自由草图  ·  不代表实际音高或时长"
+        self.hint = "Left-drag to draw  ·  Ctrl+Z undo  ·  Esc cancel" if chart.runs else "Free sketch  ·  not actual pitch or duration"
         self.status = tk.StringVar(root, self.hint)
         tk.Label(root, textvariable=self.status, anchor="w", fg=MUTED, bg=BG, font=(FONT, -13)).pack(
             fill="x", padx=20, pady=5)
         row = tk.Frame(root, bg=BG)
         row.pack(fill="x", padx=20)
-        tk.Label(row, text="补充说明（选填）", fg=TEXT, bg=BG, font=(FONT, -14)).pack(side="left")
+        tk.Label(row, text="Comment (optional)", fg=TEXT, bg=BG, font=(FONT, -14)).pack(side="left")
         self.comment = tk.Entry(row, relief="flat", bg=GRID, fg=TEXT, insertbackground=TEXT, font=(FONT, -15))
         self.comment.pack(side="left", fill="x", expand=True, padx=(6, 0), ipady=4)
 
@@ -88,13 +88,13 @@ class SketchWindow:
             btn.pack(side="right" if primary else "left", padx=(0, 7))
             return btn
 
-        self.undo_btn = button("撤销", self.undo)
-        self.redo_btn = button("重做", self.redo)
-        self.clear_btn = button("清空", self.clear)
-        self.send_btn = button("发送给 Pi", self.submit, primary=True)
-        tk.Button(bar, text="取消", command=root.destroy, relief="flat", bd=0, bg=BG, fg=MUTED,
+        self.undo_btn = button("Undo", self.undo)
+        self.redo_btn = button("Redo", self.redo)
+        self.clear_btn = button("Clear", self.clear)
+        self.send_btn = button("Send to Pi", self.submit, primary=True)
+        tk.Button(bar, text="Cancel", command=root.destroy, relief="flat", bd=0, bg=BG, fg=MUTED,
                   font=(FONT, -14), cursor="hand2").pack(side="right", padx=10)
-        tk.Label(bar, text="只发送草图和说明，不修改工程", bg=BG, fg=MUTED, font=(FONT, -13)).pack(side="right")
+        tk.Label(bar, text="Sends only the sketch and comment", bg=BG, fg=MUTED, font=(FONT, -13)).pack(side="right")
         self.buttons()
         _ = root.bind("<Control-z>", lambda _: self.undo())
         _ = root.bind("<Control-y>", lambda _: self.redo())
@@ -159,7 +159,7 @@ class SketchWindow:
         for pitch in range(c.low, c.high + 1, spacing):
             y = self.y(pitch)
             _ = canvas.create_line(self.left, y, self.right, y, fill=GRID)
-            name = key_name(pitch) if c.runs else {0: "低", 50: "中", 100: "高"}.get(pitch, "")
+            name = key_name(pitch) if c.runs else {0: "Low", 50: "Mid", 100: "High"}.get(pitch, "")
             _ = canvas.create_text(self.left-10, y, text=name, fill=MUTED, anchor="e", font=(FONT, -12))
         for i in range(6):
             t = c.start + (c.end - c.start) * i / 5
@@ -195,14 +195,14 @@ class SketchWindow:
         label = next((w.lyric for w in self.chart.words if w.start <= t < w.end), "")
         ref = self.chart.original(t)
         pos = clock(t) if self.chart.runs else f"{t:.0f}%"
-        delta = "" if ref is None else f"   ·   比原线{'高' if y >= ref else '低'} {abs(y-ref):.2f} 半音"
+        delta = "" if ref is None else f"   ·   {abs(y-ref):.2f} semitones {'above' if y >= ref else 'below'} original"
         self.status.set(f"{pos}    {label}{delta}")
 
     def begin(self, event: tk.Event):
         if not self.left <= event.x <= self.right or not self.top <= event.y <= self.bottom:
             return
         if len(self.strokes) >= MAX_STROKES:
-            self.status.set(f"最多 {MAX_STROKES} 笔，请先撤销或清空。")
+            self.status.set(f"At most {MAX_STROKES} strokes. Undo or clear first.")
             return
         self.canvas.focus_set()
         self.drawing = True
@@ -230,7 +230,7 @@ class SketchWindow:
             return
         comment = self.comment.get().strip()
         if len(comment) > 240:
-            _ = messagebox.showwarning("补充说明太长", "请把补充说明缩短到 240 个字符以内。", parent=self.root)
+            _ = messagebox.showwarning("Comment too long", "Shorten the comment to 240 characters or fewer.", parent=self.root)
             return
         self.hide_cursor()
         self.root.update_idletasks()
@@ -239,7 +239,7 @@ class SketchWindow:
             data = capture_window(ct.WinDLL("user32", use_last_error=True),
                                   wt.HWND(self.canvas.winfo_id()), os.getpid())
         except (OSError, RuntimeError) as exc:
-            _ = messagebox.showerror("画布导出失败", f"{exc}。笔迹已保留，请重试。", parent=self.root)
+            _ = messagebox.showerror("Canvas export failed", f"{exc}. Your strokes are kept; try again.", parent=self.root)
             return
         summary = self.chart.describe(self.strokes, comment)
         self.result = json.dumps(summary, ensure_ascii=False, separators=(",", ":")), data
@@ -273,8 +273,7 @@ def main():
         else:
             chart = free_chart(args.lyrics)
         if sys.platform != "win32":
-            parser.error("唱法草图需要 Windows 和带 Tk 的 Python。" if args.capture is None
-                         else "The sketch window requires Windows and Python with Tk")
+            parser.error("The sketch window requires Windows and Python with Tk")
         root = tk.Tk()
         window = SketchWindow(root, chart, args.question)
         root.mainloop()

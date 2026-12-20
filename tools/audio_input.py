@@ -1,7 +1,6 @@
 """Prepare one bounded local audio excerpt for the project Pi extension."""
 
 import base64
-import hashlib
 import io
 import json
 import math
@@ -18,16 +17,16 @@ FORMATS = {".wav": "wav", ".mp3": "mp3", ".flac": "flac", ".m4a": "mov",
 
 
 def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
-    if not math.isfinite(start) or start < 0 or not 1 <= limit <= 60:
-        raise ValueError("起点必须是非负秒数，时长上限为 1–60 秒。")
+    if not math.isfinite(start) or start < 0 or not 1 <= limit <= 300:
+        raise ValueError("Start must be a non-negative number of seconds; the limit must be 1-300 seconds.")
     if end is not None and not 0 < end - start <= limit + 1e-9:
-        raise ValueError(f"终点必须晚于起点，片段不能超过 {limit} 秒。")
+        raise ValueError(f"End must be after start, and the excerpt at most {limit} seconds.")
     fmt = FORMATS.get(path.suffix.lower())
     if not fmt or path.drive.startswith("\\\\") or not path.is_file():
-        raise ValueError("请指定本地音频文件：" + "、".join(FORMATS))
+        raise ValueError("Expected a local audio file: " + ", ".join(FORMATS))
     ffmpeg = shutil.which("ffmpeg") or Path.home() / ".agent-tools/bin/ffmpeg.exe"
     if not Path(ffmpeg).is_file():
-        raise ValueError("找不到 FFmpeg，请将 ffmpeg 加入 PATH 或放在 ~/.agent-tools/bin/。")
+        raise ValueError("FFmpeg not found. Add it to PATH or put it in ~/.agent-tools/bin/.")
     # One extra sample distinguishes a complete attachment from an implicit truncation.
     samples = round(((end - start) if end is not None else limit) * RATE)
     # Decode before trimming: input-side -ss can skip the AAC priming interval twice in M4A.
@@ -40,15 +39,15 @@ def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
     try:
         pcm = subprocess.run(cmd, capture_output=True, check=True, timeout=20).stdout
     except subprocess.CalledProcessError as exc:
-        raise ValueError("音频解码失败，请检查格式、文件和起点。") from exc
+        raise ValueError("Could not decode the audio. Check the format, file and start time.") from exc
     except subprocess.TimeoutExpired as exc:
-        raise ValueError("解码超时，请选择较短的本地片段。") from exc
+        raise ValueError("Decoding timed out. Choose a shorter local excerpt.") from exc
     if len(pcm) > samples * 2:
-        raise ValueError(f"音频超过 {limit} 秒，请指定起止秒数。")
+        raise ValueError(f"Audio is longer than {limit} seconds. Specify start and end.")
     if len(pcm) < RATE // 40:
-        raise ValueError("所选片段不足 12.5 毫秒，请检查起止时间。")
+        raise ValueError("The excerpt is shorter than 12.5 ms. Check start and end.")
     if end is not None and len(pcm) < samples * 2:
-        raise ValueError("终点超过音频结尾，请缩短范围或只填写起点。")
+        raise ValueError("End is past the end of the audio. Shorten the range or give only a start.")
     data = io.BytesIO()
     with wave.open(data, "wb") as out:
         out.setparams((1, 2, RATE, 0, "NONE", "NONE"))
@@ -67,7 +66,7 @@ def preview(wav: bytes) -> dict[str, str | float]:
         block = samples[i * count // 48:(i + 1) * count // 48]
         peak = max(abs(min(block)), abs(max(block)))
         bars.append(levels[round(8 * math.sqrt(peak / 32768))])
-    return {"waveform": "".join(bars), "duration": count / RATE, "digest": hashlib.sha256(wav).hexdigest()}
+    return {"waveform": "".join(bars), "duration": count / RATE}
 
 
 if __name__ == "__main__":

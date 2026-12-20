@@ -4,7 +4,7 @@
 
 ## 1. 架构边界与反膨胀原则
 
-- **技术栈约束**：仅使用 **C（MinGW x64）+ Lua（宿主内置引擎）+ Python 3（仅标准库）**。不引入 Node/TypeScript 客户端层、构建链或第三方运行时依赖。
+- **技术栈约束**：仅使用 **C（MinGW x64）+ Lua（宿主内置引擎）+ Python 3（仅标准库）**。不引入 Node/TypeScript 客户端层、构建链或第三方运行时依赖。唯一例外是 `.pi/extensions/` 中由 Pi 直接加载的薄适配层：只用 Pi 自带的包，处理逻辑放在 `tools/` 的 Python 里。
 - **能力优先走 `sv_eval`**：凡是官方 `SV.*` Lua API 已支持的能力（音符、歌词、音高控件、自动化曲线、选区、试听、轨道结构等），由 AI 通过 `sv_eval` 自由编写 Lua 脚本完成，**不要**为这些能力堆砌固定工具、planner、facade 或复杂信封。
 - **新增固定工具的准入门槛**：仅当满足以下之一时才允许在 `server/` 中新增 MCP 工具：
   1. 官方 `SV.*` Lua API 确实未暴露该能力（例如 `sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`）；
@@ -22,6 +22,7 @@
 | `server/lua/` | 构建时通过 `.incbin` 嵌入 DLL 的固定 Lua 脚本（修改后必须重新构建）。 |
 | `server/tests/` | `test_mcp.py`（假宿主离线协议与拒访测试）、`live_check.py`（专用宿主实机验收）。 |
 | `tools/` | `host_session.py` 管理专用宿主与 DLL 安装，`probe.py` 隔离试验，`host_window.py` 只读截图，`reverify_host.py` 核对升级。`phrase_capture.py` 采集音素，`phrase_review.py` 离线核验乐句并按需出图，见 [docs/phrase-review.md](docs/phrase-review.md)。仅使用 Python 标准库。 |
+| `.pi/extensions/` | Pi 项目扩展：`sv-audio.ts` 让当前模型直接听本地音频片段，`sv-curve.ts` 收集手绘唱法草图。都不写工程。用法见 [docs/phrase-review.md](docs/phrase-review.md)。 |
 | `docs/sv-lua-api.md` | 面向 `sv_eval` 的官方 `SV.*` API 与坐标系速查；遇到新的宿主 API 实测约束时同步补充。 |
 | `docs/sv-tuning-guide.md` | 调教规则（分组、声线模式、组级参数、和声、发音）与自检清单，依据本地 `reference/`（不入库）中的参考工程统计。 |
 | `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）与 `skills/sv2-host-upgrade/`（宿主升级适配技能）。本地 `.pi/mcp.json` 不入库。 |

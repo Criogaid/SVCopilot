@@ -88,9 +88,9 @@ def free_chart(lyrics: str) -> Chart:
     if len(parts) == 1:
         parts = list(parts[0])
     if len(parts) > MAX_WORDS or any(len(s) > 24 for s in parts):
-        raise ValueError(f"最多画 {MAX_WORDS} 个字或用空格分开的音节，每个音节不超过 24 个字符。")
+        raise ValueError(f"At most {MAX_WORDS} characters or space-separated syllables, each up to 24 characters.")
     words = tuple(Word(i * 100 / len(parts), (i + 1) * 100 / len(parts), s, None) for i, s in enumerate(parts))
-    return Chart("自由画线", 0, 100, 0, 100, words, ())
+    return Chart("Free sketch", 0, 100, 0, 100, words, ())
 
 
 def number(value: object, field: str) -> float:
