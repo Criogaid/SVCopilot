@@ -1335,7 +1335,8 @@ static const Tool g_tools[] = {
     { "sv_set_singer",
       "Change the singer (voice database) on a 1-based trackIndex (and optional 1-based groupIndex, default 1 = main group) "
       "with undo support. Pass singer=\"\" on an extra group to clear its override and inherit the track's main singer. "
-      "Optionally set languageOverride (e.g. \"mandarin\", \"english\", \"japanese\", or \"\").",
+      "Optionally set languageOverride (\"mandarin\", \"english\", \"japanese\", or \"\"). 1.11.0b1 renders a voicebank "
+      "only in its own language, so another value is refused; pick a voicebank recorded for that language instead.",
       "{\"type\":\"object\",\"properties\":{"
       "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
       "\"singer\":{\"type\":\"string\"},"

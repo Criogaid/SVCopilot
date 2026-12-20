@@ -22,7 +22,6 @@ from tools.host_session import (  # noqa: E402
 )
 
 LIBRARY_COUNT_SOURCE = "return SV:getProject():getNumNoteGroupsInLibrary()"
-STEM_LANGUAGE = "english"
 
 VOCAL_MODE_GROUP_HELPERS = """
 local function findGroup(name)
@@ -1269,8 +1268,13 @@ curve:add(2 * SV.QUARTER, 0)
     assert all(entry["severity"] == "warning" and entry["group"] == 2 and entry["groupName"] == "mcp live render"
                and entry["message"] for entry in missing), missing
     assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"]), report
+    # 1.11 renders a voicebank only in its own language; another override is refused, the same language is fine.
+    language = next(s["language"] for s in call_tool("sv_list_singers")["installed"] if s["name"] == singer)
+    other = "english" if language != "english" else "japanese"
+    expect_refusal("sv_set_singer", {"trackIndex": 1, "singer": singer, "languageOverride": other},
+                   "Synthesizer V Studio Pro 1.11.0b1 renders a voicebank only in its own language")
     for index in (1, 2):
-        bound = call_tool("sv_set_singer", {"trackIndex": index, "singer": singer, "languageOverride": STEM_LANGUAGE})
+        bound = call_tool("sv_set_singer", {"trackIndex": index, "singer": singer, "languageOverride": language})
         assert bound["database"]["name"] == singer, bound
     report = call_tool("sv_check_project")
     assert report["summary"]["singersChecked"] is True, report

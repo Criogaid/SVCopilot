@@ -748,6 +748,17 @@ static SvVoiceResult flat_set_singer(int track_index, int group_index, const cha
                            "Call sv_list_singers to inspect available names.");
     }
     if (has_language_override) {
+        /* 1.11 renders a voicebank only in its own language: another override leaves the group's synthesis jobs
+           open indefinitely and the host reports no error, so every later export waits forever. */
+        if (language_override && language_override[0] && strcmp(language_override, info[FLAT_DB_LANGUAGE]) != 0) {
+            char message[360];
+            snprintf(message, sizeof(message), "Synthesizer V Studio Pro 1.11.0b1 renders a voicebank only in its "
+                     "own language (\"%s\"): languageOverride \"%s\" would leave its synthesis jobs open "
+                     "indefinitely. Use \"\" or \"%s\", or pick a voicebank recorded for that language.",
+                     info[FLAT_DB_LANGUAGE], language_override, info[FLAT_DB_LANGUAGE]);
+            flat_db_release(info);
+            return voice_error(message);
+        }
         const char* replaced = sv_flat_from_utf8(language_override ? language_override : "");
         if (!replaced) {
             flat_db_release(info);
