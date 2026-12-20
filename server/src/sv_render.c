@@ -5,8 +5,8 @@
  * There is no time-range export; a range argument is rejected. The synthesis-job count is walked the way
  * the export worker does at RVA 0x4B65A0: synth+0x58 tracks, each track's group references at +0x30/+0x3C,
  * then each group's pair vector (the host's own unfinished count, RVA 0x4A6F00).
- * Channel, rate and depth overrides are restored before start returns, so a save is not
- * blocked by a leftover channel count.
+ * Channel, rate and depth overrides stay in the project until the export is idle (1.11 opens its output files
+ * when rendering starts, not during prepare); sv_save_project refuses meanwhile.
  */
 #include <windows.h>
 #include <math.h>
@@ -33,6 +33,13 @@ static struct {
     int count;
 } g_last;
 
+/* The format override of the export that is still running. Touched on the UI thread only. */
+static struct {
+    bool active;
+    uint8_t* project;
+    int32_t channels, depth, rate;
+} g_override;
+
 static SvRenderResult render_error(const char* message) {
     SvRenderResult result = { _strdup(message), false };
     return result;
@@ -56,9 +63,13 @@ static yyjson_mut_val* string_list(yyjson_mut_doc* out, char** items, int count)
     return list;
 }
 
-/* 1.11 restores a temporary channel count before start returns, so nothing is left to persist. */
+static void flat_restore_override_when_idle(void);
+
+/* True while an export started with a format override has not gone idle again; sv_save_project refuses then.
+   Restores first, so a save right after the export ends is allowed without a status call. */
 bool sv_render_channels_overridden(void) {
-    return false;
+    flat_restore_override_when_idle();
+    return g_override.active;
 }
 
 /* ---- 1.11.0b1 export ---- */
@@ -72,7 +83,9 @@ bool sv_render_channels_overridden(void) {
 #define FLAT_RVA_SYNTH_PROJ  0x004b73dcu
 #define FLAT_RVA_RATE_FIELD  0x004b73f0u
 #define FLAT_RVA_DEPTH       0x004b7293u
-#define FLAT_RVA_CHANNELS    0x004b74d4u
+#define FLAT_RVA_ASPIRATION    0x004b74d4u
+#define FLAT_RVA_NUM_CHANNELS    0x004b72a5u
+#define FLAT_RVA_NUM_CHANNELS_MUL 0x004b72b9u
 #define FLAT_RVA_MIX         0x004b74a9u
 #define FLAT_RVA_COUNT       0x004b6f05u
 #define FLAT_RVA_TRACKS      0x004b6f11u
@@ -112,7 +125,8 @@ bool sv_render_channels_overridden(void) {
 #define FLAT_DEST_OBJECT     0x00b8u
 #define FLAT_DEST_TEXT       0x00e8u
 #define FLAT_PATTERN         0x00f0u
-#define FLAT_CHANNELS        0x00fcu
+#define FLAT_CHANNELS        0x00f8u   /* numChannels */
+#define FLAT_ASPIRATION      0x00fcu   /* aspirationFormat; 2 or 4 makes the host write <file>_Asp.wav too */
 #define FLAT_DEPTH           0x0100u
 #define FLAT_RATE            0x0104u
 #define FLAT_MIX             0x0108u
@@ -141,9 +155,13 @@ static const uint8_t BYTES_FLAT_PREPARE[] = {
 static const uint8_t BYTES_FLAT_SYNTH_PROJ[] = { 0x48,0x8b,0xb0,0xa8,0x01,0x00,0x00 };
 static const uint8_t BYTES_FLAT_RATE_FIELD[] = { 0x8b,0x86,0x04,0x01,0x00,0x00 };
 static const uint8_t BYTES_FLAT_DEPTH[] = { 0x41,0x8b,0x96,0x00,0x01,0x00,0x00 };
-static const uint8_t BYTES_FLAT_CHANNELS[] = {
+static const uint8_t BYTES_FLAT_ASPIRATION[] = {
     0x8b,0x81,0xfc,0x00,0x00,0x00,0x83,0xe8,0x02,0xa9,0xfd,0xff,0xff,0xff
 };
+/* mov eax,[rcx+0xfc]; dec eax; and eax,0xfffffffd: the writer's channel count is (format in {1,3} ? 2 : 1) x
+   [project+0xf8], read by the imul below. 0xf8 is numChannels; 0xfc only decides the _Asp files. */
+static const uint8_t BYTES_FLAT_NUM_CHANNELS[] = { 0x8b,0x81,0xfc,0x00,0x00,0x00,0xff,0xc8,0x83,0xe0,0xfd };
+static const uint8_t BYTES_FLAT_NUM_CHANNELS_MUL[] = { 0x44,0x0f,0xaf,0x89,0xf8,0x00,0x00,0x00 };
 static const uint8_t BYTES_FLAT_MIX[] = { 0x80,0xbe,0x08,0x01,0x00,0x00,0x00 };
 static const uint8_t BYTES_FLAT_COUNT[] = { 0x41,0x3b,0xb6,0xb4,0x00,0x00,0x00 };
 static const uint8_t BYTES_FLAT_TRACKS[] = { 0x49,0x8b,0x86,0xa8,0x00,0x00,0x00 };
@@ -205,7 +223,9 @@ static bool flat_render_ready(void) {
         && sv_flat_bytes(FLAT_RVA_SYNTH_PROJ, BYTES_FLAT_SYNTH_PROJ, sizeof(BYTES_FLAT_SYNTH_PROJ))
         && sv_flat_bytes(FLAT_RVA_RATE_FIELD, BYTES_FLAT_RATE_FIELD, sizeof(BYTES_FLAT_RATE_FIELD))
         && sv_flat_bytes(FLAT_RVA_DEPTH, BYTES_FLAT_DEPTH, sizeof(BYTES_FLAT_DEPTH))
-        && sv_flat_bytes(FLAT_RVA_CHANNELS, BYTES_FLAT_CHANNELS, sizeof(BYTES_FLAT_CHANNELS))
+        && sv_flat_bytes(FLAT_RVA_ASPIRATION, BYTES_FLAT_ASPIRATION, sizeof(BYTES_FLAT_ASPIRATION))
+        && sv_flat_bytes(FLAT_RVA_NUM_CHANNELS, BYTES_FLAT_NUM_CHANNELS, sizeof(BYTES_FLAT_NUM_CHANNELS))
+        && sv_flat_bytes(FLAT_RVA_NUM_CHANNELS_MUL, BYTES_FLAT_NUM_CHANNELS_MUL, sizeof(BYTES_FLAT_NUM_CHANNELS_MUL))
         && sv_flat_bytes(FLAT_RVA_MIX, BYTES_FLAT_MIX, sizeof(BYTES_FLAT_MIX))
         && sv_flat_bytes(FLAT_RVA_COUNT, BYTES_FLAT_COUNT, sizeof(BYTES_FLAT_COUNT))
         && sv_flat_bytes(FLAT_RVA_TRACKS, BYTES_FLAT_TRACKS, sizeof(BYTES_FLAT_TRACKS))
@@ -450,8 +470,8 @@ static const char* flat_collect_files(uint8_t* project, const char* dir, char***
     if (!raw_pattern || !sv_flat_copy_text(raw_pattern, pattern, sizeof(pattern))) {
         return "Could not read the project's render settings.";
     }
-    int32_t channels = *(const int32_t*)(project + FLAT_CHANNELS);
-    bool aspiration = channels == 2 || channels == 4;
+    int32_t aspiration_format = *(const int32_t*)(project + FLAT_ASPIRATION);
+    bool aspiration = aspiration_format == 2 || aspiration_format == 4;
     void** tracks = NULL;
     int32_t track_count = 0;
     if (!sv_flat_tracks(&tracks, &track_count)) return "Could not read the project's tracks.";
@@ -510,6 +530,21 @@ static int flat_output_exists(const char* utf8) {
     return exists;
 }
 
+/* Puts the project's own format back once an export started with an override is idle. 1.11 opens its output
+   files when rendering starts, after synthesis, so the override has to outlive sv_render_start. */
+static void flat_restore_override_when_idle(void) {
+    if (!g_override.active) return;
+    uint8_t* project = NULL;
+    uint8_t* engine = flat_engine(&project);
+    if (engine && flat_flag(engine, FLAT_BUSY_FLAG)) return;
+    if (engine && project == g_override.project && sv_host_readable(project, FLAT_RATE + sizeof(int32_t))) {
+        *(int32_t*)(project + FLAT_CHANNELS) = g_override.channels;
+        *(int32_t*)(project + FLAT_DEPTH) = g_override.depth;
+        *(int32_t*)(project + FLAT_RATE) = g_override.rate;
+    }
+    g_override.active = false;
+}
+
 static SvRenderResult flat_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
                                         const char* const* tracks, int track_count, const double* range,
                                         SvRenderFormat format) {
@@ -521,6 +556,7 @@ static SvRenderResult flat_render_start(bool overwrite, const char* folder, cons
     if (flat_flag(engine, FLAT_BUSY_FLAG)) {
         return render_error("The host is already exporting; check it with action \"status\" or stop it with \"abort\".");
     }
+    flat_restore_override_when_idle();
     const char* bad = flat_set_output(project, folder, name);
     if (bad) return render_error(bad);
 
@@ -599,10 +635,10 @@ static SvRenderResult flat_render_start(bool overwrite, const char* folder, cons
     }
     if (!bad) {
         uint8_t prepared = ((FlatPrepareFn)(sv_host_base() + FLAT_RVA_PREPARE))(engine);
-        if (override_channels) *channels = saved_channels;
-        if (override_depth) *depth = saved_depth;
-        if (override_rate) *rate = saved_rate;
         if (!prepared) {
+            if (override_channels) *channels = saved_channels;
+            if (override_depth) *depth = saved_depth;
+            if (override_rate) *rate = saved_rate;
             flat_clear_writers(engine);
             bad = "The host could not start the export; check the destination folder and file name in the Render panel.";
         } else {
@@ -611,6 +647,13 @@ static SvRenderResult flat_render_start(bool overwrite, const char* folder, cons
             uint8_t* synth = *(uint8_t**)(engine + FLAT_SYNTH);
             memcpy(engine + FLAT_SAVED_RATE, synth + FLAT_SYNTH_RATE, sizeof(uint64_t));
             ((FlatSetRateFn)(sv_host_base() + FLAT_RVA_SET_RATE))(synth, 1.0);
+            if (override_channels || override_depth || override_rate) {
+                g_override.active = true;
+                g_override.project = project;
+                g_override.channels = saved_channels;
+                g_override.depth = saved_depth;
+                g_override.rate = saved_rate;
+            }
             armed = true;
         }
     } else if (override_channels || override_depth || override_rate) {
@@ -643,6 +686,7 @@ static SvRenderResult flat_render_start(bool overwrite, const char* folder, cons
 
 static SvRenderResult flat_render_status(void) {
     if (!flat_render_ready()) return render_error(FLAT_RENDER_BYTES);
+    flat_restore_override_when_idle();
     uint8_t* engine = flat_engine(NULL);
     if (!engine) return render_error("No single open project is available.");
     bool busy = flat_flag(engine, FLAT_BUSY_FLAG);
@@ -744,6 +788,7 @@ SvRenderResult sv_render_abort(void) {
 
 bool sv_render_busy(void) {
     if (sv_host_verify()) return false;
+    flat_restore_override_when_idle();
     uint8_t* engine = flat_render_ready() ? flat_engine(NULL) : NULL;
     return engine && flat_flag(engine, FLAT_BUSY_FLAG);
 }

@@ -1097,9 +1097,7 @@ def check_render(folder: Path, singer: str):
     def start_export(filename, **arguments):
         started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
         names = [f"{filename}_MixDown.wav"]
-        # Stereo and quad exports also write the aspiration file.
-        if arguments.get("channels") in (2, 4):
-            names.append(f"{filename}_MixDown_Asp.wav")
+        # 1.11 writes _Asp files for aspirationFormat 2 or 4 only; this project's is noAspiration.
         assert [Path(path) for path in started["files"]] == [render_folder / name for name in names], started
         assert started["overwriting"] == [], started
         return started["files"]
@@ -1182,9 +1180,9 @@ track:addGroupReference(ref)
 
     override = {"channels": 3 - config["numChannels"], "sampleRate": 44100, "bitDepth": 16}
     long_output = start_export("live render long", **override)
-    during = folder / "during-export.svp"
-    save_fixture(during)
-    check_saved_format(during, config)
+    blocked = folder / "during-export.svp"
+    expect_refusal("sv_save_project", {"path": str(blocked)}, "The current export uses a temporary channel count")
+    assert not blocked.exists()
     running = render_status()
     assert running["state"] in ("waiting", "rendering"), running
     progress = running["progress"]
@@ -1198,9 +1196,8 @@ track:addGroupReference(ref)
     expect_refusal("sv_render", {"action": "start", "destination": "."}, "The host is already exporting")
     busy_reason = "The host is exporting audio; wait for sv_render to finish or abort it first."
     assert expect_refusal("sv_open_project", {"path": str(short_project)}, busy_reason) == busy_reason
-    # Save As during the export retargets the open project. The refused open must not replace it.
-    current_project = Path(eval_lua(file_name_source))
-    assert current_project == during, current_project
+    # The refused open must not replace the project.
+    assert Path(eval_lua(file_name_source)) == long_project
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": True}
     aborted = render_status("wait")
     assert aborted["state"] == "idle" and aborted["lastExport"]["aborted"] is True, aborted
@@ -1213,7 +1210,8 @@ track:addGroupReference(ref)
     exists_reason = "Output files already exist; pass overwrite=true to replace them:"
     refusal = expect_refusal("sv_render", {"action": "start"}, exists_reason)
     assert short_output[0] in refusal, refusal
-    assert render_status() == before_refusal
+    after_refusal = render_status()
+    assert after_refusal == before_refusal, (before_refusal, after_refusal)
     replaced = call_tool("sv_render", {"action": "start", "overwrite": True})
     assert replaced == {"files": short_output, "overwriting": short_output}, replaced
     wait_for_export(*short_output)
@@ -1312,13 +1310,17 @@ curve:add(2 * SV.QUARTER, 0)
 
     preview = call_tool("sv_render", {**stems, **override, "filename": "preview"})
     wait_for_export(*preview["files"])
-    preview_names = [name + suffix for name in outputs for suffix in (("", "_Asp") if override["channels"] in (2, 4) else ("",))]
+    # 1.11 writes _Asp files only for aspirationFormat 2 or 4 (this project's is noAspiration), whatever the channels.
+    preview_names = list(outputs)
     assert sorted(Path(path).name for path in preview["files"]) == sorted(
         f"preview_{name}.wav" for name in preview_names), preview
+    params = {}
     for path in preview["files"]:
         with wave.open(path, "rb") as wav:
-            assert (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) == (override["channels"], 44100, 2)
+            params[Path(path).name] = wav.getparams()
             assert wav.getnframes() > 44100, wav.getparams()
+    assert all((p.nchannels, p.framerate, p.sampwidth) == (override["channels"], 44100, 2) for p in params.values()), \
+        (override, config, params)
     high = start_export("high", channels=1, sampleRate=96000, bitDepth=32)
     wait_for_export(*high)
     # JUCE can mark a 32-bit WAV as IEEE float, which wave.open does not support on all Python versions.
