@@ -42,6 +42,16 @@ class InstanceTests(unittest.TestCase):
         self.assertEqual(sv_instances.find(101), expected[1])
         self.assertIsNone(sv_instances.find(99))
 
+    def test_non_numeric_start_times_sort_as_missing_alongside_integers_and_floats(self):
+        self.register(11, 28765, 101)
+        self.register(22, 28766, 100.5)
+        for started in ("100", True, False, [], {}, None):
+            with self.subTest(startedAt=started):
+                self.register(33, 28767, started)
+                live = sv_instances.live_instances()
+                self.assertEqual([(item["pid"], item["startedAt"]) for item in live],
+                                 [(33, None), (22, 100.5), (11, 101)])
+
     def test_stale_registration_is_removed_without_touching_live_or_malformed_files(self):
         self.alive.side_effect = lambda pid: pid == 22
         stale = self.register(11, 28766, 100)

@@ -206,6 +206,23 @@ class DiscoveryTests(unittest.TestCase):
         self.register(11, 31011)
         self.assertEqual(self.call("sv_eval"), [chosen])
 
+    def test_only_host_with_another_pid_is_not_selected_or_forwarded_to(self):
+        url = self.register(11, 31011)
+        self.hosts[url]["pid"] = 22
+        error, = self.call("sv_eval", error=True)
+        self.assertTrue(error.startswith("The Synthesizer V host registered as pid 11 on port 31011"), error)
+        self.post.assert_called_once()
+        self.assertEqual(self.post.call_args.args[0]["params"]["name"], "sv_host_info")
+        self.assertIsNone(json.loads(self.call("sv_instances")[0])["selected"])
+
+    def test_auto_selection_rejects_failed_host_info_probes(self):
+        url = self.register(11, 31011)
+        for failure in (OSError("offline"), ValueError("bad JSON"), KeyError("result")):
+            with self.subTest(failure=failure), patch.object(proxy, "host_info", side_effect=failure) as info:
+                self.assertEqual(self.call("sv_eval", error=True), [proxy.MISMATCH.format(pid=11, port=31011)])
+                info.assert_called_once_with(url)
+        self.post.assert_not_called()
+
     def test_exit_switches_to_only_remaining_host_with_a_one_time_notice(self):
         self.register(11, 31011)
         remaining = self.register(22, 31022)
@@ -217,6 +234,19 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(forwarded, remaining)
         self.register(33, 31033)
         self.assertEqual(self.call("sv_eval"), [remaining])
+
+    def test_exit_with_a_mismatched_remaining_host_clears_selection_without_forwarding(self):
+        self.register(11, 31011)
+        self.call("sv_eval")
+        self.live.remove(11)
+        remaining = self.register(22, 31022)
+        self.hosts[remaining]["pid"] = 33
+        self.post.reset_mock()
+        gone, = self.call("sv_eval", error=True)
+        self.assertTrue(gone.startswith(proxy.GONE.format(pid=11)), gone)
+        self.assertEqual(self.call("sv_eval", error=True), [proxy.MISMATCH.format(pid=22, port=31022)])
+        self.assertEqual([c.args[0]["params"]["name"] for c in self.post.call_args_list],
+                         ["sv_host_info", "sv_host_info"])
 
     def test_exit_with_several_remaining_clears_selection_and_refuses_to_forward(self):
         self.register(11, 31011)
@@ -253,6 +283,14 @@ class DiscoveryTests(unittest.TestCase):
             ],
             "selected": 22,
         })
+
+    def test_instances_omits_project_details_when_the_port_answers_as_another_pid(self):
+        url = self.register(11, 31011)
+        self.hosts[url]["pid"] = 22
+        entry, = json.loads(self.call("sv_instances")[0])["instances"]
+        self.assertEqual(entry["pid"], 11)
+        self.assertIn("answers as pid 22", entry["error"])
+        self.assertFalse({"project", "productVersion", "window"} & entry.keys(), entry)
 
     def test_select_rejects_invalid_arguments_and_unregistered_pid_locally(self):
         self.register(11, 31011)

@@ -64,7 +64,7 @@ Read the project open in Synthesizer V: its file name and, for each track, the n
 |---|---|
 | `loudness_lowered` | 没有别的轨同时在唱的组，组级 `paramLoudness` 为负，或 Loudness 曲线在各音符中点的平均值不高于 −1.5 dB。齐唱、和声按人数分配的负响度不报。响度用来塑造演唱，不是削波或导出电平的修法 |
 | `notewise_points` | 组里至少 8 个音符，某个参数（loudness、tension、breathiness、voicing、gender、toneShift、vibratoEnv、pitchDelta）的点数不少于音符数，且 80% 以上的音符各自带点 |
-| `repeated_shape` | 同一个参数在至少 5 个音符上用同一形状（按音符内相对位置和取值取整比较），且占带点音符的 60% 以上 |
+| `repeated_shape` | 与 `notewise_points` 同样只看至少 8 个音符、该参数点数不少于音符数的组；音符内至少两个点才算一个形状。同一形状出现在至少 5 个音符上，且占带点音符的 60% 以上 |
 | `params_in_lockstep` | 两个连续参数有至少 6 个点时间重合（误差 1/64 拍），且相邻点的变化 85% 以上同向或镜像 |
 
 阈值在 `server/lua/check_project.lua` 开头。

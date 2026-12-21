@@ -464,6 +464,80 @@ return true
     print("  project check verified")
 
 
+def check_curve_warnings(track_name, harmony_name, groups):
+    call_tool("sv_eval", {"args": {"lead": track_name, "harmony": harmony_name, "groups": groups}, "source": """
+local project, Q = SV:getProject(), SV.QUARTER
+local names = SVMCP.args.groups
+local function phrase(track, name, beat, count)
+    local group = SV:create("NoteGroup")
+    group:setName(name)
+    for i = 0, count - 1 do
+        local note = SV:create("Note")
+        note:setTimeRange(i * Q, Q)
+        note:setPitch(64)
+        note:setLyrics("la")
+        group:addNote(note)
+    end
+    project:addNoteGroup(group)
+    local ref = SV:create("NoteGroupReference")
+    ref:setTarget(group)
+    ref:setTimeOffset(beat * Q)
+    track:addGroupReference(ref)
+    ref:setTimeRange(beat * Q, count * Q)
+    return ref
+end
+
+local lead = SVMCP.track(SVMCP.args.lead)
+project:newUndoRecord()
+local harmony = SV:create("Track")
+harmony:setName(SVMCP.args.harmony)
+project:addTrack(harmony)
+phrase(lead, names.solo_low, 32, 4):setVoice{paramLoudness=-4}
+phrase(lead, names.lead_with_harm, 64, 4)
+local harm = phrase(harmony, names.harm_low, 64, 4)
+-- 和声组的空白部分盖住独唱，实际演唱只和第 64 拍的主旋律重叠。
+harm:setTimeRange(32 * Q, 36 * Q)
+harm:setVoice{paramLoudness=-7}
+assert(harm:getVoice().paramLoudness == -7)
+
+local stamped = phrase(lead, names.stamped, 96, 10):getTarget()
+local tension = stamped:getParameter("tension")
+local loudness = stamped:getParameter("loudness")
+local breathiness = stamped:getParameter("breathiness")
+for i = 0, stamped:getNumNotes() - 1 do
+    tension:add(i * Q + Q / 4, 0.2)
+    tension:add(i * Q + 3 * Q / 4, -0.1)
+    loudness:add(i * Q + Q / 2, i % 2 == 0 and 2 or -1)
+    breathiness:add(i * Q + Q / 2, i % 2 == 0 and 0.3 or -0.2)
+end
+local clean = phrase(lead, names.clean, 128, 10):getTarget():getParameter("loudness")
+clean:add(0, 0)
+clean:add(8 * Q, 1.5)
+clean:add(10 * Q, -2)
+"""})
+
+    expected = [
+        ("solo_low", "loudness_lowered", ()),
+        ("stamped", "notewise_points", ("loudness",)),
+        ("stamped", "notewise_points", ("tension",)),
+        ("stamped", "notewise_points", ("breathiness",)),
+        ("stamped", "repeated_shape", ("tension",)),
+        ("stamped", "params_in_lockstep", ("loudness", "breathiness")),
+    ]
+    codes = {code for _, code, _ in expected}
+    report = call_tool("sv_check_project")
+    remaining = [entry for entry in report["findings"]
+                 if entry["code"] in codes and entry.get("groupName") in groups.values()]
+    for name, code, params in expected:
+        matches = [entry for entry in remaining if entry["groupName"] == groups[name] and entry["code"] == code
+                   and all(param in entry["message"] for param in params)]
+        assert len(matches) == 1 and matches[0]["severity"] == "warning", (name, code, params, remaining)
+        remaining.remove(matches[0])
+    # harm_low、lead_with_harm 和 clean 不应触发这四类警告。
+    assert not remaining, remaining
+    print("  project curve warnings verified")
+
+
 def check_add_audio_track(folder):
     track_count_source = "return SV:getProject():getNumTracks()"
     count_before = eval_lua(track_count_source)
@@ -1534,7 +1608,10 @@ def check(host, folder):
     target = track_name + " deferred"
     predecessor = track_name + " predecessor"
     check_groups = tuple(track_name + " " + suffix for suffix in ("zero range", "overlap lead", "clipped", "clean"))
-    library_groups = ", ".join(map(json.dumps, (neighbor, target, predecessor, *check_groups)))
+    harmony_name = track_name + " harmony"
+    curve_groups = {name: f"{track_name} curve {name}"
+                    for name in ("solo_low", "lead_with_harm", "harm_low", "stamped", "clean")}
+    library_groups = ", ".join(map(json.dumps, (neighbor, target, predecessor, *check_groups, *curve_groups.values())))
     library_count = eval_lua(LIBRARY_COUNT_SOURCE)
     try:
         track_index = eval_lua(f"""
@@ -1583,14 +1660,15 @@ return {{notes=ref:getTarget():getNumNotes(), trackCount=project:getNumTracks(),
         check_vocal_mode_inheritance(track_index, fixture, mode)
         check_deferred_vocal_mode_inheritance(track_source, track_index, neighbor, target, predecessor, mode)
         check_project(track_source, track_index, check_groups, mode)
+        check_curve_warnings(track_name, harmony_name, curve_groups)
     finally:
         eval_lua(f"""
 local project = SV:getProject()
 project:newUndoRecord()
 for i = project:getNumTracks(), 1, -1 do
-    if project:getTrack(i):getName() == {json.dumps(track_name)} then
+    local name = project:getTrack(i):getName()
+    if name == {json.dumps(track_name)} or name == {json.dumps(harmony_name)} then
         project:removeTrack(i)
-        break
     end
 end
 local libraryGroups = {{{library_groups}}}

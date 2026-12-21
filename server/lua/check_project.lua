@@ -93,7 +93,10 @@ local function check_lockstep(g, ti, tname, gi, gname)
         local shared, j = {}, 1
         for _, p in ipairs(pa) do
           while j <= #pb and pb[j][1] < p[1] - tolerance do j = j + 1 end
-          if j <= #pb and math.abs(pb[j][1] - p[1]) <= tolerance then shared[#shared + 1] = { p[2], pb[j][2] } end
+          if j <= #pb and math.abs(pb[j][1] - p[1]) <= tolerance then
+            shared[#shared + 1] = { p[2], pb[j][2] }
+            j = j + 1  -- 每个点只配对一次
+          end
         end
         if #shared >= LOCKSTEP_MIN_SHARED and #shared >= math.min(#pa, #pb) * LOCKSTEP_RATIO then
           local same, opposite, moves = 0, 0, 0
@@ -245,7 +248,8 @@ end
 for _, c in ipairs(soloCandidates) do
   local accompanied = false
   for _, span in ipairs(allSpans) do
-    if span[1] ~= c.ti and span[2] < c.b and span[3] > c.a then accompanied = true; break end
+    -- 音符全在组范围外时区间为空，不算有人在唱
+    if span[1] ~= c.ti and span[2] < span[3] and span[2] < c.b and span[3] > c.a then accompanied = true; break end
   end
   if not accompanied then
     add("warning", "loudness_lowered", c.ti, c.tname, c.gi, c.gname, string.format(

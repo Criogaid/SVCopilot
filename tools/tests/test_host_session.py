@@ -22,7 +22,7 @@ class HostSessionTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"LOCALAPPDATA": str(self.root), "TEMP": str(self.root)}))
         self.enterContext(patch.object(host, "HOST_EXE", str(self.root / host.HOST_IMAGE)))
         self.enterContext(patch.object(host, "MCP_URL", USER["url"]))
-        self.enterContext(patch.object(host, "host_processes", return_value=[USER["pid"]]))
+        self.processes = self.enterContext(patch.object(host, "host_processes", return_value=[USER["pid"]]))
         self.live = self.enterContext(patch.object(host.sv_instances, "live_instances", return_value=[USER, AGENT]))
         self.popen = self.enterContext(patch.object(host.subprocess, "Popen"))
         self.process = self.popen.return_value
@@ -70,10 +70,18 @@ class HostSessionTests(unittest.TestCase):
         self.assertEqual(info, {"pid": 42})
         self.assertEqual(host.MCP_URL, AGENT["url"])
 
-    def test_start_host_rejects_a_different_pid_at_the_registered_port(self):
+    def test_start_host_disables_a_mismatched_endpoint_before_stopping_its_child(self):
         self.call.return_value = {"pid": 41}
-        with self.assertRaisesRegex(RuntimeError, "pid 41.*pid 42"):
-            host.start_host(extra_env={"SVMCP_CRASH_DIR": ""})
+
+        def stop(process):
+            self.assertIs(process, self.process)
+            self.assertEqual(host.MCP_URL, host.sv_instances.url_of(0))
+
+        with patch.object(host, "stop_host", side_effect=stop) as stop_host:
+            with self.assertRaisesRegex(RuntimeError, "pid 41.*pid 42"):
+                host.start_host(extra_env={"SVMCP_CRASH_DIR": ""})
+        stop_host.assert_called_once()
+        self.call.assert_called_once_with("sv_host_info", timeout=40)
 
     def test_stop_host_leaves_a_timed_out_process_running(self):
         self.windows.return_value = [123]
@@ -116,3 +124,33 @@ class HostSessionTests(unittest.TestCase):
         self.assertEqual(backup.read_bytes(), b"loaded build")
         self.assertEqual(target.read_bytes(), source.read_bytes())
         self.assertEqual(digest, hashlib.sha256(source.read_bytes()).hexdigest())
+
+    def test_install_dll_removes_partial_copy_and_restores_the_loaded_dll(self):
+        source = self.root / "build.dll"
+        source.write_bytes(b"new build")
+        target = self.root / "dwmapi.dll"
+        target.write_bytes(b"loaded build")
+        failure = OSError("copy interrupted")
+
+        def partial_copy(src, dst):
+            self.assertFalse(dst.exists())
+            dst.write_bytes(src.read_bytes()[:3])
+            raise failure
+
+        with (patch("shutil.copyfile", side_effect=partial_copy),
+              patch.object(Path, "unlink", autospec=True, side_effect=Path.unlink) as unlink,
+              self.assertRaises(OSError) as raised):
+            host.install_dll(source)
+        self.assertIs(raised.exception, failure)
+        unlink.assert_called_once_with(target)
+        self.assertEqual(target.read_bytes(), b"loaded build")
+        self.assertEqual(list(self.root.glob("dwmapi.dll.old-*")), [])
+
+    def test_install_dll_propagates_copy_error_without_renaming_when_no_host_runs(self):
+        self.processes.return_value = []
+        target = self.root / "dwmapi.dll"
+        target.write_bytes(b"previous build")
+        with patch("os.replace", wraps=os.replace) as rename, self.assertRaises(FileNotFoundError):
+            host.install_dll(self.root / "missing.dll")
+        rename.assert_not_called()
+        self.assertEqual(target.read_bytes(), b"previous build")
