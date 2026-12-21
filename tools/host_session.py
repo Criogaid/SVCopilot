@@ -198,7 +198,8 @@ def stop_host(host, close_seconds=20):
     """
     if host.poll() is None:
         try:
-            if call_tool("sv_host_info", timeout=10)["pid"] == host.pid:
+            # sv_host_info 报的是引擎进程（host.mcp_pid），1.11 上它不是 start_host 拿到的那个进程。
+            if call_tool("sv_host_info", timeout=10)["pid"] == getattr(host, "mcp_pid", host.pid):
                 exit_project = os.path.join(os.environ.get("TEMP", os.path.dirname(HOST_EXE)), "sv2-host-session-exit.svp")
                 call_tool("sv_save_project", {"path": exit_project, "overwrite": True}, timeout=30)
         except (OSError, ToolError, KeyError):
