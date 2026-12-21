@@ -9,6 +9,9 @@
 /** Verified 1.11.0b1 host. False when sv_host_verify failed. */
 bool sv_flat_active(void);
 
+/** Disable the host's startup auto-recovery prompt and modal AlertWindow popups. Idempotent. */
+void sv_flat_suppress_popups(void);
+
 /** String allocator, empty sentinel and free thunk match the verified bytes. */
 bool sv_flat_strings_ready(void);
 

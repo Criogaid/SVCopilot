@@ -1,10 +1,23 @@
--- 在未挂到工程的临时音符上生成一次音色重录，确认宿主接口可用。
+-- 在未挂到工程的临时音符和音符组上验证 1.11.0b1 宿主 Lua API 可用。
 local note = SV:create("Note")
-local takes = note:getRetakes()
-local before = takes:getNumTakes()
-local id = takes:generateTake(false, false, true)
-assert(takes:getNumTakes() == before + 1, "Retake was not created")
-takes:setActiveTake(0)
-takes:deleteTake(id)
-assert(takes:getNumTakes() == before, "Retake was not removed")
-return {retake = true, blank = SV:getProject():getFileName() == ""}
+note:setTimeRange(0, SV.QUARTER)
+note:setPitch(60)
+note:setLyrics("la")
+note:setAttributes({dur = {1.25}, tF0Offset = 0.05})
+local attr = note:getAttributes()
+assert(type(attr.dur) == "table" and math.abs(attr.dur[1] - 1.25) < 1e-4, "dur attribute readback failed")
+assert(type(attr.tF0Offset) == "number" and math.abs(attr.tF0Offset - 0.05) < 1e-4, "tF0Offset readback failed")
+
+local group = SV:create("NoteGroup")
+local delta = group:getParameter("pitchDelta")
+delta:add(0, 0)
+delta:add(SV.QUARTER, 50)
+assert(math.abs(delta:get(SV.QUARTER) - 50) < 1e-4, "pitchDelta readback failed")
+
+local project = SV:getProject()
+return {
+  tracks = project:getNumTracks(),
+  blank = project:getFileName() == "",
+  dur = attr.dur[1],
+  pitchDelta = delta:get(SV.QUARTER),
+}

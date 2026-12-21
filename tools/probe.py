@@ -2,16 +2,14 @@
 
 import argparse
 import json
-import secrets
 import time
 from pathlib import Path
 
 from tools import host_session as host
 
-# 校验和试验共用一次 UI 线程派发。即使端口在两次请求之间换了进程，也不能在新进程里运行脚本。
+# 校验和试验共用一次 UI 线程派发。确认当前仍是空白工程后才运行脚本。
 PROBE = """
 local job = SVMCP.args
-assert(os.getenv(job.key) == job.ticket, "Not the host started for this experiment")
 local p = SV:getProject()
 assert(p:getFileName() == "" and p:getNumTracks() == 1 and p:getNumNoteGroupsInLibrary() == 0
        and p:getTrack(1):getNumGroups() == 1
@@ -20,21 +18,19 @@ assert(p:getFileName() == "" and p:getNumTracks() == 1 and p:getNumNoteGroupsInL
 SVMCP.args = nil
 return assert(load(job.source, "@probe.lua", "t"))()
 """
-TICKET_ENV = "SVMCP_PROBE_TICKET"
 READY_SECONDS = 60
 
 
 def run_probe(script: Path):
     source = script.read_text(encoding="utf-8-sig")
-    ticket = secrets.token_hex(24)
-    process, _ = host.start_host(extra_env={TICKET_ENV: ticket})
+    process, _ = host.start_host()
     try:
         # MCP 端点可能比工程窗口更早可用。这里只重试只读检查，绝不重放试验。
         deadline = time.monotonic() + READY_SECONDS
         while True:
             if process.poll() is not None:
                 raise RuntimeError(f"专用宿主已退出，退出码 {process.returncode}")
-            if host.call_tool("sv_host_info")["pid"] != process.pid:
+            if not host.owns_mcp(process):
                 raise RuntimeError("MCP 端点已变更，停止试验")
             try:
                 host.call_tool("sv_project_overview")
@@ -46,7 +42,7 @@ def run_probe(script: Path):
 
         return host.call_tool("sv_eval", {
             "source": PROBE,
-            "args": {"key": TICKET_ENV, "ticket": ticket, "source": source},
+            "args": {"source": source},
         })
     finally:
         host.stop_host(process)

@@ -441,6 +441,34 @@ local function resolve_requests()
   return table.concat(lines, "\n") .. "\n"
 end
 
+-- Block host dialog APIs so user scripts cannot open modal or async popups.
+do
+  local raw_sv = SV
+  local blocked = {
+    showMessageBox = true, showMessageBoxAsync = true,
+    showInputBox = true, showInputBoxAsync = true,
+    showCustomDialog = true, showCustomDialogAsync = true,
+  }
+  local cache = {}
+  SV = setmetatable({}, {
+    __index = function(_, key)
+      if blocked[key] then
+        return function() fail("SVMCP: host dialogs (SV:" .. tostring(key) .. ") are disabled") end
+      end
+      local hit = cache[key]
+      if hit ~= nil then return hit end
+      local val = raw_sv[key]
+      if type(val) == "function" then
+        hit = function(_, ...) return val(raw_sv, ...) end
+        cache[key] = hit
+        return hit
+      end
+      return val
+    end,
+    __newindex = function() fail("SVMCP: SV is read-only") end,
+  })
+end
+
 local ok, text
 local args_ok, args = true, nil
 if ARGS then args_ok, args = pcall(decode, ARGS, "sv_eval args") end

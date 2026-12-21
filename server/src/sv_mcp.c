@@ -33,6 +33,7 @@
 #include <string.h>
 #include "yyjson.h"
 #include "sv_lua.h"
+#include "sv_flat.h"
 #include "sv_voice.h"
 #include "sv_project.h"
 #include "sv_render.h"
@@ -135,6 +136,7 @@ static HHOOK g_hook;
 static DWORD g_hookThread;
 
 static void ui_execute(UINT_PTR token) {
+    sv_flat_suppress_popups();
     AcquireSRWLockExclusive(&g_dispatchLock);
     UiDispatch* entry = g_pendingDispatches;
     while (entry && entry->token != token) entry = entry->next;
@@ -171,6 +173,7 @@ static HWND ui_latched_window(void) {
 
 /* 只能在窗口所属线程调用；DWM 转发入口满足这一点。启动画面销毁后会重新挂到主窗口。 */
 static void ui_latch_window(HWND window) {
+    sv_flat_suppress_popups();
     if (!window || ui_latched_window()) return;
     if (GetAncestor(window, GA_ROOT) != window) return;
     WNDPROC previous = (WNDPROC)SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)ui_window_proc);

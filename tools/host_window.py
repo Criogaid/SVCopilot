@@ -1,4 +1,4 @@
-"""只截取 MCP 对应的 SV2 窗口，列出宿主的其他可见窗口。"""
+"""只截取 MCP 对应的 SynthV 窗口，列出宿主的其他可见窗口。"""
 
 import argparse
 import ctypes as ct
@@ -40,7 +40,7 @@ def _capture(user, hwnd: wt.HWND, pid: int) -> bytes:
         try:
             # PW_RENDERFULLCONTENT 只请求这个窗口绘制，不激活窗口，也不读取桌面。
             if not user.PrintWindow(hwnd, target, 2):
-                raise RuntimeError("SV2 未能绘制窗口")
+                raise RuntimeError("SynthV 未能绘制窗口")
         finally:
             gdi.SelectObject(target, old)
         header = ct.create_string_buffer(40)

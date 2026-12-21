@@ -200,3 +200,80 @@ int sv_flat_group_count(uint8_t* track) {
     if (!extras || !sv_host_readable(extras, (size_t)extra * sizeof(void*))) return 1;
     return 1 + (int)extra;
 }
+
+/* ---- Popup suppression (1.11.0b1) ----
+   Disables the startup "Auto Recovery" check (RVA 0x423770) and intercepts all three
+   JUCE AlertWindow async launchers (1-btn 0xb18f28, 2-btn 0xb18ef0, 3-btn 0xb18eb8)
+   so modal dialogs never appear; attached callbacks and AlertWindows are deleted
+   immediately via MSVC virtual deleting destructor slot 0 (flags = 1). */
+#define FLAT_RVA_AUTO_RECOVERY 0x00423770u
+#define FLAT_RVA_ALERT_VT_3BTN 0x00b18eb8u
+#define FLAT_RVA_ALERT_VT_2BTN 0x00b18ef0u
+#define FLAT_RVA_ALERT_VT_1BTN 0x00b18f28u
+#define FLAT_RVA_ALERT_SHOW_3  0x00583290u
+#define FLAT_RVA_ALERT_SHOW_2  0x00583150u
+#define FLAT_RVA_ALERT_SHOW_1  0x00583010u
+
+static const uint8_t BYTES_FLAT_AUTO_RECOVERY[] = {
+    0x48,0x89,0x5c,0x24,0x08, 0x55,0x56,0x57,0x41,0x56,0x41,0x57, 0x48,0x8d,0x6c,0x24
+};
+static const uint8_t BYTES_FLAT_ALERT_SHOW[] = {
+    0x40,0x53, 0x48,0x83,0xec,0x20, 0x4c,0x8b,0x51,0x08, 0x48,0x8b,0xd9
+};
+
+typedef void (*FlatDeletingDtorFn)(void* self, uint32_t flags);
+
+static void flat_suppress_alert(uint8_t* closure) {
+    if (!closure || !sv_host_readable(closure, 0x20)) return;
+    uint8_t* alert = *(uint8_t**)(closure + 0x08);
+    uint8_t* callback = *(uint8_t**)(closure + 0x18);
+    if (callback && sv_host_readable(callback, sizeof(void*))) {
+        void** vt = *(void***)callback;
+        if (vt && sv_host_readable(vt, sizeof(void*)) && vt[0]) {
+            ((FlatDeletingDtorFn)vt[0])(callback, 1);
+        }
+    }
+    if (alert && sv_host_readable(alert, sizeof(void*))) {
+        void** vt = *(void***)alert;
+        if (vt && sv_host_readable(vt, sizeof(void*)) && vt[0]) {
+            ((FlatDeletingDtorFn)vt[0])(alert, 1);
+        }
+    }
+}
+
+static void flat_patch_alert_slot(uintptr_t base, uint32_t vt_rva, uint32_t show_rva) {
+    uintptr_t* vt = (uintptr_t*)(base + vt_rva);
+    if (!sv_host_readable(vt, 3 * sizeof(uintptr_t))) return;
+    if (vt[2] == (uintptr_t)flat_suppress_alert) return;
+    if (vt[2] != base + show_rva) return;
+    if (!sv_flat_bytes(show_rva, BYTES_FLAT_ALERT_SHOW, sizeof(BYTES_FLAT_ALERT_SHOW))) return;
+    DWORD old_prot = 0;
+    if (VirtualProtect(&vt[2], sizeof(uintptr_t), PAGE_READWRITE, &old_prot)) {
+        vt[2] = (uintptr_t)flat_suppress_alert;
+        VirtualProtect(&vt[2], sizeof(uintptr_t), old_prot, &old_prot);
+    }
+}
+
+void sv_flat_suppress_popups(void) {
+    if (!sv_flat_active()) return;
+    static volatile LONG applied;
+    if (InterlockedCompareExchange(&applied, 1, 0) != 0) return;
+
+    uintptr_t base = sv_host_base();
+    uint8_t* recovery = (uint8_t*)(base + FLAT_RVA_AUTO_RECOVERY);
+    if (sv_host_readable(recovery, sizeof(BYTES_FLAT_AUTO_RECOVERY))
+        && (recovery[0] == 0xc3
+            || memcmp(recovery, BYTES_FLAT_AUTO_RECOVERY, sizeof(BYTES_FLAT_AUTO_RECOVERY)) == 0)) {
+        if (recovery[0] != 0xc3) {
+            DWORD old_prot = 0;
+            if (VirtualProtect(recovery, 1, PAGE_EXECUTE_READWRITE, &old_prot)) {
+                recovery[0] = 0xc3;
+                VirtualProtect(recovery, 1, old_prot, &old_prot);
+                FlushInstructionCache(GetCurrentProcess(), recovery, 1);
+            }
+        }
+    }
+    flat_patch_alert_slot(base, FLAT_RVA_ALERT_VT_3BTN, FLAT_RVA_ALERT_SHOW_3);
+    flat_patch_alert_slot(base, FLAT_RVA_ALERT_VT_2BTN, FLAT_RVA_ALERT_SHOW_2);
+    flat_patch_alert_slot(base, FLAT_RVA_ALERT_VT_1BTN, FLAT_RVA_ALERT_SHOW_1);
+}

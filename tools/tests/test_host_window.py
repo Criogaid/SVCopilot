@@ -29,6 +29,14 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(report["check"], "inspect_image")
         self.assertEqual(path.read_bytes(), b"png")
 
+    def test_engine_pid_distinct_from_launcher_is_accepted(self):
+        path, _, host, _ = self.prepare()
+        host.call_tool.return_value = {"pid": 202}
+        host.host_processes.return_value = [101, 202]
+        report = host_window.snapshot(path)
+        self.assertEqual(report["pid"], 202)
+        self.assertEqual(report["check"], "inspect_image")
+
     def test_separate_dialog_or_disabled_owner_requires_inspection(self):
         path, user, host, _ = self.prepare()
         for enabled, handles in [(True, [30, 31]), (False, [30])]:

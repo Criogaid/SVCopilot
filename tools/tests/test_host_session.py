@@ -1,0 +1,48 @@
+"""Offline checks for tools/host_session.py: dual-process discovery, ownership, DLL copy, and no mouse/keyboard."""
+
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from tools import host_session
+
+
+class HostSessionTests(unittest.TestCase):
+    def test_host_processes_includes_launcher_and_engine(self):
+        csv_out = (
+            '"System Idle Process","0","Services","0","8 K"\n'
+            '"synthv-flat.exe","101","Console","1","20,000 K"\n'
+            '"synthv-studio.mz","202","Console","1","500,000 K"\n'
+            '"notepad.exe","303","Console","1","10,000 K"\n'
+        )
+        completed = Mock(stdout=csv_out)
+        with patch.object(host_session.subprocess, "run", return_value=completed):
+            self.assertEqual(host_session.host_processes(), [101, 202])
+
+    def test_owns_mcp_accepts_launcher_or_engine_pid(self):
+        host = Mock(pid=101, mcp_pid=202)
+        self.assertTrue(host_session.owns_mcp(host, 101))
+        self.assertTrue(host_session.owns_mcp(host, 202))
+        self.assertFalse(host_session.owns_mcp(host, 999))
+
+    def test_install_dll_skips_copy_when_hash_matches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "local.dll"
+            dst = root / "dwmapi.dll"
+            src.write_bytes(b"identical-dll")
+            dst.write_bytes(b"identical-dll")
+            expected = hashlib.sha256(b"identical-dll").hexdigest()
+            with patch.object(host_session, "HOST_EXE", str(root / "synthv-flat.exe")), \
+                 patch.object(host_session, "other_host_running") as running, \
+                 patch.object(host_session.subprocess, "run") as run:
+                self.assertEqual(host_session.install_dll(src), expected)
+                running.assert_not_called()
+                run.assert_not_called()
+
+    def test_no_direct_keyboard_or_mouse_apis(self):
+        source = Path(host_session.__file__).read_text(encoding="utf-8")
+        for forbidden in ("SetCursorPos", "mouse_event", "SendInput", "keybd_event", "SetForegroundWindow"):
+            self.assertNotIn(forbidden, source)
