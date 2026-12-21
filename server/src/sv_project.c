@@ -7,7 +7,6 @@
  *     rewrite audio references.
  *   - File > Import Audio. An undo record is opened first through SV:getProject():newUndoRecord().
  *   - File > Open. The loader is the button's own function. noteCleanup is not answered here.
- * Extract Notes stays refused: the dialog that fills the converter's default numbers is obfuscated.
  * The audio-source field used to resolve an audio track's path is not pinned, so sv_project_audio_path
  * returns NULL.
  */
@@ -280,8 +279,6 @@ static const char FLAT_PROJECT_BYTES[] =
     "Host code at a 1.11.0b1 project save or import location does not match the verified bytes.";
 static const char FLAT_OPEN_BYTES[] =
     "Host code at a 1.11.0b1 project open location does not match the verified bytes.";
-static const char FLAT_EXTRACT_UNVERIFIED[] =
-    "sv_extract_notes is not verified on Synthesizer V Studio Pro 1.11.0b1.";
 
 static const uint8_t BYTES_FLAT_SAVE[] = {
     0x40,0x55,0x53,0x56,0x57,0x41,0x54,0x41,0x55,0x41,0x56,0x41,0x57,0x48,0x8d,0x6c
@@ -963,27 +960,6 @@ void sv_project_open_abandon(SvProjectOpenWait* wait) {
     free(wait->path_utf8);
     yyjson_mut_doc_free(wait->lost_voices);
     memset(wait, 0, sizeof(*wait));
-}
-
-SvProjectResult sv_project_extract_notes(int track_index, const char* language, double sensitivity,
-                                         bool round_pitch, bool lyrics, int* tracks_before) {
-    (void)track_index;
-    (void)language;
-    (void)sensitivity;
-    (void)round_pitch;
-    (void)lyrics;
-    (void)tracks_before;
-    const char* problem = sv_host_verify();
-    if (problem) return project_error(problem);
-    return project_error(FLAT_EXTRACT_UNVERIFIED);
-}
-
-SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_track) {
-    (void)tracks_before;
-    (void)source_track;
-    const char* problem = sv_host_verify();
-    if (problem) return project_error(problem);
-    return project_error(FLAT_EXTRACT_UNVERIFIED);
 }
 
 /* ---- 1.11.0b1 editor commands. The note editor is the object command dispatch receives as its third argument. ---- */

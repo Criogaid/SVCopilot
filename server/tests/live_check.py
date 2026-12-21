@@ -1010,43 +1010,6 @@ def check_range_audio(full_path, excerpt_path, start, end):
         print(f"  {excerpt_path.name}: {frames} matching frames, {excerpt.getnframes() - frames} extra")
 
 
-def check_extract_notes(stem: Path):
-    del stem
-    result = rpc("tools/call", {"name": "sv_extract_notes", "arguments": {"trackIndex": 1}})["result"]
-    assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, result
-    assert "not verified on Synthesizer V Studio Pro 1.11.0b1" in result["content"][0]["text"], result
-    print("  extract notes refused")
-    # The SV2 pitch-match check below waits until sv_extract_notes is verified on 1.11.0b1.
-    return
-
-    # 按工程时间的交集从大到小一对一配对。漏掉的原音符也计入分母。
-    original: list[list[float]] = observed["original"]
-    extracted: list[list[float]] = observed["extracted"]
-    count = len(original)
-    assert count == before["tracks"][0]["notes"] > 0, observed
-    overlaps = [(min(end + offset_seconds, right) - max(start + offset_seconds, left), i, j)
-                for i, (start, end, _) in enumerate(original)
-                for j, (left, right, _) in enumerate(extracted)]
-    errors: dict[int, tuple[float, float]] = {}
-    used: set[int] = set()
-    for overlap, i, j in sorted(overlaps, reverse=True):
-        if overlap <= 0 or i in errors or j in used:
-            continue
-        used.add(j)
-        onset_ms = (extracted[j][0] - original[i][0] - offset_seconds) * 1000
-        errors[i] = onset_ms, extracted[j][2] - original[i][2]
-
-    onset_tolerance_ms = 80
-    minimum_hit_rate = 0.8
-    on_time = sum(abs(ms) <= onset_tolerance_ms for ms, _ in errors.values())
-    in_tune = sum(abs(semitones) in (0, 12) for _, semitones in errors.values())
-    print(f"  Voice-to-MIDI: offset {result['audioOffsetSeconds']} s, {len(errors)}/{count} matched,",
-          f"{on_time}/{count} within ±{onset_tolerance_ms} ms, {in_tune}/{count} same pitch or one octave away")
-    print("  note errors (ms, semitones):", {i + 1: (round(ms, 2), pitch) for i, (ms, pitch) in sorted(errors.items())})
-    assert on_time / count >= minimum_hit_rate, (on_time, count, observed)
-    assert in_tune / count >= minimum_hit_rate, (in_tune, count, observed)
-
-
 def check_saved_format(path: Path, original):
     config = json.loads(path.read_bytes().rstrip(b"\0"))["renderConfig"]
     for key in ("numChannels", "sampleRate", "bitDepth"):
@@ -1251,7 +1214,6 @@ local track = SV:create("Track")
 track:setName("B")
 project:addTrack(track)
 """)
-    # A 的独唱分轨也用于 Voice-to-MIDI，旋律要能区分相邻音符。
     add_render_group([60, 64, 67, 62, 65, 69, 64, 62, 67, 60])
     add_render_group([60, 60], track_index=2)
     eval_lua("""
@@ -1342,7 +1304,6 @@ curve:add(2 * SV.QUARTER, 0)
     assert list(map(Path, solo["files"])) == [render_folder / "solo_B.wav"], solo
     wait_for_export(*solo["files"])
     assert saved_render_flags("after-solo") == before
-    check_extract_notes(expected[1])
     expect_refusal("sv_render", {"action": "start", "tracks": ["missing"]}, 'No track is named "missing"')
     expect_refusal("sv_render", {"action": "start", "mixdown": False, "tracks": []},
                    "The render settings produce no files")
@@ -1383,7 +1344,7 @@ def check(host, folder):
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
         "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
-        "sv_extract_notes", "sv_extract_pitch", "sv_reset_pitch", "sv_phoneme_timing",
+        "sv_extract_pitch", "sv_reset_pitch", "sv_phoneme_timing",
         "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
     ], names
     overview = wait_for_project(host)

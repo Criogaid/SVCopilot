@@ -51,16 +51,6 @@ SvProjectResult sv_project_save(const char* path, bool overwrite);
 SvProjectResult sv_project_add_audio_track(const char* path);
 
 /**
- * Refused. Extract Notes from Audio fills its converter settings inside an obfuscated dialog, and those numbers
- * are not pinned. Must run on UI thread.
- */
-SvProjectResult sv_project_extract_notes(int track_index, const char* language, double sensitivity,
-                                         bool round_pitch, bool lyrics, int* tracks_before);
-
-/** Refused for the same reason as sv_project_extract_notes. Must run on UI thread. */
-SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_track);
-
-/**
  * Queue Edit > Extract Pitch from Audio (command 0x3A0C) on Studio Pro 1.11.0b1.
  * Uses the note editor the host passes into command dispatch. ok=true yields {"started":true}.
  * UI thread.

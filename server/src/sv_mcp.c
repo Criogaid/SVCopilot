@@ -845,108 +845,6 @@ static ToolResult tool_add_audio_track(yyjson_val* arguments) {
     return result;
 }
 
-typedef struct {
-    int track_index;
-    const char* language;
-    double sensitivity;
-    bool round_pitch;
-    bool lyrics;
-    int tracks_before;
-    bool poll;
-    SvProjectResult result;
-} ExtractCall;
-
-static void extract_on_ui(void* param) {
-    ExtractCall* call = (ExtractCall*)param;
-    call->result = call->poll ? sv_project_extract_notes_poll(call->tracks_before, call->track_index)
-                              : sv_project_extract_notes(call->track_index, call->language, call->sensitivity,
-                                                         call->round_pitch, call->lyrics, &call->tracks_before);
-}
-
-#define EXTRACT_POLL_MS 500
-
-static ToolResult tool_extract_notes(yyjson_val* arguments) {
-    if (!yyjson_is_obj(arguments)) {
-        return tool_error("Invalid arguments: expected an object with \"trackIndex\".");
-    }
-    yyjson_val* track_val = yyjson_obj_get(arguments, "trackIndex");
-    yyjson_val* language_val = yyjson_obj_get(arguments, "language");
-    yyjson_val* sensitivity_val = yyjson_obj_get(arguments, "sensitivity");
-    yyjson_val* round_val = yyjson_obj_get(arguments, "roundPitch");
-    yyjson_val* lyrics_val = yyjson_obj_get(arguments, "lyrics");
-    yyjson_val* timeout_val = yyjson_obj_get(arguments, "timeoutSeconds");
-    size_t expected = 1 + (language_val ? 1 : 0) + (sensitivity_val ? 1 : 0) + (round_val ? 1 : 0)
-                    + (lyrics_val ? 1 : 0) + (timeout_val ? 1 : 0);
-    if (!yyjson_is_int(track_val) || yyjson_obj_size(arguments) != expected) {
-        return tool_error("Invalid arguments: expected \"trackIndex\" (1-based integer) and optional \"language\", "
-                          "\"sensitivity\", \"roundPitch\", \"lyrics\", \"timeoutSeconds\".");
-    }
-    int64_t track_index = yyjson_get_sint(track_val);
-    if (track_index < 1 || track_index > 4096) {
-        return tool_error("Invalid arguments: \"trackIndex\" must be a positive 1-based integer.");
-    }
-    const char* language = "";
-    if (language_val) {
-        const char* text = valid_json_cstr(language_val) ? yyjson_get_str(language_val) : NULL;
-        if (text && strcmp(text, "auto") == 0) language = "";
-        else if (text && (strcmp(text, "japanese") == 0 || strcmp(text, "english") == 0 || strcmp(text, "mandarin") == 0)) language = text;
-        else return tool_error("Invalid arguments: \"language\" must be \"auto\", \"japanese\", \"english\" or \"mandarin\".");
-    }
-    double sensitivity = 80.0;
-    if (sensitivity_val) {
-        if (!yyjson_is_num(sensitivity_val)) return tool_error("Invalid arguments: \"sensitivity\" must be a number from 0 to 100.");
-        sensitivity = yyjson_get_num(sensitivity_val);
-        if (!(sensitivity >= 0.0 && sensitivity <= 100.0)) {
-            return tool_error("Invalid arguments: \"sensitivity\" must be a number from 0 to 100.");
-        }
-    }
-    if ((round_val && !yyjson_is_bool(round_val)) || (lyrics_val && !yyjson_is_bool(lyrics_val))) {
-        return tool_error("Invalid arguments: \"roundPitch\" and \"lyrics\" must be booleans.");
-    }
-    int64_t timeout = 600;
-    if (timeout_val) {
-        if (!yyjson_is_int(timeout_val) || yyjson_get_sint(timeout_val) < 1 || yyjson_get_sint(timeout_val) > 3600) {
-            return tool_error("Invalid arguments: \"timeoutSeconds\" must be an integer from 1 to 3600.");
-        }
-        timeout = yyjson_get_sint(timeout_val);
-    }
-
-    ExtractCall call = {
-        .track_index = (int)track_index,
-        .language = language,
-        .sensitivity = sensitivity,
-        .round_pitch = round_val && yyjson_get_bool(round_val),
-        .lyrics = lyrics_val && yyjson_get_bool(lyrics_val),
-    };
-    if (!ui_run(extract_on_ui, &call)) {
-        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
-    }
-    if (!call.result.ok) {
-        ToolResult failed = { call.result.text, true, false };
-        return failed;
-    }
-    ULONGLONG deadline = GetTickCount64() + (ULONGLONG)timeout * 1000;
-    call.poll = true;
-    for (;;) {
-        Sleep(EXTRACT_POLL_MS);
-        /* The host converts on its UI thread, which then stays busy for many seconds: a dispatch that does not start
-           in time is retried while the host window exists. */
-        bool polled = ui_run(extract_on_ui, &call);
-        if (!polled) {
-            UINT message = 0;
-            if (!ui_dispatch_target(&message)) return tool_error("The host window went away while the conversion ran.");
-        } else if (call.result.text) {
-            break;
-        }
-        if (GetTickCount64() >= deadline) {
-            return tool_error("The host has not added the converted track yet; it may still be working (check the "
-                              "project with sv_project_overview later) or it may have shown an error in its window.");
-        }
-    }
-    ToolResult result = { call.result.text, !call.result.ok, call.result.lua_executed };
-    return result;
-}
-
 static void extract_pitch_on_ui(void* param) {
     SvProjectResult* result = param;
     *result = sv_project_extract_pitch();
@@ -1382,18 +1280,6 @@ static const Tool g_tools[] = {
       "\"inherited\":{\"type\":\"boolean\"}"
       "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
       tool_vocal_mode_inheritance },
-    { "sv_extract_notes",
-      "Not available on Synthesizer V Studio Pro 1.11.0b1. Edit > Extract Notes from Audio fills its converter "
-      "settings inside an obfuscated dialog, and those numbers are not pinned, so the call is refused.",
-      "{\"type\":\"object\",\"properties\":{"
-      "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
-      "\"language\":{\"type\":\"string\",\"enum\":[\"auto\",\"japanese\",\"english\",\"mandarin\"]},"
-      "\"sensitivity\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100},"
-      "\"roundPitch\":{\"type\":\"boolean\"},"
-      "\"lyrics\":{\"type\":\"boolean\"},"
-      "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3600}"
-      "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
-      tool_extract_notes },
     { "sv_extract_pitch",
       "Queue Synthesizer V's Edit > Extract Pitch from Audio (command 0x3A0C) on the note editor the host itself "
       "passes into command dispatch. Studio Pro 1.11.0b1 only. The host queues the job and this returns {started:true}; "
