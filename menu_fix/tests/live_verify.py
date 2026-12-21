@@ -190,6 +190,12 @@ def main() -> None:
             orig_mss_vt = read_ptrs(proc, host_base + RVA_MOUSE_STATE_VT - 8, 3)
             shadow_menu_vt = read_ptrs(proc, hooked_menu_vt - 8, 46)
             shadow_mss_vt = read_ptrs(proc, hooked_mss_vt - 8, 3)
+            desktop = read_ptrs(proc, host_base + 0xD494B0, 1)[0]
+            theme_ref = read_ptrs(proc, desktop + 0xC0, 1)[0]
+            theme = read_ptrs(proc, theme_ref + 0x10, 1)[0]
+            popup_vt = read_ptrs(proc, theme + 0x40, 1)[0]
+            orig_popup = read_ptrs(proc, host_base + 0xB08378 - 8, 26)
+            shadow_popup = read_ptrs(proc, popup_vt - 8, 26)
             if manual:
                 trace = read_trace(lambda addr, size: read_bytes(proc, addr, size), plugin_base + diag_rva)
                 if not trace or trace[0].name != "ready" or trace[0].detail != ui_tid:
@@ -213,6 +219,17 @@ def main() -> None:
             raise AssertionError(f"Unexpected diag state: {(initialized, ui_tid, hex(diag_host_base))}")
         if cwp_hook == 0 or msg_hook == 0:
             raise AssertionError(f"Expected non-zero UI-thread hooks: cwp={hex(cwp_hook)} msg={hex(msg_hook)}")
+
+        if not in_plugin(popup_vt) or shadow_popup[0] != orig_popup[0]:
+            raise AssertionError("Expected the active popup theme to preserve the host RTTI")
+        if orig_popup[19:21] != [host_base + 0x906F40, host_base + 0x906FF0]:
+            raise AssertionError("Unexpected original popup parent/preparation slots")
+        for slot in range(25):
+            if slot in (18, 19):
+                if not in_plugin(shadow_popup[slot + 1]):
+                    raise AssertionError(f"Missing popup theme hook at slot {slot}")
+            elif shadow_popup[slot + 1] != orig_popup[slot + 1]:
+                raise AssertionError(f"Unexpected change to popup theme slot {slot}")
 
         # Shadow MenuWindow vtable: index 0 is RTTI COL (-1), indices 1..7 are slots 0..6.
         if shadow_menu_vt[0] != orig_menu_vt[0]:

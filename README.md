@@ -50,13 +50,15 @@ Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program F
 | `sv_open_project` | Open a `.svp` file after waiting for synthesis to settle (requires `discardChanges=true` when the open project is modified). |
 | `sv_render` | Full-song export (`start`, `status`, `wait`, `waitSynthesis`, `abort`) with optional per-export `channels`, `sampleRate`, `bitDepth`, `mixdown`, and `tracks` overrides. |
 
-## Plugins (`plugins/*.dll`) and Menu Auto-Click Fix (`menu_fix/menu_fix.dll`)
+## Plugins (`plugins/*.dll`) and menu behavior (`menu_fix/menu_fix.dll`)
 
 `server/dwmapi.dll` loads any `*.dll` placed under `<host_dir>\plugins\` once on the host UI thread after the `1.11.0b1` image is unpacked and verified. Plugins may optionally export `sv_plugin_init(const SvPluginContext* ctx)` (`server/src/sv_plugin.h`, ABI version `1`) returning `NULL` on success or a static UTF-8 error string to unload the DLL. Load status is reported in `sv_host_info.plugins`.
 
-Synthesizer V Studio Pro / Flat `1.11.0b1` embeds **JUCE 7.0.4**, whose Windows `PopupMenu` initializes `MouseSourceState::lastMousePos` to `(0, 0)` and can trigger or dismiss an item on release of the opening click (including `mouseDown`-opened menus such as track-header voicebank selectors) when a menu spawns over the cursor or takes longer than 250 ms to open. Its `MouseSourceState::checkButtonState` also checks a 10 ms `lastFocusedTime` grace window that can expire during menu construction and prematurely close newly switched menus on hover. `menu_fix/menu_fix.dll` verifies the unpacked image and swaps heap `MenuWindow` and `MouseSourceState` vptrs to RTTI-preserving shadow vtables via filtered UI-thread hooks without modifying read-only image pages, blocking unintended opening-click triggers and transient focus-handoff dismissals while preserving normal follow-up clicks and real application-switch dismissal.
+The menu plugin targets the verified Flat `1.11.0b1` engine (`synthv-studio.mz`) and its embedded JUCE 7.0.4. Opening a menu with a press and releasing over a menu item should leave the menu open. A second click selects the item. The guard also protects against transient focus changes while the editor stays in the foreground. The plugin uses RTTI-preserving shadow vtables on live objects and leaves the host image untouched.
 
 While a top-level menu is open, moving or dragging across the menu bar keeps that menu open. Click another heading to switch directly. Clicking the active heading closes it. The original JUCE hit test and menu opening code still handle the click, and navigation within a popup or submenu is unchanged.
+
+When the main editor is the only top-level JUCE component, the verified Flat theme uses JUCE's built-in parent-component layout for editor menus. This avoids creating separate Windows peers for the popup and its shadows. Menus stay within the editor, with JUCE's own scrolling and submenu positioning. Explicit parents and menus targeting other windows keep their original layout.
 
 ```powershell
 cmd /c "cd menu_fix && build.bat"
@@ -64,7 +66,7 @@ cmd /c "cd menu_fix && build.bat"
 
 Copy `menu_fix/menu_fix.dll` to `<host_dir>\plugins\menu_fix.dll` (while Synthesizer V is closed) and launch Synthesizer V.
 
-To diagnose a real click, close Flat and run `python -X utf8 menu_fix/tests/live_verify.py --manual`. Use only the dedicated test window, then press Enter in the terminal. This installs the local build, enables an in-memory trace for that instance, prints the last 4096 records, and closes the test host. The standard startup check does not exercise menus.
+To diagnose a real click, close Flat and run `python -X utf8 menu_fix/tests/live_verify.py --manual`. Use only the dedicated test window. Try opening the track-header voicebank selector and choosing a different voice. Open File, hover over Edit, then click Edit. Press Enter in the terminal when done. The script installs the local build, enables an in-memory trace for that instance, prints up to 4096 records, and closes the test host. The standard startup check does not exercise menus.
 
 The trace groups callbacks by menu number. `result` is the JUCE modal result (zero on dismissal, nonzero for a selection). `callers` lists host return addresses relative to the image base. For mouse and timer callbacks, `.in` records state before the guard and `.out` records state after JUCE returns, before the guard's final adjustments. The low bits of `detail` mean clear pressed state (1), refresh focus on entry or set pressed state on return (2), and adjust creation time on return (4). The plugin records no text or cursor coordinates and writes no trace file.
 

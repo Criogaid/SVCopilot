@@ -40,6 +40,12 @@
 #define RVA_BAR_SHOW                0x00898c70u
 #define RVA_BAR_ITEM_AT             0x00899590u
 #define RVA_EVENT_RELATIVE          0x008f5e30u
+#define RVA_POPUP_METHODS_VT        0x00b08378u
+#define RVA_POPUP_PARENT            0x00906f40u
+#define RVA_POPUP_PREPARE           0x00906ff0u
+#define RVA_MAIN_WINDOW_VT          0x00b26f80u
+#define RVA_TOP_LEVEL               0x008f46f0u
+#define RVA_ACTIVE_MENUS            0x00d61d18u
 #define RVA_CURRENT_MODIFIERS       0x00d4944cu
 #define RVA_DESKTOP_INSTANCE        0x00d494b0u
 #define RVA_LAST_MS_COUNTER         0x00d4f8dcu
@@ -65,6 +71,7 @@
 
 #define MENU_WINDOW_VT_SLOTS        45u
 #define MENU_BAR_VT_SLOTS           45u
+#define POPUP_METHODS_VT_SLOTS      25u
 #define MOUSE_STATE_VT_SLOTS        2u
 
 #define OFF_DESKTOP_LISTENERS_DATA  0x38u
@@ -163,16 +170,23 @@ typedef void (*MenuInputAttemptFn)(void* win);
 typedef void* (*RelativeEventFn)(const void* event, void* out, const void* component);
 typedef int32_t (*BarItemAtFn)(void* bar, uint64_t point);
 typedef void (*BarShowFn)(void* bar, int32_t index);
+typedef void* (*PopupParentFn)(void* methods, const uint8_t* options);
+typedef void (*PopupPrepareFn)(void* methods, void* win);
+typedef void* (*TopLevelFn)(void* component);
 
 static uintptr_t g_host_base;
 static volatile LONG g_installed;
 static uintptr_t g_menu_vt_storage[1 + MENU_WINDOW_VT_SLOTS];
 static uintptr_t g_mss_vt_storage[1 + MOUSE_STATE_VT_SLOTS];
 static uintptr_t g_bar_vt_storage[1 + MENU_BAR_VT_SLOTS];
+static uintptr_t g_popup_vt_storage[1 + POPUP_METHODS_VT_SLOTS];
+#define g_hooked_popup_vt (&g_popup_vt_storage[1])
 #define g_hooked_bar_vt  (&g_bar_vt_storage[1])
 #define g_hooked_menu_vt (&g_menu_vt_storage[1])
 #define g_hooked_mss_vt  (&g_mss_vt_storage[1])
 
+static PopupParentFn g_orig_popup_parent;
+static PopupPrepareFn g_orig_popup_prepare;
 static MenuDtorFn g_orig_menu_dtor;
 static MenuMouseFn g_orig_mouse_move;
 static MenuMouseFn g_orig_mouse_down;
@@ -283,16 +297,85 @@ static void sync_window_mouse_states(void* win) {
 static void trace_event(const char* name, void* win, const void* event, void* source,
                         uint32_t detail, bool capture_stack);
 
+/* JUCE's active window list covers both desktop and embedded popups. The
+   latter are not global mouse listeners. preparePopupMenuWindow runs before
+   creation of the first MouseSourceState, so rescan sources at dispatch. */
+static void observe_menu(void* win) {
+    if (!win) return;
+    uintptr_t vptr = *(const uintptr_t*)win;
+    if (vptr == (uintptr_t)g_hooked_menu_vt) {
+        sync_window_mouse_states(win);
+        return;
+    }
+    if (vptr != g_host_base + RVA_MENU_WINDOW_VT) return;
+    *(uintptr_t*)win = (uintptr_t)g_hooked_menu_vt;
+    sync_window_mouse_states(win);
+    uint32_t now_tick = GetTickCount();
+    uint32_t msg_time = (uint32_t)GetMessageTime();
+    bool button_down = read_is_button_down();
+    AcquireSRWLockExclusive(&g_guard_lock);
+    sv_menu_guard_register_open(&g_guard_table, win, now_tick, msg_time, true, button_down);
+    ReleaseSRWLockExclusive(&g_guard_lock);
+    trace_event("open", win, NULL, NULL, 0, true);
+    bool in_fg, fg_null;
+    sample_foreground_state(&in_fg, &fg_null);
+    if (in_fg || fg_null) refresh_menu_focus_time(win);
+}
+
+static void* weak_target(const uint8_t* ref) {
+    return ref ? *(void* const*)(ref + 0x10) : NULL;
+}
+
+/* The constructor consults this JUCE extension point before creating a
+   native peer. Explicit parents (including those inherited by submenus)
+   and menus belonging to other top-level windows must keep their owner. */
+static void* hook_popup_parent(void* methods, const uint8_t* options) {
+    void* parent = g_orig_popup_parent(methods, options);
+    if (parent || GetCurrentThreadId() != g_sv_menu_fix_diag.ui_thread_id) return parent;
+
+    const uint8_t* target_ref = *(const uint8_t* const*)(options + 0x10);
+    const uint8_t* desktop = *(const uint8_t* const*)(g_host_base + RVA_DESKTOP_INSTANCE);
+    if (!desktop || *(const int32_t*)(desktop + 0x8c) != 1) return NULL;
+    uint8_t* const* roots = *(uint8_t* const* const*)(desktop + 0x80);
+    uint8_t* root = roots ? roots[0] : NULL;
+    if (!root || *(const uintptr_t*)root != g_host_base + RVA_MAIN_WINDOW_VT
+        || (root[0xd8] & 3) != 3) return NULL;
+    if (target_ref) {
+        void* target = weak_target(target_ref);
+        if (!target || ((TopLevelFn)(g_host_base + RVA_TOP_LEVEL))(target) != root) return NULL;
+    }
+    trace_event("embedded", NULL, NULL, NULL, 0, true);
+    return root;
+}
+
+static void hook_popup_prepare(void* methods, void* win) {
+    if (GetCurrentThreadId() == g_sv_menu_fix_diag.ui_thread_id) observe_menu(win);
+    g_orig_popup_prepare(methods, win);
+}
+
 static void sync_open_menu_vtables(void) {
     if (!g_sv_menu_fix_diag.initialized) return;
     const uint8_t* desktop = *(const uint8_t* const*)(g_host_base + RVA_DESKTOP_INSTANCE);
     if (!desktop) return;
+    uint8_t* theme = weak_target(*(const uint8_t* const*)(desktop + 0xc0));
+    if (theme) {
+        /* PopupMenu::LookAndFeelMethods is a secondary base of this theme. */
+        uintptr_t* popup_vptr = (uintptr_t*)(theme + 0x40);
+        if (*popup_vptr == g_host_base + RVA_POPUP_METHODS_VT)
+            *popup_vptr = (uintptr_t)g_hooked_popup_vt;
+    }
+
+    const uint8_t* active = (const uint8_t*)(g_host_base + RVA_ACTIVE_MENUS);
+    int32_t count = *(const int32_t*)(active + 0xc);
+    void* const* menus = *(void* const* const*)active;
+    if (menus && count > 0 && count <= MAX_DESKTOP_LISTENERS) {
+        for (int32_t i = 0; i < count; ++i) observe_menu(menus[i]);
+    }
+
     int32_t n = *(const int32_t*)(desktop + OFF_DESKTOP_LISTENERS_COUNT);
     if (n <= 0 || n > MAX_DESKTOP_LISTENERS) return;
     void* const* list = *(void* const* const*)(desktop + OFF_DESKTOP_LISTENERS_DATA);
     if (!list) return;
-    uintptr_t orig_vt = g_host_base + RVA_MENU_WINDOW_VT;
-    uintptr_t shadow_vt = (uintptr_t)g_hooked_menu_vt;
     for (int32_t i = n - 1; i >= 0; i--) {
         void* item = list[i];
         if (!item) continue;
@@ -300,24 +383,9 @@ static void sync_open_menu_vtables(void) {
         if (vptr == g_host_base + RVA_MENU_BAR_VT) {
             *(uintptr_t*)item = (uintptr_t)g_hooked_bar_vt;
             trace_event("bar-attached", NULL, NULL, NULL, 0, false);
-        } else if (vptr == orig_vt) {
-            *(uintptr_t*)item = shadow_vt;
-            sync_window_mouse_states(item);
-            uint32_t now_tick = GetTickCount();
-            uint32_t msg_time = (uint32_t)GetMessageTime();
-            bool button_down = read_is_button_down();
-            AcquireSRWLockExclusive(&g_guard_lock);
-            sv_menu_guard_register_open(&g_guard_table, item, now_tick, msg_time, true, button_down);
-            ReleaseSRWLockExclusive(&g_guard_lock);
-            trace_event("open", item, NULL, NULL, 0, true);
-            bool in_fg = false;
-            bool fg_null = false;
-            sample_foreground_state(&in_fg, &fg_null);
-            if (in_fg || fg_null) {
-                refresh_menu_focus_time(item);
-            }
-        } else if (vptr == shadow_vt) {
-            sync_window_mouse_states(item);
+        } else if (vptr == g_host_base + RVA_MENU_WINDOW_VT) {
+            /* Desktop windows can receive messages before joining the active list. */
+            observe_menu(item);
         }
     }
 }
@@ -799,6 +867,36 @@ static bool verify_unpacked_signatures(const char** out_reason) {
         *out_reason = "MenuBarComponent callbacks do not match 1.11.0b1.";
         return false;
     }
+    const uintptr_t* popup = (const uintptr_t*)(g_host_base + RVA_POPUP_METHODS_VT);
+    static const uint8_t active_list[] = { 0x48, 0x8d, 0x05, 0x21, 0x6f, 0xc0, 0 };
+    static const uint8_t theme_ref[] = {
+        0x48, 0x8b, 0x81, 0xc0, 0, 0, 0, 0x48, 0x85, 0xc0, 0x74, 9, 0x48, 0x8b, 0x40, 0x10
+    };
+    static const uint8_t desktop_roots[] = {
+        0x4c, 0x8d, 0xb0, 0x80, 0, 0, 0, 0x49, 0x8b, 0x0e, 0x4d, 0x63, 0x46, 0x0c
+    };
+    static const uint8_t top_level[] = {
+        0x48, 0x8b, 0x41, 0x30, 0x48, 0x85, 0xc0, 0x74, 0x13
+    };
+    static const uint8_t parent_call[] = {
+        0x48, 0x8d, 0x48, 0x40, 0x48, 0x8b, 1, 0x48, 0x8b, 0xd6, 0xff, 0x90, 0x90, 0, 0, 0
+    };
+    static const uint8_t prepare_call[] = {
+        0x49, 0x8d, 0x4d, 0x40, 0x48, 0x8b, 1, 0x48, 0x8b, 0xd7, 0xff, 0x90, 0x98, 0, 0, 0
+    };
+    if (!readable(popup - 1, sizeof(g_popup_vt_storage))
+        || popup[18] != g_host_base + RVA_POPUP_PARENT
+        || popup[19] != g_host_base + RVA_POPUP_PREPARE
+        || !readable((const void*)(g_host_base + RVA_ACTIVE_MENUS), 16)
+        || !code_bytes_match(0x15adf0, active_list, sizeof(active_list))
+        || !code_bytes_match(0x8ed412, theme_ref, sizeof(theme_ref))
+        || !code_bytes_match(0x90e2cb, desktop_roots, sizeof(desktop_roots))
+        || !code_bytes_match(RVA_TOP_LEVEL, top_level, sizeof(top_level))
+        || !code_bytes_match(0x15952e, parent_call, sizeof(parent_call))
+        || !code_bytes_match(0x159eb9, prepare_call, sizeof(prepare_call))) {
+        *out_reason = "PopupMenu parent and preparation methods do not match 1.11.0b1.";
+        return false;
+    }
     if (g_sv_menu_fix_diag.trace.enabled) {
         static const uint8_t manager_load[] = { 0x48, 0x8b, 0x05, 0x27, 0x4d, 0xd2, 0x00 };
         static const uint8_t modal_array[] = { 0x4c, 0x8b, 0x40, 0x18, 0x48, 0x63, 0x40, 0x24 };
@@ -867,6 +965,13 @@ static bool install_menu_hooks(uint32_t ui_thread_id, const char** out_reason) {
     g_hooked_bar_vt[1] = (uintptr_t)&hook_bar_move;
     g_hooked_bar_vt[4] = (uintptr_t)&hook_bar_down;
     g_hooked_bar_vt[5] = (uintptr_t)&hook_bar_drag;
+
+    const uintptr_t* popup = (const uintptr_t*)(g_host_base + RVA_POPUP_METHODS_VT);
+    memcpy(g_popup_vt_storage, popup - 1, sizeof(g_popup_vt_storage));
+    g_orig_popup_parent = (PopupParentFn)popup[18];
+    g_orig_popup_prepare = (PopupPrepareFn)popup[19];
+    g_hooked_popup_vt[18] = (uintptr_t)&hook_popup_parent;
+    g_hooked_popup_vt[19] = (uintptr_t)&hook_popup_prepare;
 
     HHOOK cwp = SetWindowsHookExW(WH_CALLWNDPROC, menu_cwp_hook, NULL, ui_thread_id);
     HHOOK msg = SetWindowsHookExW(WH_GETMESSAGE, menu_getmsg_hook, NULL, ui_thread_id);
