@@ -424,6 +424,8 @@ do
   local raw_sv = SV
   local blocked = {
     showMessageBox = true, showMessageBoxAsync = true,
+    showOkCancelBox = true, showOkCancelBoxAsync = true,
+    showYesNoCancelBox = true, showYesNoCancelBoxAsync = true,
     showInputBox = true, showInputBoxAsync = true,
     showCustomDialog = true, showCustomDialogAsync = true,
   }

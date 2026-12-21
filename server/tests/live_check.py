@@ -951,6 +951,10 @@ def check_dialogs_blocked():
     for fn, call_expr in (
         ("showMessageBox", 'SV:showMessageBox("t", "m")'),
         ("showMessageBoxAsync", 'SV:showMessageBoxAsync("t", "m")'),
+        ("showOkCancelBox", 'SV:showOkCancelBox("t", "m")'),
+        ("showOkCancelBoxAsync", 'SV:showOkCancelBoxAsync("t", "m")'),
+        ("showYesNoCancelBox", 'SV:showYesNoCancelBox("t", "m")'),
+        ("showYesNoCancelBoxAsync", 'SV:showYesNoCancelBoxAsync("t", "m")'),
         ("showInputBox", 'SV:showInputBox("t", "m", "")'),
         ("showInputBoxAsync", 'SV:showInputBoxAsync("t", "m", "")'),
         ("showCustomDialog", 'SV:showCustomDialog({})'),
@@ -1348,7 +1352,13 @@ def check(host):
             assert isinstance(modes, list), (name, modes)
             assert all(isinstance(mode, str) and mode for mode in modes), (name, modes)
             assert len(set(modes)) == len(modes), (name, modes)
-    chosen = next((singer for singer in installed if singer["vocalModes"]), None)
+    chosen = next(
+        (
+            singer for singer in installed
+            if singer["vocalModes"] and str(singer.get("version", "")).isdigit() and int(singer["version"]) < 200
+        ),
+        None,
+    ) or next((singer for singer in installed if singer["vocalModes"]), None)
     assert chosen is not None, "expected at least one singer with vocal modes"
     mode = chosen["vocalModes"][0]
     mode_literal = json.dumps(mode, ensure_ascii=False)

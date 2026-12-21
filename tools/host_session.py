@@ -196,6 +196,24 @@ def stop_host(host, close_seconds=20):
     return host.wait(timeout=15)
 
 
+def _gsudo_can_elevate_silently() -> bool:
+    """Return True only when gsudo is already elevated or has an active cached credential session."""
+    try:
+        proc = subprocess.run(
+            ["gsudo", "status", "--json"],
+            capture_output=True, text=True, check=False, creationflags=CREATE_NO_WINDOW,
+        )
+    except OSError:
+        return False
+    if proc.returncode != 0:
+        return False
+    try:
+        status = json.loads(proc.stdout)
+    except ValueError:
+        return False
+    return status.get("IsElevated") is True or status.get("CacheAvailable") is True
+
+
 def install_dll(local_dll):
     """把构建出的 dwmapi.dll 复制到宿主安装目录并核对哈希。只能在没有宿主运行时调用。"""
     source_path = Path(local_dll).resolve()
@@ -208,6 +226,11 @@ def install_dll(local_dll):
     try:
         shutil.copyfile(source_path, target)
     except PermissionError:
+        if not _gsudo_can_elevate_silently():
+            raise PermissionError(
+                f"cannot write {target} without triggering a UAC popup; "
+                f"copy {source_path} to {target} from an elevated shell or start a gsudo cache session first"
+            ) from None
         script = Path(os.environ.get("TEMP", ".")) / "sv1-install-dll.ps1"
         source_escaped = str(source_path).replace("'", "''")
         dest_escaped = str(target).replace("'", "''")

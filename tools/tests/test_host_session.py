@@ -42,6 +42,52 @@ class HostSessionTests(unittest.TestCase):
                 running.assert_not_called()
                 run.assert_not_called()
 
+    def test_install_dll_refuses_uac_when_gsudo_cache_unavailable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "local.dll"
+            dst = root / "dwmapi.dll"
+            src.write_bytes(b"new-dll")
+            dst.write_bytes(b"old-dll")
+            status = Mock(returncode=0, stdout='{"IsElevated":false,"CacheAvailable":false}')
+            with patch.object(host_session, "HOST_EXE", str(root / "synthv-flat.exe")), \
+                 patch.object(host_session, "other_host_running", return_value=False), \
+                 patch.object(host_session.shutil, "copyfile", side_effect=PermissionError("denied")), \
+                 patch.object(host_session.subprocess, "run", return_value=status) as run:
+                with self.assertRaisesRegex(PermissionError, "UAC popup"):
+                    host_session.install_dll(src)
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(run.call_args.args[0], ["gsudo", "status", "--json"])
+
+    def test_install_dll_uses_gsudo_when_cache_available_and_cleans_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "local.dll"
+            dst = root / "dwmapi.dll"
+            src.write_bytes(b"new-dll")
+            dst.write_bytes(b"old-dll")
+            created_scripts = []
+
+            def fake_run(cmd, **_kwargs):
+                if cmd == ["gsudo", "status", "--json"]:
+                    return Mock(returncode=0, stdout='{"IsElevated":false,"CacheAvailable":true}')
+                if cmd[:3] == ["gsudo", "powershell", "-NoProfile"]:
+                    script_path = Path(cmd[4])
+                    created_scripts.append(script_path)
+                    self.assertTrue(script_path.is_file())
+                    dst.write_bytes(src.read_bytes())
+                    return Mock(returncode=0)
+                raise AssertionError(f"unexpected command: {cmd}")
+
+            expected = hashlib.sha256(b"new-dll").hexdigest()
+            with patch.object(host_session, "HOST_EXE", str(root / "synthv-flat.exe")), \
+                 patch.object(host_session, "other_host_running", return_value=False), \
+                 patch.object(host_session.shutil, "copyfile", side_effect=PermissionError("denied")), \
+                 patch.object(host_session.subprocess, "run", side_effect=fake_run):
+                self.assertEqual(host_session.install_dll(src), expected)
+            self.assertEqual(len(created_scripts), 1)
+            self.assertFalse(created_scripts[0].exists())
+
     def test_no_direct_keyboard_or_mouse_apis(self):
         source = Path(host_session.__file__).read_text(encoding="utf-8")
         for forbidden in ("SetCursorPos", "mouse_event", "SendInput", "keybd_event", "SetForegroundWindow"):
