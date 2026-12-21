@@ -9,7 +9,7 @@
 | `sv_host_info` | 只读，返回宿主进程 PID、UI 线程 ID、路径、版本、基址、窗口状态和工程文件名、未保存标记 |
 | `sv_project_overview` | 只读，返回当前工程文件名、各轨道名称、显示顺序、分组数、音符数及音频轨的实际路径和文件是否存在 |
 | `sv_check_project` | 只读，按 `docs/sv-tuning-guide.md` 的自检清单检查工程，返回 warning / info 级发现（块重叠、音符落在块外、块从第 0 拍开始、设了组级声线却仍继承、有音符却没有歌手、音频文件缺失或无法核实等；一组多句时给出断句位置） |
-| `sv_eval` | 在宿主 UI 线程执行任意官方 `SV.*` Lua 脚本，返回值自动编码为 JSON。可选的 `args` 对象在脚本里是 `SVMCP.args`，同一份脚本换参数即可复用。脚本内另有 `SVMCP` 辅助函数：JSON 文件读写、按名字找轨道/组、读写声线继承、按工程零点对齐的计算音高采样 `pitchFrames`、时间换算（见 `docs/sv-lua-api.md`） |
+| `sv_eval` | 在宿主 UI 线程执行官方 `SV.*` Lua 脚本，返回值自动编码为 JSON。脚本只看得到调音相关的方法，混音台增益/声像/效果器、播放控制、视图导航、对话框与剪贴板被隐藏（见 `server/README.md`）。可选的 `args` 对象在脚本里是 `SVMCP.args`，同一份脚本换参数即可复用。脚本内另有 `SVMCP` 辅助函数：JSON 文件读写、按名字找轨道/组、读写声线继承、按工程零点对齐的计算音高采样 `pitchFrames`、时间换算（见 `docs/sv-lua-api.md`） |
 | `sv_list_singers` | 只读，列出本机已安装的歌手声库（含每个声库支持的声线模式名 `vocalModes`）以及当前工程各轨道绑定的声库。`catalog` 为 `ready` 表示列表可读且至少有一个声库就绪：宿主刚启动的几秒内可能是 `scanning`/`busy`/`empty`，此时重试；`notReady` 为因数据库未就绪而暂未列出的声库数，大于 0 时要找的歌手可能稍后才出现 |
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
 | `sv_phoneme_timing` | 只读，单组或按 `groups` 批量读取 1–256 个组引用（合计最多 1,048,576 个音符），按请求顺序返回每个音符的音素在合成后的实际起止时间（秒，工程时间轴；即钢琴窗音素时长视图显示的边界，Lua 只给音素名不给时间）。还没算完的音符 `phonemes` 为 `null`，`pending` 计数；等到 `computed` 为 true、`pending` 为 0 再用，改动后重读 |

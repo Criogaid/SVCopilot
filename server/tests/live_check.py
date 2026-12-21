@@ -901,6 +901,36 @@ return {{length = #data.arr, nullSlot = data.arr[2] == SVMCP.null,
         assert error.startswith(prefix), (source, error)
 
 
+def check_eval_filter(group_name):
+    keys = eval_lua(f"""
+local track = SV:getProject():getTrack(1)
+local keys = {{}}
+for key in pairs(track) do keys[#keys + 1] = key end
+assert(track.setDisplayColor == nil, "track.setDisplayColor exposed")
+local mixer = track:getMixer()
+assert(type(mixer:isMuted()) == "boolean" and type(mixer:isSolo()) == "boolean", "mixer state")
+assert(mixer.setGainDecibel == nil and mixer.setFxParams == nil, "mixer writes exposed")
+local playback = SV:getPlayback()
+assert(SV.getArrangement == nil and playback.play == nil, "arrangement or playback control exposed")
+assert(playback:getStatus() == "stopped", "playback status")
+assert(debug == nil and require == nil, "debug or require exposed")
+
+local group = SVMCP.group(track, {json.dumps(group_name)}):getTarget()
+assert(group:getNumNotes() == 1, "expected one note in the attached group")
+local note = group:getNote(1)
+local selection = SV:getMainEditor():getSelection()
+selection:selectNote(note)
+local notes = selection:getSelectedNotes()
+selection:unselectNote(note)
+assert(#notes == 1 and notes[1]:getPitch() == 60, "selected note")
+assert(rawget(notes[1], "getPitch") == nil, "unfiltered note in getSelectedNotes")
+return keys
+""")
+    assert sorted(keys) == ["__ptr__", "isMemoryManaged"], keys
+    error = expect_tool_error('return SV:create("TrackMixer")')
+    assert error.endswith('SV:create("TrackMixer") is not available in sv_eval'), error
+
+
 def check_svmcp_lookup(overview):
     track_name = overview["tracks"][0]["name"]
     track_literal = json.dumps(track_name, ensure_ascii=False)
@@ -957,6 +987,7 @@ return {{trackIndex = trackIndex, groupIndex = groupIndex, trackGroupIndex = tra
         assert observed["groupIndex"] == observed["trackGroupIndex"] == observed["nameGroupIndex"], observed
         assert observed["refCount"] == observed["groupCount"], observed
         assert observed["nameMatches"] and observed["refInOrder"], observed
+        check_eval_filter(group_name)
     finally:
         eval_lua(f"""
 local project = SV:getProject()

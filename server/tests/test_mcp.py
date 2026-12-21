@@ -391,6 +391,8 @@ def main():
             "sv_extract_notes", "sv_phoneme_timing",
             "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
         ]
+        eval_description = next(tool["description"] for tool in tools if tool["name"] == "sv_eval")
+        assert "limited to tuning" in eval_description, eval_description
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
         assert schemas["sv_check_project"] == {
             "type": "object",

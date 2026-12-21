@@ -32,6 +32,8 @@
 
 `sv_eval` 的脚本环境还提供纯 Lua 辅助函数（同在 `lua/eval_wrapper.lua`，不调用原生代码）：`SVMCP.readJson`/`writeJson`/`encodeJson`/`decodeJson` 与外部工具交换 JSON 数据文件（JSON `null` 解码为 `SVMCP.null`），`SVMCP.track`/`group`/`refs`/`indexOf` 按名字定位轨道与组、求引用的当前下标，`SVMCP.beats`/`toBeats`/`toSeconds`/`fromSeconds` 做时间换算，`SVMCP.pitchFrames(ref, step, params)` 在以工程 0 为原点、间隔 `step` blick 的网格上读取引用范围内的宿主计算音高（可同时按同一网格取 `params` 列出的曲线值，内部减去组偏移），宿主返回的帧数不足时报错而不是返回残缺数组。详见 `docs/sv-lua-api.md`。
 
+`sv_eval` 只向脚本暴露调音相关的 `SV` 方法。包装脚本在用户脚本运行前把 `SV` 换成过滤后的表；宿主对象（无元表的普通 table，宿主只凭 `__ptr__` 与 `isMemoryManaged` 识别对象和所有权）只保留这两个原始字段，白名单内的方法移进元表 `__index`，其余方法遍历不到也调用不到，方法返回的对象与数组里的对象同样处理。宿主对象表里不能放 Lua 函数（宿主转换参数时报 `invalid key to 'next'`），所以方法放在元表里；每个原方法只调用一次（`addNote` 第二次调用时音符已归宿主所有）。被隐藏的有混音台的增益、声像、效果器和静音/独奏写入（`Track:getMixer` 只剩 `isMuted`/`isSolo`）、播放控制（只剩 `getStatus`/`getPlayhead`）、视图导航、编曲视图、对话框、`setTimeout` 与 `*Async`、剪贴板、选区回调、轨道颜色与 `setBounced`、`NoteGroupReference:setMuted`；`SV:create` 只能创建音符、组、引用、曲线、音高控制、轨道与 TimeAxis。`debug`、`package`、`require`、`dofile`、`loadfile` 被移除，否则能取回原方法。白名单在 `lua/eval_wrapper.lua`，宿主升级新增的方法默认隐藏。这是让模型专注调音的护栏，不是安全边界：`io`、`os` 仍可用。`sv_check_project`、`sv_project_overview` 与原生工具内部的脚本不过滤；宿主进程设置 `SVMCP_FULL_API=1` 时也不过滤，`tools.probe` 的专用宿主据此核对未验证的接口与效果参数。
+
 `sv_eval` 可另带 `args`（JSON 对象，最大 16 MiB）：DLL 把它序列化成 JSON 文本，与脚本源码一起作为 Lua 字符串拼进包装脚本开头，包装脚本解码后放进 `SVMCP.args`。小参数不必再经中间文件传递，静态脚本可以跨任务复用；大批数据仍用 `SVMCP.readJson`。
 
 `sv_eval` 的脚本环境额外提供 `SVMCP.setVocalModeInherited(ref, inherited)`：脚本成功返回后，包装脚本（`lua/eval_wrapper.lua`）把请求换算成当时的 (轨道, 组) 下标，写到结果文件旁的 `.act` 文件；DLL 在同一次界面线程调用里用 `sv_voice_apply_deferred_inheritance` 原生执行。执行前先校验全部请求，写入时不新开撤销记录，并入脚本的撤销步骤。

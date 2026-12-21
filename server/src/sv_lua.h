@@ -30,8 +30,10 @@ void* sv_host_document(void);
  * args: NULL or the JSON text the script sees decoded as SVMCP.args.
  * inherited: NULL or "trackIndex groupIndex inherited(0/1)" lines, the vocalModeInherited flag of every group
  * reference read just before the run, which SVMCP.getVocalModeInherited answers from.
+ * tuning_only: show source only the tuning-related SV methods (see lua/eval_wrapper.lua); ignored, and the full
+ * API shown, when the host process has SVMCP_FULL_API=1.
  * Must be called on the host UI thread.
  */
-SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherited);
+SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherited, bool tuning_only);
 
 #endif

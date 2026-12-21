@@ -1,4 +1,5 @@
--- 由 sv_lua.c 拼在 `local SOURCE, OUT, ARGS, INHERITED = ...` 之后执行。
+-- 由 sv_lua.c 拼在 `local SOURCE, OUT, ARGS, INHERITED, FILTER = ...` 之后执行。
+-- FILTER 为 true 时只向 SOURCE 暴露调音相关的 SV 方法（见下方“调音 API 过滤”）。
 -- ARGS 是 sv_eval 的 "args" 的 JSON 文本（或 nil），解码后放进 SVMCP.args。
 -- INHERITED 是 DLL 在脚本开始前读出的每个组引用的 vocalModeInherited，"轨道 组 0/1" 每行一条（或 nil）。
 -- 编译并运行 SOURCE，把结果写进 OUT：第一个字节是 "1"（成功，后面是 JSON）或 "0"（失败，后面是错误文本）。
@@ -466,6 +467,126 @@ local function resolve_requests()
   return table.concat(lines, "\n") .. "\n"
 end
 
+-- ---- 调音 API 过滤：sv_eval 的脚本只看得到调音相关的 SV 方法 ----
+-- FILTER 为 true 时（sv_eval，且宿主未设 SVMCP_FULL_API=1），脚本拿到的每个宿主对象只保留原始字段 __ptr__
+-- 与 isMemoryManaged（宿主靠它们识别对象和所有权），允许的方法挪进元表 __index，其余方法（混音台、播放控制、
+-- 视图导航、对话框、剪贴板、回调等）既遍历不到也调用不到。宿主对象表里不能放 Lua 函数（宿主转换参数时
+-- 会报 "invalid key to 'next'"），所以方法放在元表里。debug、package、require 一并移除，否则能取回原方法。
+-- 这是让模型专注调音的护栏，不是安全边界：io 与 os 仍可用。
+
+-- 允许的方法名（跨类型取并集）。宿主对象只能经由这些方法得到，没有列出的方法一律隐藏，
+-- 宿主升级新增的方法默认也隐藏。
+local ALLOWED = {}
+for name in ([[
+  getParent getIndexInParent clone isMemoryManaged
+  getScriptData setScriptData hasScriptData removeScriptData getScriptDataKeys clearScriptData
+  getProject getMainEditor getPlayback getHostInfo create
+  getComputedPitchForGroup getComputedAttributesForGroup getPhonemesForGroup
+  quarter2Blick blick2Quarter seconds2Blick blick2Seconds blickRoundTo blickRoundDiv pitch2Freq freq2Pitch
+  T blackKey scaleNotes scaleTypes parameterTypes
+  getFileName getDuration getTimeAxis newUndoRecord getNumTracks getTrack addTrack removeTrack
+  getNumNoteGroupsInLibrary getNoteGroup addNoteGroup removeNoteGroup
+  getSecondsFromBlick getBlickFromSeconds getMeasureAt getAllTempoMarks getTempoMarkAt addTempoMark removeTempoMark
+  getAllMeasureMarks getMeasureMarkAt getMeasureMarkAtBlick addMeasureMark removeMeasureMark
+  getName setName getDisplayOrder getNumGroups getGroupReference addGroupReference removeGroupReference getMixer
+  isMuted isSolo
+  getTarget setTarget isMain isInstrumental getOnset getEnd getTimeOffset setTimeOffset setTimeRange
+  getPitchOffset setPitchOffset getVoice setVoice
+  getUUID getNumNotes getNote addNote removeNote getNumPitchControls getPitchControl addPitchControl
+  removePitchControl getParameter getScale setScale
+  getType getDefinition getInterpolationMethod setInterpolationMethod get getLinear getPoints getAllPoints
+  add remove removeAll simplify
+  setOnset setDuration getPitch setPitch getDetune setDetune getLyrics setLyrics getPhonemes setPhonemes
+  getLanguageOverride setLanguageOverride getMusicalType setMusicalType getPitchAutoMode getAttributes
+  setAttributes getRapAccent setRapAccent getRetakes
+  getNumTakes generateTake setActiveTake deleteTake
+  getPosition setPosition setPoints getValueAt isTemporary
+  getCurrentTrack getCurrentGroup getSelection
+  getSelectedNotes getSelectedGroups getSelectedPitchControls getSelectedPoints hasSelectedContent
+  hasSelectedNotes hasSelectedGroups hasSelectedPitchControls hasUnfinishedEdits
+  selectNote unselectNote clearNotes selectGroup unselectGroup clearGroups
+  selectPitchControls unselectPitchControls clearPitchControls selectPoints unselectPoints clearAll
+  getStatus getPlayhead
+]]):gmatch("%S+") do ALLOWED[name] = true end
+-- Track:getMixer 只为读静音/独奏（判断哪些轨道出声）保留；混音台上的其余方法不在 ALLOWED 里，
+-- 增益、声像、效果器与静音/独奏的写入都不可见。PlaybackControl 同理只剩 getStatus/getPlayhead。
+
+local CREATABLE = { Note = true, Automation = true, PitchControlPoint = true, PitchControlCurve = true,
+  NoteGroup = true, NoteGroupReference = true, Track = true, TimeAxis = true }
+local KEEP_RAW = { __ptr__ = true, isMemoryManaged = true }
+
+local function install_filter()
+  local REAL_SV = SV
+  local hidden = setmetatable({}, { __mode = "k" })    -- 过滤后的对象 -> 它允许的原方法
+  local wrappers = setmetatable({}, { __mode = "k" })  -- 原方法 -> 包装
+  local shade
+
+  local function pass(...)
+    local n = select("#", ...)
+    local values = table.pack(...)
+    for i = 1, n do values[i] = shade(values[i], 0) end
+    return table.unpack(values, 1, n)
+  end
+
+  -- 原方法只能调用一次：例如 addNote 第二次调用时音符已归宿主所有，会被拒绝。
+  local function wrap(f)
+    local w = wrappers[f]
+    if not w then
+      w = function(...) return pass(f(...)) end
+      wrappers[f] = w
+    end
+    return w
+  end
+
+  local META = {
+    __index = function(object, key)
+      local methods = hidden[object]
+      local f = methods and methods[key]
+      if f ~= nil then return wrap(f) end
+    end,
+    __metatable = false,
+  }
+
+  function shade(value, depth)
+    if type(value) ~= "table" or depth > 32 or hidden[value] then return value end
+    if rawget(value, "__ptr__") == nil then
+      -- 普通表（数组、属性表）：里面可能装着宿主对象，例如 getSelectedNotes 的结果。
+      for key, item in pairs(value) do
+        if type(item) == "table" then rawset(value, key, shade(item, depth + 1)) end
+      end
+      return value
+    end
+    local methods, names = {}, {}
+    for key, item in pairs(value) do
+      if type(item) == "userdata" and not KEEP_RAW[key] then names[#names + 1] = key end
+    end
+    for _, key in ipairs(names) do
+      if ALLOWED[key] then methods[key] = rawget(value, key) end
+      rawset(value, key, nil)
+    end
+    hidden[value] = methods
+    return setmetatable(value, META)
+  end
+
+  local filtered = {}
+  for key, item in pairs(REAL_SV) do
+    if type(item) ~= "userdata" then
+      filtered[key] = item
+    elseif key == "create" then
+      filtered.create = function(_, name, ...)
+        if not CREATABLE[name] then
+          error("SV:create(" .. string.format("%q", tostring(name)) .. ") is not available in sv_eval", 2)
+        end
+        return shade(item(REAL_SV, name, ...), 0)
+      end
+    elseif ALLOWED[key] then
+      filtered[key] = function(_, ...) return pass(item(REAL_SV, ...)) end
+    end
+  end
+  SV = filtered
+  debug, require, package, dofile, loadfile = nil, nil, nil, nil, nil
+end
+
 local ok, text
 local args_ok, args = true, nil
 if ARGS then args_ok, args = pcall(decode, ARGS, "sv_eval args") end
@@ -474,6 +595,7 @@ if INHERITED then
   local snapshot_ok, snapshot = pcall(snapshot_inherited)
   inherited_at_start = snapshot_ok and snapshot or nil
 end
+if FILTER then install_filter() end
 local chunk, compile_error = load(SOURCE, "=source", "t")
 if not args_ok then
   ok, text = false, args

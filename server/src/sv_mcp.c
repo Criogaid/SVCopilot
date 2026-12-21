@@ -374,7 +374,7 @@ static void lua_call_on_ui(void* param) {
     LuaCall* call = (LuaCall*)param;
     /* Read every group's vocalModeInherited in the same UI-thread turn, just before the script runs. */
     char* inherited = sv_voice_inheritance_snapshot();
-    call->result = sv_lua_run(call->source, call->args, inherited);
+    call->result = sv_lua_run(call->source, call->args, inherited, true);
     free(inherited);
     if (!call->result.deferred) return;
     /* SVMCP.setVocalModeInherited: applied right after the script, on the same UI-thread turn, so the
@@ -415,7 +415,7 @@ typedef struct {
 /* 同一次 UI 派发里取得轨道、组和宿主解析的路径，文件系统检查留给 HTTP 线程。 */
 static void project_report_on_ui(void* param) {
     ProjectReport* call = param;
-    call->result = sv_lua_run(call->overview ? sv_lua_project_overview : sv_lua_check_project, NULL, NULL);
+    call->result = sv_lua_run(call->overview ? sv_lua_project_overview : sv_lua_check_project, NULL, NULL, false);
     if (!call->result.ok) return;
     yyjson_doc* parsed = yyjson_read(call->result.text, strlen(call->result.text), 0);
     yyjson_mut_doc* doc = yyjson_doc_mut_copy(parsed, NULL);
@@ -1257,7 +1257,10 @@ static const Tool g_tools[] = {
       tool_check_project },
     { "sv_eval",
       "Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. "
-      "The official SV scripting API is available. The Lua is unrestricted: it can modify the project and "
+      "The SV scripting API is limited to tuning: notes, lyrics, phonemes, pitch controls, parameter curves, "
+      "group voice settings, tracks, groups, tempo, selection and computed pitch/phonemes. The mixer only reports "
+      "isMuted/isSolo and playback only getStatus/getPlayhead; mixer settings, playback control, view navigation and "
+      "dialogs are not available. The script can modify the project and "
       "read or write files on this computer. The script environment is destroyed when the call returns, "
       "so callbacks such as SV:setTimeout must not be used. Optional args (an object) reaches the script as SVMCP.args, "
       "so a saved script can be reused with different inputs. The script also gets an SVMCP table: "

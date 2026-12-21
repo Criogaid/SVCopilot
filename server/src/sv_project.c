@@ -606,7 +606,7 @@ static bool host_reads_extension(const char* extension) {
 
 /* Run a short Lua snippet and parse its JSON result; NULL (with *ran set) on failure. */
 static yyjson_doc* run_lua_json(const char* source, bool* ran) {
-    SvLuaResult lua = sv_lua_run(source, NULL, NULL);
+    SvLuaResult lua = sv_lua_run(source, NULL, NULL, false);
     *ran = *ran || lua.executed;
     free(lua.deferred);
     yyjson_doc* parsed = lua.ok && lua.text ? yyjson_read(lua.text, strlen(lua.text), 0) : NULL;
@@ -1330,7 +1330,7 @@ SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_trac
         "offsetSeconds = axis:getSecondsFromBlick(r:getTimeOffset())} end "
         "out[#out + 1] = {trackIndex = i, trackName = t:getName(), groups = groups} end "
         "return {tracks = out, audioOffsetSeconds = axis:getSecondsFromBlick(shift)}", source_track, tracks_before + 1);
-    SvLuaResult lua = sv_lua_run(source, NULL, NULL);
+    SvLuaResult lua = sv_lua_run(source, NULL, NULL, false);
     free(lua.deferred);
     SvProjectResult r = { lua.text, lua.ok, lua.executed };
     if (!lua.ok && !lua.text) r.text = _strdup("The host added a track, but it could not be described through Lua.");

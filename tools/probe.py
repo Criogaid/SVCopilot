@@ -27,7 +27,8 @@ READY_SECONDS = 60
 def run_probe(script: Path):
     source = script.read_text(encoding="utf-8-sig")
     ticket = secrets.token_hex(24)
-    process, _ = host.start_host(extra_env={TICKET_ENV: ticket})
+    # 试验要核对未验证的接口与效果参数，所以这个专用宿主里 sv_eval 不过滤 SV 方法。
+    process, _ = host.start_host(extra_env={TICKET_ENV: ticket, "SVMCP_FULL_API": "1"})
     try:
         # MCP 端点可能比工程窗口更早可用。这里只重试只读检查，绝不重放试验。
         deadline = time.monotonic() + READY_SECONDS
