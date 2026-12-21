@@ -66,6 +66,7 @@
 - **多宿主与生命周期**：本机可同时运行多个宿主，每个监听 28765 起的空闲端口并登记启动者（`sv_instances` 列出，`owner` 为 `user` 或 `agent`）。
   - 用户打开的宿主（`owner: user`）在用户请求涉及它时可直接通过 MCP 读写、导出和保存工程；有多个宿主时先用 `sv_select_instance` 选定。不要关闭它，也不要替用户回答它的恢复询问。
   - 需要隔离的试验、验收或空白工程另起专用宿主（`tools/host_session.py`、`tools.probe`），不必等用户关闭自己的宿主。
+  - 一项任务只起一个专用宿主并反复复用：记下它的 pid，之后每步用 `host_session.use_instance(pid)` 连回去，不要每步启动再关闭。整项任务结束（或用户要求）时再用 `stop_host` 关闭。`tools.probe` 例外，它每次自起自关。
   - 只关闭自己用 `host_session.start_host` 启动并持有句柄的宿主，且只用 `stop_host` 正常退出。**绝不强关**（`terminate`、`taskkill /F`、按进程名查杀）：强关会让宿主丢失在线授权，用户必须重新登录。宿主不肯退出时留着它并告诉用户。
   - 更新 DLL 用 `host_session.install_dll`：运行中的宿主继续用旧版，新启动的宿主加载新版。不使用桌面 UI 自动化。
 - Run unverified Lua API and effect parameter probes only with `python -X utf8 -m tools.probe FILE.lua` from the repo root. Do not run them via a connected `sv_eval` or a hand-written PID file, even on detached objects. The probe starts its own host, so it can run while the user has a host open.
