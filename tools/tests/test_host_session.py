@@ -69,6 +69,46 @@ class HostSessionTests(unittest.TestCase):
             self.assertEqual(len(created_scripts), 1)
             self.assertFalse(created_scripts[0].exists())
 
+    def test_install_dll_supports_custom_target_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "local-menu-fix.dll"
+            dst = root / "plugins" / "menu_fix.dll"
+            src.write_bytes(b"menu-fix-plugin-dll")
+            expected = hashlib.sha256(b"menu-fix-plugin-dll").hexdigest()
+            with patch.object(host_session, "HOST_EXE", str(root / "synthv-flat.exe")), \
+                 patch.object(host_session, "other_host_running", return_value=False):
+                self.assertEqual(host_session.install_dll(src, target_name="plugins/menu_fix.dll"), expected)
+            self.assertEqual(dst.read_bytes(), b"menu-fix-plugin-dll")
+
+    def test_install_dll_creates_subdirectory_under_gsudo_on_permission_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "local-menu-fix.dll"
+            dst = root / "plugins" / "menu_fix.dll"
+            src.write_bytes(b"menu-fix-elevated")
+            expected = hashlib.sha256(b"menu-fix-elevated").hexdigest()
+            scripts = []
+
+            real_mkdir = host_session.Path.mkdir
+
+            def fake_run(cmd, **_kwargs):
+                script_path = Path(cmd[4])
+                text = script_path.read_text(encoding="utf-8")
+                scripts.append(text)
+                real_mkdir(dst.parent, parents=True, exist_ok=True)
+                dst.write_bytes(src.read_bytes())
+                return Mock(returncode=0)
+
+            with patch.object(host_session, "HOST_EXE", str(root / "synthv-flat.exe")), \
+                 patch.object(host_session, "other_host_running", return_value=False), \
+                 patch.object(host_session.Path, "mkdir", side_effect=PermissionError("denied")), \
+                 patch.object(host_session.subprocess, "run", side_effect=fake_run):
+                self.assertEqual(host_session.install_dll(src, target_name="plugins/menu_fix.dll"), expected)
+            self.assertEqual(len(scripts), 1)
+            self.assertIn("New-Item -ItemType Directory -Force", scripts[0])
+            self.assertIn("Copy-Item -LiteralPath", scripts[0])
+
     def test_host_exe_env_override_applies_to_install_and_processes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

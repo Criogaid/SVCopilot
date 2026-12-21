@@ -206,22 +206,25 @@ def stop_host(host, close_seconds=20):
     return host.wait(timeout=15)
 
 
-def install_dll(local_dll):
-    """把构建出的 dwmapi.dll 复制到宿主安装目录并核对哈希。只能在没有宿主运行时调用。"""
+def install_dll(local_dll, target_name="dwmapi.dll"):
+    """把构建出的 DLL 复制到宿主安装目录（支持子目录如 plugins/menu_fix.dll）并核对哈希。只能在没有宿主运行时调用。"""
     source_path = Path(local_dll).resolve()
-    target = Path(_host_exe()).with_name("dwmapi.dll")
+    target = Path(_host_exe()).parent / target_name
     source_digest = hashlib.sha256(source_path.read_bytes()).hexdigest()
     if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == source_digest:
         return source_digest
     if other_host_running():
         raise RuntimeError("a host is running; the installed DLL is locked and must not be replaced")
     try:
+        target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source_path, target)
     except PermissionError:
         script = Path(os.environ.get("TEMP", ".")) / "sv1-install-dll.ps1"
         source_escaped = str(source_path).replace("'", "''")
         dest_escaped = str(target).replace("'", "''")
+        parent_escaped = str(target.parent).replace("'", "''")
         script.write_text(
+            f"New-Item -ItemType Directory -Force -Path '{parent_escaped}' | Out-Null\n"
             f"Copy-Item -LiteralPath '{source_escaped}' -Destination '{dest_escaped}' -Force\n",
             encoding="utf-8")
         try:

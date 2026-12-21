@@ -8,9 +8,9 @@ Host automation runs without mouse or keyboard simulation: the startup Auto Reco
 
 - Windows x64
 - Synthesizer V Studio Pro / Flat `1.11.0b1` (`synthv-flat.exe` launcher + `synthv-studio.mz` engine)
-- x64 MinGW-w64 `gcc` (to build `server/dwmapi.dll` and offline test binaries)
+- x64 MinGW-w64 `gcc` (to build `server/dwmapi.dll`, `menu_fix/menu_fix.dll`, and offline test binaries)
 - Python 3.12+ (standard library only for `tools/` and offline tests)
-- Optional: `gsudo` when copying `dwmapi.dll` into a protected `Program Files` directory via `tools.host_session.install_dll`
+- Optional: `gsudo` when copying DLLs into a protected `Program Files` directory via `tools.host_session.install_dll`
 
 ## Build and Install
 
@@ -35,7 +35,7 @@ Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program F
 
 | Tool | Description |
 |---|---|
-| `sv_host_info` | Read-only host PID, UI thread ID, executable path, product version, image base, window state (`enabled`, `minimized`, `otherWindows`), and project `{fileName, modified}`. |
+| `sv_host_info` | Read-only host PID, UI thread ID, executable path, product version, image base, window state (`enabled`, `minimized`, `otherWindows`), project `{fileName, modified}`, and loaded `plugins` (`[{name, ok, error?}]`). |
 | `sv_project_overview` | Read-only open project path and per-track summary (`name`, `groups`, `notes`, `displayOrder`, `instrumental`, resolved `audioPath`, `audioExists`). |
 | `sv_check_project` | Read-only project lint reporting warnings and infos (missing audio, overlapping groups, range left at beat 0, ignored group vocal modes, missing singers, off-step modes, multi-phrase groups, default names, `pitchDelta`). |
 | `sv_eval` | Execute Lua in the host UI thread with optional `args` exposed as `SVMCP.args` and `SVMCP` helpers (`track`, `group`, `refs`, `indexOf`, `beats`, `toBeats`, `toSeconds`, `fromSeconds`, `readJson`, `writeJson`, `encodeJson`, `decodeJson`, `getVocalModeInherited`, `setVocalModeInherited`). Disables host dialog APIs and `NoteGroup:getParameter("rapIntonation")`. |
@@ -50,12 +50,26 @@ Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program F
 | `sv_open_project` | Open a `.svp` file after waiting for synthesis to settle (requires `discardChanges=true` when the open project is modified). |
 | `sv_render` | Full-song export (`start`, `status`, `wait`, `waitSynthesis`, `abort`) with optional per-export `channels`, `sampleRate`, `bitDepth`, `mixdown`, and `tracks` overrides. |
 
+## Plugins (`plugins/*.dll`) and Menu Auto-Click Fix (`menu_fix/menu_fix.dll`)
+
+`server/dwmapi.dll` loads any `*.dll` placed under `<host_dir>\plugins\` once on the host UI thread after the `1.11.0b1` image is unpacked and verified. Plugins may optionally export `sv_plugin_init(const SvPluginContext* ctx)` (`server/src/sv_plugin.h`, ABI version `1`) returning `NULL` on success or a static UTF-8 error string to unload the DLL. Load status is reported in `sv_host_info.plugins`.
+
+Synthesizer V Studio Pro / Flat `1.11.0b1` embeds **JUCE 7.0.4**, whose Windows `PopupMenu` initializes `MouseSourceState::lastMousePos` to `(0, 0)` and can trigger or dismiss an item on release of the opening click when a menu spawns over the cursor or takes longer than 250 ms to open. `menu_fix/menu_fix.dll` verifies the unpacked image and swaps heap `MenuWindow` and `MouseSourceState` vptrs to RTTI-preserving shadow vtables via UI-thread hooks without modifying read-only image pages, so an opening click cannot fire an unintended item selection while preserving normal follow-up clicks and deliberate press-drag-release gestures.
+
+```powershell
+cmd /c "cd menu_fix && build.bat"
+```
+
+Copy `menu_fix/menu_fix.dll` to `<host_dir>\plugins\menu_fix.dll` (while Synthesizer V is closed) and launch Synthesizer V.
+
 ## Verification
 
 Offline tests (no Synthesizer V host required):
 
 ```powershell
 server\build\test_synth_wait.exe
+menu_fix\build\test_menu_guard.exe
+python -X utf8 -m unittest discover -s menu_fix/tests -p "test_*.py"
 python -X utf8 server/tests/test_mcp.py
 python -X utf8 -m unittest discover -s tools/tests -p "test_*.py"
 ```
@@ -63,6 +77,7 @@ python -X utf8 -m unittest discover -s tools/tests -p "test_*.py"
 Live host checks (run sequentially with no external Synthesizer V instance running):
 
 ```powershell
+python -X utf8 menu_fix/tests/live_verify.py
 python -X utf8 server/tests/live_check.py
 python -X utf8 -m tools.probe tools/tests/probe_smoke.lua
 python -X utf8 tools/tests/live_skills.py
@@ -80,6 +95,7 @@ Set `SVMCP_CRASH_DIR` to an existing directory to record unhandled exception sum
 | Path | Contents |
 |---|---|
 | `server/` | In-process MCP server (C and embedded Lua), build script, fake host, and offline/live checks. |
+| `menu_fix/` | `menu_fix.dll` plugin fixing JUCE 7.0.4 `PopupMenu` auto-click bug (loaded by `dwmapi.dll` from `plugins/`), build script, and offline/live tests. |
 | `tools/` | Dedicated host lifecycle (`host_session.py`), isolated Lua runner (`probe.py`), window capture (`host_window.py`), phrase audio/timing/review utilities, and unit/live tests. |
 | `.agents/skills/` | `sv-*` skills and scripts for Japanese vocal production, cover preparation, lyrics, phoneme timing, expression, pitch editing, project build/edit, render review, and critique. |
 

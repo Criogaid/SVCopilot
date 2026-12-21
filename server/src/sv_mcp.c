@@ -36,6 +36,7 @@
 #include "sv_project.h"
 #include "sv_render.h"
 #include "sv_synth_wait.h"
+#include "sv_plugin.h"
 
 /* 1.11 worktree. The SV2 tree keeps 28765. */
 #define MCP_PORT 28761
@@ -61,6 +62,110 @@ static const char* const MCP_PROTOCOL_VERSIONS[] = { "2025-06-18", "2025-03-26" 
 /* ------------------------------------------------------------------------ */
 
 static HMODULE g_realDwmapi;
+static HINSTANCE g_selfModule;
+
+#define SV_MAX_PLUGINS 32
+typedef struct LoadedPlugin {
+    char name[128];
+    bool ok;
+    char error[256];
+} LoadedPlugin;
+static LoadedPlugin g_plugins[SV_MAX_PLUGINS];
+static size_t g_pluginCount;
+static volatile LONG g_pluginsLoaded;
+
+static int cmp_plugin_name(const void* a, const void* b) {
+    return _wcsicmp(*(const wchar_t* const*)a, *(const wchar_t* const*)b);
+}
+
+static bool host_is_packed_flat_111(uintptr_t base) {
+    const IMAGE_DOS_HEADER* dos = (const IMAGE_DOS_HEADER*)base;
+    if (!sv_host_readable(dos, sizeof(*dos)) || dos->e_magic != IMAGE_DOS_SIGNATURE) return false;
+    const IMAGE_NT_HEADERS64* nt = (const IMAGE_NT_HEADERS64*)(base + (uint32_t)dos->e_lfanew);
+    if (!sv_host_readable(nt, sizeof(*nt)) || nt->Signature != IMAGE_NT_SIGNATURE) return false;
+    return nt->FileHeader.TimeDateStamp == 0x65616d4bu
+        && nt->OptionalHeader.SizeOfImage == 0x02c5f000u;
+}
+
+static void ui_load_plugins_once(void) {
+    uintptr_t host_base = (uintptr_t)GetModuleHandleW(NULL);
+    bool flat_ready = sv_flat_active();
+    /* Wait until VMProtect finishes unpacking the real 1.11.0b1 image before latching. */
+    if (host_is_packed_flat_111(host_base) && !flat_ready) return;
+    if (InterlockedCompareExchange(&g_pluginsLoaded, 1, 0) != 0) return;
+
+    wchar_t dir[MAX_PATH];
+    DWORD len = GetModuleFileNameW(g_selfModule, dir, MAX_PATH);
+    if (len == 0 || len >= MAX_PATH) return;
+    wchar_t* slash = wcsrchr(dir, L'\\');
+    if (!slash) return;
+    *slash = L'\0';
+    if (wcscat_s(dir, MAX_PATH, L"\\plugins") != 0) return;
+    DWORD attrs = GetFileAttributesW(dir);
+    if (attrs == INVALID_FILE_ATTRIBUTES || !(attrs & FILE_ATTRIBUTE_DIRECTORY)) return;
+
+    wchar_t pattern[MAX_PATH];
+    if (swprintf_s(pattern, MAX_PATH, L"%ls\\*.dll", dir) < 0) return;
+    wchar_t name_buf[SV_MAX_PLUGINS][MAX_PATH];
+    wchar_t* names[SV_MAX_PLUGINS];
+    size_t count = 0;
+
+    WIN32_FIND_DATAW fd;
+    HANDLE find = FindFirstFileW(pattern, &fd);
+    if (find == INVALID_HANDLE_VALUE) return;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (count >= SV_MAX_PLUGINS) break;
+        if (wcscpy_s(name_buf[count], MAX_PATH, fd.cFileName) == 0) {
+            names[count] = name_buf[count];
+            count++;
+        }
+    } while (FindNextFileW(find, &fd));
+    FindClose(find);
+
+    qsort(names, count, sizeof(names[0]), cmp_plugin_name);
+    SvPluginContext ctx = {
+        .abi_version = SV_PLUGIN_ABI_VERSION,
+        .struct_size = (uint32_t)sizeof(SvPluginContext),
+        .host_base = host_base,
+        .ui_thread_id = GetCurrentThreadId(),
+        .is_verified_flat_111 = flat_ready,
+    };
+
+    for (size_t i = 0; i < count; i++) {
+        LoadedPlugin* slot = &g_plugins[g_pluginCount];
+        memset(slot, 0, sizeof(*slot));
+        WideCharToMultiByte(CP_UTF8, 0, names[i], -1, slot->name, (int)sizeof(slot->name), NULL, NULL);
+
+        wchar_t full_path[MAX_PATH];
+        if (swprintf_s(full_path, MAX_PATH, L"%ls\\%ls", dir, names[i]) < 0) {
+            slot->ok = false;
+            snprintf(slot->error, sizeof(slot->error), "Plugin path exceeds MAX_PATH.");
+            g_pluginCount++;
+            continue;
+        }
+        HMODULE mod = LoadLibraryW(full_path);
+        if (!mod) {
+            slot->ok = false;
+            snprintf(slot->error, sizeof(slot->error), "LoadLibraryW failed (error %lu).", GetLastError());
+            g_pluginCount++;
+            continue;
+        }
+        SvPluginInitFn init_fn = (SvPluginInitFn)(void*)GetProcAddress(mod, SV_PLUGIN_INIT_SYMBOL);
+        if (init_fn) {
+            const char* err = init_fn(&ctx);
+            if (err) {
+                slot->ok = false;
+                snprintf(slot->error, sizeof(slot->error), "%s", err);
+                FreeLibrary(mod);
+                g_pluginCount++;
+                continue;
+            }
+        }
+        slot->ok = true;
+        g_pluginCount++;
+    }
+}
 
 static FARPROC real_dwm(const char* name) {
     return g_realDwmapi ? GetProcAddress(g_realDwmapi, name) : NULL;
@@ -133,6 +238,7 @@ static DWORD g_hookThread;
 
 static void ui_execute(UINT_PTR token) {
     sv_flat_suppress_popups();
+    ui_load_plugins_once();
     AcquireSRWLockExclusive(&g_dispatchLock);
     UiDispatch* entry = g_pendingDispatches;
     while (entry && entry->token != token) entry = entry->next;
@@ -170,6 +276,7 @@ static HWND ui_latched_window(void) {
 /* 只能在窗口所属线程调用；DWM 转发入口满足这一点。启动画面销毁后会重新挂到主窗口。 */
 static void ui_latch_window(HWND window) {
     sv_flat_suppress_popups();
+    ui_load_plugins_once();
     if (!window || ui_latched_window()) return;
     if (GetAncestor(window, GA_ROOT) != window) return;
     WNDPROC previous = (WNDPROC)SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)ui_window_proc);
@@ -358,6 +465,15 @@ static ToolResult tool_host_info(yyjson_val* arguments) {
         yyjson_mut_obj_add_bool(doc, project, "modified", info.status.modified);
         free(info.status.file_name);
     } else yyjson_mut_obj_add_null(doc, root, "project");
+    yyjson_mut_val* plugins = yyjson_mut_obj_add_arr(doc, root, "plugins");
+    for (size_t i = 0; i < g_pluginCount; i++) {
+        yyjson_mut_val* item = yyjson_mut_arr_add_obj(doc, plugins);
+        yyjson_mut_obj_add_strcpy(doc, item, "name", g_plugins[i].name);
+        yyjson_mut_obj_add_bool(doc, item, "ok", g_plugins[i].ok);
+        if (!g_plugins[i].ok) {
+            yyjson_mut_obj_add_strcpy(doc, item, "error", g_plugins[i].error);
+        }
+    }
     ToolResult result = { yyjson_mut_write(doc, 0, NULL), false, false };
     yyjson_mut_doc_free(doc);
     return result;
@@ -1204,8 +1320,8 @@ static ToolResult tool_render(yyjson_val* arguments) {
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
-      "executable path, product version, image base, window {enabled,minimized,otherWindows (count)} and "
-      "project {fileName,modified}. fileName is the project path, empty when it has never been saved. On 1.11.0b1 "
+      "executable path, product version, image base, window {enabled,minimized,otherWindows (count)}, "
+      "project {fileName,modified} and loaded plugins [{name,ok,error?}]. fileName is the project path, empty when it has never been saved. On 1.11.0b1 "
       "modified is that build's own unsaved check. Unknown window or project is null. Inline dialogs may not be "
       "detected. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
@@ -1739,6 +1855,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     (void)reserved;
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(instance);
+        g_selfModule = instance;
         wchar_t path[MAX_PATH];
         GetSystemDirectoryW(path, MAX_PATH);
         wcscat_s(path, MAX_PATH, L"\\dwmapi.dll");
