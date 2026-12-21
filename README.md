@@ -56,6 +56,8 @@ Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program F
 
 Synthesizer V Studio Pro / Flat `1.11.0b1` embeds **JUCE 7.0.4**, whose Windows `PopupMenu` initializes `MouseSourceState::lastMousePos` to `(0, 0)` and can trigger or dismiss an item on release of the opening click (including `mouseDown`-opened menus such as track-header voicebank selectors) when a menu spawns over the cursor or takes longer than 250 ms to open. Its `MouseSourceState::checkButtonState` also checks a 10 ms `lastFocusedTime` grace window that can expire during menu construction and prematurely close newly switched menus on hover. `menu_fix/menu_fix.dll` verifies the unpacked image and swaps heap `MenuWindow` and `MouseSourceState` vptrs to RTTI-preserving shadow vtables via filtered UI-thread hooks without modifying read-only image pages, blocking unintended opening-click triggers and transient focus-handoff dismissals while preserving normal follow-up clicks and real application-switch dismissal.
 
+While a top-level menu is open, moving or dragging across the menu bar keeps that menu open. Click another heading to switch directly. Clicking the active heading closes it. The original JUCE hit test and menu opening code still handle the click, and navigation within a popup or submenu is unchanged.
+
 ```powershell
 cmd /c "cd menu_fix && build.bat"
 ```

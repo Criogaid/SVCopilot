@@ -292,6 +292,16 @@ static void test_reentrant_destruction_makes_after_noop(void) {
     CHECK(!after.tracked && !after.clear_was_down && !after.set_was_down && !after.adjust_creation_time);
 }
 
+static void test_menu_bar_switches_only_on_a_new_press(void) {
+    CHECK(sv_menu_bar_action(SV_MENU_EVT_MOVE, -1) == SV_MENU_BAR_NATIVE);
+    CHECK(sv_menu_bar_action(SV_MENU_EVT_DOWN, -1) == SV_MENU_BAR_NATIVE);
+    CHECK(sv_menu_bar_action(SV_MENU_EVT_MOVE, 0) == SV_MENU_BAR_KEEP_OPEN);
+    CHECK(sv_menu_bar_action(SV_MENU_EVT_DRAG, 0) == SV_MENU_BAR_KEEP_OPEN);
+    CHECK(sv_menu_bar_action(SV_MENU_EVT_DOWN, 0) == SV_MENU_BAR_HIT_TEST);
+    CHECK(sv_menu_bar_action(SV_MENU_EVT_UP, 1) == SV_MENU_BAR_NATIVE);
+    CHECK(sv_menu_bar_action(SV_MENU_EVT_MOVE, 1) == SV_MENU_BAR_KEEP_OPEN);
+}
+
 int main(void) {
     test_slow_menu_over_stationary_cursor_blocks_opening_release();
     test_track_header_mousedown_open_with_long_stutter_and_cursor_drag_stays_disarmed();
@@ -301,6 +311,7 @@ int main(void) {
     test_submenu_or_hover_switched_menu_opened_with_button_up_arms_on_first_click();
     test_focus_refresh_active_while_foreground_or_within_null_foreground_grace_only();
     test_reentrant_destruction_makes_after_noop();
-    printf("PASS: test_menu_guard (8 tests)\n");
+    test_menu_bar_switches_only_on_a_new_press();
+    printf("PASS: test_menu_guard (9 tests)\n");
     return 0;
 }

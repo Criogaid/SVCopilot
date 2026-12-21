@@ -11,6 +11,13 @@
 
 #include <string.h>
 
+SvMenuBarAction sv_menu_bar_action(SvMenuEventKind kind, int32_t open_index) {
+    if (open_index < 0) return SV_MENU_BAR_NATIVE;
+    if (kind == SV_MENU_EVT_DOWN) return SV_MENU_BAR_HIT_TEST;
+    if (kind == SV_MENU_EVT_MOVE || kind == SV_MENU_EVT_DRAG) return SV_MENU_BAR_KEEP_OPEN;
+    return SV_MENU_BAR_NATIVE;
+}
+
 static SvMenuGuardEntry* find_entry(SvMenuGuardTable* table, void* win) {
     for (uint32_t i = 0; i < SV_MENU_GUARD_CAP; i++) {
         if (table->entries[i].in_use && table->entries[i].win == win) {

@@ -15,6 +15,15 @@ typedef enum SvMenuEventKind {
     SV_MENU_EVT_TIMER = 4,
 } SvMenuEventKind;
 
+typedef enum SvMenuBarAction {
+    SV_MENU_BAR_NATIVE,
+    SV_MENU_BAR_KEEP_OPEN,
+    SV_MENU_BAR_HIT_TEST,
+} SvMenuBarAction;
+
+/** Route actual MenuBarComponent callbacks without changing popup item events. */
+SvMenuBarAction sv_menu_bar_action(SvMenuEventKind kind, int32_t open_index);
+
 typedef struct SvMenuGuardEntry {
     void* win;
     uint32_t last_seen_seq;

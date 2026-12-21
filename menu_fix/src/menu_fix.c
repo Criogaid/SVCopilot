@@ -33,6 +33,13 @@
 
 #define RVA_MENU_WINDOW_VT          0x00b456c0u
 #define RVA_MOUSE_STATE_VT          0x00b3bb00u
+#define RVA_MENU_BAR_VT             0x00b3c790u
+#define RVA_BAR_MOVE                0x00898640u
+#define RVA_BAR_DOWN                0x00898890u
+#define RVA_BAR_DRAG                0x00898830u
+#define RVA_BAR_SHOW                0x00898c70u
+#define RVA_BAR_ITEM_AT             0x00899590u
+#define RVA_EVENT_RELATIVE          0x008f5e30u
 #define RVA_CURRENT_MODIFIERS       0x00d4944cu
 #define RVA_DESKTOP_INSTANCE        0x00d494b0u
 #define RVA_LAST_MS_COUNTER         0x00d4f8dcu
@@ -57,10 +64,12 @@
 #define RVA_ADD_GLOBAL_MOUSE_LIST   0x008f466au
 
 #define MENU_WINDOW_VT_SLOTS        45u
+#define MENU_BAR_VT_SLOTS           45u
 #define MOUSE_STATE_VT_SLOTS        2u
 
 #define OFF_DESKTOP_LISTENERS_DATA  0x38u
 #define OFF_DESKTOP_LISTENERS_COUNT 0x44u
+#define OFF_BAR_OPEN_INDEX          0x12cu
 
 #define OFF_MENU_HAS_BEEN_OVER      0x160u
 #define OFF_MENU_CREATION_TIME      0x198u
@@ -151,11 +160,16 @@ typedef void (*MenuVisibleFn)(void* win, bool visible);
 typedef void (*MenuCommandFn)(void* win, uint32_t command);
 typedef bool (*MenuCanModalFn)(void* win, void* component);
 typedef void (*MenuInputAttemptFn)(void* win);
+typedef void* (*RelativeEventFn)(const void* event, void* out, const void* component);
+typedef int32_t (*BarItemAtFn)(void* bar, uint64_t point);
+typedef void (*BarShowFn)(void* bar, int32_t index);
 
 static uintptr_t g_host_base;
 static volatile LONG g_installed;
 static uintptr_t g_menu_vt_storage[1 + MENU_WINDOW_VT_SLOTS];
 static uintptr_t g_mss_vt_storage[1 + MOUSE_STATE_VT_SLOTS];
+static uintptr_t g_bar_vt_storage[1 + MENU_BAR_VT_SLOTS];
+#define g_hooked_bar_vt  (&g_bar_vt_storage[1])
 #define g_hooked_menu_vt (&g_menu_vt_storage[1])
 #define g_hooked_mss_vt  (&g_mss_vt_storage[1])
 
@@ -283,7 +297,10 @@ static void sync_open_menu_vtables(void) {
         void* item = list[i];
         if (!item) continue;
         uintptr_t vptr = *(const uintptr_t*)item;
-        if (vptr == orig_vt) {
+        if (vptr == g_host_base + RVA_MENU_BAR_VT) {
+            *(uintptr_t*)item = (uintptr_t)g_hooked_bar_vt;
+            trace_event("bar-attached", NULL, NULL, NULL, 0, false);
+        } else if (vptr == orig_vt) {
             *(uintptr_t*)item = shadow_vt;
             sync_window_mouse_states(item);
             uint32_t now_tick = GetTickCount();
@@ -442,6 +459,40 @@ static void apply_after_actions(void* win, const void* event, void* explicit_mss
 /* ------------------------------------------------------------------------ */
 /* 3. Shadow vtable hooks and UI-thread message hooks                       */
 /* ------------------------------------------------------------------------ */
+
+/* JUCE registers the open MenuBarComponent as a global listener. Its
+   mouseMove and mouseDrag normally call showMenu even without a new click.
+   Use JUCE's coordinate conversion and item hit test on the actual press. */
+static void dispatch_bar(SvMenuEventKind kind, size_t slot, void* bar, const void* event) {
+    const int32_t active = *(const int32_t*)((const uint8_t*)bar + OFF_BAR_OPEN_INDEX);
+    SvMenuBarAction action = sv_menu_bar_action(kind, active);
+    if (action == SV_MENU_BAR_NATIVE) {
+        const uintptr_t* vt = (const uintptr_t*)(g_host_base + RVA_MENU_BAR_VT);
+        ((MenuMouseFn)vt[slot])(bar, event);
+        return;
+    }
+    if (action == SV_MENU_BAR_KEEP_OPEN) return;
+
+    /* MouseEvent is 0x60 bytes. getEventRelativeTo writes Point<int> at +8. */
+    uint64_t relative[12];
+    ((RelativeEventFn)(g_host_base + RVA_EVENT_RELATIVE))(event, relative, bar);
+    int32_t hit = ((BarItemAtFn)(g_host_base + RVA_BAR_ITEM_AT))(bar, relative[1]);
+    if (hit < 0 || hit == active) return;
+    trace_event("bar-switch", NULL, NULL, NULL, (uint32_t)hit, true);
+    ((BarShowFn)(g_host_base + RVA_BAR_SHOW))(bar, hit);
+}
+
+static void hook_bar_move(void* bar, const void* event) {
+    dispatch_bar(SV_MENU_EVT_MOVE, 1, bar, event);
+}
+
+static void hook_bar_down(void* bar, const void* event) {
+    dispatch_bar(SV_MENU_EVT_DOWN, 4, bar, event);
+}
+
+static void hook_bar_drag(void* bar, const void* event) {
+    dispatch_bar(SV_MENU_EVT_DRAG, 5, bar, event);
+}
 
 static void hook_menu_visible(void* win, bool visible) {
     trace_event(visible ? "show" : "hide", win, NULL, NULL, 0, true);
@@ -724,6 +775,30 @@ static bool verify_unpacked_signatures(const char** out_reason) {
         *out_reason = "MouseSourceState vtable slot 1 does not match 1.11.0b1.";
         return false;
     }
+    const uintptr_t* bar_vt = (const uintptr_t*)(g_host_base + RVA_MENU_BAR_VT);
+    static const uint8_t bar_down[] = {
+        0x40, 0x53, 0x48, 0x81, 0xec, 0x80, 0, 0, 0, 0x83, 0xb9, 0x2c, 1, 0, 0, 0
+    };
+    static const uint8_t bar_show[] = {
+        0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x8d, 0xac, 0x24, 0xb8, 0xfd, 0xff, 0xff
+    };
+    static const uint8_t bar_hit[] = {
+        0x48, 0x89, 0x5c, 0x24, 8, 0x48, 0x89, 0x6c, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20
+    };
+    static const uint8_t relative[] = {
+        0x48, 0x8b, 0xc4, 0x48, 0x89, 0x58, 0x20, 0x48, 0x89, 0x50, 0x10, 0x55, 0x56, 0x57, 0x41, 0x54
+    };
+    if (!readable(bar_vt - 1, sizeof(g_bar_vt_storage))
+        || bar_vt[1] != g_host_base + RVA_BAR_MOVE
+        || bar_vt[4] != g_host_base + RVA_BAR_DOWN
+        || bar_vt[5] != g_host_base + RVA_BAR_DRAG
+        || !code_bytes_match(RVA_BAR_DOWN, bar_down, sizeof(bar_down))
+        || !code_bytes_match(RVA_BAR_SHOW, bar_show, sizeof(bar_show))
+        || !code_bytes_match(RVA_BAR_ITEM_AT, bar_hit, sizeof(bar_hit))
+        || !code_bytes_match(RVA_EVENT_RELATIVE, relative, sizeof(relative))) {
+        *out_reason = "MenuBarComponent callbacks do not match 1.11.0b1.";
+        return false;
+    }
     if (g_sv_menu_fix_diag.trace.enabled) {
         static const uint8_t manager_load[] = { 0x48, 0x8b, 0x05, 0x27, 0x4d, 0xd2, 0x00 };
         static const uint8_t modal_array[] = { 0x4c, 0x8b, 0x40, 0x18, 0x48, 0x63, 0x40, 0x24 };
@@ -786,6 +861,12 @@ static bool install_menu_hooks(uint32_t ui_thread_id, const char** out_reason) {
     memcpy(g_mss_vt_storage, orig_mss_vt - 1, (1 + MOUSE_STATE_VT_SLOTS) * sizeof(uintptr_t));
     g_orig_mss_timer = (MouseTimerFn)(uintptr_t)g_hooked_mss_vt[1];
     g_hooked_mss_vt[1] = (uintptr_t)&hook_timer_callback;
+
+    const uintptr_t* orig_bar_vt = (const uintptr_t*)(g_host_base + RVA_MENU_BAR_VT);
+    memcpy(g_bar_vt_storage, orig_bar_vt - 1, sizeof(g_bar_vt_storage));
+    g_hooked_bar_vt[1] = (uintptr_t)&hook_bar_move;
+    g_hooked_bar_vt[4] = (uintptr_t)&hook_bar_down;
+    g_hooked_bar_vt[5] = (uintptr_t)&hook_bar_drag;
 
     HHOOK cwp = SetWindowsHookExW(WH_CALLWNDPROC, menu_cwp_hook, NULL, ui_thread_id);
     HHOOK msg = SetWindowsHookExW(WH_GETMESSAGE, menu_getmsg_hook, NULL, ui_thread_id);
