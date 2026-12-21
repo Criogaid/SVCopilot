@@ -15,6 +15,7 @@
  */
 
 #include <windows.h>
+#include <mmsystem.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
@@ -33,16 +34,19 @@
 #define RVA_MOUSE_STATE_VT          0x00b3bb00u
 #define RVA_CURRENT_MODIFIERS       0x00d4944cu
 #define RVA_DESKTOP_INSTANCE        0x00d494b0u
+#define RVA_LAST_MS_COUNTER         0x00d4f8dcu
 
 #define RVA_MENU_WINDOW_DTOR        0x0015e190u
 #define RVA_MENU_MOUSE_THUNK        0x0015ac40u
 #define RVA_MENU_HANDLE_MOUSE       0x0015ac80u
 #define RVA_MENU_GET_MOUSE_STATE    0x0015ae4au
+#define RVA_MENU_CLOCK_LOAD         0x00159627u
 #define RVA_DESKTOP_LOAD_INSN       0x001598c6u
 #define RVA_MOUSE_STATE_TIMER       0x0015d0a0u
 #define RVA_CHECK_BUTTON_HEAD       0x0015d430u
 #define RVA_CHECK_BUTTON_MODS       0x0015d463u
 #define RVA_CHECK_BUTTON_TRIG       0x0015d57eu
+#define RVA_CHECK_BUTTON_FOCUS      0x0015d5f0u
 #define RVA_ADD_GLOBAL_MOUSE_LIST   0x008f466au
 
 #define MENU_WINDOW_VT_SLOTS        45u
@@ -52,22 +56,20 @@
 #define OFF_DESKTOP_LISTENERS_COUNT 0x44u
 
 #define OFF_MENU_HAS_BEEN_OVER      0x160u
-#define OFF_MENU_DISMISS_ON_UP      0x162u
 #define OFF_MENU_CREATION_TIME      0x198u
+#define OFF_MENU_LAST_FOCUSED_TIME  0x19cu
 #define OFF_MENU_MSS_DATA           0x1a8u
 #define OFF_MENU_MSS_COUNT          0x1b4u
 
 #define OFF_MSS_WINDOW              0x18u
 #define OFF_MSS_SOURCE_PIMPL        0x20u
-#define OFF_MSS_LAST_POS_X          0x28u
-#define OFF_MSS_LAST_POS_Y          0x2cu
 #define OFF_MSS_WAS_DOWN            0x40u
 
 #define OFF_MOUSE_EVENT_SOURCE      0x50u
 #define MODIFIER_BUTTON_MASK        0x70u
 #define CREATION_TIME_BACKSHIFT     251u
 #define MAX_MOUSE_SOURCES           64
-#define MAX_DESKTOP_LISTENERS       64
+#define MAX_DESKTOP_LISTENERS       4096
 
 static const uint8_t BYTES_MENU_MOUSE_THUNK[] = {
     0xe9, 0x3b, 0x00, 0x00, 0x00
@@ -78,6 +80,9 @@ static const uint8_t BYTES_MENU_HANDLE_MOUSE[] = {
 };
 static const uint8_t BYTES_MENU_GET_MOUSE_STATE[] = {
     0x48, 0x8b, 0x99, 0xa8, 0x01, 0x00, 0x00, 0x48, 0x63, 0x81, 0xb4, 0x01, 0x00, 0x00
+};
+static const uint8_t BYTES_MENU_CLOCK_LOAD[] = {
+    0x8b, 0x0d, 0xaf, 0x62, 0xbf, 0x00
 };
 static const uint8_t BYTES_DESKTOP_LOAD_INSN[] = {
     0x48, 0x8b, 0x05, 0xe3, 0xfb, 0xbe, 0x00
@@ -100,6 +105,11 @@ static const uint8_t BYTES_CHECK_BUTTON_TRIG[] = {
     0x45, 0x84, 0xe4, 0x74, 0x6d, 0x48, 0x8b, 0x4d, 0x18, 0x8b, 0x81, 0x98,
     0x01, 0x00, 0x00, 0x05, 0xfa, 0x00, 0x00, 0x00, 0x44, 0x3b, 0xf8, 0x76,
     0x59, 0x80, 0x7d, 0x40, 0x00, 0x75, 0x53, 0x80
+};
+static const uint8_t BYTES_CHECK_BUTTON_FOCUS[] = {
+    0x48, 0x8b, 0x45, 0x18, 0x44, 0x89, 0xb8, 0x9c, 0x01, 0x00, 0x00, 0xeb,
+    0x20, 0x48, 0x8b, 0x4d, 0x18, 0x8b, 0x81, 0x9c, 0x01, 0x00, 0x00, 0x83,
+    0xc0, 0x0a, 0x44, 0x3b, 0xf8, 0x76, 0x0e
 };
 static const uint8_t BYTES_MENU_WINDOW_DTOR[] = {
     0x48, 0x89, 0x5c, 0x24, 0x08, 0x57, 0x48, 0x83, 0xec, 0x20, 0x8b, 0xda,
@@ -193,6 +203,35 @@ static bool read_is_button_down(void) {
     return (*mods & MODIFIER_BUTTON_MASK) != 0;
 }
 
+/* Match JUCE Time::getMillisecondCounter() monotonic clamp on 1.11.0b1. */
+static uint32_t read_juce_ms_now(void) {
+    uint32_t now = (uint32_t)timeGetTime();
+    uint32_t last = *(const uint32_t*)(g_host_base + RVA_LAST_MS_COUNTER);
+    if (now < last && now >= last - 1000u) {
+        return last;
+    }
+    return now;
+}
+
+static void sample_foreground_state(bool* out_in_fg, bool* out_fg_null) {
+    HWND fg = GetForegroundWindow();
+    if (!fg) {
+        *out_in_fg = false;
+        *out_fg_null = true;
+        return;
+    }
+    DWORD fg_pid = 0;
+    GetWindowThreadProcessId(fg, &fg_pid);
+    *out_in_fg = (fg_pid == GetCurrentProcessId());
+    *out_fg_null = false;
+}
+
+static void refresh_menu_focus_time(void* win) {
+    if (!host_is_menu_window(win)) return;
+    uint32_t* last_focused = (uint32_t*)((uint8_t*)win + OFF_MENU_LAST_FOCUSED_TIME);
+    *last_focused = read_juce_ms_now();
+}
+
 static void sync_window_mouse_states(void* win) {
     if (!host_is_menu_window(win)) return;
     const uint8_t* w = (const uint8_t*)win;
@@ -220,13 +259,25 @@ static void sync_open_menu_vtables(void) {
     if (!list) return;
     uintptr_t orig_vt = g_host_base + RVA_MENU_WINDOW_VT;
     uintptr_t shadow_vt = (uintptr_t)g_hooked_menu_vt;
-    for (int32_t i = 0; i < n; i++) {
+    for (int32_t i = n - 1; i >= 0; i--) {
         void* item = list[i];
         if (!item) continue;
         uintptr_t vptr = *(const uintptr_t*)item;
         if (vptr == orig_vt) {
             *(uintptr_t*)item = shadow_vt;
             sync_window_mouse_states(item);
+            uint32_t now_tick = GetTickCount();
+            uint32_t msg_time = (uint32_t)GetMessageTime();
+            bool button_down = read_is_button_down();
+            AcquireSRWLockExclusive(&g_guard_lock);
+            sv_menu_guard_register_open(&g_guard_table, item, now_tick, msg_time, true, button_down);
+            ReleaseSRWLockExclusive(&g_guard_lock);
+            bool in_fg = false;
+            bool fg_null = false;
+            sample_foreground_state(&in_fg, &fg_null);
+            if (in_fg || fg_null) {
+                refresh_menu_focus_time(item);
+            }
         } else if (vptr == shadow_vt) {
             sync_window_mouse_states(item);
         }
@@ -273,23 +324,18 @@ static void* find_active_mouse_state(void* win, const void* event, void* explici
     return fallback;
 }
 
-static SvMenuGuardInput sample_input(SvMenuEventKind kind, void* win,
-                                     const void* event, void* explicit_mss) {
+static SvMenuGuardInput sample_input(SvMenuEventKind kind, void* win) {
     SvMenuGuardInput in = { 0 };
     in.kind = kind;
     in.now_ms = GetTickCount();
+    in.msg_time = (uint32_t)GetMessageTime();
+    in.has_msg_time = true;
     in.is_button_down = read_is_button_down();
     if (host_is_menu_window(win)) {
         const uint8_t* w = (const uint8_t*)win;
         in.has_been_over = (w[OFF_MENU_HAS_BEEN_OVER] != 0);
-        in.dismiss_on_mouse_up = (w[OFF_MENU_DISMISS_ON_UP] != 0);
     }
-    uint8_t* mss = (uint8_t*)find_active_mouse_state(win, event, explicit_mss);
-    if (mss) {
-        in.has_cursor_pos = true;
-        in.cursor_x = *(const int32_t*)(mss + OFF_MSS_LAST_POS_X);
-        in.cursor_y = *(const int32_t*)(mss + OFF_MSS_LAST_POS_Y);
-    }
+    sample_foreground_state(&in.app_in_foreground, &in.foreground_is_null);
     return in;
 }
 
@@ -332,12 +378,15 @@ static void dispatch_mouse(SvMenuEventKind kind, MenuMouseFn orig, void* win, co
     }
     sync_window_mouse_states(win);
 
-    SvMenuGuardInput before_in = sample_input(kind, win, event, NULL);
+    SvMenuGuardInput before_in = sample_input(kind, win);
     AcquireSRWLockExclusive(&g_guard_lock);
-    bool clear_before = sv_menu_guard_before(&g_guard_table, win, &before_in);
+    SvMenuGuardBeforeActions before = sv_menu_guard_before(&g_guard_table, win, &before_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
-    if (clear_before) {
+    if (before.clear_was_down) {
         clear_all_was_down(win);
+    }
+    if (before.refresh_last_focused_time) {
+        refresh_menu_focus_time(win);
     }
 
     orig(win, event);
@@ -349,7 +398,7 @@ static void dispatch_mouse(SvMenuEventKind kind, MenuMouseFn orig, void* win, co
     if (!tracked) return;
 
     sync_window_mouse_states(win);
-    SvMenuGuardInput after_in = sample_input(kind, win, event, NULL);
+    SvMenuGuardInput after_in = sample_input(kind, win);
     AcquireSRWLockExclusive(&g_guard_lock);
     SvMenuGuardActions actions = sv_menu_guard_after(&g_guard_table, win, &after_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
@@ -384,12 +433,15 @@ static void hook_timer_callback(void* mss) {
     }
     sync_window_mouse_states(win);
 
-    SvMenuGuardInput before_in = sample_input(SV_MENU_EVT_TIMER, win, NULL, mss);
+    SvMenuGuardInput before_in = sample_input(SV_MENU_EVT_TIMER, win);
     AcquireSRWLockExclusive(&g_guard_lock);
-    bool clear_before = sv_menu_guard_before(&g_guard_table, win, &before_in);
+    SvMenuGuardBeforeActions before = sv_menu_guard_before(&g_guard_table, win, &before_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
-    if (clear_before) {
+    if (before.clear_was_down) {
         clear_all_was_down(win);
+    }
+    if (before.refresh_last_focused_time) {
+        refresh_menu_focus_time(win);
     }
 
     g_orig_mss_timer(mss);
@@ -401,23 +453,48 @@ static void hook_timer_callback(void* mss) {
     if (!tracked) return;
 
     sync_window_mouse_states(win);
-    SvMenuGuardInput after_in = sample_input(SV_MENU_EVT_TIMER, win, NULL, mss);
+    SvMenuGuardInput after_in = sample_input(SV_MENU_EVT_TIMER, win);
     AcquireSRWLockExclusive(&g_guard_lock);
     SvMenuGuardActions actions = sv_menu_guard_after(&g_guard_table, win, &after_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
     apply_after_actions(win, NULL, mss, &actions);
 }
 
+static bool is_cwp_sync_message(UINT msg) {
+    switch (msg) {
+        case WM_NCCREATE:
+        case WM_CREATE:
+        case WM_SHOWWINDOW:
+        case WM_WINDOWPOSCHANGING:
+        case WM_WINDOWPOSCHANGED:
+        case WM_ACTIVATE:
+        case WM_ACTIVATEAPP:
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS:
+        case WM_MOUSEACTIVATE:
+            return true;
+        default:
+            return msg >= WM_USER;
+    }
+}
+
 static LRESULT CALLBACK menu_cwp_hook(int code, WPARAM wparam, LPARAM lparam) {
-    if (code >= 0) {
-        sync_open_menu_vtables();
+    if (code >= 0 && lparam) {
+        const CWPSTRUCT* cwp = (const CWPSTRUCT*)lparam;
+        if (is_cwp_sync_message(cwp->message)) {
+            sync_open_menu_vtables();
+        }
     }
     return CallNextHookEx(NULL, code, wparam, lparam);
 }
 
 static LRESULT CALLBACK menu_getmsg_hook(int code, WPARAM wparam, LPARAM lparam) {
-    if (code >= 0) {
-        sync_open_menu_vtables();
+    if (code >= 0 && wparam == PM_REMOVE && lparam) {
+        const MSG* m = (const MSG*)lparam;
+        UINT msg = m->message;
+        if ((msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || msg == WM_TIMER || msg >= WM_USER) {
+            sync_open_menu_vtables();
+        }
     }
     return CallNextHookEx(NULL, code, wparam, lparam);
 }
@@ -456,6 +533,10 @@ static bool verify_unpacked_signatures(const char** out_reason) {
         *out_reason = "ModifierKeys::currentModifiers slot is not readable.";
         return false;
     }
+    if (!readable((const void*)(g_host_base + RVA_LAST_MS_COUNTER), sizeof(uint32_t))) {
+        *out_reason = "Time::lastMSCounterValue slot is not readable.";
+        return false;
+    }
     if (!code_bytes_match(RVA_MENU_MOUSE_THUNK, BYTES_MENU_MOUSE_THUNK, sizeof(BYTES_MENU_MOUSE_THUNK))) {
         *out_reason = "MenuWindow mouse thunk bytes do not match 1.11.0b1.";
         return false;
@@ -466,6 +547,10 @@ static bool verify_unpacked_signatures(const char** out_reason) {
     }
     if (!code_bytes_match(RVA_MENU_GET_MOUSE_STATE, BYTES_MENU_GET_MOUSE_STATE, sizeof(BYTES_MENU_GET_MOUSE_STATE))) {
         *out_reason = "MenuWindow getMouseSourceState bytes do not match 1.11.0b1.";
+        return false;
+    }
+    if (!code_bytes_match(RVA_MENU_CLOCK_LOAD, BYTES_MENU_CLOCK_LOAD, sizeof(BYTES_MENU_CLOCK_LOAD))) {
+        *out_reason = "MenuWindow millisecond counter load bytes do not match 1.11.0b1.";
         return false;
     }
     if (!code_bytes_match(RVA_DESKTOP_LOAD_INSN, BYTES_DESKTOP_LOAD_INSN, sizeof(BYTES_DESKTOP_LOAD_INSN))) {
@@ -486,6 +571,10 @@ static bool verify_unpacked_signatures(const char** out_reason) {
     }
     if (!code_bytes_match(RVA_CHECK_BUTTON_TRIG, BYTES_CHECK_BUTTON_TRIG, sizeof(BYTES_CHECK_BUTTON_TRIG))) {
         *out_reason = "checkButtonState trigger bytes do not match 1.11.0b1.";
+        return false;
+    }
+    if (!code_bytes_match(RVA_CHECK_BUTTON_FOCUS, BYTES_CHECK_BUTTON_FOCUS, sizeof(BYTES_CHECK_BUTTON_FOCUS))) {
+        *out_reason = "checkButtonState focus-handoff bytes do not match 1.11.0b1.";
         return false;
     }
     if (!code_bytes_match(RVA_MENU_WINDOW_DTOR, BYTES_MENU_WINDOW_DTOR, sizeof(BYTES_MENU_WINDOW_DTOR))) {

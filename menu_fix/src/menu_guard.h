@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #define SV_MENU_GUARD_CAP 64u
+#define SV_MENU_FOCUS_GRACE_MS 1500u
 
 typedef enum SvMenuEventKind {
     SV_MENU_EVT_MOVE = 0,
@@ -17,12 +18,10 @@ typedef enum SvMenuEventKind {
 typedef struct SvMenuGuardEntry {
     void* win;
     uint32_t last_seen_seq;
-    uint32_t ready_ms;
-    int32_t open_x;
-    int32_t open_y;
+    uint32_t spawn_tick_ms;
+    uint32_t spawn_msg_time;
     bool in_use;
-    bool first_tick_done;
-    bool spawned_over_cursor;
+    bool has_spawn_msg_time;
     bool opening_press_active;
     bool armed;
     bool creation_time_adjusted;
@@ -36,13 +35,18 @@ typedef struct SvMenuGuardTable {
 typedef struct SvMenuGuardInput {
     SvMenuEventKind kind;
     uint32_t now_ms;
+    uint32_t msg_time;
+    bool has_msg_time;
     bool is_button_down;
-    bool dismiss_on_mouse_up;
     bool has_been_over;
-    bool has_cursor_pos;
-    int32_t cursor_x;
-    int32_t cursor_y;
+    bool app_in_foreground;
+    bool foreground_is_null;
 } SvMenuGuardInput;
+
+typedef struct SvMenuGuardBeforeActions {
+    bool clear_was_down;
+    bool refresh_last_focused_time;
+} SvMenuGuardBeforeActions;
 
 typedef struct SvMenuGuardActions {
     bool tracked;
@@ -55,17 +59,27 @@ typedef struct SvMenuGuardActions {
 void sv_menu_guard_init(SvMenuGuardTable* table);
 
 /**
- * Record entry into a MenuWindow mouse handler or MouseSourceState timer callback.
- * Returns true when the caller must clear wasDown on all MouseSourceState entries
- * before invoking the original JUCE method.
+ * Record a newly observed MenuWindow before its first mouse/timer callback runs.
+ * Captures the opening Win32 message timestamp and held-button state so a
+ * synchronous opening mouseDown cannot arm item selection.
  */
-bool sv_menu_guard_before(SvMenuGuardTable* table, void* win, const SvMenuGuardInput* in);
+void sv_menu_guard_register_open(SvMenuGuardTable* table, void* win,
+                                 uint32_t now_ms, uint32_t msg_time,
+                                 bool has_msg_time, bool is_button_down);
+
+/**
+ * Record entry into a MenuWindow mouse handler or MouseSourceState timer callback.
+ * Returns pre-call actions for clearing wasDown and refreshing lastFocusedTime.
+ */
+SvMenuGuardBeforeActions sv_menu_guard_before(SvMenuGuardTable* table, void* win,
+                                              const SvMenuGuardInput* in);
 
 /**
  * Update guard state after the original JUCE method returns and compute post-call
  * adjustments. Returns tracked=false if the window was removed (destroyed) meanwhile.
  */
-SvMenuGuardActions sv_menu_guard_after(SvMenuGuardTable* table, void* win, const SvMenuGuardInput* in);
+SvMenuGuardActions sv_menu_guard_after(SvMenuGuardTable* table, void* win,
+                                       const SvMenuGuardInput* in);
 
 /** Remove a MenuWindow from the table when its destructor runs. */
 void sv_menu_guard_remove(SvMenuGuardTable* table, void* win);

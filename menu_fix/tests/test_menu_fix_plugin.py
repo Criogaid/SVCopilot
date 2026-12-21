@@ -63,6 +63,13 @@ class MenuFixPluginTests(unittest.TestCase):
         )
 
     def test_dwmapi_plugin_loader_discovers_and_reports_plugins(self):
+        try:
+            rpc("ping")
+        except OSError:
+            pass
+        else:
+            self.skipTest("MCP port 28761 is currently in use by a running Synthesizer V host")
+
         self.assertTrue(PLUGIN_DLL.is_file(), f"Build missing: {PLUGIN_DLL}")
         self.assertTrue(SERVER_DLL.is_file(), f"Build missing: {SERVER_DLL}")
         self.assertTrue(FAKE_HOST_EXE.is_file(), f"Build missing: {FAKE_HOST_EXE}")
