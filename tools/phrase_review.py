@@ -86,7 +86,7 @@ class TimedNote(TypedDict):
 
 
 def group_keys(groups: list[Group]):
-    """唯一组名可直接读取已有的时间表。重名时沿用 read.lua 的 UUID 和引用偏移。"""
+    """唯一组名可直接读取已有的时间表。重名时沿用 UUID 和引用偏移。"""
     counts = Counter(g["name"] for g in groups)
     keys = [g["name"] if counts[g["name"]] == 1 else f'{g["id"]}:{g["offset"]}' for g in groups]
     if len(set(keys)) != len(keys):
@@ -95,9 +95,9 @@ def group_keys(groups: list[Group]):
 
 
 def captions(groups: dict[str, list[Group]], phones: dict[str, list[TimedNote]]):
-    """匹配 read_groups 的全局音符和 sv_phoneme_timing 的组内音符。拒绝同名错配。"""
+    """匹配 groups.json 的全局音符和 sv_phoneme_timing 的组内音符。拒绝同名错配。"""
     if not isinstance(phones, dict) or not isinstance(groups["groups"], list):
-        raise ValueError("phones 需要按组名索引，groups 文件需要 read_groups 的 groups 数组")
+        raise ValueError("phones 需要按组名索引，groups 文件需要包含 groups 数组")
     by_track: dict[str, dict[int, Syllable]] = {}
     rows = groups["groups"]
     keys = group_keys(rows)

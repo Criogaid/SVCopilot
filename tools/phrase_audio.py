@@ -1,4 +1,4 @@
-"""对齐到 SV2 工程时钟的立体声 PCM 片段。"""
+"""对齐到 SynthV 工程时钟的立体声 PCM 片段。"""
 
 import math
 import struct

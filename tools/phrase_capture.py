@@ -1,4 +1,4 @@
-"""在当前专用宿主内，为 read_groups 选中的各组采集实测音素时间。"""
+"""在当前专用宿主内，为 sv-project-build 采集的各组获取实测音素时间。"""
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from tools.phrase_review import captions, group_keys, read
 BATCH_SIZE = 256
 BATCH_NOTES = 1 << 20
 
-# 在同一次只读调用里建立索引。主组、空组和音频组占用下标，但不在 read_groups 的采集结果中。
+# 在同一次只读调用里建立索引。主组、空组和音频组占用下标，但不在采集结果中。
 INDEX = """
 local rows, axis = {}, SV:getProject():getTimeAxis()
 for _, name in ipairs(SVMCP.args.tracks) do
@@ -102,7 +102,7 @@ def capture(source: Path, destination: Path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("groups", type=Path, help="同一工程刚采集的 read_groups JSON 文件")
+    parser.add_argument("groups", type=Path, help="同一工程刚采集的 groups.json 文件")
     parser.add_argument("phones", type=Path, help="要新建的音素表 JSON 文件")
     args = parser.parse_args()
     try:
