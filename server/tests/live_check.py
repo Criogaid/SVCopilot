@@ -979,7 +979,18 @@ def check_dialogs_blocked():
         error = expect_tool_error(f"return {call_expr}")
         assert f"host dialogs (SV:{fn}) are disabled" in error, (fn, error)
         assert_no_popups(f"after blocked {fn}")
-    print("  Lua dialog APIs blocked and SVMCP.pitchFrames removed")
+    for target_expr in (
+        'SV:create("NoteGroup")',
+        'SV:getProject():getTrack(1):getGroupReference(1):getTarget()',
+    ):
+        for name in ("rapIntonation", "RapIntonation"):
+            for _ in range(2):
+                error = expect_tool_error(f'local g = {target_expr}\nreturn g:getParameter("{name}")')
+                assert "rapIntonation" in error and "disabled on 1.11.0b1" in error, (target_expr, name, error)
+        range_after = eval_lua(f'local g = {target_expr}\nreturn g:getParameter("pitchDelta"):getDefinition().range')
+        assert range_after == [-1200, 1200], (target_expr, range_after)
+    assert_no_popups("after blocked rapIntonation")
+    print("  Lua dialog APIs and rapIntonation blocked; SVMCP.pitchFrames removed")
 
 
 def check_editor_pitch_commands():

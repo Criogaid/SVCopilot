@@ -69,6 +69,28 @@ class HostSessionTests(unittest.TestCase):
             self.assertEqual(len(created_scripts), 1)
             self.assertFalse(created_scripts[0].exists())
 
+    def test_host_exe_env_override_applies_to_install_and_processes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            custom_exe = root / "custom-synthv.exe"
+            src = root / "local.dll"
+            dst = root / "dwmapi.dll"
+            src.write_bytes(b"env-dll")
+            dst.write_bytes(b"env-dll")
+            expected = hashlib.sha256(b"env-dll").hexdigest()
+            csv_out = (
+                '"custom-synthv.exe","404","Console","1","20,000 K"\n'
+                '"synthv-flat.exe","101","Console","1","20,000 K"\n'
+                '"synthv-studio.mz","202","Console","1","500,000 K"\n'
+                '"notepad.exe","303","Console","1","10,000 K"\n'
+            )
+            completed = Mock(stdout=csv_out)
+            with patch.dict(host_session.os.environ, {"SVMCP_HOST_EXE": str(custom_exe)}), \
+                 patch.object(host_session, "HOST_EXE", host_session.DEFAULT_HOST_EXE), \
+                 patch.object(host_session.subprocess, "run", return_value=completed):
+                self.assertEqual(host_session.host_processes(), [404, 101, 202])
+                self.assertEqual(host_session.install_dll(src), expected)
+
     def test_no_direct_keyboard_or_mouse_apis(self):
         source = Path(host_session.__file__).read_text(encoding="utf-8")
         for forbidden in ("SetCursorPos", "mouse_event", "SendInput", "keybd_event", "SetForegroundWindow"):

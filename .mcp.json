@@ -3,17 +3,6 @@
     "sv1": {
       "type": "http",
       "url": "http://127.0.0.1:28761/mcp"
-    },
-    "ida": {
-      "command": "uvx",
-      "args": [
-        "--exclude-newer=1s",
-        "ida-mcp",
-        "stdio"
-      ],
-      "env": {
-        "IDA_NEXUS_STATE_DIR": "E:\\Github\\SV1"
-      }
     }
   }
 }

@@ -420,7 +420,7 @@ local function resolve_requests()
   return table.concat(lines, "\n") .. "\n"
 end
 
--- Block host dialog APIs so user scripts cannot open modal or async popups.
+-- Block host dialog APIs and NoteGroup:getParameter("rapIntonation") (1.11.0b1 UAF) without hiding other APIs.
 do
   local raw_sv = SV
   local blocked = {
@@ -430,6 +430,72 @@ do
     showInputBox = true, showInputBoxAsync = true,
     showCustomDialog = true, showCustomDialogAsync = true,
   }
+  local KEEP_RAW = { __ptr__ = true, isMemoryManaged = true }
+  local hidden = setmetatable({}, { __mode = "k" })
+  local wrappers = setmetatable({}, { __mode = "k" })
+  local shade
+
+  local function pass(...)
+    local n = select("#", ...)
+    local values = table.pack(...)
+    for i = 1, n do values[i] = shade(values[i], 0) end
+    return table.unpack(values, 1, n)
+  end
+
+  local function wrap(f)
+    local w = wrappers[f]
+    if not w then
+      w = function(...) return pass(f(...)) end
+      wrappers[f] = w
+    end
+    return w
+  end
+
+  local META = {
+    __index = function(object, key)
+      local methods = hidden[object]
+      local f = methods and methods[key]
+      if f ~= nil then
+        if type(f) == "function" then return f end
+        return wrap(f)
+      end
+    end,
+    __metatable = false,
+  }
+
+  -- Move host userdata methods onto META.__index so C++ lua_next never sees Lua functions in host tables.
+  function shade(value, depth)
+    if type(value) ~= "table" or depth > 32 or hidden[value] or getmetatable(value) ~= nil then
+      return value
+    end
+    if rawget(value, "__ptr__") == nil then
+      for key, item in pairs(value) do
+        if type(item) == "table" then rawset(value, key, shade(item, depth + 1)) end
+      end
+      return value
+    end
+    local methods, names = {}, {}
+    for key, item in pairs(value) do
+      if type(item) == "userdata" and not KEEP_RAW[key] then names[#names + 1] = key end
+    end
+    for _, key in ipairs(names) do
+      methods[key] = rawget(value, key)
+      rawset(value, key, nil)
+    end
+    if methods.getParameter ~= nil and methods.getNumNotes ~= nil then
+      local raw_get_param = methods.getParameter
+      methods.getParameter = function(self, name, ...)
+        if type(name) == "string" and name:lower() == "rapintonation" then
+          fail('SVMCP: NoteGroup:getParameter("rapIntonation") is disabled on 1.11.0b1 (host use-after-free); '
+            .. "use Note attributes rIntonation and rTone")
+        end
+        return pass(raw_get_param(self, name, ...))
+      end
+    end
+    hidden[value] = methods
+    return setmetatable(value, META)
+  end
+
   local cache = {}
   SV = setmetatable({}, {
     __index = function(_, key)
@@ -439,8 +505,8 @@ do
       local hit = cache[key]
       if hit ~= nil then return hit end
       local val = raw_sv[key]
-      if type(val) == "function" then
-        hit = function(_, ...) return val(raw_sv, ...) end
+      if not KEEP_RAW[key] and (type(val) == "userdata" or type(val) == "function") then
+        hit = function(_, ...) return pass(val(raw_sv, ...)) end
         cache[key] = hit
         return hit
       end

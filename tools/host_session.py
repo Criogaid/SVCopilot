@@ -15,12 +15,20 @@ import time
 import urllib.request
 from pathlib import Path
 
-HOST_EXE = r"C:\Program Files\Synthesizer V Studio Flat\synthv-flat.exe"
+DEFAULT_HOST_EXE = r"C:\Program Files\Synthesizer V Studio Flat\synthv-flat.exe"
+HOST_EXE = os.environ.get("SVMCP_HOST_EXE") or DEFAULT_HOST_EXE
 # 专用宿主崩溃时，DLL 把异常摘要（.txt）和小型转储（.dmp）写到这里；调用方可用 extra_env 改写或置空。
 CRASH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "crash")
 HOST_IMAGE = "synthv-flat.exe"
 ENGINE_IMAGE = "synthv-studio.mz"
 HOST_IMAGES = frozenset({HOST_IMAGE, ENGINE_IMAGE})
+
+
+def _host_exe() -> str:
+    """Return the configured host executable path, honoring SVMCP_HOST_EXE and test patches on HOST_EXE."""
+    if HOST_EXE != DEFAULT_HOST_EXE:
+        return HOST_EXE
+    return os.environ.get("SVMCP_HOST_EXE") or HOST_EXE
 MCP_URL = "http://127.0.0.1:28761/mcp"
 CREATE_NO_WINDOW = 0x08000000
 DETACHED_PROCESS = 0x00000008
@@ -70,11 +78,12 @@ def _image_name(pid: int) -> str:
 
 def host_processes():
     """本机所有专用宿主进程（含启动器与引擎）的 pid。只列出，不对它们做任何操作。"""
+    allowed = HOST_IMAGES | {Path(_host_exe()).name.lower()}
     out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"],
                          capture_output=True, text=True, errors="replace", check=True,
                          creationflags=CREATE_NO_WINDOW).stdout
     return [int(row[1]) for row in csv.reader(out.splitlines())
-            if len(row) >= 2 and row[0].lower() in HOST_IMAGES and row[1].isdigit()]
+            if len(row) >= 2 and row[0].lower() in allowed and row[1].isdigit()]
 
 
 def other_host_running():
@@ -103,7 +112,8 @@ def start_host(extra_env=None, arguments=(), startup_seconds=90):
     env = {**os.environ, "SVMCP_CRASH_DIR": CRASH_DIR, **(extra_env or {})}
     if env["SVMCP_CRASH_DIR"]:
         os.makedirs(env["SVMCP_CRASH_DIR"], exist_ok=True)
-    host = subprocess.Popen([HOST_EXE, *arguments], cwd=os.path.dirname(HOST_EXE), env=env,
+    host_exe = _host_exe()
+    host = subprocess.Popen([host_exe, *arguments], cwd=os.path.dirname(host_exe), env=env,
                             creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, close_fds=True)
     deadline = time.time() + startup_seconds
     while time.time() < deadline:
@@ -167,7 +177,7 @@ def stop_host(host, close_seconds=20):
                     call_tool("sv_render", {"action": "status"}, timeout=5)
                 except (OSError, ToolError):
                     pass
-                exit_project = os.path.join(os.environ.get("TEMP", os.path.dirname(HOST_EXE)), "sv1-host-session-exit.svp")
+                exit_project = os.path.join(os.environ.get("TEMP", os.path.dirname(_host_exe())), "sv1-host-session-exit.svp")
                 call_tool("sv_save_project", {"path": exit_project, "overwrite": True}, timeout=30)
         except (OSError, ToolError, KeyError):
             pass
@@ -199,7 +209,7 @@ def stop_host(host, close_seconds=20):
 def install_dll(local_dll):
     """把构建出的 dwmapi.dll 复制到宿主安装目录并核对哈希。只能在没有宿主运行时调用。"""
     source_path = Path(local_dll).resolve()
-    target = Path(HOST_EXE).with_name("dwmapi.dll")
+    target = Path(_host_exe()).with_name("dwmapi.dll")
     source_digest = hashlib.sha256(source_path.read_bytes()).hexdigest()
     if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == source_digest:
         return source_digest

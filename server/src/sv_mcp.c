@@ -1228,7 +1228,8 @@ static const Tool g_tools[] = {
     { "sv_eval",
       "Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. "
       "The official SV scripting API is available, except host dialog APIs (showMessageBox*, showInputBox*, "
-      "showCustomDialog*), which are disabled. The script environment is destroyed when the call returns, "
+      "showCustomDialog*) and NoteGroup:getParameter(\"rapIntonation\") (1.11.0b1 host UAF; use Note attributes "
+      "rIntonation and rTone instead), which are disabled. The script environment is destroyed when the call returns, "
       "so callbacks such as SV:setTimeout must not be used. Optional args (an object) reaches the script as SVMCP.args, "
       "so a saved script can be reused with different inputs. The script also gets an SVMCP table: "
       "setVocalModeInherited/getVocalModeInherited, readJson/writeJson (exchange data files with outside tools), "
