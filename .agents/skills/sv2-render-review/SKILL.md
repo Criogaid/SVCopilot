@@ -5,7 +5,7 @@ description: Use when exporting SynthV dry vocals, stems or mixes, guarding proj
 
 # SV2 导出与验收
 
-按请求交付工程差异、音频和核验结果。已有录音可直接离线检查。仅在获准导出时操作已核对的专用宿主。命令从仓库根目录运行，示例目录和轨名按实际替换。
+按请求交付工程差异、音频和核验结果。已有录音可直接离线检查。导出前用 `sv_host_info` 核对目标宿主；有多个宿主时先用 `sv_select_instance` 选定。命令从仓库根目录运行，示例目录和轨名按实际替换。
 
 ## 先定哪些可以变
 
@@ -14,7 +14,7 @@ description: Use when exporting SynthV dry vocals, stems or mixes, guarding proj
 3. `cover.archive-one-variable-preflight`　比较两版快照。主引用另查，逐个核对共用组的每次引用。按轨和绝对起点、实际音高、时长、歌词配对，移动音符再核对组 ID 和前后音符。已是工程位置的字段不要重复加偏移。重名或多解时停下列出冲突。检查增删、换轨、音素、属性、声线继承和曲线点值，点数相同也要比内容。
 4. 按轨、工程位置、字段列出原值和新值。快照没覆盖的字段用宿主读回或只读核对已保存工程，缺证据注明未核验。发现计划外差异就撤回单变量结论，排除差异后重做对照。不要离线改写 `.svp`。
 
-已保存的日语歌曲可这样采集。每条命令独立启停专用宿主，只在没有其他宿主运行时执行，勿插在连续导出之间。输出文件须为新路径。省略 `--track` 可覆盖所有有音符的人声轨。快照中的音符已加时间和音高偏移，曲线点仍在组内。
+已保存的日语歌曲可这样采集。每条命令独立启停专用宿主，可与其他宿主并存，勿插在连续导出之间。输出文件须为新路径。省略 `--track` 可覆盖所有有音符的人声轨。快照中的音符已加时间和音高偏移，曲线点仍在组内。
 
 ```powershell
 python -X utf8 .agents/skills/sv2-project-build/scripts/project.py capture E:/review/返歌/A.svp E:/review/返歌/A.groups.json --track 主旋律 --track 返し --phones E:/review/返歌/A.phones.json

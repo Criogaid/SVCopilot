@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "yyjson.h"
 #include "sv_lua.h"
 #include "sv_voice.h"
@@ -27,11 +28,29 @@
 #include "sv_render.h"
 #include "sv_synth_wait.h"
 
-#define MCP_PORT 28765
+/* 多个宿主可同时运行：每个宿主依次试 MCP_PORT_FIRST 起的 MCP_PORT_COUNT 个端口，用第一个空闲的。
+ * 环境变量 SVMCP_PORT 指定单个端口时只试它（离线测试用）。 */
+#define MCP_PORT_FIRST 28765
+#define MCP_PORT_COUNT 10
 #define MCP_PATH "/mcp"
 #define MCP_MAX_REQUEST_BYTES (16 * 1024 * 1024)
 #define MCP_SERVER_NAME "sv-mcp"
 #define MCP_SERVER_VERSION "0.1.0"
+/* initialize 的 instructions：客户端可放进模型的系统提示。Claude Code 截断超过 4096 字符的部分。 */
+#define MCP_INSTRUCTIONS \
+    "Tune vocals in the Synthesizer V Studio 2 Pro project open in this host, with sv_eval (Lua inside the host) " \
+    "and the native tools.\n" \
+    "- Coordinates: note onsets, pitch controls and curve points are group-local blicks; project time = local + " \
+    "NoteGroupReference:getTimeOffset(). Lua indices are 1-based. SV.QUARTER = 705600000 blicks.\n" \
+    "- Call SV:getProject():newUndoRecord() once before editing, so each call is one undo step. Never add notes " \
+    "to a track's main group: create a NoteGroup, addNoteGroup it and attach a NoteGroupReference.\n" \
+    "- Find tracks and groups by name or UUID (SVMCP.track, SVMCP.group, SVMCP.refs); do not reuse indices across " \
+    "edits.\n" \
+    "- sv_eval exposes only the tuning API; mixer settings, playback control, views and dialogs are absent. Keep " \
+    "reusable scripts in .lua files and run them with sv_eval file plus args.\n" \
+    "- After edits run sv_render waitSynthesis before reading computed pitch or sv_phoneme_timing. To listen, " \
+    "export with sv_render start (range, tracks, wait=true).\n" \
+    "- Save only with sv_save_project. Reference: docs/sv-lua-api.md and docs/mcp-tools.md in the SV2 repository."
 #define HOST_EXE_NAME L"synthv-studio.exe"
 
 /* 等待界面线程开始执行回调的上限；回调一旦开始就必须等它结束。 */
@@ -275,12 +294,24 @@ typedef struct {
     const char* description;
     const char* input_schema_json;
     ToolHandler handler;
+    const char* annotations_json;   /* MCP ToolAnnotations */
 } Tool;
+
+/* 工具注解（MCP ToolAnnotations）。所有工具只作用于本机这一个宿主，openWorldHint 均为 false。
+ * readOnlyHint 让客户端可以把只读调用并行执行；idempotentHint 允许客户端在连接中断后重发一次，
+ * 所以只标在重复执行结果相同的工具上。 */
+#define ANNOT(title, ro, destructive, idempotent) \
+    "{\"title\":\"" title "\",\"readOnlyHint\":" ro ",\"destructiveHint\":" destructive \
+    ",\"idempotentHint\":" idempotent ",\"openWorldHint\":false}"
+#define ANNOT_READ(title) ANNOT(title, "true", "false", "true")
 
 static ToolResult tool_error(const char* message) {
     ToolResult result = { _strdup(message), true, false };
     return result;
 }
+
+static unsigned g_port;
+static bool g_ownerAgent;
 
 typedef struct {
     DWORD ui_thread;
@@ -331,6 +362,8 @@ static ToolResult tool_host_info(yyjson_val* arguments) {
     yyjson_mut_obj_add_str(doc, root, "executable", info.exe_path);
     yyjson_mut_obj_add_str(doc, root, "productVersion", info.product_version);
     yyjson_mut_obj_add_str(doc, root, "imageBase", image_base);
+    yyjson_mut_obj_add_uint(doc, root, "port", g_port);
+    yyjson_mut_obj_add_str(doc, root, "owner", g_ownerAgent ? "agent" : "user");
     if (info.status.other_windows >= 0) {
         yyjson_mut_val* window = yyjson_mut_obj_add_obj(doc, root, "window");
         yyjson_mut_obj_add_bool(doc, window, "enabled", info.status.enabled);
@@ -559,15 +592,70 @@ static ToolResult tool_check_project(yyjson_val* arguments) {
 /* "args" is handed to the script as JSON text and decoded there into SVMCP.args. */
 #define EVAL_ARGS_MAX_BYTES (16u * 1024u * 1024u)
 
+static bool valid_json_cstr(yyjson_val* val);
+
+/* sv_eval 的 file：绝对路径下的 UTF-8 Lua 文件，大小上限与 args 相同。 */
+#define EVAL_FILE_MAX_BYTES (16u * 1024u * 1024u)
+
+/* 读入 file 指向的 Lua 源码（去掉 UTF-8 BOM）。失败时返回 NULL 并把说明写进 *error（静态文本）。 */
+static char* read_eval_file(const char* path, const char** error) {
+    wchar_t wide[MAX_PATH * 2];
+    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, MAX_PATH * 2);
+    bool drive = length > 3 && ((wide[0] >= L'A' && wide[0] <= L'Z') || (wide[0] >= L'a' && wide[0] <= L'z'));
+    bool absolute = length > 3 && ((drive && wide[1] == L':' && (wide[2] == L'\\' || wide[2] == L'/'))
+                                   || (wide[0] == L'\\' && wide[1] == L'\\'));
+    if (!absolute) {
+        *error = "Invalid arguments: \"file\" must be an absolute path such as E:\\work\\edit.lua.";
+        return NULL;
+    }
+    HANDLE file = CreateFileW(wide, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (file == INVALID_HANDLE_VALUE) {
+        *error = "\"file\" could not be opened; check that the path exists and is a file.";
+        return NULL;
+    }
+    LARGE_INTEGER size = { .QuadPart = -1 };
+    char* text = NULL;
+    *error = "\"file\" could not be read.";
+    if (GetFileSizeEx(file, &size) && size.QuadPart > EVAL_FILE_MAX_BYTES) {
+        *error = "\"file\" is larger than 16 MiB.";
+    } else if (size.QuadPart >= 0 && (text = malloc((size_t)size.QuadPart + 1)) != NULL) {
+        DWORD done = 0;
+        if (ReadFile(file, text, (DWORD)size.QuadPart, &done, NULL) && done == (DWORD)size.QuadPart) {
+            text[done] = '\0';
+            if (strlen(text) != done) {
+                *error = "\"file\" contains NUL bytes; it must be Lua source text.";
+                free(text);
+                text = NULL;
+            } else if (done && !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, (int)done, NULL, 0)) {
+                *error = "\"file\" is not valid UTF-8; save it as UTF-8.";
+                free(text);
+                text = NULL;
+            } else if (done >= 3 && memcmp(text, "\xEF\xBB\xBF", 3) == 0) {
+                memmove(text, text + 3, done - 2);
+            }
+        } else {
+            free(text);
+            text = NULL;
+        }
+    }
+    CloseHandle(file);
+    return text;
+}
+
 static ToolResult tool_eval(yyjson_val* arguments) {
     yyjson_val* source = yyjson_obj_get(arguments, "source");
+    yyjson_val* file = yyjson_obj_get(arguments, "file");
     yyjson_val* args = yyjson_obj_get(arguments, "args");
-    if (!yyjson_is_str(source) || yyjson_obj_size(arguments) != (args ? 2u : 1u)) {
-        return tool_error("Invalid arguments: expected \"source\", a string of Lua source, and optionally \"args\", "
-                          "an object the script reads as SVMCP.args.");
+    if (!yyjson_is_obj(arguments) || (source != NULL) == (file != NULL)
+        || yyjson_obj_size(arguments) != (args ? 2u : 1u)) {
+        return tool_error("Invalid arguments: expected either \"source\" (Lua text) or \"file\" (absolute path of a "
+                          "UTF-8 .lua file), and optionally \"args\", an object the script reads as SVMCP.args.");
     }
-    if (strlen(yyjson_get_str(source)) != yyjson_get_len(source)) {
-        return tool_error("Invalid arguments: \"source\" must not contain NUL characters.");
+    if (source && (!yyjson_is_str(source) || strlen(yyjson_get_str(source)) != yyjson_get_len(source))) {
+        return tool_error("Invalid arguments: \"source\" must be a string without NUL characters.");
+    }
+    if (file && (!valid_json_cstr(file) || !yyjson_get_len(file))) {
+        return tool_error("Invalid arguments: \"file\" must be a non-empty path without NUL characters.");
     }
     if (args && !yyjson_is_obj(args)) {
         return tool_error("Invalid arguments: \"args\" must be an object; the script reads it as SVMCP.args.");
@@ -580,8 +668,18 @@ static ToolResult tool_eval(yyjson_val* arguments) {
         return tool_error("Invalid arguments: \"args\" must be under 16 MiB as JSON; "
                           "pass large data in a file read with SVMCP.readJson.");
     }
-    LuaCall call = { .source = yyjson_get_str(source), .args = args_text };
+    char* file_text = NULL;
+    if (file) {
+        const char* problem = NULL;
+        file_text = read_eval_file(yyjson_get_str(file), &problem);
+        if (!file_text) {
+            free(args_text);
+            return tool_error(problem);
+        }
+    }
+    LuaCall call = { .source = file ? file_text : yyjson_get_str(source), .args = args_text };
     ToolResult result = run_lua_call(&call);
+    free(file_text);
     free(args_text);
     return result;
 }
@@ -1093,6 +1191,41 @@ static void render_call_on_ui(void* param) {
     }
 }
 
+/* start 带 wait=true：像 action "wait" 一样等导出结束（最多 RENDER_WAIT_MS），再把那时的状态并入
+ * start 的结果，键为 "status"。读状态失败时仍返回 start 的结果，并在 "status" 里给出错误文本。 */
+static ToolResult render_wait_after_start(ToolResult started) {
+    ULONGLONG begun = GetTickCount64();
+    RenderCall probe = { .action = RENDER_BUSY };
+    while (ui_run(render_call_on_ui, &probe) && probe.busy && GetTickCount64() - begun < RENDER_WAIT_MS) {
+        Sleep(RENDER_POLL_MS);
+    }
+    RenderCall status = { .action = RENDER_STATUS, .mixdown = -1, .track_count = -1 };
+    bool have_status = ui_run(render_call_on_ui, &status);
+    yyjson_doc* start_doc = yyjson_read(started.text, strlen(started.text), 0);
+    yyjson_doc* status_doc = have_status && status.result.ok && status.result.text
+                             ? yyjson_read(status.result.text, strlen(status.result.text), 0) : NULL;
+    yyjson_mut_doc* out = yyjson_doc_mut_copy(start_doc, NULL);
+    yyjson_mut_val* root = yyjson_mut_doc_get_root(out);
+    char* merged = NULL;
+    if (yyjson_mut_is_obj(root)) {
+        if (status_doc) {
+            yyjson_mut_obj_add_val(out, root, "status", yyjson_val_mut_copy(out, yyjson_doc_get_root(status_doc)));
+        } else {
+            yyjson_mut_obj_add_strcpy(out, root, "status", have_status && status.result.text ? status.result.text
+                                      : "The export status could not be read; call sv_render with action \"status\".");
+        }
+        merged = yyjson_mut_write(out, 0, NULL);
+    }
+    yyjson_mut_doc_free(out);
+    yyjson_doc_free(status_doc);
+    yyjson_doc_free(start_doc);
+    free(status.result.text);
+    if (!merged) return started;
+    free(started.text);
+    started.text = merged;
+    return started;
+}
+
 static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* action_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "action") : NULL;
     if (yyjson_equals_str(action_val, "waitSynthesis")) return tool_wait_synthesis(arguments);
@@ -1105,12 +1238,13 @@ static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* channels_val = yyjson_obj_get(arguments, "channels");
     yyjson_val* rate_val = yyjson_obj_get(arguments, "sampleRate");
     yyjson_val* depth_val = yyjson_obj_get(arguments, "bitDepth");
-    size_t known = 1u + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
+    yyjson_val* wait_val = yyjson_obj_get(arguments, "wait");
+    size_t known = 1u + (wait_val ? 1u : 0u) + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
                    + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u) + (range_val ? 1u : 0u)
                    + (channels_val ? 1u : 0u) + (rate_val ? 1u : 0u) + (depth_val ? 1u : 0u);
     if (!action_val || yyjson_obj_size(arguments) != known) {
         return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional "
-                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\", \"range\", "
+                          "\"wait\", \"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\", \"range\", "
                           "\"channels\", \"sampleRate\" and \"bitDepth\".");
     }
     const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
@@ -1146,6 +1280,10 @@ static ToolResult tool_render(yyjson_val* arguments) {
         }
         call.format.bit_depth = (int)depth;
     }
+    if (wait_val && (call.action != RENDER_START || !yyjson_is_bool(wait_val))) {
+        return tool_error("Invalid arguments: \"wait\" is a boolean and only goes with action \"start\".");
+    }
+    bool wait_after_start = wait_val && yyjson_get_bool(wait_val);
     if (overwrite_val && (call.action != RENDER_START || !yyjson_is_bool(overwrite_val))) {
         return tool_error("Invalid arguments: \"overwrite\" is a boolean and only goes with action \"start\".");
     }
@@ -1227,6 +1365,7 @@ static ToolResult tool_render(yyjson_val* arguments) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
     ToolResult result = { call.result.text, !call.result.ok, false };
+    if (wait_after_start && call.result.ok) return render_wait_after_start(result);
     return result;
 }
 
@@ -1236,51 +1375,44 @@ static ToolResult tool_render(yyjson_val* arguments) {
 static const Tool g_tools[] = {
     { "sv_host_info",
       "Report the Synthesizer V host process this server runs inside: pid, UI thread id, "
-      "executable path, product version, image base, window {enabled,minimized,otherWindows (count)} and "
-      "project {fileName,modified}. Unknown window or project is null. Inline dialogs may not be detected. Read-only.",
+      "executable path, product version, image base, port, owner (\"user\" if the user opened this host, \"agent\" "
+      "if a tool started it), window {enabled,minimized,otherWindows (count)} and project {fileName,modified}. "
+      "Unknown window or project is null. Inline dialogs may not be detected. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
-      tool_host_info },
+      tool_host_info, ANNOT_READ("Host info") },
     { "sv_project_overview",
       "Read the project open in Synthesizer V: its file name and, for each track, the name and the "
       "number of groups and notes, displayOrder (1-based), instrumental and, for audio tracks, resolved "
       "audioPath and audioExists (null if unknown). Tracks stay in 1-based project index order. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
-      tool_project_overview },
+      tool_project_overview, ANNOT_READ("Project overview") },
     { "sv_check_project",
-      "Check the open project against the tuning guide's self-check list and return findings (severity warning or info). "
-      "Warnings: missing or unverified audio files, groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and "
-      "groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the "
-      "group or its track. Infos: several phrases in one group (with the notes they break after), notes in "
-      "a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, "
-      "pitchDelta use. Read-only.",
+      "Check the open project against the tuning guide's self-check list. Returns findings with severity warning "
+      "(missing or unverified audio files, overlapping groups, notes outside their group's range, ranges left at beat "
+      "0, own vocal modes that still inherit the track's, notes without a singer) or info (several phrases in one "
+      "group, notes in a main group, vocal-mode values, non-zero pan, default names, pitchDelta use). Read-only. "
+      "Details: docs/mcp-tools.md.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
-      tool_check_project },
+      tool_check_project, ANNOT_READ("Check project") },
     { "sv_eval",
-      "Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. "
-      "The SV scripting API is limited to tuning: notes, lyrics, phonemes, pitch controls, parameter curves, "
-      "group voice settings, tracks, groups, tempo, selection and computed pitch/phonemes. The mixer only reports "
-      "isMuted/isSolo and playback only getStatus/getPlayhead; mixer settings, playback control, view navigation and "
-      "dialogs are not available. The script can modify the project and "
-      "read or write files on this computer. The script environment is destroyed when the call returns, "
-      "so callbacks such as SV:setTimeout must not be used. Optional args (an object) reaches the script as SVMCP.args, "
-      "so a saved script can be reused with different inputs. The script also gets an SVMCP table: "
-      "setVocalModeInherited/getVocalModeInherited, readJson/writeJson (exchange data files with outside tools), "
-      "track/group (find by name), refs/indexOf, pitchFrames (the host's computed pitch on a grid aligned to project "
-      "time 0) and beats/toBeats/toSeconds/fromSeconds. Replace a tempo mark by removing it before adding "
-      "at the same position, including beat 0. See docs/sv-lua-api.md.",
-      "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"args\":{\"type\":\"object\"}},"
-      "\"required\":[\"source\"],\"additionalProperties\":false}",
-      tool_eval },
+      "Run Lua inside Synthesizer V's script engine and return the script's return value as JSON. Pass source (Lua "
+      "text) or file (absolute path of a UTF-8 .lua file), and optionally args, an object the script reads as "
+      "SVMCP.args. The SV API is limited to tuning: notes, lyrics, phonemes, pitch controls, parameter curves, group "
+      "voice settings, tracks, groups, tempo, selection and computed pitch/phonemes; the mixer only reports "
+      "isMuted/isSolo and playback only getStatus/getPlayhead. The script can modify the project and read or write "
+      "files. Do not use SV:setTimeout or *Async callbacks. SVMCP helpers: readJson/writeJson, "
+      "track/group/refs/indexOf, setVocalModeInherited/getVocalModeInherited, pitchFrames, "
+      "beats/toBeats/toSeconds/fromSeconds. See docs/sv-lua-api.md.",
+      "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"file\":{\"type\":\"string\"},"
+      "\"args\":{\"type\":\"object\"}},\"additionalProperties\":false}",
+      tool_eval, ANNOT("Run Lua", "false", "true", "false") },
     { "sv_list_singers",
-      "List installed local Synthesizer V singers (voicebanks) with the vocal-mode names each one supports (the keys valid in setVoice vocalModeParams; null if unavailable) and each track's effective bound database. Read-only. "
-      "catalog is \"ready\" when the host's voicebank list was read and at least one voicebank in it is ready. Right "
-      "after the host starts it can be \"scanning\" (a voicebank scan is rebuilding the list), \"busy\" (another "
-      "thread holds the list) or \"empty\" (no ready voicebank yet; the host fills the list a moment after start), "
-      "and installed is then empty or incomplete, so retry for a few seconds until it is \"ready\". notReady counts "
-      "installed voicebanks left out because their database is not ready yet; while it is above 0, a singer you "
-      "expect may still appear, so poll until it is listed.",
+      "List installed voicebanks with the vocal-mode names each supports (the valid keys of setVoice vocalModeParams) "
+      "and each track's bound database. Read-only. Rely on installed only when catalog is \"ready\": right after the "
+      "host starts it can be scanning, busy or empty, and notReady above 0 means more voicebanks are still loading, "
+      "so retry for a few seconds.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
-      tool_list_singers },
+      tool_list_singers, ANNOT_READ("List singers") },
     { "sv_set_singer",
       "Change the singer (voice database) on a 1-based trackIndex (and optional 1-based groupIndex, default 1 = main group) "
       "with undo support. Pass singer=\"\" on an extra group to clear its override and inherit the track's main singer. "
@@ -1291,31 +1423,25 @@ static const Tool g_tools[] = {
       "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1},"
       "\"languageOverride\":{\"type\":\"string\"}"
       "},\"required\":[\"trackIndex\",\"singer\"],\"additionalProperties\":false}",
-      tool_set_singer },
+      tool_set_singer, ANNOT("Set singer", "false", "true", "true") },
     { "sv_vocal_mode_inheritance",
-      "Read or set whether groups inherit the track's vocal modes (the project file's vocalModeInherited). "
-      "Lua getVoice/setVoice cannot see or clear this flag: a group whose own vocalModeParams were written by "
-      "setVoice still inherits and its own modes are ignored until inherited=false. Pass trackIndex alone to "
-      "list every group of the track (groupIndex is 1-based, 1 = main group, same order as Track:getGroupReference); "
-      "add groupIndex to read one group; add inherited to set it as one undo step.",
+      "Read or set whether groups inherit the track's vocal modes (vocalModeInherited). Group-level vocalModeParams "
+      "take effect only when it is false, and Lua cannot see the flag. trackIndex alone lists the track's groups "
+      "(groupIndex 1-based, 1 = main group, same order as Track:getGroupReference); add groupIndex to read one group, "
+      "and inherited to set it as one undo step. Inside sv_eval, use SVMCP.setVocalModeInherited.",
       "{\"type\":\"object\",\"properties\":{"
       "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
       "\"groupIndex\":{\"type\":\"integer\",\"minimum\":1},"
       "\"inherited\":{\"type\":\"boolean\"}"
       "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
-      tool_vocal_mode_inheritance },
+      tool_vocal_mode_inheritance, ANNOT("Vocal mode inheritance", "false", "true", "true") },
     { "sv_extract_notes",
-      "Convert the singing in an audio track into notes with Synthesizer V's own Voice-to-MIDI (Edit > Extract Notes "
-      "from Audio), as its \"Voice-to-MIDI Conversion\" dialog would with these settings, then wait until the host "
-      "adds the result: a new track whose group is named after the audio file, placed at the audio's time offset. "
-      "trackIndex is the 1-based index of an audio track (use a clean vocal stem for usable notes). language: auto "
-      "(default), japanese, english or mandarin. sensitivity 0-100 is the dialog's Note Detection Sensitivity "
-      "(default 80). roundPitch and lyrics are its \"Round pitch to the nearest semitone\" and \"Phonetic lyrics "
-      "transcription\" switches (default false). Transfer pitch and multi-threading follow the settings last saved "
-      "in that dialog. The host's window is busy while it converts (about 45 s for a 4.5-minute stem). The host places "
-      "the notes as if the audio started at the project start, so this tool moves the new groups later by the audio's "
-      "offset. timeoutSeconds (default 600) bounds the wait. Returns {tracks:[{trackIndex, trackName, groups:[{name, "
-      "notes, offsetSeconds}]}], audioOffsetSeconds}.",
+      "Transcribe the singing in an audio track into notes with Synthesizer V's Voice-to-MIDI (Edit > Extract Notes "
+      "from Audio). trackIndex is the 1-based audio track; a clean vocal stem gives usable notes. language auto "
+      "(default), japanese, english or mandarin; sensitivity 0-100 (default 80); roundPitch and lyrics (default "
+      "false). The host adds a new track and this tool moves its groups to the audio's offset. The host is busy "
+      "meanwhile (about 45 s for a 4.5-minute stem); timeoutSeconds defaults to 600. Returns {tracks:[{trackIndex, "
+      "trackName, groups:[{name, notes, offsetSeconds}]}], audioOffsetSeconds}.",
       "{\"type\":\"object\",\"properties\":{"
       "\"trackIndex\":{\"type\":\"integer\",\"minimum\":1},"
       "\"language\":{\"type\":\"string\",\"enum\":[\"auto\",\"japanese\",\"english\",\"mandarin\"]},"
@@ -1324,95 +1450,66 @@ static const Tool g_tools[] = {
       "\"lyrics\":{\"type\":\"boolean\"},"
       "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3600}"
       "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}",
-      tool_extract_notes },
+      tool_extract_notes, ANNOT("Extract notes from audio", "false", "false", "false") },
     { "sv_phoneme_timing",
-      "Read where each phoneme of a group starts and ends as Synthesizer V synthesized it (the duration model's "
-      "output, the boundaries the piano roll's phoneme timing view shows). Lua getPhonemesForGroup and "
-      "getComputedAttributesForGroup return the same phonemes without their timing. Read-only. groupIndex is 1-based, "
-      "1 = main group, same order as Track:getGroupReference. Returns notes in the group's order, each with onset and "
-      "duration (group-local blicks, as Note:getOnset/getDuration), start and end (seconds on the project timeline, as "
-      "TimeAxis:getSecondsFromBlick of the project position) and phonemes [{symbol, start, end}] in seconds; a "
-      "consonant before the note starts before the note's start, and the last phoneme runs until the next note's "
-      "first phoneme or the note's end. Times are rounded to microseconds. phonemes is null for a note the host has not "
-      "computed yet and pending counts those notes; computed is false when the group has no synthesis result yet (then "
-      "notes is empty and pending is 0), and phonemes is empty while the group has no singer. Retry until computed is "
-      "true, pending is 0 and notes has one entry per note of the group, and read again after any edit. Like Lua "
-      "getPhonemesForGroup, it reads each note's first syllable only. Pass trackIndex and optional groupIndex "
-      "(default 1), or groups alone (1..256 targets, at most 1048576 notes total). A batch returns {groups:[...]} in request order "
-      "from one UI dispatch. An invalid target fails the batch. After edits use sv_render waitSynthesis first.",
+      "Read where each phoneme starts and ends as Synthesizer V synthesized it (the piano roll's phoneme timing "
+      "view); Lua gives phonemes without timing. Read-only. Pass trackIndex and optional groupIndex (1-based, default "
+      "1 = main group), or groups alone: 1..256 {trackIndex, groupIndex} targets in one call. Each note has onset and "
+      "duration (group-local blicks), start and end (project seconds) and phonemes [{symbol, start, end}] in seconds. "
+      "phonemes is null for a note not computed yet, counted in pending; retry until computed is true and pending is "
+      "0. After edits run sv_render waitSynthesis first. Only each note's first syllable is covered. Details: "
+      "docs/mcp-tools.md.",
       "{\"type\":\"object\",\"properties\":{" TIMING_FIELDS ","
       "\"groups\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{"
       "\"type\":\"object\",\"properties\":{" TIMING_FIELDS "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}}"
       "},\"if\":{\"required\":[\"groups\"]},\"then\":{\"maxProperties\":1},\"else\":{\"required\":[\"trackIndex\"]},"
       "\"additionalProperties\":false}",
-      tool_phoneme_timing },
+      tool_phoneme_timing, ANNOT_READ("Phoneme timing") },
     { "sv_save_project",
-      "Save the open project through Synthesizer V's own File > Save. Without path it saves to the project's current "
-      "file (fails if the project was never saved). With path (absolute, ending in .svp, in an existing folder) it "
-      "saves there and the project then points at that file, like Save As; an existing file other than the current "
-      "one is replaced only with overwrite=true. Returns {path, savedAs}. If the host writes nothing it may show its "
-      "own \"Save Failed\" message, and the project keeps its previous path. Saving to another directory rebases "
-      "relative audio track paths to keep pointing to the same media; files are not copied. Saving is refused "
-      "while a render uses a temporary channel count.",
+      "Save the open project with Synthesizer V's File > Save. Without path it saves to the project's current file. "
+      "With path (absolute, ending in .svp, in an existing folder) it saves there like Save As, and replaces another "
+      "existing file only with overwrite=true. Returns {path, savedAs}. Refused while an export uses a temporary "
+      "channel count. Details: docs/mcp-tools.md.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
       "\"overwrite\":{\"type\":\"boolean\"}"
       "},\"additionalProperties\":false}",
-      tool_save_project },
+      tool_save_project, ANNOT("Save project", "false", "true", "false") },
     { "sv_add_audio_track",
-      "Import an audio file (for example a backing track) as a new audio track at the end of the open project, through "
-      "Synthesizer V's own File > Import Audio, as one undo step. path is an absolute path to an existing file in a format "
-      "the host reads (WAV, FLAC, OGG, AIFF, MP3, ...). The audio starts at the project start; move it afterwards with "
-      "sv_eval (the track's main group reference, getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, "
-      "path}, plus a note for MP3, which the host's menu would offer to convert to WAV for sample-exact alignment.",
+      "Import an audio file (WAV, FLAC, OGG, AIFF, MP3, ...) as a new audio track at the end of the project through "
+      "File > Import Audio, as one undo step. path is absolute. The audio starts at the project start; move it with "
+      "sv_eval (the new track's getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path}.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1}"
       "},\"required\":[\"path\"],\"additionalProperties\":false}",
-      tool_add_audio_track },
+      tool_add_audio_track, ANNOT("Add audio track", "false", "false", "false") },
     { "sv_open_project",
-      "Open a .svp project file in Synthesizer V in place of the open project, through the host's own File > Open "
-      "Recent. path is an absolute path to an existing .svp file. It first waits (up to 180 s) until the host has "
-      "finished synthesizing the open project: opening during synthesis can leave edited groups with their old "
-      "audio in the new project's exports. If the open project has unsaved changes the call "
-      "fails unless discardChanges=true (save first with sv_save_project to keep them). When loading finds groups "
-      "where more than 10% of the notes overlap the next note or end at most 1/32 note before it, the host asks how "
-      "to handle them; noteCleanup answers for the user: \"keep\" (default) leaves the notes as in the file, "
-      "\"clean\" lets the host make each such note end where the next starts and remove a note starting together "
-      "with the next (the project then counts as unsaved), \"ask\" shows the host's question. When answered, the "
-      "result adds noteCleanup {answer, groups, note}. When the host asks a question in its window (a Synthesizer V "
-      "Studio 1 file, or noteCleanup=\"ask\") the call waits up to 60 s for the user to answer it there, and fails "
-      "at once if it is cancelled; while the host shows such a window the call is refused. Returns {path, "
-      "discardedChanges}; the opened project counts as saved unless cleaned. A Synthesizer V Studio 1 file is "
-      "converted after the host asks, opens untitled, and adds converted=true and a note.",
+      "Open an existing .svp file (absolute path) in place of the open project through File > Open Recent. It first "
+      "waits up to 180 s for pending synthesis, and fails on unsaved changes unless discardChanges=true (save first "
+      "with sv_save_project to keep them). noteCleanup answers the host's question about overlapping or nearly "
+      "touching notes: \"keep\" (default), \"clean\" or \"ask\" (show the host's dialog). A question the host shows "
+      "in its window (a Synthesizer V Studio 1 file, or \"ask\") waits up to 60 s for the user. Returns {path, "
+      "discardedChanges}, plus noteCleanup, converted and lostTrackVoices when they apply. Details: "
+      "docs/mcp-tools.md.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
       "\"discardChanges\":{\"type\":\"boolean\"},"
       "\"noteCleanup\":{\"type\":\"string\",\"enum\":[\"keep\",\"clean\",\"ask\"]}"
       "},\"required\":[\"path\"],\"additionalProperties\":false}",
-      tool_open_project },
+      tool_open_project, ANNOT("Open project", "false", "true", "false") },
     { "sv_render",
-      "Export audio files with the project's render settings, as the Render panel's \"Export to Files\" does (Lua "
-      "cannot render). The settings (destination folder, file name, format, sample rate, which tracks or the mix) "
-      "come from the host's Render panel and are saved with the project. action \"start\" begins the export and "
-      "returns {files, overwriting} at once; existing output files are replaced only with overwrite=true. With "
-      "\"start\", destination (an existing absolute folder) and filename (no folder or extension) first replace the "
-      "project's export folder and file name, as typing them into the panel does; they stay set. "
-      "mixdown (boolean) and tracks (track names) choose for this export only whether the mix is written and which "
-      "tracks get a file of their own (<filename>_<track>.wav; start returns the exact paths); all files come from "
-      "the same synthesis. Optional channels (1 or 2), sampleRate (44100, 48000 or 96000 Hz) and bitDepth "
-      "(16, 24 or 32) override only this export. Wait for idle before saving or changing settings, since the "
-      "engine reads channels throughout the export. range [start, end] (seconds from the start of the timeline, "
-      "as TimeAxis:getSecondsFromBlick gives them) exports only that part, so each file starts at start; it is cut to "
-      "the end of the project's content, start returns the seconds used as range, and a short range is written much "
-      "faster than the whole song (the host still finishes all pending synthesis first). "
-      "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
-      "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
-      "synthesisJobs counts pending synthesis jobs, export or not). \"waitSynthesis\" waits for 500 ms of zero jobs "
-      "after edits (optional timeoutSeconds 1..300, default 180), returns {ready:true,synthesisJobs:0,waitedMs} "
-      "or errors on timeout or unknown count. It does not export. \"wait\" blocks until the export "
-      "ends (at most 300 s) and then returns the status. \"abort\" stops a running export, as the panel's Abort button.",
+      "Export audio as the Render panel's \"Export to Files\" does, with the project's render settings. action: "
+      "\"start\" begins an export and returns {files, overwriting}; with wait=true it also waits up to 300 s and adds "
+      "the final status. \"wait\" blocks until the export ends. \"status\" returns {state, progress, synthesisJobs, "
+      "lastExport}. \"waitSynthesis\" waits for 500 ms of zero pending synthesis jobs after edits (timeoutSeconds "
+      "1-300, default 180) without exporting. \"abort\" stops an export. start options: overwrite; destination "
+      "(existing absolute folder) and filename (no extension), which stay in the project; mixdown, tracks (track "
+      "names, one <filename>_<track>.wav each), range [startSeconds, endSeconds] for a quick partial export, "
+      "channels, sampleRate and bitDepth, for this export only. Wait for idle before saving. Details: "
+      "docs/mcp-tools.md.",
       "{\"type\":\"object\",\"properties\":{"
       "\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"wait\",\"waitSynthesis\",\"abort\"]},"
+      "\"wait\":{\"type\":\"boolean\"},"
       "\"timeoutSeconds\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":300},"
       "\"channels\":{\"type\":\"integer\",\"enum\":[1,2]},"
       "\"sampleRate\":{\"type\":\"integer\",\"enum\":[44100,48000,96000]},"
@@ -1424,7 +1521,7 @@ static const Tool g_tools[] = {
       "\"tracks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":256},"
       "\"range\":{\"type\":\"array\",\"items\":{\"type\":\"number\",\"minimum\":0},\"minItems\":2,\"maxItems\":2}"
       "},\"required\":[\"action\"],\"additionalProperties\":false}",
-      tool_render },
+      tool_render, ANNOT("Render audio", "false", "true", "false") },
 };
 #define TOOL_COUNT (sizeof(g_tools) / sizeof(g_tools[0]))
 
@@ -1462,6 +1559,7 @@ static void rpc_initialize(yyjson_mut_doc* doc, yyjson_mut_val* root, yyjson_val
     yyjson_mut_val* server = yyjson_mut_obj_add_obj(doc, result, "serverInfo");
     yyjson_mut_obj_add_str(doc, server, "name", MCP_SERVER_NAME);
     yyjson_mut_obj_add_str(doc, server, "version", MCP_SERVER_VERSION);
+    yyjson_mut_obj_add_str(doc, result, "instructions", MCP_INSTRUCTIONS);
 }
 
 static void rpc_tools_list(yyjson_mut_doc* doc, yyjson_mut_val* root) {
@@ -1474,6 +1572,9 @@ static void rpc_tools_list(yyjson_mut_doc* doc, yyjson_mut_val* root) {
         yyjson_doc* schema = yyjson_read(g_tools[i].input_schema_json, strlen(g_tools[i].input_schema_json), 0);
         yyjson_mut_obj_add_val(doc, tool, "inputSchema", yyjson_val_mut_copy(doc, yyjson_doc_get_root(schema)));
         yyjson_doc_free(schema);
+        yyjson_doc* annotations = yyjson_read(g_tools[i].annotations_json, strlen(g_tools[i].annotations_json), 0);
+        yyjson_mut_obj_add_val(doc, tool, "annotations", yyjson_val_mut_copy(doc, yyjson_doc_get_root(annotations)));
+        yyjson_doc_free(annotations);
     }
 }
 
@@ -1536,6 +1637,8 @@ static char* rpc_handle(const char* body, size_t length) {
 
 static SOCKET g_listenSocket = INVALID_SOCKET;
 static volatile LONG g_serverRunning = 1;
+/* g_port：实际监听的端口（0 表示还没有监听）；g_ownerAgent：由工具启动（SVMCP_OWNER=agent），声明在前面。 */
+static wchar_t g_instanceFile[MAX_PATH];
 
 /* 在请求头中查找字段值（不区分大小写）；返回值指向 headers 内部，未以 NUL 结尾。 */
 static const char* http_header(const char* headers, const char* name) {
@@ -1756,25 +1859,80 @@ static void crash_guard_start(void) {
     if (thread) CloseHandle(thread);
 }
 
+/* 在 %LOCALAPPDATA%\\sv2-mcp\\instances\\<pid>.json 登记本实例（pid、端口、启动者），供 stdio 代理与
+ * host_session 找到各个宿主。正常退出时删除；进程被强行结束留下的文件由读取方按 pid 是否存活清理。 */
+static void register_instance(void) {
+    wchar_t dir[MAX_PATH];
+    DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", dir, MAX_PATH);
+    if (length == 0 || length + 40 >= MAX_PATH) return;
+    wcscat_s(dir, MAX_PATH, L"\\sv2-mcp");
+    CreateDirectoryW(dir, NULL);
+    wcscat_s(dir, MAX_PATH, L"\\instances");
+    CreateDirectoryW(dir, NULL);
+    DWORD pid = GetCurrentProcessId();
+    wchar_t temp[MAX_PATH];
+    if (swprintf(g_instanceFile, MAX_PATH, L"%ls\\%lu.json", dir, (unsigned long)pid) < 0
+        || swprintf(temp, MAX_PATH, L"%ls\\%lu.tmp", dir, (unsigned long)pid) < 0) {
+        g_instanceFile[0] = 0;
+        return;
+    }
+    char text[256];
+    int size = snprintf(text, sizeof(text), "{\"pid\":%lu,\"port\":%u,\"owner\":\"%s\",\"startedAt\":%lld}\n",
+                        (unsigned long)pid, g_port, g_ownerAgent ? "agent" : "user", (long long)time(NULL));
+    HANDLE file = CreateFileW(temp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    DWORD written = 0;
+    bool ok = file != INVALID_HANDLE_VALUE && WriteFile(file, text, (DWORD)size, &written, NULL)
+              && written == (DWORD)size;
+    if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
+    if (!ok || !MoveFileExW(temp, g_instanceFile, MOVEFILE_REPLACE_EXISTING)) {
+        DeleteFileW(temp);
+        g_instanceFile[0] = 0;
+    }
+}
+
+/* 依次试可用端口，返回已在监听的套接字；全部被占用时返回 INVALID_SOCKET。 */
+static SOCKET listen_on_free_port(void) {
+    unsigned first = MCP_PORT_FIRST, count = MCP_PORT_COUNT;
+    char forced[16];
+    DWORD length = GetEnvironmentVariableA("SVMCP_PORT", forced, sizeof(forced));
+    if (length > 0 && length < sizeof(forced)) {
+        long value = strtol(forced, NULL, 10);
+        if (value > 0 && value < 65536) first = (unsigned)value, count = 1;
+    }
+    for (unsigned port = first; port < first + count; port++) {
+        SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        if (listener == INVALID_SOCKET) return INVALID_SOCKET;
+        BOOL exclusive = TRUE;
+        setsockopt(listener, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&exclusive, sizeof(exclusive));
+        struct sockaddr_in address = { 0 };
+        address.sin_family = AF_INET;
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        address.sin_port = htons((u_short)port);
+        if (bind(listener, (struct sockaddr*)&address, sizeof(address)) == 0 && listen(listener, 8) == 0) {
+            g_port = port;
+            return listener;
+        }
+        closesocket(listener);
+    }
+    return INVALID_SOCKET;
+}
+
 static DWORD WINAPI http_thread(LPVOID unused) {
     (void)unused;
     crash_guard_start();
     WSADATA wsa;
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return 1;
-    SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    struct sockaddr_in address = { 0 };
-    address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    address.sin_port = htons(MCP_PORT);
-    if (listener == INVALID_SOCKET
-        || bind(listener, (struct sockaddr*)&address, sizeof(address)) == SOCKET_ERROR
-        || listen(listener, 8) == SOCKET_ERROR) {
-        OutputDebugStringA("sv-mcp: cannot listen on 127.0.0.1 MCP port\n");
-        if (listener != INVALID_SOCKET) closesocket(listener);
+    char owner[16];
+    DWORD owner_length = GetEnvironmentVariableA("SVMCP_OWNER", owner, sizeof(owner));
+    g_ownerAgent = owner_length > 0 && owner_length < sizeof(owner) && strcmp(owner, "agent") == 0;
+    SOCKET listener = listen_on_free_port();
+    if (listener == INVALID_SOCKET) {
+        OutputDebugStringA("sv-mcp: no free 127.0.0.1 MCP port\n");
         WSACleanup();
         return 1;
     }
     g_listenSocket = listener;
+    register_instance();
     while (g_serverRunning) {
         SOCKET client = accept(listener, NULL, NULL);
         if (client == INVALID_SOCKET) continue;
@@ -1804,6 +1962,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
     } else if (reason == DLL_PROCESS_DETACH) {
         InterlockedExchange(&g_serverRunning, 0);
         if (g_listenSocket != INVALID_SOCKET) closesocket(g_listenSocket);
+        if (g_instanceFile[0]) DeleteFileW(g_instanceFile);
     }
     return TRUE;
 }

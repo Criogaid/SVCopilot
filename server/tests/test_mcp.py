@@ -1,15 +1,22 @@
 """离线检查：假宿主加载 server/dwmapi.dll 后，MCP 握手和工具调用可用，工具在界面线程执行；
 经宿主 Lua 引擎实现的工具在未核对的宿主里拒绝执行。"""
+import ctypes
 import json
+import os
+import socket
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
+from ctypes import wintypes
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = "http://127.0.0.1:28765/mcp"
+URL = ""  # 假宿主在独立目录登记后才允许发送请求。
 
 
 def post(payload, headers=None):
@@ -41,31 +48,69 @@ def call(name, arguments=None):
     return reply
 
 
-class FakeHost:
-    def __init__(self):
-        self.process = subprocess.Popen([str(ROOT / "build" / "synthv-studio.exe"), str(ROOT / "dwmapi.dll")])
+def request_fake_exit(pid):
+    # 只让这个子进程的 SvMcpFakeHost 消息循环正常返回，DLL 才能在卸载时删除登记。
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+    user32.FindWindowExW.restype = wintypes.HWND
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.PostThreadMessageW.argtypes = [wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    window = None
+    while window := user32.FindWindowExW(None, window, "SvMcpFakeHost", "fake host"):
+        owner = wintypes.DWORD()
+        thread = user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
+        if owner.value == pid:
+            if not user32.PostThreadMessageW(thread, 0x0012, 0, 0):  # WM_QUIT
+                raise ctypes.WinError(ctypes.get_last_error())
+            return
+    raise AssertionError(f"no fake host window for pid {pid}")
 
-    def __enter__(self):
-        for _ in range(50):
-            try:
-                post({"jsonrpc": "2.0", "id": 0, "method": "ping"})
-                return self.process
-            except OSError:
-                assert self.process.poll() is None, f"fake host exited with {self.process.returncode}"
+
+@contextmanager
+def fake_host(owner="user"):
+    global URL
+    with TemporaryDirectory() as local:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        env = {**os.environ, "LOCALAPPDATA": local, "SVMCP_PORT": str(port)}
+        env.pop("SVMCP_OWNER", None)  # 默认值也要测，不继承调用者的设置。
+        if owner == "agent":
+            env["SVMCP_OWNER"] = owner
+        process = subprocess.Popen([str(ROOT / "build" / "synthv-studio.exe"), str(ROOT / "dwmapi.dll")], env=env)
+        registration = Path(local) / "sv2-mcp" / "instances" / f"{process.pid}.json"
+        try:
+            for _ in range(50):
+                if registration.exists():
+                    break
+                assert process.poll() is None, f"fake host exited with {process.returncode}"
                 time.sleep(0.1)
-        raise AssertionError("server did not start")
+            else:
+                raise AssertionError(f"fake host did not register at {registration}")
+            entry = json.loads(registration.read_text(encoding="utf-8"))
+            assert entry["pid"] == process.pid and entry["port"] == port and entry["owner"] == owner, entry
+            assert isinstance(entry["startedAt"], int) and entry["startedAt"] > 0, entry
+            URL = f"http://127.0.0.1:{port}/mcp"
+            yield process
+        finally:
+            URL = ""
+            if process.poll() is None:
+                request_fake_exit(process.pid)
+            code = process.wait(timeout=5)
+            assert code == 0, f"fake host exited with {code}"
+            assert not registration.exists(), registration
 
-    def __exit__(self, *_):
-        self.process.terminate()
-        self.process.wait(timeout=5)
 
-
-def check_protocol(host):
+def check_protocol(host, owner="user"):
     status, reply = post({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                           "params": {"protocolVersion": "2025-03-26"}})
     assert status == 200 and reply is not None and reply["id"] == 1
-    assert reply["result"]["protocolVersion"] == "2025-03-26"
-    assert "tools" in reply["result"]["capabilities"]
+    initialized = reply["result"]
+    assert initialized["protocolVersion"] == "2025-03-26"
+    assert "tools" in initialized["capabilities"]
+    instructions = initialized["instructions"]
+    assert isinstance(instructions, str) and instructions.strip() and len(instructions) < 4096, instructions
 
     assert post({"jsonrpc": "2.0", "method": "notifications/initialized"}) == (202, None)
     assert post({"jsonrpc": "2.0", "id": "p", "method": "ping"})[1] == {"jsonrpc": "2.0", "id": "p", "result": {}}
@@ -74,6 +119,8 @@ def check_protocol(host):
     assert result["isError"] is False
     info = json.loads(result["content"][0]["text"])
     assert info["pid"] == host.pid
+    assert info["port"] == urlsplit(URL).port, info
+    assert info["owner"] == owner, info
     assert info["uiThreadId"] > 0
     assert info["project"] is None, info
     assert "window" in info
@@ -89,16 +136,73 @@ def check_protocol(host):
     assert status_of(lambda: post({"jsonrpc": "2.0", "id": 6, "method": "ping"},
                                   {"Origin": "http://evil.example"})) == 403
     assert status_of(lambda: urllib.request.urlopen(URL, timeout=5).status) == 405
+    return initialized
+
+
+def check_snapshot(initialized, tools):
+    path = ROOT.parent / "tools" / "sv_mcp_snapshot.json"
+    regenerate = f"Regenerate the snapshot with python -X utf8 tools/sv_mcp_proxy.py --write-snapshot --url {URL}"
+    try:
+        snapshot = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise AssertionError(regenerate) from error
+    assert snapshot == {
+        "serverInfo": initialized["serverInfo"],
+        "instructions": initialized["instructions"],
+        "tools": tools,
+    }, regenerate
+
+
+def check_annotations(tools):
+    read_only = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True}
+    edit = {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False}
+    assign = {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True}
+    add_track = {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False}
+    expected = {
+        "sv_host_info": ("Host info", read_only),
+        "sv_project_overview": ("Project overview", read_only),
+        "sv_check_project": ("Check project", read_only),
+        "sv_eval": ("Run Lua", edit),
+        "sv_list_singers": ("List singers", read_only),
+        "sv_set_singer": ("Set singer", assign),
+        "sv_vocal_mode_inheritance": ("Vocal mode inheritance", assign),
+        "sv_extract_notes": ("Extract notes from audio", add_track),
+        "sv_phoneme_timing": ("Phoneme timing", read_only),
+        "sv_save_project": ("Save project", edit),
+        "sv_add_audio_track": ("Add audio track", add_track),
+        "sv_open_project": ("Open project", edit),
+        "sv_render": ("Render audio", edit),
+    }
+    assert [tool["name"] for tool in tools] == list(expected)
+    for tool in tools:
+        title, hints = expected[tool["name"]]
+        annotations = tool["annotations"]
+        assert set(annotations) == {"title", "openWorldHint", *hints}, tool
+        assert annotations["title"] == title and annotations["openWorldHint"] is False, tool
+        for key, value in hints.items():
+            assert annotations[key] is value, (tool, key)
 
 
 def check_eval():
     wrong_host = "This host build is not the verified"
-    bad_source = 'Invalid arguments: expected "source"'
+    bad_input = 'Invalid arguments: expected either "source" (Lua text) or "file"'
+    bad_source = 'Invalid arguments: "source" must be a string without NUL characters.'
+    bad_file = 'Invalid arguments: "file" must be a non-empty path without NUL characters.'
+    relative = 'Invalid arguments: "file" must be an absolute path'
     bad_args = 'Invalid arguments: "args" must be an object'
     cases = [
+        ({}, bad_input),
+        ({"source": "return 7", "file": "C:/test.lua"}, bad_input),
+        ({"source": "return 7", "extra": 1}, bad_input),
+        ({"source": "return 7", "args": {}, "extra": 1}, bad_input),
         ({"source": 7}, bad_source),
-        ({"source": "return 7", "extra": 1}, bad_source),
-        ({"source": "return 7", "args": {}, "extra": 1}, bad_source),
+        ({"source": "return 7\0"}, bad_source),
+        ({"file": 7}, bad_file),
+        ({"file": ""}, bad_file),
+        ({"file": "C:/test\0.lua"}, bad_file),
+        ({"file": "test.lua"}, relative),
+        ({"file": "C:test.lua"}, relative),
+        ({"file": "C:/test.lua", "args": []}, bad_args),
         ({"source": "return 7", "args": []}, bad_args),
         ({"source": "return 7", "args": "text"}, bad_args),
         ({"source": "return 7", "args": 1}, bad_args),
@@ -107,10 +211,31 @@ def check_eval():
         ({"source": "return type(SVMCP.setVocalModeInherited)"}, wrong_host),
         ({"source": "return SVMCP.args", "args": {"list": [1, None, True]}}, wrong_host),
     ]
-    for arguments, reason in cases:
+
+    def expect_error(arguments, reason):
         result = call("sv_eval", arguments)["result"]
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
         assert result["content"][0]["text"].startswith(reason), (arguments, result)
+
+    for arguments, reason in cases:
+        expect_error(arguments, reason)
+
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "调声.lua"
+        script = {"file": str(path)}
+        expect_error(script, '"file" could not be opened;')
+        path.write_bytes(b"return 7\0")
+        expect_error(script, '"file" contains NUL bytes;')
+        path.write_text("return SVMCP.args", encoding="utf-8-sig")
+        expect_error({**script, "args": {"n": 7}}, wrong_host)
+        expect_error({"file": path.as_posix()}, wrong_host)
+        # 用本地扩展路径覆盖双反斜杠前缀，不访问网络共享。
+        expect_error({"file": rf"\\?\{path}"}, wrong_host)
+        path.write_bytes(b" " * (16 * 1024 * 1024))
+        expect_error(script, wrong_host)
+        with path.open("ab") as stream:
+            stream.write(b" ")
+        expect_error(script, '"file" is larger than 16 MiB.')
 
 
 def check_vocal_mode_inheritance():
@@ -287,9 +412,10 @@ def check_open_project():
 
 def check_render():
     bad_object = ('Invalid arguments: expected an object with "action" and, for "start", optional '
-                  '"overwrite", "destination", "filename", "mixdown", "tracks", "range", '
+                  '"wait", "overwrite", "destination", "filename", "mixdown", "tracks", "range", '
                   '"channels", "sampleRate" and "bitDepth".')
     bad_action = 'Invalid arguments: "action" must be "start", "status", "wait", "waitSynthesis" or "abort".'
+    bad_wait = 'Invalid arguments: "wait" is a boolean and only goes with action "start".'
     bad_overwrite = 'Invalid arguments: "overwrite" is a boolean and only goes with action "start".'
     bad_destination = 'Invalid arguments: "destination" is a folder path'
     bad_filename = 'Invalid arguments: "filename" is a file name without folder or extension'
@@ -334,10 +460,14 @@ def check_render():
         ({"action": "start", "tracks": ["A", "B", "A"]}, 'Invalid arguments: "tracks" names the same track twice.'),
         ({"action": "start", "tracks": max_tracks + ["extra"]}, bad_tracks),
     ]
+    for value in (None, 1, "true"):
+        cases.append(({"action": "start", "wait": value}, bad_wait))
     for value in ("1,2", [1], [0, 1, 2], ["1", 2], [1, "2"], [False, 1], [-1, 1], [1, 1], [2, 1], [0, 86401]):
         cases.append(({"action": "start", "range": value}, bad_range))
     for action in ("status", "wait", "abort"):
         cases.extend([
+            ({"action": action, "wait": True}, bad_wait),
+            ({"action": action, "wait": False}, bad_wait),
             ({"action": action, "destination": destination}, bad_destination),
             ({"action": action, "filename": filename}, bad_filename),
             ({"action": action, "mixdown": False}, bad_mixdown),
@@ -360,13 +490,15 @@ def check_render():
         cases.extend(({"action": "start", field: value}, wrong_host) for value in valid)
     for value in (None, 0, -1, 301, True, "3", 1.5):
         cases.append(({"action": "waitSynthesis", "timeoutSeconds": value}, "Invalid arguments: timeoutSeconds must be an integer"))
-    for option in ("overwrite", "range", "filename", "extra"):
+    for option in ("wait", "overwrite", "range", "filename", "extra"):
         cases.append(({"action": "waitSynthesis", option: False}, "Invalid arguments: waitSynthesis accepts only"))
     for action in ("start", "status", "abort", "wait"):
         cases.append(({"action": action, "timeoutSeconds": 15}, bad_object))
     cases.extend(({"action": "waitSynthesis", "timeoutSeconds": n}, wrong_host) for n in (1, 300))
     cases.append(({"action": "start", "overwrite": True}, wrong_host))
     cases.extend([
+        ({"action": "start", "wait": False}, wrong_host),
+        ({"action": "start", "wait": True, "range": [0.5, 1.5]}, wrong_host),
         ({"action": "start", "destination": destination, "filename": filename}, wrong_host),
         ({"action": "start", "destination": max_destination}, wrong_host),
         ({"action": "start", "filename": max_filename}, wrong_host),
@@ -382,15 +514,11 @@ def check_render():
 
 def main():
     subprocess.run([str(ROOT / "build" / "test_synth_wait.exe")], check=True)
-    with FakeHost() as host:
-        check_protocol(host)
+    with fake_host() as host:
+        initialized = check_protocol(host)
         tools = list_tools()
-        assert [tool["name"] for tool in tools] == [
-            "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
-            "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
-            "sv_extract_notes", "sv_phoneme_timing",
-            "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
-        ]
+        check_snapshot(initialized, tools)
+        check_annotations(tools)
         eval_description = next(tool["description"] for tool in tools if tool["name"] == "sv_eval")
         assert "limited to tuning" in eval_description, eval_description
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
@@ -401,8 +529,7 @@ def main():
         }
         assert schemas["sv_eval"] == {
             "type": "object",
-            "properties": {"source": {"type": "string"}, "args": {"type": "object"}},
-            "required": ["source"],
+            "properties": {"source": {"type": "string"}, "file": {"type": "string"}, "args": {"type": "object"}},
             "additionalProperties": False,
         }
         assert schemas["sv_vocal_mode_inheritance"] == {
@@ -475,6 +602,7 @@ def main():
             "properties": {
                 "action": {"type": "string", "enum": ["start", "status", "wait", "waitSynthesis", "abort"]},
                 "timeoutSeconds": {"type": "integer", "minimum": 1, "maximum": 300},
+                "wait": {"type": "boolean"},
                 "channels": {"type": "integer", "enum": [1, 2]},
                 "sampleRate": {"type": "integer", "enum": [44100, 48000, 96000]},
                 "bitDepth": {"type": "integer", "enum": [16, 24, 32]},
@@ -512,6 +640,8 @@ def main():
         check_open_project()
         check_render()
         assert host.poll() is None
+    with fake_host(owner="agent") as host:
+        check_protocol(host, owner="agent")
     print("mcp offline check: passed")
 
 

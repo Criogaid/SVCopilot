@@ -9,14 +9,14 @@
 | `sv_host_info` | 只读，返回宿主进程 PID、UI 线程 ID、路径、版本、基址、窗口状态和工程文件名、未保存标记 |
 | `sv_project_overview` | 只读，返回当前工程文件名、各轨道名称、显示顺序、分组数、音符数及音频轨的实际路径和文件是否存在 |
 | `sv_check_project` | 只读，按 `docs/sv-tuning-guide.md` 的自检清单检查工程，返回 warning / info 级发现（块重叠、音符落在块外、块从第 0 拍开始、设了组级声线却仍继承、有音符却没有歌手、音频文件缺失或无法核实等；一组多句时给出断句位置） |
-| `sv_eval` | 在宿主 UI 线程执行官方 `SV.*` Lua 脚本，返回值自动编码为 JSON。脚本只看得到调音相关的方法，混音台增益/声像/效果器、播放控制、视图导航、对话框与剪贴板被隐藏（见 `server/README.md`）。可选的 `args` 对象在脚本里是 `SVMCP.args`，同一份脚本换参数即可复用。脚本内另有 `SVMCP` 辅助函数：JSON 文件读写、按名字找轨道/组、读写声线继承、按工程零点对齐的计算音高采样 `pitchFrames`、时间换算（见 `docs/sv-lua-api.md`） |
+| `sv_eval` | 在宿主 UI 线程执行官方 `SV.*` Lua 脚本，返回值自动编码为 JSON。脚本只看得到调音相关的方法，混音台增益/声像/效果器、播放控制、视图导航、对话框与剪贴板被隐藏（见 `server/README.md`）。可用 `file`（绝对路径的 UTF-8 `.lua` 文件）代替 `source`，可选的 `args` 对象在脚本里是 `SVMCP.args`，同一份脚本换参数即可复用。调用了不存在或被隐藏的方法时，报错附上名字相近的可用方法。脚本内另有 `SVMCP` 辅助函数：JSON 文件读写、按名字找轨道/组、读写声线继承、按工程零点对齐的计算音高采样 `pitchFrames`、时间换算（见 `docs/sv-lua-api.md`） |
 | `sv_list_singers` | 只读，列出本机已安装的歌手声库（含每个声库支持的声线模式名 `vocalModes`）以及当前工程各轨道绑定的声库。`catalog` 为 `ready` 表示列表可读且至少有一个声库就绪：宿主刚启动的几秒内可能是 `scanning`/`busy`/`empty`，此时重试；`notReady` 为因数据库未就绪而暂未列出的声库数，大于 0 时要找的歌手可能稍后才出现 |
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
 | `sv_phoneme_timing` | 只读，单组或按 `groups` 批量读取 1–256 个组引用（合计最多 1,048,576 个音符），按请求顺序返回每个音符的音素在合成后的实际起止时间（秒，工程时间轴；即钢琴窗音素时长视图显示的边界，Lua 只给音素名不给时间）。还没算完的音符 `phonemes` 为 `null`，`pending` 计数；等到 `computed` 为 true、`pending` 为 0 再用，改动后重读 |
 | `sv_vocal_mode_inheritance` | 读取或设置分组是否继承轨道声线模式（`vocalModeInherited`，Lua 无法读写；支持撤销）。`sv_eval` 脚本内可直接调用 `SVMCP.setVocalModeInherited(ref, inherited)`，并入脚本的撤销记录；`SVMCP.getVocalModeInherited(ref)` 读取 |
 | `sv_save_project` | 用宿主自己的“保存”保存当前工程（Lua 无法保存）。不带 `path` 存回当前文件；带绝对 `.svp` 路径则另存并切换到新文件，覆盖其他已有文件需 `overwrite=true`。跨目录另存时重算相对音频路径，仍引用原素材，不复制音频。临时更改声道数导出时请先等 `sv_render` 返回 `idle` |
 | `sv_open_project` | 用宿主自己的“打开最近文件”打开另一个 `.svp` 工程替换当前工程（Lua 无法打开工程）。打开前先等宿主把当前工程合成完（最多 180 秒，超时报错）：合成中途换工程，改过的组可能在新工程的导出里留着旧音频。当前工程有未保存修改时拒绝，除非 `discardChanges=true`；宿主询问“短暂停顿间隙或重叠音符过多，是否清理”时由 `noteCleanup` 代答：默认 `keep`（不动，等同“我会手动处理”），`clean` 交给宿主自动清理（工程随后算未保存），`ask` 照旧弹框；其他询问（如 SV1 格式转换）最多等 60 秒由用户在宿主窗口作答，宿主另有窗口未关时拒绝调用；SV1 转换丢掉的轨道声线设置以 `lostTrackVoices` 返回 |
-| `sv_render` | 用宿主 Render 面板的“导出到文件”按工程里存的渲染设置（导出目录、文件名、格式、导出哪些轨或混音）导出音频（Lua 无法渲染）。`start` 立即返回将写出的文件，已有同名文件时须 `overwrite=true`；`start` 可用 `mixdown`、`tracks` 指定本次导出的混音和分轨，用 `channels`（1 或 2）、`sampleRate`（44100、48000、96000）、`bitDepth`（16、24、32）临时指定格式。临时声道数生效时 `sv_save_project` 会拒绝保存，手动保存也请等到导出结束；`status` 返回进度和待合成任务数 `synthesisJobs`，`waitSynthesis` 单独等待合成任务连续 500 毫秒为零，无需导出，`wait` 等到导出结束（最多 300 秒），`abort` 中止。`start` 可带 `destination`（已存在的绝对目录）与 `filename`（不含目录和扩展名），先改写工程的导出目录与文件名（与在面板里填写相同，随工程保存）；工程没设导出目录且未传 `destination` 时报错。`start` 可带 `range: [起, 止]`（秒，工程时间轴）只导出这一段，裁到内容结尾，比整首快得多，适合局部 A/B |
+| `sv_render` | 用宿主 Render 面板的“导出到文件”按工程里存的渲染设置（导出目录、文件名、格式、导出哪些轨或混音）导出音频（Lua 无法渲染）。`start` 立即返回将写出的文件，已有同名文件时须 `overwrite=true`；`start` 可用 `mixdown`、`tracks` 指定本次导出的混音和分轨，用 `channels`（1 或 2）、`sampleRate`（44100、48000、96000）、`bitDepth`（16、24、32）临时指定格式。临时声道数生效时 `sv_save_project` 会拒绝保存，手动保存也请等到导出结束；`status` 返回进度和待合成任务数 `synthesisJobs`，`waitSynthesis` 单独等待合成任务连续 500 毫秒为零，无需导出，`wait` 等到导出结束（最多 300 秒），`start` 带 `wait=true` 则一次调用导出完并在结果里附上 `status`，`abort` 中止。`start` 可带 `destination`（已存在的绝对目录）与 `filename`（不含目录和扩展名），先改写工程的导出目录与文件名（与在面板里填写相同，随工程保存）；工程没设导出目录且未传 `destination` 时报错。`start` 可带 `range: [起, 止]`（秒，工程时间轴）只导出这一段，裁到内容结尾，比整首快得多，适合局部 A/B |
 | `sv_add_audio_track` | 用宿主自己的“导入音频”把音频文件（如伴奏）加为末尾的新音频轨，一步撤销（Lua 无法新建音频轨）。音频从工程开头开始，之后用 `sv_eval` 移动主引用的 `setTimeOffset` |
 | `sv_extract_notes` | 用宿主自己的 Voice-to-MIDI（编辑 > 从音频提取音符）把一条音频轨里的歌声转成音符（Lua 无法调用）。参数对应宿主“Voice-to-MIDI Conversion”对话框：`language`（auto/japanese/english/mandarin）、`sensitivity`（音符检测灵敏度 0–100，默认 80）、`roundPitch`、`lyrics`；“把音高转移到音符上”和多线程沿用对话框上次保存的设置。宿主转换期间窗口忙（4.5 分钟的人声约 45 秒），完成后在末尾新增一条轨，组名取自音频文件名。宿主放置音符时忽略音频轨的时间偏移，工具会把新组按该偏移后移（另一步撤销）。输入用干净的分离人声；《无限灰》实测音高半音内命中 64%（另有 8% 差八度），节奏跟随演唱而非网格，适合作参考 |
 
@@ -32,18 +32,22 @@
    ```
 
 2. 关闭现有 SynthV 后，将 `server/dwmapi.dll` 复制到 `synthv-studio.exe` 同目录，再启动 Synthesizer V Studio 2 Pro。
-3. 在支持 Streamable HTTP 的 AI 客户端中直接配置 MCP URL：
+3. 让 AI 客户端以 stdio 方式运行代理 `python -X utf8 <仓库>/tools/sv_mcp_proxy.py`（仓库根目录的 `.mcp.json` 已为 Claude Code 配好）。代理在宿主关闭时仍列出工具，宿主启动或重启后无需重连，长调用也不受 HTTP 5 分钟空闲超时影响。也可以直接配置 Streamable HTTP 地址：
 
    ```text
    http://127.0.0.1:28765/mcp
    ```
 
+   本机可同时运行多个 SV2：每个监听 28765 起的空闲端口。代理只有一个宿主时自动连它；有多个时用代理的 `sv_instances` 列出、`sv_select_instance` 选定（类似 `adb devices` / `adb -s`）。宿主只能正常退出，强关会丢失在线授权、需要重新登录。
+
+   接入方式、工具注解与各工具的完整说明见 [docs/mcp-tools.md](docs/mcp-tools.md)。
+
 ## 宿主试验与窗口核对
 
 从仓库根目录运行，均使用 Python 标准库。
 
-- 试验未知的参数写法时先退出调音会话，再运行 `python -X utf8 -m tools.probe tools/tests/probe_smoke.lua`。将示例路径换成要试的 Lua 文件。程序拒绝接管已运行的宿主，只在自己启动的空白工程内执行一次，然后结束该进程。它隔离的是宿主进程，Lua 仍有本机文件权限，只运行可信脚本。
-- 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
+- 试验未知的参数写法时运行 `python -X utf8 -m tools.probe tools/tests/probe_smoke.lua`，将示例路径换成要试的 Lua 文件。程序另起一个宿主（可与正在调音的宿主并存），只在这个空白工程内执行一次，然后让它正常退出。它隔离的是宿主进程，Lua 仍有本机文件权限，只运行可信脚本。
+- 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用；有多个宿主时加 `--pid`。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
 - 运行离线检查用 `python -X utf8 -m unittest discover -s tools/tests`。
 
 ## 按乐句核对调音

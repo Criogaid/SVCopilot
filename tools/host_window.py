@@ -87,8 +87,11 @@ def snapshot(path: Path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("png", type=Path, help="新 PNG 文件，已有文件不会被覆盖")
+    parser.add_argument("--pid", type=int, help="要截图的宿主 pid（sv_instances 列出）；只有一个宿主时可省略")
+    options = parser.parse_args()
     try:
-        result = snapshot(parser.parse_args().png)
+        host.use_instance(options.pid)
+        result = snapshot(options.png)
     except (OSError, RuntimeError) as error:
         parser.exit(1, f"{error}\n")
     print(json.dumps(result, ensure_ascii=False))

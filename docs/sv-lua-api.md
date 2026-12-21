@@ -5,6 +5,7 @@ Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through 
 ## Execution Contract
 
 - `sv_eval` runs Lua synchronously on the SynthV UI thread with a tuning-only `SV` global: notes, lyrics, phonemes, pitch controls, parameter curves, group voice settings, tracks, groups, tempo, selection and computed pitch/phonemes. Other host methods are absent from objects (`obj.method == nil`), and `debug`, `package` and `require` are not available.
+- Pass the script as `source`, or as `file`: the absolute path of a UTF-8 `.lua` file, so a saved script runs without pasting it. Combine either with `args`.
 - Return JSON-encodable Lua values only: `nil`, `boolean`, finite `number`, valid UTF-8 `string`, sequential array tables, or string-keyed object tables (max nesting depth 32; `NaN` / `±inf` become `null`).
 - The script environment is torn down as soon as `sv_eval` returns. Do not use `SV:setTimeout` or `*Async` callbacks.
 - Before modifying the project, call `SV:getProject():newUndoRecord()` once so the entire edit is one undo step.

@@ -587,6 +587,48 @@ local function install_filter()
   debug, require, package, dofile, loadfile = nil, nil, nil, nil, nil
 end
 
+-- 过滤开启时，“调用了不存在的方法”这类报错后面附上白名单里名字相近的方法。
+-- 只从 ALLOWED 里挑，不会透露被隐藏的方法名；隐藏的方法读出来仍然是 nil。
+local function edit_distance(a, b)
+  local previous = {}
+  for j = 0, #b do previous[j] = j end
+  for i = 1, #a do
+    local current = { [0] = i }
+    for j = 1, #b do
+      local cost = a:sub(i, i) == b:sub(j, j) and 0 or 1
+      current[j] = math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+    end
+    previous = current
+  end
+  return previous[#b]
+end
+
+local function with_method_hint(message)
+  local text = tostring(message)
+  if not FILTER then return text end
+  local name = text:match("attempt to call a nil value %(method '([%w_]+)'%)")
+    or text:match("attempt to call a nil value %(field '([%w_]+)'%)")
+  if not name then return text end
+  local wanted, limit = name:lower(), math.max(2, #name // 4)
+  local scored = {}
+  for candidate in pairs(ALLOWED) do
+    local lower = candidate:lower()
+    local distance = edit_distance(wanted, lower)
+    if #wanted >= 4 and #lower >= 4 and (lower:find(wanted, 1, true) or wanted:find(lower, 1, true)) then
+      distance = math.min(distance, 1)
+    end
+    if distance <= limit then scored[#scored + 1] = { candidate, distance } end
+  end
+  table.sort(scored, function(x, y) return x[2] < y[2] or (x[2] == y[2] and x[1] < y[1]) end)
+  local names = {}
+  for i = 1, math.min(#scored, 5) do names[i] = scored[i][1] end
+  if #names == 0 then
+    return text .. " (" .. name .. " is not available in sv_eval; docs/sv-lua-api.md lists the methods it offers)"
+  end
+  return text .. " (" .. name .. " is not available in sv_eval; methods with similar names: "
+    .. table.concat(names, ", ") .. ")"
+end
+
 local ok, text
 local args_ok, args = true, nil
 if ARGS then args_ok, args = pcall(decode, ARGS, "sv_eval args") end
@@ -616,7 +658,7 @@ else
       end
     end
   else
-    ok, text = false, outcome[2]
+    ok, text = false, with_method_hint(outcome[2])
   end
 end
 

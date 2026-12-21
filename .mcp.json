@@ -1,8 +1,9 @@
 {
   "mcpServers": {
     "sv2": {
-      "type": "http",
-      "url": "http://127.0.0.1:28765/mcp"
+      "type": "stdio",
+      "command": "python",
+      "args": ["-X", "utf8", "${CLAUDE_PROJECT_DIR:-.}/tools/sv_mcp_proxy.py"]
     }
   }
 }

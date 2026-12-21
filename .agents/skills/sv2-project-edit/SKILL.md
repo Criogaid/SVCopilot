@@ -7,7 +7,7 @@ description: Use when inspecting or changing an existing SynthV project through 
 
 只读任务交付定位结果或修改预览。获准编辑时交付变更范围、原值和新值、回读与保存结果。保留当前歌曲及未授权的轨道。新建工程交给[建谱](../sv2-project-build/SKILL.md)。
 
-1. **确认对象。** 用 `sv_host_info` 核对本次专用宿主的 PID、工程文件名和未保存标记。窗口为 null、不可用、有其他窗口、上次异常退出或界面状态不明时按 [AGENTS.md](../../../AGENTS.md) 查看宿主截图。窗口 enabled 也可能有内嵌询问。保留恢复选择。已有用户会话时用快照做离线工作。
+1. **确认对象。** 用 `sv_host_info` 核对目标宿主的 PID、`owner`、工程文件名和未保存标记；有多个宿主时先用 `sv_instances` 和 `sv_select_instance` 选定用户所说的那个。用户打开的宿主（`owner: user`）可以直接编辑和保存，但不关闭它。窗口为 null、不可用、有其他窗口、上次异常退出或界面状态不明时按 [AGENTS.md](../../../AGENTS.md) 查看宿主截图。窗口 enabled 也可能有内嵌询问。保留恢复选择。需要隔离的试验另起专用宿主，不要在用户的工程里试。
 2. **限定范围。** 从 `sv_project_overview` 和 `sv_check_project` 找轨道、丢失音频、重叠和未绑定声库。先取目标和邻音，只在需要时取全轨音高。轨道数组顺序用于索引，`displayOrder` 用于视觉位置。按[Lua 速查](../../../docs/sv-lua-api.md)核对坐标、语言和引用。写前备好基线，用新路径另存工作副本，记录其实际路径。
 3. **先预览。** [notes.lua](scripts/notes.lua) 每批只改一个字段。用本地文件的原文作 `sv_eval.source`，将下面这样的请求作为 `args`。同名组用 `id` 和 `offset`（组 UUID、工程 blick 偏移）区分。主组、共享组、重复目标和超出引用裁剪范围的音符会被拒绝。索引从 1 开始，`pitch` 指组内 MIDI。先看每个目标的当前歌词、音高、时长、邻音、覆盖和预期改值。
 4. **写入和验证。** 编辑意图已明确且预览符合要求时，同一请求加 `apply=true` 和 `expected=上次完整返回对象`。整个批次核对完才开一步撤销。遇到目标变动，重新定位并复算，别只替换 expected。成功后调用 `sv_render` 的 `waitSynthesis`，复查实际唱音、邻音及相关分轨，另存工作副本并重开核对。仅做预览时到第 3 步停止。

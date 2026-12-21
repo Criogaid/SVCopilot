@@ -1,0 +1,450 @@
+{
+ "serverInfo": {
+  "name": "sv-mcp",
+  "version": "0.1.0"
+ },
+ "instructions": "Tune vocals in the Synthesizer V Studio 2 Pro project open in this host, with sv_eval (Lua inside the host) and the native tools.\n- Coordinates: note onsets, pitch controls and curve points are group-local blicks; project time = local + NoteGroupReference:getTimeOffset(). Lua indices are 1-based. SV.QUARTER = 705600000 blicks.\n- Call SV:getProject():newUndoRecord() once before editing, so each call is one undo step. Never add notes to a track's main group: create a NoteGroup, addNoteGroup it and attach a NoteGroupReference.\n- Find tracks and groups by name or UUID (SVMCP.track, SVMCP.group, SVMCP.refs); do not reuse indices across edits.\n- sv_eval exposes only the tuning API; mixer settings, playback control, views and dialogs are absent. Keep reusable scripts in .lua files and run them with sv_eval file plus args.\n- After edits run sv_render waitSynthesis before reading computed pitch or sv_phoneme_timing. To listen, export with sv_render start (range, tracks, wait=true).\n- Save only with sv_save_project. Reference: docs/sv-lua-api.md and docs/mcp-tools.md in the SV2 repository.",
+ "tools": [
+  {
+   "name": "sv_host_info",
+   "description": "Report the Synthesizer V host process this server runs inside: pid, UI thread id, executable path, product version, image base, port, owner (\"user\" if the user opened this host, \"agent\" if a tool started it), window {enabled,minimized,otherWindows (count)} and project {fileName,modified}. Unknown window or project is null. Inline dialogs may not be detected. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Host info",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_project_overview",
+   "description": "Read the project open in Synthesizer V: its file name and, for each track, the name and the number of groups and notes, displayOrder (1-based), instrumental and, for audio tracks, resolved audioPath and audioExists (null if unknown). Tracks stay in 1-based project index order. Read-only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Project overview",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_check_project",
+   "description": "Check the open project against the tuning guide's self-check list. Returns findings with severity warning (missing or unverified audio files, overlapping groups, notes outside their group's range, ranges left at beat 0, own vocal modes that still inherit the track's, notes without a singer) or info (several phrases in one group, notes in a main group, vocal-mode values, non-zero pan, default names, pitchDelta use). Read-only. Details: docs/mcp-tools.md.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Check project",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_eval",
+   "description": "Run Lua inside Synthesizer V's script engine and return the script's return value as JSON. Pass source (Lua text) or file (absolute path of a UTF-8 .lua file), and optionally args, an object the script reads as SVMCP.args. The SV API is limited to tuning: notes, lyrics, phonemes, pitch controls, parameter curves, group voice settings, tracks, groups, tempo, selection and computed pitch/phonemes; the mixer only reports isMuted/isSolo and playback only getStatus/getPlayhead. The script can modify the project and read or write files. Do not use SV:setTimeout or *Async callbacks. SVMCP helpers: readJson/writeJson, track/group/refs/indexOf, setVocalModeInherited/getVocalModeInherited, pitchFrames, beats/toBeats/toSeconds/fromSeconds. See docs/sv-lua-api.md.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string"
+     },
+     "file": {
+      "type": "string"
+     },
+     "args": {
+      "type": "object"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Run Lua",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_list_singers",
+   "description": "List installed voicebanks with the vocal-mode names each supports (the valid keys of setVoice vocalModeParams) and each track's bound database. Read-only. Rely on installed only when catalog is \"ready\": right after the host starts it can be scanning, busy or empty, and notReady above 0 means more voicebanks are still loading, so retry for a few seconds.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List singers",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_set_singer",
+   "description": "Change the singer (voice database) on a 1-based trackIndex (and optional 1-based groupIndex, default 1 = main group) with undo support. Pass singer=\"\" on an extra group to clear its override and inherit the track's main singer. Optionally set languageOverride (e.g. \"mandarin\", \"english\", \"japanese\", or \"\").",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trackIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "singer": {
+      "type": "string"
+     },
+     "groupIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "languageOverride": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "trackIndex",
+     "singer"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Set singer",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_vocal_mode_inheritance",
+   "description": "Read or set whether groups inherit the track's vocal modes (vocalModeInherited). Group-level vocalModeParams take effect only when it is false, and Lua cannot see the flag. trackIndex alone lists the track's groups (groupIndex 1-based, 1 = main group, same order as Track:getGroupReference); add groupIndex to read one group, and inherited to set it as one undo step. Inside sv_eval, use SVMCP.setVocalModeInherited.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trackIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "groupIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "inherited": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "trackIndex"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Vocal mode inheritance",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_extract_notes",
+   "description": "Transcribe the singing in an audio track into notes with Synthesizer V's Voice-to-MIDI (Edit > Extract Notes from Audio). trackIndex is the 1-based audio track; a clean vocal stem gives usable notes. language auto (default), japanese, english or mandarin; sensitivity 0-100 (default 80); roundPitch and lyrics (default false). The host adds a new track and this tool moves its groups to the audio's offset. The host is busy meanwhile (about 45 s for a 4.5-minute stem); timeoutSeconds defaults to 600. Returns {tracks:[{trackIndex, trackName, groups:[{name, notes, offsetSeconds}]}], audioOffsetSeconds}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trackIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "japanese",
+       "english",
+       "mandarin"
+      ]
+     },
+     "sensitivity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "roundPitch": {
+      "type": "boolean"
+     },
+     "lyrics": {
+      "type": "boolean"
+     },
+     "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600
+     }
+    },
+    "required": [
+     "trackIndex"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Extract notes from audio",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_phoneme_timing",
+   "description": "Read where each phoneme starts and ends as Synthesizer V synthesized it (the piano roll's phoneme timing view); Lua gives phonemes without timing. Read-only. Pass trackIndex and optional groupIndex (1-based, default 1 = main group), or groups alone: 1..256 {trackIndex, groupIndex} targets in one call. Each note has onset and duration (group-local blicks), start and end (project seconds) and phonemes [{symbol, start, end}] in seconds. phonemes is null for a note not computed yet, counted in pending; retry until computed is true and pending is 0. After edits run sv_render waitSynthesis first. Only each note's first syllable is covered. Details: docs/mcp-tools.md.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trackIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+     },
+     "groupIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+     },
+     "groups": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+       "type": "object",
+       "properties": {
+        "trackIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 4096
+        },
+        "groupIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 65536
+        }
+       },
+       "required": [
+        "trackIndex"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "if": {
+     "required": [
+      "groups"
+     ]
+    },
+    "then": {
+     "maxProperties": 1
+    },
+    "else": {
+     "required": [
+      "trackIndex"
+     ]
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Phoneme timing",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_save_project",
+   "description": "Save the open project with Synthesizer V's File > Save. Without path it saves to the project's current file. With path (absolute, ending in .svp, in an existing folder) it saves there like Save As, and replaces another existing file only with overwrite=true. Returns {path, savedAs}. Refused while an export uses a temporary channel count. Details: docs/mcp-tools.md.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "overwrite": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Save project",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_add_audio_track",
+   "description": "Import an audio file (WAV, FLAC, OGG, AIFF, MP3, ...) as a new audio track at the end of the project through File > Import Audio, as one undo step. path is absolute. The audio starts at the project start; move it with sv_eval (the new track's getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Add audio track",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_open_project",
+   "description": "Open an existing .svp file (absolute path) in place of the open project through File > Open Recent. It first waits up to 180 s for pending synthesis, and fails on unsaved changes unless discardChanges=true (save first with sv_save_project to keep them). noteCleanup answers the host's question about overlapping or nearly touching notes: \"keep\" (default), \"clean\" or \"ask\" (show the host's dialog). A question the host shows in its window (a Synthesizer V Studio 1 file, or \"ask\") waits up to 60 s for the user. Returns {path, discardedChanges}, plus noteCleanup, converted and lostTrackVoices when they apply. Details: docs/mcp-tools.md.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "discardChanges": {
+      "type": "boolean"
+     },
+     "noteCleanup": {
+      "type": "string",
+      "enum": [
+       "keep",
+       "clean",
+       "ask"
+      ]
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Open project",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_render",
+   "description": "Export audio as the Render panel's \"Export to Files\" does, with the project's render settings. action: \"start\" begins an export and returns {files, overwriting}; with wait=true it also waits up to 300 s and adds the final status. \"wait\" blocks until the export ends. \"status\" returns {state, progress, synthesisJobs, lastExport}. \"waitSynthesis\" waits for 500 ms of zero pending synthesis jobs after edits (timeoutSeconds 1-300, default 180) without exporting. \"abort\" stops an export. start options: overwrite; destination (existing absolute folder) and filename (no extension), which stay in the project; mixdown, tracks (track names, one <filename>_<track>.wav each), range [startSeconds, endSeconds] for a quick partial export, channels, sampleRate and bitDepth, for this export only. Wait for idle before saving. Details: docs/mcp-tools.md.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "status",
+       "wait",
+       "waitSynthesis",
+       "abort"
+      ]
+     },
+     "wait": {
+      "type": "boolean"
+     },
+     "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+     },
+     "channels": {
+      "type": "integer",
+      "enum": [
+       1,
+       2
+      ]
+     },
+     "sampleRate": {
+      "type": "integer",
+      "enum": [
+       44100,
+       48000,
+       96000
+      ]
+     },
+     "bitDepth": {
+      "type": "integer",
+      "enum": [
+       16,
+       24,
+       32
+      ]
+     },
+     "overwrite": {
+      "type": "boolean"
+     },
+     "destination": {
+      "type": "string"
+     },
+     "filename": {
+      "type": "string"
+     },
+     "mixdown": {
+      "type": "boolean"
+     },
+     "tracks": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 256
+     },
+     "range": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Render audio",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

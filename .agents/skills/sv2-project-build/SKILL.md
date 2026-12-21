@@ -18,7 +18,7 @@ python -X utf8 .agents/skills/sv2-project-build/scripts/project.py build .agents
 python -X utf8 .agents/skills/sv2-project-build/scripts/project.py capture output/duet.svp output/groups.json --phones output/phones.json
 ```
 
-[命令入口](scripts/project.py) 每次请求一个全新专用宿主，只关闭本次启动的进程。已有宿主时会拒绝，保留其状态；不手填 PID。已拥有独立调音会话时可直接使用下方脚本。宿主状态不明按 [AGENTS.md](../../../AGENTS.md) 检查窗口。恢复选择由用户处理。
+[命令入口](scripts/project.py) 每次另起一个全新专用宿主（可与用户已打开的宿主并存），结束时只正常关闭本次启动的进程，从不强关；不手填 PID。已拥有独立调音会话时可直接使用下方脚本。宿主状态不明按 [AGENTS.md](../../../AGENTS.md) 检查窗口。恢复选择由用户处理。
 
 ## 文件契约和已有会话
 

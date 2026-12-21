@@ -1,6 +1,8 @@
 """启动、连接和结束一个专用的 Synthesizer V 测试宿主（供调声示例与服务端实机检查使用）。
 
 只操作自己启动的那个进程：保留 Popen 句柄，按该句柄结束，从不按进程名查找或结束进程。
+本机可同时运行多个宿主，各自监听 28765 起的空闲端口（见 sv_instances.py）。start_host 启动的宿主
+登记为 owner "agent"，并把本模块的 rpc/call_tool 指向它；use_instance 改指向已在运行的某个宿主。
 """
 import csv
 import json
@@ -9,11 +11,16 @@ import subprocess
 import time
 import urllib.request
 
+try:
+    from tools import sv_instances
+except ImportError:  # tools/ 本身在 sys.path 上时
+    import sv_instances
+
 HOST_EXE = r"C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
 # 专用宿主崩溃时，DLL 把异常摘要（.txt）和小型转储（.dmp）写到这里；调用方可用 extra_env 改写或置空。
 CRASH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "crash")
 HOST_IMAGE = "synthv-studio.exe"
-MCP_URL = "http://127.0.0.1:28765/mcp"
+MCP_URL = sv_instances.url_of(28765)  # start_host / use_instance 改成目标宿主的地址
 CREATE_NO_WINDOW = 0x08000000
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
@@ -60,22 +67,32 @@ def host_processes():
 
 
 def other_host_running():
-    """是否已有宿主在运行：有 synthv-studio.exe 进程（包括没加载 MCP 服务的用户宿主），或 MCP 端口有应答。"""
-    if host_processes():
-        return True
-    try:
-        rpc("ping", timeout=2)
-        return True
-    except OSError:
-        return False
+    """是否有任何 synthv-studio.exe 在运行（包括没加载 MCP 服务的宿主）。替换 DLL 前用。"""
+    return bool(host_processes())
+
+
+def use_instance(pid=None):
+    """把 rpc/call_tool 指向一个已在运行的宿主并返回它的登记。pid 省略时要求恰好只有一个宿主。"""
+    global MCP_URL
+    live = sv_instances.live_instances()
+    if pid is not None:
+        chosen = next((item for item in live if item["pid"] == pid), None)
+    else:
+        chosen = live[0] if len(live) == 1 else None
+    if not chosen:
+        listing = ", ".join(f"pid {item['pid']} (port {item['port']}, owner {item['owner']})" for item in live)
+        raise RuntimeError(f"no running host matches pid {pid}" if pid is not None and live else
+                           "no registered Synthesizer V host is running" if not live else
+                           f"several hosts are running ({listing}); pass the pid")
+    MCP_URL = chosen["url"]
+    return chosen
 
 
 def start_host(extra_env=None, arguments=(), startup_seconds=90):
-    """启动专用宿主并等到界面线程可用。返回 (Popen, sv_host_info 结果)。"""
-    if other_host_running():
-        raise RuntimeError("a Synthesizer V host is already running or an MCP endpoint is answering; "
-                           "refusing to start another one next to a host this run did not start")
-    env = {**os.environ, "SVMCP_CRASH_DIR": CRASH_DIR, **(extra_env or {})}
+    """启动一个新的专用宿主（可与用户已打开的宿主并存），等到界面线程可用，并把 rpc/call_tool 指向它。
+    返回 (Popen, sv_host_info 结果)。"""
+    global MCP_URL
+    env = {**os.environ, "SVMCP_CRASH_DIR": CRASH_DIR, "SVMCP_OWNER": "agent", **(extra_env or {})}
     if env["SVMCP_CRASH_DIR"]:
         os.makedirs(env["SVMCP_CRASH_DIR"], exist_ok=True)
     host = subprocess.Popen([HOST_EXE, *arguments], cwd=os.path.dirname(HOST_EXE), env=env,
@@ -84,12 +101,19 @@ def start_host(extra_env=None, arguments=(), startup_seconds=90):
     while time.time() < deadline:
         if host.poll() is not None:
             raise RuntimeError(f"host exited during startup with code {host.returncode}")
+        entry = sv_instances.find(host.pid)
+        if not entry:
+            time.sleep(0.5)
+            continue
+        MCP_URL = entry["url"]
         try:
             info = call_tool("sv_host_info", timeout=40)
         except (OSError, ToolError):
             time.sleep(0.5)
             continue
         if info["pid"] != host.pid:
+            MCP_URL = sv_instances.url_of(0)  # 不让 stop_host 往别人的宿主里存工程
+            stop_host(host)
             raise RuntimeError(f"MCP endpoint belongs to pid {info['pid']}, not the started pid {host.pid}")
         return host, info
     stop_host(host)
@@ -121,14 +145,17 @@ def titled_windows(pid: int) -> list[int]:
     return [hwnd for _, hwnd in sorted(found, reverse=True)]
 
 
-def stop_host(host, close_seconds=20):
-    """结束 start_host 启动的那个进程，返回退出码。
+def stop_host(host, close_seconds=60):
+    """请 start_host 启动的那个进程正常退出，返回退出码；没有退出时返回 None 并让它继续运行。
 
     先请宿主正常退出，让它有机会写回自己的设置与登录状态：确认 MCP 端点属于该进程后，
     把工程存到临时目录下固定的 sv2-host-session-exit.svp（否则退出时宿主会询问是否保存），
     再向该进程的主窗口发送 WM_QUERYENDSESSION（系统注销时发给程序的同一条消息；宿主主窗口忽略
-    WM_CLOSE 与 SC_CLOSE，JUCE 对这条消息调用应用自己的退出流程）。宿主在 close_seconds 内没有退出
-    （例如另有询问窗口未关）时强制结束。
+    WM_CLOSE 与 SC_CLOSE，JUCE 对这条消息调用应用自己的退出流程）。
+
+    从不强制结束：强关会让宿主来不及写回在线授权，下次启动要求重新登录 Dreamtonics 账号。宿主在
+    close_seconds 内没有退出（例如另有询问窗口未关）时保留进程，在 stderr 说明，由用户在窗口里处理；
+    多个宿主可以并存，留下的进程不妨碍下一次 start_host。
     """
     if host.poll() is None:
         try:
@@ -152,20 +179,43 @@ def stop_host(host, close_seconds=20):
             except subprocess.TimeoutExpired:
                 pass
     if host.poll() is None:
-        host.terminate()
-    return host.wait(timeout=15)
+        import sys
+        print(f"host_session: pid {host.pid} did not exit within {close_seconds} s and was left running "
+              "(never force-closed, so its sign-in is kept); close it from its window", file=sys.stderr)
+        return None
+    return host.returncode
 
 
 def install_dll(local_dll):
-    """把构建出的 dwmapi.dll 复制到宿主安装目录并核对哈希。只能在没有宿主运行时调用。"""
+    """把构建出的 dwmapi.dll 装到宿主安装目录并核对哈希。
+
+    有宿主在运行时，它们加载的 DLL 不能覆盖但可以改名：先把旧文件改名为 dwmapi.dll.old-<时间>，再复制新文件。
+    正在运行的宿主继续用旧版，之后启动的宿主加载新版，不必关闭任何宿主。没被占用的旧文件顺手删掉。
+    """
     import hashlib
     import shutil
     from pathlib import Path
-    if other_host_running():
-        raise RuntimeError("a host is running; the installed DLL is locked and must not be replaced")
     target = Path(HOST_EXE).with_name("dwmapi.dll")
-    shutil.copyfile(local_dll, target)
+    aside = None
+    if target.exists() and other_host_running():
+        aside = target.with_name(f"dwmapi.dll.old-{time.strftime('%Y%m%d-%H%M%S')}")
+        os.replace(target, aside)
+    try:
+        shutil.copyfile(local_dll, target)
+    except OSError:
+        if aside is not None:
+            try:
+                target.unlink()
+            except OSError:
+                pass
+            os.replace(aside, target)  # 复制失败时把原来的 DLL 放回原处
+        raise
     digests = [hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in (local_dll, target)]
     if digests[0] != digests[1]:
         raise RuntimeError("installed DLL hash differs from the local build")
+    for stale in target.parent.glob("dwmapi.dll.old-*"):
+        try:
+            stale.unlink()
+        except OSError:
+            pass  # 仍有宿主在用
     return digests[0]

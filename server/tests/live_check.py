@@ -1,7 +1,7 @@
 """实机检查：在本脚本启动的 Synthesizer V 宿主上，通过 MCP 端点核对固定工具和 sv_eval。
 
 会安装 server/dwmapi.dll、启动并结束宿主一次。只操作自己启动的进程；写入只发生在该宿主的空白工程上。
-运行前不能有其它宿主在运行。用法：python -X utf8 server/tests/live_check.py
+可以与用户打开的宿主并存。用法：python -X utf8 server/tests/live_check.py
 """
 import json
 import math
@@ -13,10 +13,12 @@ import time
 import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools import host_session  # noqa: E402
 from tools.host_session import (  # noqa: E402
     ToolError, call_tool, host_processes, install_dll, other_host_running, rpc, start_host, stop_host,
 )
@@ -52,10 +54,6 @@ local function addGroup(name, onset, mode)
     return ref
 end
 """
-
-
-def tool_names():
-    return [tool["name"] for tool in rpc("tools/list")["result"]["tools"]]
 
 
 def eval_lua(source):
@@ -854,6 +852,10 @@ def check_svmcp_json(folder):
     args = {"a": 1, "s": "中文", "list": [1, None, True], "obj": {"x": 2}}
     assert call_tool("sv_eval", {"source": "return SVMCP.args", "args": args}) == args
     assert eval_lua("return SVMCP.args == nil") is True
+    script = folder / "参数.lua"
+    script.write_text('return {label = "参数", args = SVMCP.args}', encoding="utf-8-sig")
+    result = call_tool("sv_eval", {"file": str(script), "args": args})
+    assert result == {"label": "参数", "args": args}, result
 
     input_path = folder / "svmcp-input.json"
     output_path = folder / "svmcp-output.json"
@@ -929,6 +931,10 @@ return keys
     assert sorted(keys) == ["__ptr__", "isMemoryManaged"], keys
     error = expect_tool_error('return SV:create("TrackMixer")')
     assert error.endswith('SV:create("TrackMixer") is not available in sv_eval'), error
+    error = expect_tool_error("return SV:getProject():getTrack(1):getNam()")
+    assert "getNam is not available in sv_eval" in error, error
+    suggestions = error.partition("methods with similar names: ")[2].removesuffix(")").split(", ")
+    assert "getName" in suggestions and len(suggestions) <= 5, error
 
 
 def check_svmcp_lookup(overview):
@@ -1229,7 +1235,9 @@ def check_render(folder: Path, singer: str):
         return started["files"][0]
 
     def wait_for_export(*paths):
-        status = render_status("wait")
+        check_export(render_status("wait"), *paths)
+
+    def check_export(status, *paths):
         assert status == {
             **idle,
             "lastExport": {"files": [{"path": path, "written": True} for path in paths], "aborted": False},
@@ -1408,11 +1416,11 @@ curve:add(2 * SV.QUARTER, 0)
     assert saved_render_flags("after-stems") == before
 
     start, end = 0.5, 1.5
-    excerpt = call_tool("sv_render", {**stems, "filename": "excerpt", "range": [start, end]})
+    excerpt = call_tool("sv_render", {**stems, "filename": "excerpt", "range": [start, end], "wait": True})
     assert excerpt["range"] == {"start": start, "end": end}, excerpt
     excerpts = [render_folder / f"excerpt_{name}.wav" for name in outputs]
     assert sorted(map(Path, excerpt["files"])) == sorted(excerpts), excerpt
-    wait_for_export(*excerpt["files"])
+    check_export(excerpt["status"], *excerpt["files"])
     for full_path, excerpt_path in zip(expected, excerpts):
         check_range_audio(full_path, excerpt_path, start, end)
 
@@ -1468,7 +1476,10 @@ curve:add(2 * SV.QUARTER, 0)
 def check(host, folder):
     assert host.pid in host_processes()
     assert other_host_running() is True
-    names = tool_names()
+    tools = rpc("tools/list")["result"]["tools"]
+    for tool in tools:
+        assert isinstance(tool["annotations"], dict) and tool["annotations"], tool
+    names = [tool["name"] for tool in tools]
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
         "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
@@ -1480,6 +1491,8 @@ def check(host, folder):
     print("  overview:", overview)
     assert isinstance(overview["fileName"], str)
     info = call_tool("sv_host_info")
+    assert info["owner"] == "agent", info
+    assert info["port"] == urlsplit(host_session.MCP_URL).port, info
     assert info["project"] == {"fileName": overview["fileName"], "modified": False}, info
     assert isinstance(info["window"]["enabled"], bool) and isinstance(info["window"]["minimized"], bool), info
     assert info["window"]["otherWindows"] >= 0, info
