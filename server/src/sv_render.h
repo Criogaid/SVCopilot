@@ -27,14 +27,13 @@ typedef struct {
  * mixdown (0/1, or -1 for the project's setting) and tracks (track_count names, or track_count -1 for the project's
  * setting) choose for this export only whether the mix is written and which tracks get their own file; the
  * project's own settings are back in place when this returns.
- * range is rejected: this host has no time-range export. format overrides only this export. Channel, rate and
+ * format overrides only this export. Channel, rate and
  * depth overrides stay in the project until the export is idle (this build opens its output files when rendering
  * starts); sv_save_project refuses meanwhile.
  * Must run on UI thread.
  */
 SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
-                               const char* const* tracks, int track_count, const double* range,
-                               SvRenderFormat format);
+                               const char* const* tracks, int track_count, SvRenderFormat format);
 
 /** True while an export started with a format override has not gone idle again. UI thread only. */
 bool sv_render_channels_overridden(void);

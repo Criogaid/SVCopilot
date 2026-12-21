@@ -1,24 +1,21 @@
 /**
  * Synthesizer V Studio Pro 1.11.0b1 进程内 MCP 服务器。
- * 监听在 Flat 的引擎进程（synthv-studio.mz）和启动器（synthv-flat.exe）里启动。
- * synthv-studio.exe 也会启动监听，离线假宿主用这个进程名；原生工具只接受 1.11.0b1。
- * 保存（含换文件夹的另存）、打开工程、音频导入，以及渲染的 start/status/abort，在各自的字节核对通过后启用。
- * 另存只换工程路径，不改写音频引用。打开不代答音符清理问题。
- * 这一版没有区间导出，也没有可查询的合成任务数，status 不返回 synthesisJobs。
- * 声线里，各组引用、vocalModeInherited，以及音轨上已保存的声库，在字节核对通过后启用。
- * 已安装声库和 vocalModes 走这一版自己的库对象和版本虚表。
- * 音素时值读音符的 attributes.dur（空则用 systemAttributes.dur），按权重摊在音符区间上。
+ * 监听在 Flat 的引擎进程（synthv-studio.mz）和启动器（synthv-flat.exe，离线假宿主也用此进程名）里启动。
+ * 保存（含跨目录重定位音频引用的另存）、打开工程、音频导入，以及渲染的 start/status/wait/waitSynthesis/abort，
+ * 在各自的字节核对通过后启用。此宿主没有区间导出。
+ * 声线里，各组引用、vocalModeInherited、native vocalModeParams、音轨已保存声库、已安装声库与 vocalModes
+ * 在字节核对通过后启用。
+ * 音素时值优先读音符的显式 phonemes，为空时回落到宿主 G2P 合成结果（与 SV:getPhonemesForGroup 同源），
+ * 时长结合 systemAttributes.dur 与 attributes.dur 权重按音符区间摊开。
  * sv_host_info 读工程路径（工程 +0x118，没保存过则为空）和宿主自己的未保存判断。
- * 提取音符还没有核对，调用会拒绝。提取音高（0x3A0C）和 Instant Mode 下重置音高（0x3A06）
- * 走命令分发里已核对的编辑器对象。
- *
- * 合规说明见仓库根目录 COMPLIANCE.md：本模块只做互操作，不含任何授权或 DRM 相关代码。
+ * 提取音高（0x3A0C）和 Instant Mode 下重置音高（0x3A06）走命令分发里已核对的编辑器对象。
+ * 启动自动恢复弹窗与 JUCE AlertWindow 模态弹窗在 ui_latch_window / ui_execute 时被屏蔽，Lua 对话框函数被拦截。
  *
  * 只有三部分：
  *   1. dwmapi.dll 导出转发，让宿主照常使用系统 DWM；
  *   2. 把回调送到宿主界面线程执行；
  *   3. 127.0.0.1 上的 MCP（Streamable HTTP，单次 JSON 响应）。
- * 本文件不包含任何宿主地址；依赖宿主版本的部分都在 sv_lua.c。
+ * 本文件不包含任何宿主地址；依赖宿主版本的部分都在 sv_lua.c / sv_flat.c / sv_voice.c / sv_project.c / sv_render.c。
  */
 
 #include <winsock2.h>
@@ -45,9 +42,7 @@
 #define MCP_MAX_REQUEST_BYTES (16 * 1024 * 1024)
 #define MCP_SERVER_NAME "sv-mcp"
 #define MCP_SERVER_VERSION "0.1.0"
-/* 服务器只在这些进程里启动。引擎代码在 synthv-studio.mz 的主模块里，不在 synthv-flat.exe 里。
-   synthv-studio.exe 是离线假宿主的进程名，不是另一套宿主实现。 */
-#define HOST_EXE_SV2  L"synthv-studio.exe"
+/* 服务器只在这些进程里启动。引擎代码在 synthv-studio.mz 的主模块里，离线假宿主命名为 synthv-flat.exe。 */
 #define HOST_EXE_FLAT L"synthv-flat.exe"
 #define HOST_EXE_MZ   L"synthv-studio.mz"
 
@@ -461,50 +456,95 @@ static void project_report_on_ui(void* param) {
     }
     yyjson_mut_val* findings = yyjson_mut_obj_get(root, "findings");
     yyjson_mut_val* summary = yyjson_mut_obj_get(root, "summary");
-    yyjson_mut_val* groups = yyjson_mut_obj_remove_key(root, "modeGroups");
     yyjson_mut_val* sung = yyjson_mut_obj_remove_key(root, "sungGroups");
-    if (!findings || !summary || !yyjson_mut_is_arr(groups) || !yyjson_mut_is_arr(sung)) {
+    if (!findings || !summary || !yyjson_mut_is_arr(sung)) {
         yyjson_mut_doc_free(doc);
         return;
     }
     int64_t warnings = yyjson_mut_get_sint(yyjson_mut_obj_get(summary, "warnings"));
+    int64_t infos = yyjson_mut_get_sint(yyjson_mut_obj_get(summary, "infos"));
     bool unverified = false;
-    yyjson_mut_arr_foreach(groups, index, count, item) {
-        int track = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
-        int group = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "group"));
-        int inherited = sv_voice_read_inherited(track, group);
-        if (inherited < 0) { unverified = true; continue; }
-        if (!inherited) continue;
-        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
-        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
-        yyjson_mut_obj_add_str(doc, f, "code", "inherited_modes_ignored");
-        yyjson_mut_obj_add_int(doc, f, "track", track);
-        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
-        yyjson_mut_obj_add_int(doc, f, "group", group);
-        yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
-        yyjson_mut_obj_add_str(doc, f, "message", "the group sets its own vocal modes but still inherits the track's, so they are ignored; "
-                               "call SVMCP.setVocalModeInherited(ref, false) or sv_vocal_mode_inheritance");
-        warnings++;
-    }
     bool singers_unverified = false;
+    static const int MODE_STEPS[] = { 0, 5, 15, 20, 25, 30, 35, 50, 60, 70, 80, 100, 150 };
     yyjson_mut_arr_foreach(sung, index, count, item) {
         int track = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
         int group = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "group"));
         int bound = sv_voice_group_has_singer(track, group);
-        if (bound < 0) { singers_unverified = true; continue; }
-        if (bound) continue;
-        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
-        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
-        yyjson_mut_obj_add_str(doc, f, "code", "no_singer");
-        yyjson_mut_obj_add_int(doc, f, "track", track);
-        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
-        yyjson_mut_obj_add_int(doc, f, "group", group);
-        yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
-        yyjson_mut_obj_add_str(doc, f, "message", "the group has notes but neither it nor its track has a singer, so the host "
-                               "does not synthesize them; bind one with sv_set_singer (sv_list_singers lists installed singers)");
-        warnings++;
+        if (bound < 0) singers_unverified = true;
+        else if (!bound) {
+            yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
+            yyjson_mut_obj_add_str(doc, f, "severity", "warning");
+            yyjson_mut_obj_add_str(doc, f, "code", "no_singer");
+            yyjson_mut_obj_add_int(doc, f, "track", track);
+            yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
+            yyjson_mut_obj_add_int(doc, f, "group", group);
+            yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
+            yyjson_mut_obj_add_str(doc, f, "message", "the group has notes but neither it nor its track has a singer, so the host "
+                                   "does not synthesize them; bind one with sv_set_singer (sv_list_singers lists installed singers)");
+            warnings++;
+        }
+        SvVocalModeEntry modes[64];
+        int mode_count = sv_voice_read_vocal_modes(track, group, modes, 64);
+        if (mode_count < 0) { unverified = true; continue; }
+        int active = 0;
+        for (int m = 0; m < mode_count; m++) {
+            if (fabsf(modes[m].strength) <= 1e-4f) continue;
+            active++;
+            int rounded = (int)lroundf(modes[m].strength);
+            bool on_step = fabsf(modes[m].strength - (float)rounded) <= 1e-3f;
+            bool known = false;
+            if (on_step) {
+                for (size_t s = 0; s < sizeof(MODE_STEPS) / sizeof(MODE_STEPS[0]); s++) {
+                    if (MODE_STEPS[s] == rounded) { known = true; break; }
+                }
+            }
+            if (!known) {
+                char msg[384];
+                snprintf(msg, sizeof(msg), "%.255s = %.4g; not a step seen in the reference projects "
+                         "(0/5/15/20/25/30/35/50/60/70/80/100/150)", modes[m].name, (double)modes[m].strength);
+                yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
+                yyjson_mut_obj_add_str(doc, f, "severity", "info");
+                yyjson_mut_obj_add_str(doc, f, "code", "mode_off_step");
+                yyjson_mut_obj_add_int(doc, f, "track", track);
+                yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
+                yyjson_mut_obj_add_int(doc, f, "group", group);
+                yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
+                yyjson_mut_obj_add_strcpy(doc, f, "message", msg);
+                infos++;
+            }
+        }
+        if (active > 3) {
+            char msg[128];
+            snprintf(msg, sizeof(msg), "%d vocal modes are active; keeping 1 to 3 modes avoids conflicting timbres", active);
+            yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
+            yyjson_mut_obj_add_str(doc, f, "severity", "info");
+            yyjson_mut_obj_add_str(doc, f, "code", "many_modes");
+            yyjson_mut_obj_add_int(doc, f, "track", track);
+            yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
+            yyjson_mut_obj_add_int(doc, f, "group", group);
+            yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
+            yyjson_mut_obj_add_strcpy(doc, f, "message", msg);
+            infos++;
+        }
+        if (active > 0) {
+            int inherited = sv_voice_read_inherited(track, group);
+            if (inherited < 0) unverified = true;
+            else if (inherited) {
+                yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
+                yyjson_mut_obj_add_str(doc, f, "severity", "warning");
+                yyjson_mut_obj_add_str(doc, f, "code", "inherited_modes_ignored");
+                yyjson_mut_obj_add_int(doc, f, "track", track);
+                yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
+                yyjson_mut_obj_add_int(doc, f, "group", group);
+                yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
+                yyjson_mut_obj_add_str(doc, f, "message", "the group sets its own vocal modes but still inherits the track's, so they are ignored; "
+                                       "call SVMCP.setVocalModeInherited(ref, false) or sv_vocal_mode_inheritance");
+                warnings++;
+            }
+        }
     }
     yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "warnings"), yyjson_mut_sint(doc, warnings));
+    yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "infos"), yyjson_mut_sint(doc, infos));
     yyjson_mut_obj_add_bool(doc, summary, "inheritanceChecked", !unverified);
     yyjson_mut_obj_add_bool(doc, summary, "singersChecked", !singers_unverified);
     call->doc = doc;
@@ -882,9 +922,6 @@ static ToolResult tool_reset_pitch(yyjson_val* arguments) {
     return out;
 }
 
-/* How long sv_open_project waits for the host to finish, for example while it asks the user a question. */
-#define OPEN_WAIT_MS 60000
-#define OPEN_POLL_MS 200
 /*
  * How long sv_open_project first waits for the host to finish synthesizing the open project. Opening a project while
  * the host still synthesizes edited groups can leave those groups with their old audio in later exports of the
@@ -948,26 +985,19 @@ static ToolResult tool_wait_synthesis(yyjson_val* arguments) {
 typedef struct {
     const char* path;
     bool discard_changes;
-    SvNoteCleanup note_cleanup;
-    bool poll;
-    bool last;
-    SvProjectOpenWait wait;
     SvProjectResult result;
 } OpenCall;
 
 static void open_call_on_ui(void* param) {
     OpenCall* call = (OpenCall*)param;
-    call->result = call->poll ? sv_project_open_poll(&call->wait, call->last)
-                              : sv_project_open(call->path, call->discard_changes, call->note_cleanup, &call->wait);
+    call->result = sv_project_open(call->path, call->discard_changes);
 }
 
 static ToolResult tool_open_project(yyjson_val* arguments) {
     yyjson_val* path_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "path") : NULL;
     yyjson_val* discard_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "discardChanges") : NULL;
-    yyjson_val* cleanup_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "noteCleanup") : NULL;
-    if (!path_val || yyjson_obj_size(arguments) != 1 + (discard_val ? 1u : 0u) + (cleanup_val ? 1u : 0u)) {
-        return tool_error("Invalid arguments: expected an object with \"path\" and optional \"discardChanges\" "
-                          "and \"noteCleanup\".");
+    if (!path_val || yyjson_obj_size(arguments) != 1 + (discard_val ? 1u : 0u)) {
+        return tool_error("Invalid arguments: expected an object with \"path\" and optional \"discardChanges\".");
     }
     if (!valid_json_cstr(path_val) || yyjson_get_len(path_val) == 0) {
         return tool_error("Invalid arguments: \"path\" must be a non-empty string without NUL characters.");
@@ -975,33 +1005,13 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
     if (discard_val && !yyjson_is_bool(discard_val)) {
         return tool_error("Invalid arguments: \"discardChanges\" must be a boolean.");
     }
-    SvNoteCleanup note_cleanup = SV_NOTE_CLEANUP_KEEP;
-    if (cleanup_val) {
-        if (yyjson_equals_str(cleanup_val, "keep")) note_cleanup = SV_NOTE_CLEANUP_KEEP;
-        else if (yyjson_equals_str(cleanup_val, "clean")) note_cleanup = SV_NOTE_CLEANUP_CLEAN;
-        else if (yyjson_equals_str(cleanup_val, "ask")) note_cleanup = SV_NOTE_CLEANUP_ASK;
-        else {
-            return tool_error("Invalid arguments: \"noteCleanup\" must be \"keep\", \"clean\" or \"ask\".");
-        }
-    }
 
-    OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val),
-                      .note_cleanup = note_cleanup };
+    OpenCall call = { .path = yyjson_get_str(path_val), .discard_changes = discard_val && yyjson_get_bool(discard_val) };
     ULONGLONG elapsed;
     ToolResult settled = wait_for_synthesis(SYNTH_WAIT_SECONDS, &elapsed);
     if (settled.is_error) return settled;
     if (!ui_run(open_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
-    }
-    ULONGLONG started = GetTickCount64();
-    while (!call.result.ok && !call.result.text) {
-        Sleep(OPEN_POLL_MS);
-        call.poll = true;
-        call.last = GetTickCount64() - started >= OPEN_WAIT_MS;
-        if (!ui_run(open_call_on_ui, &call)) {
-            sv_project_open_abandon(&call.wait);
-            return tool_error("The host UI thread stopped answering while the project was opening.");
-        }
     }
     ToolResult result = { call.result.text, !call.result.ok, false };
     return result;
@@ -1030,8 +1040,6 @@ typedef struct {
     int mixdown;                 /* -1 keeps the project's setting */
     const char* tracks[RENDER_TRACKS_MAX];
     int track_count;             /* -1 keeps the project's setting */
-    bool has_range;
-    double range[2];             /* seconds from the start of the timeline */
     SvRenderFormat format;
     bool busy;
     SvRenderResult result;
@@ -1043,7 +1051,7 @@ static void render_call_on_ui(void* param) {
     switch (call->action) {
     case RENDER_START:
         call->result = sv_render_start(call->overwrite, call->destination, call->filename, call->mixdown, call->tracks,
-                                       call->track_count, call->has_range ? call->range : NULL, call->format);
+                                       call->track_count, call->format);
         break;
     case RENDER_STATUS: call->result = sv_render_status(); break;
     case RENDER_ABORT: call->result = sv_render_abort(); break;
@@ -1059,16 +1067,15 @@ static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* filename_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "filename") : NULL;
     yyjson_val* mixdown_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "mixdown") : NULL;
     yyjson_val* tracks_val = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "tracks") : NULL;
-    yyjson_val* range_val = yyjson_obj_get(arguments, "range");
     yyjson_val* channels_val = yyjson_obj_get(arguments, "channels");
     yyjson_val* rate_val = yyjson_obj_get(arguments, "sampleRate");
     yyjson_val* depth_val = yyjson_obj_get(arguments, "bitDepth");
     size_t known = 1u + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
-                   + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u) + (range_val ? 1u : 0u)
+                   + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u)
                    + (channels_val ? 1u : 0u) + (rate_val ? 1u : 0u) + (depth_val ? 1u : 0u);
     if (!action_val || yyjson_obj_size(arguments) != known) {
         return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional "
-                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\", \"range\", "
+                          "\"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\", "
                           "\"channels\", \"sampleRate\" and \"bitDepth\".");
     }
     const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
@@ -1156,24 +1163,6 @@ static ToolResult tool_render(yyjson_val* arguments) {
             call.tracks[call.track_count++] = yyjson_get_str(item);
         }
     }
-    if (range_val) {
-        yyjson_val* first = yyjson_arr_get(range_val, 0);
-        yyjson_val* last = yyjson_arr_get(range_val, 1);
-        bool ok = call.action == RENDER_START && yyjson_is_arr(range_val) && yyjson_arr_size(range_val) == 2
-                  && yyjson_is_num(first) && yyjson_is_num(last);
-        if (ok) {
-            call.range[0] = yyjson_get_num(first);
-            call.range[1] = yyjson_get_num(last);
-            ok = isfinite(call.range[0]) && isfinite(call.range[1]) && call.range[0] >= 0
-                 && call.range[1] > call.range[0] && call.range[1] <= 86400;
-        }
-        if (!ok) {
-            return tool_error("Invalid arguments: \"range\" is [start, end] in seconds (0 <= start < end <= 86400) "
-                              "and only goes with action \"start\".");
-        }
-        call.has_range = true;
-    }
-
     if (call.action == RENDER_START) {
         /* Open jobs must drain before arming. A group whose voicebank cannot render its language keeps them
            open indefinitely (sv_set_singer refuses such overrides), so refuse and name the count instead of
@@ -1227,24 +1216,23 @@ static const Tool g_tools[] = {
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_project_overview },
     { "sv_check_project",
-      "Check the open project against the tuning guide's self-check list and return findings (severity warning or info). "
-      "Warnings: missing or unverified audio files, groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and "
+      "Check the open project and return findings (severity warning or info). "
+      "Warnings: missing or unverified audio files, groups whose ranges overlap, a range left at beat 0, "
       "groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the "
       "group or its track. Infos: several phrases in one group (with the notes they break after), notes in "
-      "a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, "
-      "pitchDelta use. Read-only.",
+      "a track's main group, off-step vocal-mode values, more than 3 modes, default group names, "
+      "and pitchDelta use. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_check_project },
     { "sv_eval",
       "Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. "
-      "The official SV scripting API is available. The Lua is unrestricted: it can modify the project and "
-      "read or write files on this computer. The script environment is destroyed when the call returns, "
+      "The official SV scripting API is available, except host dialog APIs (showMessageBox*, showInputBox*, "
+      "showCustomDialog*), which are disabled. The script environment is destroyed when the call returns, "
       "so callbacks such as SV:setTimeout must not be used. Optional args (an object) reaches the script as SVMCP.args, "
       "so a saved script can be reused with different inputs. The script also gets an SVMCP table: "
       "setVocalModeInherited/getVocalModeInherited, readJson/writeJson (exchange data files with outside tools), "
-      "track/group (find by name), refs/indexOf, pitchFrames (the host's computed pitch on a grid aligned to project "
-      "time 0) and beats/toBeats/toSeconds/fromSeconds. Replace a tempo mark by removing it before adding "
-      "at the same position, including beat 0. See docs/sv-lua-api.md.",
+      "track/group (find by name), refs/indexOf, and beats/toBeats/toSeconds/fromSeconds. Replace a tempo mark "
+      "by removing it before adding at the same position, including beat 0.",
       "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"args\":{\"type\":\"object\"}},"
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },
@@ -1304,11 +1292,11 @@ static const Tool g_tools[] = {
       "optional groupIndex (default 1), or groups alone (1..256 targets, at most 1048576 notes total). A batch returns "
       "{groups:[...]} in request order from one UI dispatch. An invalid target fails the batch. "
       "The source is the note. onset and duration are its blicks. start and end use the project's tempo map "
-      "at the group's blickOffset. The phoneme text is the note's phonemes string, split on spaces. Durations are the "
-      "relative weights in attributes.dur, or systemAttributes.dur when that array is empty: the numbers Lua "
-      "getAttributes returns, shown in the note panel as a percent (1 = 100%). Each phoneme takes weight/sum of the "
-      "note's own span, so a phoneme does not start before the note. phonemes is null when the text and the weight "
-      "array disagree, or when the text is present and no weights are stored.",
+      "at the group's blickOffset. Phoneme symbols come from note:getPhonemes() when explicitly set, or from the "
+      "host's G2P synthesis result (same source as SV:getPhonemesForGroup) when empty. Durations combine "
+      "systemAttributes.dur with attributes.dur multipliers (default 1.0 per trailing slot), falling back to "
+      "attributes.dur alone when systemAttributes.dur is empty. phonemes is null while G2P is unavailable or "
+      "disagrees with the weight arrays.",
       "{\"type\":\"object\",\"properties\":{" TIMING_FIELDS ","
       "\"groups\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{"
       "\"type\":\"object\",\"properties\":{" TIMING_FIELDS "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}}"
@@ -1319,10 +1307,10 @@ static const Tool g_tools[] = {
       "Save the open project through Synthesizer V's own File > Save. Without path it saves to the project's current "
       "file (fails if the project was never saved). With path (absolute, ending in .svp, in an existing folder) it "
       "saves there and the project then points at that file, like Save As; an existing file other than the current "
-      "one is replaced only with overwrite=true. Returns {path, savedAs}. If the host writes nothing it may show its "
-      "own \"Save Failed\" message, and the project keeps its previous path. "
-      "Save As only exchanges the project path and does not rewrite audio references. Saving is refused "
-      "while a render uses a temporary channel count.",
+      "one is replaced only with overwrite=true. Returns {path, savedAs}. Save As to another folder relocates "
+      "every reference's audio file name relative to the new folder (or absolute across drives) and restores the "
+      "previous path and audio names if nothing is written. Saving is refused while a render uses a temporary "
+      "format override.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
       "\"overwrite\":{\"type\":\"boolean\"}"
@@ -1342,14 +1330,11 @@ static const Tool g_tools[] = {
       "Open a .svp project file in place of the open project, through the File > Open button's loader "
       "(the file dialog is skipped). path is an absolute path to an existing .svp file. "
       "If the open project has unsaved changes the call fails unless discardChanges=true "
-      "(save first with sv_save_project to keep them). noteCleanup is ignored: this host is not answered "
-      "for you, and a question it shows blocks the call until it is dismissed in the window. "
-      "The result has no noteCleanup or converted fields. Returns {path, discardedChanges}. "
+      "(save first with sv_save_project to keep them). Returns {path, discardedChanges}. "
       "Refused while another titled window is already showing, or while an export is running.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1},"
-      "\"discardChanges\":{\"type\":\"boolean\"},"
-      "\"noteCleanup\":{\"type\":\"string\",\"enum\":[\"keep\",\"clean\",\"ask\"]}"
+      "\"discardChanges\":{\"type\":\"boolean\"}"
       "},\"required\":[\"path\"],\"additionalProperties\":false}",
       tool_open_project },
     { "sv_render",
@@ -1363,7 +1348,7 @@ static const Tool g_tools[] = {
       "tracks get a file of their own (<filename>_<track>.wav; start returns the exact paths); all files come from "
       "the same synthesis. Optional channels (1 or 2), sampleRate (44100, 48000 or 96000 Hz) and bitDepth "
       "(16, 24 or 32) override only this export. Wait for idle before saving or changing settings, since the "
-      "engine reads channels throughout the export. range is rejected: this host has no time-range export. "
+      "engine reads channels throughout the export. "
       "\"status\" returns {state: idle|waiting|rendering, progress: 0..1|null, synthesisJobs, lastExport: {files: "
       "[{path, written}], aborted}|null} (\"waiting\" means the host still synthesizes before writing; "
       "synthesisJobs counts pending synthesis jobs, export or not, and is null when it cannot be read). "
@@ -1383,8 +1368,7 @@ static const Tool g_tools[] = {
       "\"destination\":{\"type\":\"string\"},"
       "\"filename\":{\"type\":\"string\"},"
       "\"mixdown\":{\"type\":\"boolean\"},"
-      "\"tracks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":256},"
-      "\"range\":{\"type\":\"array\",\"items\":{\"type\":\"number\",\"minimum\":0},\"minItems\":2,\"maxItems\":2}"
+      "\"tracks\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":256}"
       "},\"required\":[\"action\"],\"additionalProperties\":false}",
       tool_render },
 };
@@ -1764,8 +1748,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved) {
         GetModuleFileNameW(NULL, path, MAX_PATH);
         const wchar_t* base = wcsrchr(path, L'\\');
         base = base ? base + 1 : path;
-        if (_wcsicmp(base, HOST_EXE_SV2) == 0 || _wcsicmp(base, HOST_EXE_FLAT) == 0
-            || _wcsicmp(base, HOST_EXE_MZ) == 0) {
+        if (_wcsicmp(base, HOST_EXE_FLAT) == 0 || _wcsicmp(base, HOST_EXE_MZ) == 0) {
             CreateThread(NULL, 0, http_thread, NULL, 0, NULL);
         }
     } else if (reason == DLL_PROCESS_DETACH) {

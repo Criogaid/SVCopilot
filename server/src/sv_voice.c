@@ -36,25 +36,13 @@ static SvVoiceResult voice_error(const char* message) {
     return r;
 }
 
-/* Safely copy a NUL-terminated host string into a bounded buffer. */
-static bool copy_host_str(const char* src, char* dst, size_t cap) {
-    if (!src || !cap) return false;
-    for (size_t i = 0; i < cap; i++) {
-        if (!sv_host_readable(src + i, 1)) return false;
-        dst[i] = src[i];
-        if (!src[i]) return true;
-    }
-    dst[cap - 1] = '\0';
-    return true;
-}
-
 static yyjson_mut_val* add_db_json(yyjson_mut_doc* doc, yyjson_mut_val* parent, const char* key, const HostDbInfo* info) {
     char buf[512];
     yyjson_mut_val* obj = key ? yyjson_mut_obj_add_obj(doc, parent, key) : yyjson_mut_arr_add_obj(doc, parent);
     const char* fields[5] = { info->name, info->language, info->language_override, info->backend_type, info->version };
     const char* names[5] = { "name", "language", "languageOverride", "backendType", "version" };
     for (int i = 0; i < 5; i++) {
-        if (!copy_host_str(fields[i], buf, sizeof(buf))) buf[0] = '\0';
+        if (!sv_flat_copy_text(fields[i], buf, sizeof(buf))) buf[0] = '\0';
         yyjson_mut_obj_add_strcpy(doc, obj, names[i], buf);
     }
     return obj;
@@ -67,17 +55,7 @@ static SvVoiceResult finish_json(yyjson_mut_doc* doc) {
     return result;
 }
 
-
-const char* sv_host_empty_string(void) {
-    return sv_flat_strings_ready() ? sv_flat_empty() : NULL;
-}
-
-const char* sv_host_string_from_utf8(const char* text) {
-    return sv_flat_strings_ready() ? sv_flat_from_utf8(text) : NULL;
-}
-
-/* 1.11.0b1 group references, vocal-mode inheritance and saved databases.
-   The installed voicebank library is not pinned. */
+/* 1.11.0b1 group references, vocal-mode inheritance and saved databases. */
 
 #define FLAT_TRACK_NAME         0x030u
 #define FLAT_TRACK_MAIN_REF     0x228u
@@ -338,19 +316,43 @@ static void flat_add_track_name(yyjson_mut_doc* doc, yyjson_mut_val* obj, const 
     yyjson_mut_obj_add_strcpy(doc, obj, "trackName", name);
 }
 
+/* Native 1.11.0b1 vocalModeParams list walk in voice serializer (0x55dcfe..0x55dd3c). */
+#define FLAT_VOICE_MODES_HEAD   0x098u
+#define FLAT_RVA_MODE_MAP_WALK  0x0055dcfeu
+#define FLAT_RVA_MODE_NAME      0x0055dd20u
+#define FLAT_RVA_MODE_VAL       0x0055dd37u
+static const uint8_t BYTES_FLAT_MODE_MAP_WALK[] = {
+    0x49,0x8b,0xb5,0x98,0x00,0x00,0x00, 0x48,0x8b,0x1e, 0x48,0x3b,0xde
+};
+static const uint8_t BYTES_FLAT_MODE_NAME[] = { 0x48,0x8b,0x43,0x10 };
+static const uint8_t BYTES_FLAT_MODE_VAL[] = { 0xf3,0x0f,0x10,0x43,0x18 };
+
+/* G2P synthesis result lookup used by SV:getPhonemesForGroup (0x50b7cc -> 0x49bae0). */
+#define FLAT_DOC_SYNTH_RESULTS    0x27b8u
+#define FLAT_RVA_PHONEME_SITE     0x0050b7ccu
+#define FLAT_RVA_GROUP_RESULT     0x0049bae0u
+#define FLAT_RVA_NOTE_RESULT_READ 0x0050b820u
+static const uint8_t BYTES_FLAT_PHONEME_SITE[] = {
+    0x48,0x8b,0x4b,0x08, 0x48,0x81,0xc1,0xb8,0x27,0x00,0x00, 0x48,0x8b,0xd0, 0xe8,0x01,0x03,0xf9,0xff
+};
+static const uint8_t BYTES_FLAT_GROUP_RESULT[] = {
+    0x48,0x89,0x5c,0x24,0x10, 0x48,0x89,0x74,0x24,0x18, 0x48,0x89,0x7c,0x24,0x20, 0x41
+};
+static const uint8_t BYTES_FLAT_NOTE_RESULT_READ[] = {
+    0x48,0x8b,0x07, 0x80,0x78,0x48,0x00, 0x0f,0x85,0xb9,0x01,0x00,0x00, 0x48,0x89,0x4d,0x0f, 0x48,0x8b,0x40,0x20
+};
+
 static bool flat_slot(const uint8_t* ref, int slot, const char** out) {
     if (slot < 0 || slot >= FLAT_REF_DB_SLOTS) return false;
     if (!sv_host_readable(ref + FLAT_REF_DB + (size_t)slot * sizeof(char*), sizeof(char*))) return false;
     *out = *(const char* const*)(ref + FLAT_REF_DB + (size_t)slot * sizeof(char*));
-    char probe[2];
-    return copy_host_str(*out, probe, sizeof(probe));
+    return *out && sv_host_readable(*out, 1);
 }
 
 static bool flat_slot_empty(const uint8_t* ref, int slot, bool* empty) {
     const char* text = NULL;
-    char probe[2];
-    if (!flat_slot(ref, slot, &text) || !copy_host_str(text, probe, sizeof(probe))) return false;
-    *empty = probe[0] == '\0';
+    if (!flat_slot(ref, slot, &text)) return false;
+    *empty = text[0] == '\0';
     return true;
 }
 
@@ -385,7 +387,7 @@ static bool flat_fill_db(uint8_t* ref, HostDbInfo* info) {
         if (!empty) slots[FLAT_DB_OVERRIDE] = over;
         char version[8];
         const char* own_version = NULL;
-        if (!flat_slot(ref, FLAT_DB_VERSION, &own_version) || !copy_host_str(own_version, version, sizeof(version))) {
+        if (!flat_slot(ref, FLAT_DB_VERSION, &own_version) || !sv_flat_copy_text(own_version, version, sizeof(version))) {
             return false;
         }
         if (strcmp(version, "-2") != 0) slots[FLAT_DB_VERSION] = own_version;
@@ -442,7 +444,7 @@ static bool flat_retain_db(uint8_t* ref, const char** out) {
     }
     char version[8];
     const char* own_version = NULL;
-    if (!flat_slot(ref, FLAT_DB_VERSION, &own_version) || !copy_host_str(own_version, version, sizeof(version))) {
+    if (!flat_slot(ref, FLAT_DB_VERSION, &own_version) || !sv_flat_copy_text(own_version, version, sizeof(version))) {
         flat_db_release(out);
         return false;
     }
@@ -576,7 +578,7 @@ static yyjson_mut_val* flat_mode_names(yyjson_mut_doc* doc, void* version) {
     if (ok) {
         for (int32_t i = 0; i < count; i++) {
             char name[256];
-            if (copy_host_str(got->data[i], name, sizeof(name)) && name[0])
+            if (sv_flat_copy_text(got->data[i], name, sizeof(name)) && name[0])
                 yyjson_mut_arr_add_strcpy(doc, arr, name);
         }
     }
@@ -715,7 +717,7 @@ static SvVoiceResult flat_set_singer(int track_index, int group_index, const cha
                     char name[512];
                     if (!entry || !sv_host_readable(entry, sizeof(char*))) continue;
                     name_ptr = *(const char* const*)entry;
-                    if (!copy_host_str(name_ptr, name, sizeof(name)) || strcmp(name, singer_name) != 0) continue;
+                    if (!sv_flat_copy_text(name_ptr, name, sizeof(name)) || strcmp(name, singer_name) != 0) continue;
                     if (!flat_library_info(entry, info)) continue;
                     found = true;
                 }
@@ -733,7 +735,7 @@ static SvVoiceResult flat_set_singer(int track_index, int group_index, const cha
                 HostDbInfo db;
                 char name[512];
                 if (!donor || !flat_fill_db(donor, &db)) continue;
-                if (!copy_host_str(db.name, name, sizeof(name)) || strcmp(name, singer_name) != 0) continue;
+                if (!sv_flat_copy_text(db.name, name, sizeof(name)) || strcmp(name, singer_name) != 0) continue;
                 if (!flat_retain_db(donor, info)) return voice_error("The track database is not readable.");
                 found = true;
             }
@@ -962,9 +964,47 @@ static int flat_group_has_singer(int track_index, int group_index) {
     if (!sv_flat_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
     uint8_t* ref = flat_group_ref((uint8_t*)tracks[track_index - 1], group_index);
     HostDbInfo db;
-    char name[8];
-    if (!ref || !flat_fill_db(ref, &db) || !copy_host_str(db.name, name, sizeof(name))) return -1;
-    return name[0] != '\0';
+    if (!ref || !flat_fill_db(ref, &db) || !db.name || !sv_host_readable(db.name, 1)) return -1;
+    return db.name[0] != '\0';
+}
+
+static bool flat_mode_map_ready(void) {
+    if (!flat_groups_ready()) return false;
+    static int ready;
+    if (!ready) {
+        ready = sv_flat_bytes(FLAT_RVA_VOICE, BYTES_FLAT_VOICE, sizeof(BYTES_FLAT_VOICE))
+            && sv_flat_bytes(FLAT_RVA_MODE_MAP_WALK, BYTES_FLAT_MODE_MAP_WALK, sizeof(BYTES_FLAT_MODE_MAP_WALK))
+            && sv_flat_bytes(FLAT_RVA_MODE_NAME, BYTES_FLAT_MODE_NAME, sizeof(BYTES_FLAT_MODE_NAME))
+            && sv_flat_bytes(FLAT_RVA_MODE_VAL, BYTES_FLAT_MODE_VAL, sizeof(BYTES_FLAT_MODE_VAL))
+            ? 1 : -1;
+    }
+    return ready > 0;
+}
+
+int sv_voice_read_vocal_modes(int track_index, int group_index, SvVocalModeEntry* out, int cap) {
+    if (sv_host_verify() || !flat_mode_map_ready() || !out || cap <= 0) return -1;
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (!sv_flat_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
+    uint8_t* ref = flat_group_ref((uint8_t*)tracks[track_index - 1], group_index);
+    if (!ref || !sv_host_readable(ref + FLAT_REF_VOICE + FLAT_VOICE_MODES_HEAD, sizeof(void*))) return -1;
+    const uint8_t* head = *(const uint8_t* const*)(ref + FLAT_REF_VOICE + FLAT_VOICE_MODES_HEAD);
+    if (!head || !sv_host_readable(head, sizeof(void*))) return 0;
+    const uint8_t* node = *(const uint8_t* const*)head;
+    int count = 0;
+    for (int steps = 0; node && node != head && steps < 64; steps++) {
+        if (!sv_host_readable(node, 0x1c)) return -1;
+        const char* name_ptr = *(const char* const*)(node + 0x10);
+        float strength = 0.0f;
+        memcpy(&strength, node + 0x18, sizeof(strength));
+        if (count < cap && name_ptr && sv_flat_copy_text(name_ptr, out[count].name, sizeof(out[count].name))
+            && out[count].name[0] && isfinite(strength)) {
+            out[count].strength = strength;
+            count++;
+        }
+        node = *(const uint8_t* const*)node;
+    }
+    return node == head ? count : -1;
 }
 
 SvVoiceResult sv_voice_list_singers(void) {
@@ -989,28 +1029,6 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines) {
 int sv_voice_read_inherited(int track_index, int group_index) {
     if (sv_host_verify()) return -1;
     return flat_read_inherited(track_index, group_index);
-}
-
-int sv_voice_track_count(void) {
-    if (sv_host_verify()) return -1;
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!flat_groups_ready() || !sv_flat_tracks(&tracks, &track_count)) return -1;
-    return (int)track_count;
-}
-
-void* sv_voice_group_ref(int track_index, int group_index) {
-    if (sv_host_verify()) return NULL;
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!flat_groups_ready() || !sv_flat_tracks(&tracks, &track_count)) return NULL;
-    if (track_index < 1 || track_index > track_count) return NULL;
-    return flat_group_ref((uint8_t*)tracks[track_index - 1], group_index);
-}
-
-int sv_voice_track_index(const char* name) {
-    if (sv_host_verify()) return -1;
-    return flat_groups_ready() ? sv_flat_track_index(name) : -1;
 }
 
 char* sv_voice_inheritance_snapshot(void) {
@@ -1068,6 +1086,9 @@ static bool flat_timing_ready(void) {
             && sv_flat_bytes(FLAT_RVA_TIME_DUR, BYTES_FLAT_TIME_DUR, sizeof(BYTES_FLAT_TIME_DUR))
             && sv_flat_bytes(FLAT_RVA_TIME_AXIS, BYTES_FLAT_TIME_AXIS, sizeof(BYTES_FLAT_TIME_AXIS))
             && sv_flat_bytes(FLAT_RVA_SECONDS, BYTES_FLAT_SECONDS, sizeof(BYTES_FLAT_SECONDS))
+            && sv_flat_bytes(FLAT_RVA_PHONEME_SITE, BYTES_FLAT_PHONEME_SITE, sizeof(BYTES_FLAT_PHONEME_SITE))
+            && sv_flat_bytes(FLAT_RVA_GROUP_RESULT, BYTES_FLAT_GROUP_RESULT, sizeof(BYTES_FLAT_GROUP_RESULT))
+            && sv_flat_bytes(FLAT_RVA_NOTE_RESULT_READ, BYTES_FLAT_NOTE_RESULT_READ, sizeof(BYTES_FLAT_NOTE_RESULT_READ))
             ? 1 : -1;
     }
     return ready > 0;
@@ -1147,7 +1168,10 @@ static bool flat_project_seconds(void* axis, int64_t blick, double* out) {
     return true;
 }
 
+typedef const uint8_t* (*FlatGroupResultFn)(void* table, const void* ref);
+
 static const char* flat_add_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_obj, const uint8_t* note,
+                                     const uint8_t* const* res_notes, int32_t res_count, int32_t note_index,
                                      void* axis, int64_t offset, int64_t onset, int64_t duration, int* pending) {
     const float* user = NULL;
     const float* system = NULL;
@@ -1156,33 +1180,64 @@ static const char* flat_add_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_o
         || !flat_weight_view(note + FLAT_ATTR_SYSTEM, &system, &system_count)) {
         return FLAT_TIMING_LAYOUT;
     }
-    const float* weights = user_count > 0 ? user : system;
-    int32_t weight_count = user_count > 0 ? user_count : system_count;
 
     char text[8192];
     const char* raw = NULL;
     memcpy(&raw, note + 0x40, sizeof(raw));
     if (!flat_copy_exact(raw, text, sizeof(text))) return FLAT_TIMING_LAYOUT;
+    if (text[0] == '\0') {
+        /* Fall back to the host's G2P synthesis result (same table SV:getPhonemesForGroup reads). */
+        if (!res_notes || note_index >= res_count || !res_notes[note_index]
+            || !sv_host_readable(res_notes[note_index], 0x49)
+            || res_notes[note_index][0x48] != 0) {
+            yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
+            (*pending)++;
+            return NULL;
+        }
+        const char* g2p = *(const char* const*)(res_notes[note_index] + 0x20);
+        if (!flat_copy_exact(g2p, text, sizeof(text))) {
+            yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
+            (*pending)++;
+            return NULL;
+        }
+    }
     const char* symbols[256];
     int symbol_count = flat_split_phonemes(text, symbols, 256);
     if (symbol_count < 0) return FLAT_TIMING_LAYOUT;
 
-    if (symbol_count == 0 && weight_count == 0) {
-        yyjson_mut_obj_add_arr(doc, note_obj, "phonemes");
-        return NULL;
-    }
-    if (symbol_count == 0 || weight_count == 0 || symbol_count != weight_count) {
-        yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
-        (*pending)++;
+    if (symbol_count == 0) {
+        if (system_count == 0 && user_count == 0) {
+            yyjson_mut_obj_add_arr(doc, note_obj, "phonemes");
+        } else {
+            yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
+            (*pending)++;
+        }
         return NULL;
     }
 
     float stored[256];
     double sum = 0.0;
-    for (int i = 0; i < symbol_count; i++) {
-        memcpy(&stored[i], (const char*)weights + (size_t)i * sizeof(float), sizeof(float));
-        if (!(stored[i] >= 0.0f && stored[i] < 1.0e6f)) return FLAT_TIMING_LAYOUT;
-        sum += stored[i];
+    if (system_count == symbol_count && user_count <= symbol_count) {
+        for (int i = 0; i < symbol_count; i++) {
+            float base_w = 0.0f, mul_w = 1.0f;
+            memcpy(&base_w, (const char*)system + (size_t)i * sizeof(float), sizeof(float));
+            if (i < user_count) memcpy(&mul_w, (const char*)user + (size_t)i * sizeof(float), sizeof(float));
+            if (!(base_w >= 0.0f && base_w < 1.0e6f) || !(mul_w >= 0.0f && mul_w < 1.0e6f)) {
+                return FLAT_TIMING_LAYOUT;
+            }
+            stored[i] = base_w * mul_w;
+            sum += stored[i];
+        }
+    } else if (system_count == 0 && user_count == symbol_count) {
+        for (int i = 0; i < symbol_count; i++) {
+            memcpy(&stored[i], (const char*)user + (size_t)i * sizeof(float), sizeof(float));
+            if (!(stored[i] >= 0.0f && stored[i] < 1.0e6f)) return FLAT_TIMING_LAYOUT;
+            sum += stored[i];
+        }
+    } else {
+        yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
+        (*pending)++;
+        return NULL;
     }
     if (!(sum > 0.0)) {
         yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
@@ -1214,8 +1269,9 @@ static const char* flat_add_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_o
     return NULL;
 }
 
-static const char* flat_add_group_timing(yyjson_mut_doc* doc, yyjson_mut_val* root, const uint8_t* ref,
-                                         void* axis, int track_index, int group_index, int* remaining) {
+static const char* flat_add_group_timing(yyjson_mut_doc* doc, yyjson_mut_val* root, uint8_t* doc_obj,
+                                         const uint8_t* ref, void* axis, int track_index, int group_index,
+                                         int* remaining) {
     yyjson_mut_obj_add_int(doc, root, "trackIndex", track_index);
     yyjson_mut_obj_add_int(doc, root, "groupIndex", group_index);
     yyjson_mut_val* notes = yyjson_mut_obj_add_arr(doc, root, "notes");
@@ -1238,6 +1294,20 @@ static const char* flat_add_group_timing(yyjson_mut_doc* doc, yyjson_mut_val* ro
         memcpy(&data, container + 0x80, sizeof(data));
         if (!data || !sv_host_readable(data, (size_t)count * sizeof(void*))) return "The group's notes are not readable.";
     }
+    const uint8_t* const* res_notes = NULL;
+    int32_t res_count = 0;
+    if (doc_obj && sv_host_readable(doc_obj + FLAT_DOC_SYNTH_RESULTS, sizeof(void*))) {
+        const uint8_t* group_res = ((FlatGroupResultFn)(sv_host_base() + FLAT_RVA_GROUP_RESULT))(
+            doc_obj + FLAT_DOC_SYNTH_RESULTS, ref);
+        if (group_res && sv_host_readable(group_res, 0x28)) {
+            int32_t rc = *(const int32_t*)(group_res + 0x24);
+            const uint8_t* const* rn = *(const uint8_t* const* const*)(group_res + 0x18);
+            if (rc > 0 && rc <= TIMING_NOTE_LIMIT && rn && sv_host_readable(rn, (size_t)rc * sizeof(void*))) {
+                res_notes = rn;
+                res_count = rc;
+            }
+        }
+    }
     int64_t offset = 0;
     memcpy(&offset, ref + 0x48, sizeof(offset));
     for (int32_t i = 0; i < count; i++) {
@@ -1257,7 +1327,8 @@ static const char* flat_add_group_timing(yyjson_mut_doc* doc, yyjson_mut_val* ro
         yyjson_mut_obj_add_int(doc, item, "duration", duration);
         yyjson_mut_obj_add_real(doc, item, "start", round_us(start_sec));
         yyjson_mut_obj_add_real(doc, item, "end", round_us(end_sec));
-        const char* problem = flat_add_phonemes(doc, item, note, axis, offset, onset, duration, &pending);
+        const char* problem = flat_add_phonemes(doc, item, note, res_notes, res_count, i,
+                                                axis, offset, onset, duration, &pending);
         if (problem) return problem;
     }
     yyjson_mut_obj_add_bool(doc, root, "computed", true);
@@ -1269,6 +1340,7 @@ static SvVoiceResult flat_phoneme_timing(const SvTimingTarget* targets, int coun
     if (!flat_timing_ready()) return voice_error(FLAT_TIMING_BYTES);
     void** tracks = NULL;
     int32_t track_count = 0;
+    uint8_t* doc_obj = (uint8_t*)sv_flat_document();
     uint8_t* project = sv_flat_project();
     if (!flat_groups_ready() || !sv_flat_tracks(&tracks, &track_count) || !project
         || !sv_host_readable(project, 0x90)) {
@@ -1292,7 +1364,7 @@ static SvVoiceResult flat_phoneme_timing(const SvTimingTarget* targets, int coun
                 problem = "groupIndex is out of range (1-based; 1 is the track main group) or the reference layout is unknown.";
             } else {
                 yyjson_mut_val* item = batch ? yyjson_mut_arr_add_obj(doc, groups) : root;
-                problem = flat_add_group_timing(doc, item, ref, axis, track, group, &remaining);
+                problem = flat_add_group_timing(doc, item, doc_obj, ref, axis, track, group, &remaining);
             }
         }
         if (problem) {

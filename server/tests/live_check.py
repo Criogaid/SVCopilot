@@ -104,6 +104,11 @@ def wait_for_singers():
         assert time.monotonic() < deadline, listing
 
 
+def assert_no_popups(label=""):
+    window = call_tool("sv_host_info")["window"]
+    assert window is not None and window["enabled"] is True and window["otherWindows"] == 0, (label, window)
+
+
 def check_phoneme_timing(singer):
     tool = "sv_phoneme_timing"
     group = eval_lua("""
@@ -143,19 +148,22 @@ return {trackIndex=trackIndex, groupIndex=groupIndex}
 
     note_count = 4
     call_tool("sv_set_singer", {**track, "singer": singer})
+    call_tool("sv_render", {"action": "waitSynthesis"})
     timing = call_tool(tool, group)
-    assert timing["computed"] is True and timing["pending"] == sum(note["phonemes"] is None for note in timing["notes"])
+    assert timing["computed"] is True and timing["pending"] == 0, timing
     notes = timing["notes"]
     expected = eval_lua("""
 local axis = SV:getProject():getTimeAxis()
 local ref = SVMCP.group("mcp timing", "mcp phonemes")
 local group, offset = ref:getTarget(), ref:getTimeOffset()
+local g2p = SV:getPhonemesForGroup(ref)
 local notes = {}
 for i = 1, group:getNumNotes() do
     local note = group:getNote(i)
     notes[i] = {onset=note:getOnset(), duration=note:getDuration(),
                 start=axis:getSecondsFromBlick(offset + note:getOnset()),
-                finish=axis:getSecondsFromBlick(offset + note:getEnd())}
+                finish=axis:getSecondsFromBlick(offset + note:getEnd()),
+                phonemes=g2p[i]}
 end
 return notes
 """)
@@ -166,10 +174,26 @@ return notes
         assert abs(note["start"] - target["start"]) < 1e-4, (note, target)
         assert abs(note["end"] - target["finish"]) < 1e-4, (note, target)
         phonemes = note["phonemes"]
-        if phonemes is None:
-            continue
-        assert phonemes == [] or phonemes[0]["start"] >= note["start"] - 1e-4, note
+        assert isinstance(phonemes, list) and len(phonemes) > 0, note
+        assert [p["symbol"] for p in phonemes] == target["phonemes"].split(), (note, target)
+        assert phonemes[0]["start"] >= note["start"] - 1e-4, note
         assert all(p["end"] >= p["start"] for p in phonemes), note
+    multi = next((i for i, n in enumerate(notes) if len(n["phonemes"]) >= 2), None)
+    if multi is not None:
+        before_end = notes[multi]["phonemes"][0]["end"]
+        eval_lua(f"""
+local g = SVMCP.group("mcp timing", "mcp phonemes"):getTarget()
+SV:getProject():newUndoRecord()
+g:getNote({multi + 1}):setAttributes({{dur={{1.8}}}})
+""")
+        after = call_tool(tool, group)["notes"][multi]
+        assert after["phonemes"][0]["end"] > before_end, (before_end, after)
+        eval_lua(f"""
+local g = SVMCP.group("mcp timing", "mcp phonemes"):getTarget()
+SV:getProject():newUndoRecord()
+g:getNote({multi + 1}):setAttributes({{dur={{}}}})
+""")
+        notes = call_tool(tool, group)["notes"]
     references = eval_lua("""
 local project = SV:getProject()
 local track, ti = SVMCP.track("mcp timing")
@@ -204,7 +228,7 @@ return targets
     print("  phoneme timing checked for individual and repeated group references")
 
 
-def check_vocal_mode_inheritance(track_index, fixture, mode):
+def check_vocal_mode_inheritance(track_index, fixture):
     tool = "sv_vocal_mode_inheritance"
     track = {"trackIndex": track_index}
     group_index = fixture["groupIndex"]
@@ -354,12 +378,11 @@ return true
     print("  deferred vocal mode inheritance checked")
 
 
-def check_project(track_source, track_index, group_names, mode):
+def check_project(track_source, track_index, group_names):
     zero_range, overlap_lead, clipped, clean = map(json.dumps, group_names)
-    mode_literal = json.dumps(mode, ensure_ascii=False)
     indices = eval_lua(track_source + f"""
 local Q = SV.QUARTER
-local function addCheckGroup(name, noteBeats, rangeStart, rangeDuration)
+local function addCheckGroup(name, noteBeats, offsetBeats)
     local group = SV:create("NoteGroup")
     group:setName(name)
     for _, beat in ipairs(noteBeats) do
@@ -372,21 +395,15 @@ local function addCheckGroup(name, noteBeats, rangeStart, rangeDuration)
     project:addNoteGroup(group)
     local ref = SV:create("NoteGroupReference")
     ref:setTarget(group)
+    if offsetBeats then ref:setTimeOffset(offsetBeats * Q) end
     track:addGroupReference(ref)
-    if rangeStart then ref:setTimeOffset(rangeStart * Q) end
 end
 
 project:newUndoRecord()
 addCheckGroup({zero_range}, {{4}})
-addCheckGroup({overlap_lead}, {{12}}, 12, 2)
-addCheckGroup({clipped}, {{13, 14, 16, 17, 20, 21}}, 13, 2)
-addCheckGroup({clean}, {{24}}, 24, 1)
-
-local clipped = findGroup({clipped})
-clipped:setVoice{{vocalModeParams={{[{mode_literal}]={{pitch=100, timbre=50, pronunciation=25}}}}}}
-local clean = findGroup({clean})
-clean:setVoice{{vocalModeParams={{[{mode_literal}]={{pitch=100, timbre=100, pronunciation=100}}}}}}
-SVMCP.setVocalModeInherited(clean, false)
+addCheckGroup({overlap_lead}, {{0, 1}}, 12)
+addCheckGroup({clipped}, {{0, 1, 3, 4, 7, 8}}, 13)
+addCheckGroup({clean}, {{0}}, 24)
 
 local indices = {{}}
 for _, name in ipairs({{{zero_range}, {overlap_lead}, {clipped}, {clean}}}) do
@@ -412,31 +429,52 @@ return indices
 
     zero_name, _, clipped_name, clean_name = group_names
     before = track_findings()
-    assert not any(entry.get("group") == indices[clean_name] and entry["code"] != "overlapping_groups"
-                   for entry in before), before
     group_findings = {(entry.get("group"), entry.get("groupName"), entry["code"], entry["severity"])
                       for entry in before}
     expected = {
+        (indices[zero_name], zero_name, "range_starts_at_zero", "warning"),
+        (indices[clipped_name], clipped_name, "overlapping_groups", "warning"),
         (indices[clipped_name], clipped_name, "multi_phrase_group", "info"),
     }
     assert expected <= group_findings, (expected - group_findings, before)
+    assert not any(entry.get("group") == indices[clean_name] for entry in before), before
     phrases = [entry for entry in before if entry["code"] == "multi_phrase_group"
                and entry["group"] == indices[clipped_name]]
     assert [(entry["phrases"], entry["breakAfterNotes"]) for entry in phrases] == [(3, [2, 4])], phrases
-
-    assert eval_lua(track_source + f"""
-local ref = findGroup({clipped})
-project:newUndoRecord()
-SVMCP.setVocalModeInherited(ref, false)
-return true
-""") is True
-    after = track_findings()
-    clipped_codes = {entry["code"] for entry in after if entry.get("group") == indices[clipped_name]}
-    assert "inherited_modes_ignored" not in clipped_codes, after
-    assert "mode_components_differ" not in clipped_codes, after
-    assert not any(entry.get("group") == indices[clean_name] and entry["code"] != "overlapping_groups"
-                   for entry in after), after
     print("  project check verified")
+
+
+def check_project_vocal_modes(folder, singer):
+    installed = call_tool("sv_list_singers")["installed"]
+    mode = next(s["vocalModes"][0] for s in installed if s["name"] == singer and s["vocalModes"])
+    loc = eval_lua("""
+local track, ti = SVMCP.track("mcp timing")
+local ref, gi = SVMCP.group(track, "mcp phonemes")
+return {trackIndex=ti, groupIndex=gi, name=ref:getTarget():getName()}
+""")
+    mode_svp = folder / "check-vocal-modes.svp"
+    call_tool("sv_save_project", {"path": str(mode_svp), "overwrite": True})
+    doc = json.loads(mode_svp.read_bytes().rstrip(b"\0"))
+    track_doc = doc["tracks"][loc["trackIndex"] - 1]
+    lib = {g["uuid"]: g["name"] for g in doc["library"]}
+    matched = False
+    for ref in track_doc.get("groups", []):
+        if lib.get(ref.get("groupID")) == loc["name"]:
+            ref["voice"]["vocalModeInherited"] = True
+            ref["voice"]["vocalModeParams"] = {mode: 42}
+            matched = True
+    assert matched, (loc, track_doc.get("groups"))
+    mode_svp.write_text(json.dumps(doc), encoding="utf-8")
+    call_tool("sv_open_project", {"path": str(mode_svp)})
+    report = call_tool("sv_check_project")
+    assert report["summary"]["inheritanceChecked"] is True, report
+    codes = {f["code"] for f in report["findings"] if f["track"] == loc["trackIndex"] and f.get("groupName") == loc["name"]}
+    assert {"inherited_modes_ignored", "mode_off_step"} <= codes, (codes, report)
+    call_tool("sv_vocal_mode_inheritance", {"trackIndex": loc["trackIndex"], "groupIndex": loc["groupIndex"], "inherited": False})
+    report_after = call_tool("sv_check_project")
+    codes_after = {f["code"] for f in report_after["findings"] if f["track"] == loc["trackIndex"] and f.get("groupName") == loc["name"]}
+    assert "inherited_modes_ignored" not in codes_after and "mode_off_step" in codes_after, codes_after
+    print("  native vocalModeParams check verified")
 
 
 def check_add_audio_track(folder):
@@ -612,11 +650,11 @@ project:getTrack(1):setName({})
             raw = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]["filename"]
             assert Path(raw).is_absolute() and Path(raw).resolve() == backing.resolve(), raw
             open_when_idle(second_file)
-            open_when_idle(cross)
+            call_tool("sv_open_project", {"path": str(cross)})
             track = call_tool("sv_project_overview")["tracks"][imported["trackIndex"] - 1]
             assert track["name"] == "SaveAs BGM" and track["audioExists"] is True, track
             assert Path(track["audioPath"]).resolve() == backing.resolve(), track
-            open_when_idle(second_file)
+            call_tool("sv_open_project", {"path": str(second_file)})
             print("  cross-drive Save As and reopen passed")
     else:
         call_tool("sv_open_project", {"path": str(second_file)})
@@ -758,49 +796,7 @@ project:getTrack(1):setName({json.dumps(name)})
     expect_refusal({"path": second["path"]}, unsaved_reason, edited)
     expect_refusal({"path": second["path"], "discardChanges": False}, unsaved_reason, edited)
     assert open_fixture(second, discardChanges=True) is True
-
-    track_name = json.dumps(second["trackName"])
-    eval_lua(f"""
-local project = SV:getProject()
-local track = SVMCP.track({track_name})
-project:newUndoRecord()
-local group = SV:create("NoteGroup")
-group:setName("overlap")
-local Q = SV.QUARTER
-local function addNote(onset, duration, pitch)
-    local note = SV:create("Note")
-    note:setTimeRange(onset, duration)
-    note:setPitch(pitch)
-    note:setLyrics("la")
-    group:addNote(note)
-end
-for beat = 0, 7 do
-    local duration = (beat % 2 == 0) and (Q - Q / 16) or (Q + Q / 8)
-    addNote(beat * Q, duration, 60)
-end
-addNote(8 * Q, Q / 2, 61)
-addNote(8 * Q, Q, 62)
-project:addNoteGroup(group)
-local ref = SV:create("NoteGroupReference")
-ref:setTarget(group)
-track:addGroupReference(ref)
-""")
-    notes_source = f"""
-local group = SVMCP.group({track_name}, "overlap"):getTarget()
-local notes = {{}}
-for i = 1, group:getNumNotes() do
-    local note = group:getNote(i)
-    notes[i] = {{note:getOnset() / SV.QUARTER, note:getEnd() / SV.QUARTER, note:getPitch()}}
-end
-return notes
-"""
-    overlap_path = folder / "open-overlap.svp"
-    saved = call_tool("sv_save_project", {"path": str(overlap_path)})
-    assert Path(saved["path"]) == overlap_path, saved
-    overlap_state = {**second, "path": saved["path"]}
-
-    # Save As clears the dirty flag. 1.11 does not ask about overlapping notes, so leave that file unopened.
-    assert open_fixture(second) is False
+    assert_no_popups("after open checks")
     print("  open project checks passed")
 
 
@@ -950,26 +946,36 @@ return {blicks = blicks, quarter = SV.QUARTER, beats = SVMCP.toBeats(blicks),
     assert "SVMCP.beats" in error and "expected a finite number" in error, error
 
 
-def check_pitch_frames():
-    source = """
-local ref = SVMCP.group("B", "mcp live render")
-local step = SV.QUARTER / 100
-"""
-    missing = "has no SV:getComputedPitchForGroup"
-    error = expect_tool_error(source + 'return SVMCP.pitchFrames(ref, step, {"pitchDelta"})')
-    assert missing in error, error
-    params_error = "params must be a list of parameter names"
-    for arguments, reason in (
-        ("5, step", "ref must be a NoteGroupReference"),
-        ("ref, 0", "step must be at least 1 blick"),
-        ("ref, math.huge", "expected a finite number"),
-        ("ref, step, {1}", params_error),
-        ("ref, step, {pitchDelta = true}", params_error),
-        ('ref, step, {"pitchDelta", x = 1}', params_error),
+def check_dialogs_blocked():
+    assert eval_lua("return SVMCP.pitchFrames == nil") is True
+    for fn, call_expr in (
+        ("showMessageBox", 'SV:showMessageBox("t", "m")'),
+        ("showMessageBoxAsync", 'SV:showMessageBoxAsync("t", "m")'),
+        ("showInputBox", 'SV:showInputBox("t", "m", "")'),
+        ("showInputBoxAsync", 'SV:showInputBoxAsync("t", "m", "")'),
+        ("showCustomDialog", 'SV:showCustomDialog({})'),
+        ("showCustomDialogAsync", 'SV:showCustomDialogAsync({})'),
     ):
-        error = expect_tool_error(source + f"return SVMCP.pitchFrames({arguments})")
-        assert "SVMCP.pitchFrames" in error and reason in error, error
-    print("  pitch frames refused: 1.11.0b1 has no computed pitch")
+        error = expect_tool_error(f"return {call_expr}")
+        assert f"host dialogs (SV:{fn}) are disabled" in error, (fn, error)
+        assert_no_popups(f"after blocked {fn}")
+    print("  Lua dialog APIs blocked and SVMCP.pitchFrames removed")
+
+
+def check_editor_pitch_commands():
+    eval_lua("""
+local editor = SV:getMainEditor()
+local track = SVMCP.track("B")
+local ref = SVMCP.group(track, "mcp live render")
+editor:setCurrentTrack(track)
+editor:setCurrentGroup(ref)
+""")
+    reset = call_tool("sv_reset_pitch")
+    assert reset == {"reset": True}, reset
+    assert_no_popups("after sv_reset_pitch")
+    result = rpc("tools/call", {"name": "sv_extract_pitch", "arguments": {}})["result"]
+    assert_no_popups("after sv_extract_pitch")
+    print("  editor pitch commands checked:", result["isError"], result["content"][0]["text"])
 
 
 def check_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
@@ -994,20 +1000,6 @@ def check_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
     dbfs = 20 * math.log10(rms) if rms else -math.inf
     print(f"  MixDown - (A + B): {dbfs:.2f} dBFS RMS, {params}")
     assert dbfs <= max_residual_dbfs, f"Stem residual {dbfs:.2f} dBFS RMS exceeds {max_residual_dbfs} dBFS RMS"
-
-
-def check_range_audio(full_path, excerpt_path, start, end):
-    with wave.open(str(full_path), "rb") as full, wave.open(str(excerpt_path), "rb") as excerpt:
-        assert full.getparams()[:3] == excerpt.getparams()[:3], (full.getparams(), excerpt.getparams())
-        rate = full.getframerate()
-        frames = round((end - start) * rate)
-        max_padding_frames = 8192
-        assert frames <= excerpt.getnframes() <= frames + max_padding_frames, (excerpt_path, excerpt.getparams())
-        full.setpos(round(start * rate))
-        expected = full.readframes(frames)
-        assert len(expected) == frames * full.getnchannels() * full.getsampwidth() and any(expected), full_path
-        assert excerpt.readframes(frames) == expected, (full_path, excerpt_path)
-        print(f"  {excerpt_path.name}: {frames} matching frames, {excerpt.getnframes() - frames} extra")
 
 
 def check_saved_format(path: Path, original):
@@ -1040,12 +1032,10 @@ def check_render(folder: Path, singer: str):
 
     def open_fixture(path):
         started = time.monotonic()
-        opened = open_when_idle(path)
+        opened = call_tool("sv_open_project", {"path": str(path)})
         elapsed_seconds = time.monotonic() - started
         assert Path(opened["path"]) == path, opened
         assert Path(eval_lua(file_name_source)) == path, opened
-        # The opened project's groups get synthesis jobs that drain within seconds; snapshots right after the open
-        # would otherwise catch a changing synthesisJobs.
         wait_for_synthesis()
         return elapsed_seconds
 
@@ -1261,11 +1251,12 @@ curve:add(2 * SV.QUARTER, 0)
     assert sorted(map(Path, started["files"])) == sorted(expected), started
     wait_for_export(*started["files"])
     check_stem_residual(*expected)
-    check_pitch_frames()
+    check_dialogs_blocked()
+    check_editor_pitch_commands()
     assert saved_render_flags("after-stems") == before
 
-    message = expect_refusal("sv_render", {**stems, "filename": "excerpt", "range": [0.5, 1.5]},
-                             "Synthesizer V Studio Pro 1.11.0b1 does not export a time range")
+    expect_refusal("sv_render", {**stems, "filename": "excerpt", "range": [0.5, 1.5]},
+                   'Invalid arguments: expected an object with "action"')
     plain = start_export("plain")
     wait_for_export(*plain)
     assert Path(plain[0]).read_bytes() == expected[0].read_bytes(), (plain, expected[0])
@@ -1312,32 +1303,7 @@ curve:add(2 * SV.QUARTER, 0)
     print("  render checks passed")
 
 
-def dismiss_recovery(host):
-    # 自动恢复选取消。测试中途冒出的退出询问也选取消，避免把宿主关掉。
-    from tools.host_session import answer_host_questions
-    for _ in range(3):
-        if not answer_host_questions(host, discard_on_exit=False):
-            break
-
-
-def open_when_idle(path, **extra):
-    last = None
-    for _ in range(4):
-        dismiss_recovery(LIVE_HOST)
-        try:
-            return call_tool("sv_open_project", {"path": str(path), **extra})
-        except ToolError as exc:
-            last = exc
-            if "自动恢复" not in str(exc):
-                raise
-            time.sleep(0.5)
-    raise last
-
-
-def check(host, folder):
-    global LIVE_HOST
-    LIVE_HOST = host
-    dismiss_recovery(host)
+def check(host):
     assert host.pid in host_processes()
     assert other_host_running() is True
     names = tool_names()
@@ -1353,8 +1319,8 @@ def check(host, folder):
     assert isinstance(overview["fileName"], str)
     info = call_tool("sv_host_info")
     assert info["project"] == {"fileName": overview["fileName"], "modified": False}, info
-    assert isinstance(info["window"]["enabled"], bool) and isinstance(info["window"]["minimized"], bool), info
-    assert info["window"]["otherWindows"] >= 0, info
+    assert info["window"]["enabled"] is True and isinstance(info["window"]["minimized"], bool), info
+    assert info["window"]["otherWindows"] == 0, info
     assert len(overview["tracks"]) >= 1 and isinstance(overview["tracks"][0]["name"], str)
 
     assert eval_lua("return 7") == 7
@@ -1439,9 +1405,9 @@ return {{notes=ref:getTarget():getNumNotes(), trackCount=project:getNumTracks(),
         print("  before:", before, "after:", after)
         assert after["groups"] == before["groups"] + 1
         assert after["notes"] == before["notes"] + 1
-        check_vocal_mode_inheritance(track_index, fixture, mode)
+        check_vocal_mode_inheritance(track_index, fixture)
         check_deferred_vocal_mode_inheritance(track_source, track_index, neighbor, target, predecessor, mode)
-        check_project(track_source, track_index, check_groups, mode)
+        check_project(track_source, track_index, check_groups)
     finally:
         eval_lua(f"""
 local project = SV:getProject()
@@ -1465,23 +1431,26 @@ end
 """)
         assert eval_lua(LIBRARY_COUNT_SOURCE) == library_count
         assert call_tool("sv_project_overview") == overview
+        assert_no_popups("after check()")
     return chosen["name"]
 
 
 def main():
     print("installed dll sha256", install_dll(ROOT / "server" / "dwmapi.dll"))
-    temp_dir = Path(mkdtemp(prefix="sv2-live-")).resolve()
+    temp_dir = Path(mkdtemp(prefix="sv1-live-")).resolve()
     try:
         host, info = start_host()
         try:
-            singer = check(host, temp_dir)
+            singer = check(host)
             check_add_audio_track(temp_dir)
             check_save_project(temp_dir)
             check_open_project(temp_dir)
             check_render(temp_dir, singer)
             check_phoneme_timing(singer)
+            check_project_vocal_modes(temp_dir, singer)
             check_relocated_audio(temp_dir)
             check_initial_tempo()
+            assert_no_popups("at end of live_check")
             assert host.poll() is None, f"host exited with {host.returncode} during the check"
         finally:
             code = stop_host(host)

@@ -23,7 +23,6 @@ typedef struct {
 const char* sv_host_verify(void);
 uintptr_t sv_host_base(void);
 bool sv_host_readable(const void* address, size_t size);
-void* sv_host_document(void);
 
 /** True only after verification, and only for Studio Pro 1.11.0b1. */
 bool sv_host_is_flat(void);

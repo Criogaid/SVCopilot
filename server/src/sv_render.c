@@ -135,8 +135,6 @@ bool sv_render_channels_overridden(void) {
 
 static const char FLAT_RENDER_BYTES[] =
     "Host code at a 1.11.0b1 render export location does not match the verified bytes.";
-static const char FLAT_NO_RANGE[] =
-    "Synthesizer V Studio Pro 1.11.0b1 does not export a time range.";
 
 static const uint8_t BYTES_FLAT_AUDIO[] = { 0x49,0x8b,0x80,0xc8,0x25,0x00,0x00 };
 static const uint8_t BYTES_FLAT_ENGINE[] = { 0x48,0x8b,0x98,0x98,0x01,0x00,0x00 };
@@ -512,24 +510,6 @@ static const char* flat_collect_files(uint8_t* project, const char* dir, char***
     return NULL;
 }
 
-static int flat_output_exists(const char* utf8) {
-    int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, NULL, 0);
-    wchar_t* wide = size > 0 ? malloc((size_t)size * sizeof(wchar_t)) : NULL;
-    if (!wide) return -1;
-    int exists = -1;
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8, -1, wide, size)) {
-        DWORD attributes = GetFileAttributesW(wide);
-        if (attributes == INVALID_FILE_ATTRIBUTES) {
-            DWORD error = GetLastError();
-            if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) exists = 0;
-        } else {
-            exists = (attributes & FILE_ATTRIBUTE_DIRECTORY) ? 0 : 1;
-        }
-    }
-    free(wide);
-    return exists;
-}
-
 /* Puts the project's own format back once an export started with an override is idle. 1.11 opens its output
    files when rendering starts, after synthesis, so the override has to outlive sv_render_start. */
 static void flat_restore_override_when_idle(void) {
@@ -546,9 +526,7 @@ static void flat_restore_override_when_idle(void) {
 }
 
 static SvRenderResult flat_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
-                                        const char* const* tracks, int track_count, const double* range,
-                                        SvRenderFormat format) {
-    if (range) return render_error(FLAT_NO_RANGE);
+                                        const char* const* tracks, int track_count, SvRenderFormat format) {
     if (!flat_render_ready() || !sv_flat_strings_ready()) return render_error(FLAT_RENDER_BYTES);
     uint8_t* project = NULL;
     uint8_t* engine = flat_engine(&project);
@@ -610,7 +588,7 @@ static SvRenderResult flat_render_start(bool overwrite, const char* folder, cons
         if (!existing) bad = "Out of memory.";
     }
     for (int i = 0; !bad && i < count; i++) {
-        int exists = flat_output_exists(files[i]);
+        int exists = sv_audio_file_exists(files[i]);
         if (exists < 0) bad = "Could not check the host for existing output files.";
         else if (exists == 1) {
             existing[existing_count] = _strdup(files[i]);
@@ -757,11 +735,10 @@ static bool written_since(const char* path, const FILETIME* since) {
 
 
 SvRenderResult sv_render_start(bool overwrite, const char* folder, const char* name, int mixdown,
-                               const char* const* tracks, int track_count, const double* range,
-                               SvRenderFormat format) {
+                               const char* const* tracks, int track_count, SvRenderFormat format) {
     const char* problem = sv_host_verify();
     if (problem) return render_error(problem);
-    return flat_render_start(overwrite, folder, name, mixdown, tracks, track_count, range, format);
+    return flat_render_start(overwrite, folder, name, mixdown, tracks, track_count, format);
 }
 
 const char* sv_render_synth_pending(int* jobs) {

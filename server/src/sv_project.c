@@ -3,12 +3,11 @@
  *
  * The official SV.* Lua API can neither save or open a project nor create audio tracks.
  * This module calls the host's own routines on the UI thread:
- *   - File > Save. Save As exchanges the project path and calls Document::save. It does not
- *     rewrite audio references.
+ *   - File > Save. Save As exchanges the project path, relocates every reference's audio
+ *     file name relative to the new folder (absolute across drives), and calls Document::save.
  *   - File > Import Audio. An undo record is opened first through SV:getProject():newUndoRecord().
- *   - File > Open. The loader is the button's own function. noteCleanup is not answered here.
- * The audio-source field used to resolve an audio track's path is not pinned, so sv_project_audio_path
- * returns NULL.
+ *   - File > Open. Calls the File > Open button's loader directly.
+ * sv_project_audio_path resolves relative audio track names against the project folder.
  */
 #include <windows.h>
 #include <shlwapi.h>
@@ -29,8 +28,6 @@
 
 #define PATH_MAX_UTF8       32768
 #define OPEN_MAX_FILE_BYTES (512u * 1024u * 1024u)
-/* Older .svp files go through the host's own conversion. The tool only checks that the file is a project. */
-#define OPEN_CURRENT_FORMAT_VERSION 180
 #define WINDOW_TITLE_UTF8 384
 
 static SvProjectResult project_error(const char* message) {
@@ -100,12 +97,6 @@ int sv_audio_file_exists(const char* path) {
     return exists;
 }
 
-
-
-void sv_host_string_release(const char* text) {
-    if (!sv_host_verify()) sv_flat_release(text);
-}
-
 static char* wide_to_utf8(const wchar_t* text) {
     int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, NULL, 0, NULL, NULL);
     char* out = size > 0 ? malloc((size_t)size) : NULL;
@@ -167,68 +158,9 @@ static bool host_dialog_shown(char* title) {
     return true;
 }
 
-/* A version-1 project keeps voice settings (loudness, tension, ..., vocal mode) on each track's main reference,
-   and the track's other groups use them for whatever they do not set. The host's conversion (with either answer to
-   its question) copies them into those other groups, but resets the main reference and leaves them out of the
-   groups it creates for the main group's notes, which it names after the track ("<track> 1", "<track> 2", ...).
-   Lists them per track in the form NoteGroupReference:setVoice takes, or returns NULL when no track has any. */
-static yyjson_mut_doc* legacy_track_voices(yyjson_val* tracks) {
-    yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
-    yyjson_mut_val* list = yyjson_mut_arr(out);
-    if (!list) {
-        yyjson_mut_doc_free(out);
-        return NULL;
-    }
-    yyjson_mut_doc_set_root(out, list);
-    size_t i, count, k, keys;
-    yyjson_val *track, *key, *val;
-    yyjson_arr_foreach(tracks, i, count, track) {
-        yyjson_val* voice = yyjson_obj_get(yyjson_obj_get(track, "mainRef"), "voice");
-        yyjson_val* notes = yyjson_obj_get(yyjson_obj_get(track, "mainGroup"), "notes");
-        if (!yyjson_is_obj(voice) || yyjson_arr_size(notes) == 0) continue;   /* no new groups to restore */
-        yyjson_mut_val* settings = yyjson_mut_obj(out);
-        yyjson_obj_foreach(voice, k, keys, key, val) {
-            if (strncmp(yyjson_get_str(key), "param", 5) == 0 && yyjson_is_num(val)) {
-                yyjson_mut_obj_add(settings, yyjson_val_mut_copy(out, key), yyjson_val_mut_copy(out, val));
-            }
-        }
-        /* Version 1 stores one strength per mode; version 2 splits it into pitch, timbre and pronunciation, and the
-           host's conversion of the other groups sets all three to it. Modes only apply when not inherited. */
-        yyjson_val* modes = yyjson_obj_get(voice, "vocalModeParams");
-        bool own_modes = yyjson_is_false(yyjson_obj_get(voice, "vocalModeInherited")) && yyjson_obj_size(modes) > 0;
-        if (own_modes) {
-            yyjson_mut_val* converted = yyjson_mut_obj_add_obj(out, settings, "vocalModeParams");
-            yyjson_obj_foreach(modes, k, keys, key, val) {
-                yyjson_mut_val* mode = yyjson_val_mut_copy(out, val);
-                if (yyjson_is_num(val)) {
-                    mode = yyjson_mut_obj(out);
-                    yyjson_mut_obj_add_real(out, mode, "pitch", yyjson_get_num(val));
-                    yyjson_mut_obj_add_real(out, mode, "timbre", yyjson_get_num(val));
-                    yyjson_mut_obj_add_real(out, mode, "pronunciation", yyjson_get_num(val));
-                }
-                yyjson_mut_obj_add(converted, yyjson_val_mut_copy(out, key), mode);
-            }
-        }
-        if (yyjson_mut_obj_size(settings) == 0) continue;
-        yyjson_mut_val* entry = yyjson_mut_arr_add_obj(out, list);
-        yyjson_mut_obj_add_uint(out, entry, "trackIndex", i + 1);
-        yyjson_mut_obj_add_val(out, entry, "trackName", yyjson_val_mut_copy(out, yyjson_obj_get(track, "name")));
-        yyjson_mut_obj_add_val(out, entry, "voice", settings);
-        if (own_modes) yyjson_mut_obj_add_bool(out, entry, "vocalModeInherited", false);
-    }
-    if (yyjson_mut_arr_size(list) == 0) {
-        yyjson_mut_doc_free(out);
-        return NULL;
-    }
-    return out;
-}
-
-/* Whether the file holds a JSON object with a "tracks" array, as every .svp does; its integer "version" goes to
-   *version (-1 when absent), and for a version-1 file the track voices the conversion drops go to *lost_voices
-   (NULL when none). The host pads files with NULs. */
-static const char* svp_problem(const wchar_t* path, int64_t* version, yyjson_mut_doc** lost_voices) {
-    *version = -1;
-    *lost_voices = NULL;
+/* Whether the file holds a JSON object with a "tracks" array, as every .svp does.
+   The host pads files with NULs. */
+static const char* svp_problem(const wchar_t* path) {
     HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING,
                               FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE) return "The project file cannot be read.";
@@ -249,11 +181,6 @@ static const char* svp_problem(const wchar_t* path, int64_t* version, yyjson_mut
     free(data);
     yyjson_val* root = yyjson_doc_get_root(json);
     bool ok = yyjson_is_obj(root) && yyjson_is_arr(yyjson_obj_get(root, "tracks"));
-    yyjson_val* version_val = ok ? yyjson_obj_get(root, "version") : NULL;
-    if (yyjson_is_int(version_val)) *version = yyjson_get_sint(version_val);
-    if (*version >= 0 && *version < OPEN_CURRENT_FORMAT_VERSION) {
-        *lost_voices = legacy_track_voices(yyjson_obj_get(root, "tracks"));
-    }
     yyjson_doc_free(json);
     return ok ? NULL : "The file is not a Synthesizer V project (.svp JSON with a \"tracks\" list).";
 }
@@ -834,11 +761,9 @@ static void flat_fill_project_status(SvProjectStatus* status) {
     status->modified = flat_project_modified(doc);
 }
 
-/* File > Open's OK closure calls this loader with {Document, unused} and a path String it then releases.
-   note_cleanup is not applied: the host asks itself if it asks at all, inside the call. */
-static SvProjectResult flat_project_open(const char* requested, bool discard_changes, SvNoteCleanup note_cleanup,
+/* File > Open's OK closure calls this loader with {Document, unused} and a path String it then releases. */
+static SvProjectResult flat_project_open(const char* requested, bool discard_changes,
                                          wchar_t* full, wchar_t* scratch) {
-    (void)note_cleanup;
     if (!flat_open_ready()) return project_error(FLAT_OPEN_BYTES);
     uint8_t* doc = (uint8_t*)sv_flat_document();
     if (!doc) return project_error("No single open project is available.");
@@ -850,11 +775,7 @@ static SvProjectResult flat_project_open(const char* requested, bool discard_cha
     FILETIME unused;
     if (!file_time(full, &is_dir, &unused)) return project_error("The project file does not exist.");
     if (is_dir) return project_error("The path is a folder, not a project file.");
-    int64_t version = -1;
-    yyjson_mut_doc* lost = NULL;
-    const char* invalid = svp_problem(full, &version, &lost);
-    yyjson_mut_doc_free(lost);
-    (void)version;
+    const char* invalid = svp_problem(full);
     if (invalid) return project_error(invalid);
     if (sv_render_busy()) {
         return project_error("The host is exporting audio; wait for sv_render to finish or abort it first.");
@@ -937,29 +858,14 @@ SvProjectStatus sv_project_status(void) {
     return status;
 }
 
-SvProjectResult sv_project_open(const char* path, bool discard_changes, SvNoteCleanup note_cleanup,
-                                SvProjectOpenWait* wait) {
-    memset(wait, 0, sizeof(*wait));
+SvProjectResult sv_project_open(const char* path, bool discard_changes) {
     const char* problem = sv_host_verify();
     if (problem) return project_error(problem);
     wchar_t* buffers = malloc(sizeof(wchar_t) * PATH_MAX_UTF8 * 2);
     if (!buffers) return project_error("Out of memory.");
-    SvProjectResult r = flat_project_open(path, discard_changes, note_cleanup, buffers, buffers + PATH_MAX_UTF8);
+    SvProjectResult r = flat_project_open(path, discard_changes, buffers, buffers + PATH_MAX_UTF8);
     free(buffers);
     return r;
-}
-
-SvProjectResult sv_project_open_poll(SvProjectOpenWait* wait, bool last) {
-    (void)last;
-    if (!wait || !wait->path_utf8) return project_error("No open is in progress.");
-    return project_error("No open is in progress.");
-}
-
-void sv_project_open_abandon(SvProjectOpenWait* wait) {
-    if (!wait) return;
-    free(wait->path_utf8);
-    yyjson_mut_doc_free(wait->lost_voices);
-    memset(wait, 0, sizeof(*wait));
 }
 
 /* ---- 1.11.0b1 editor commands. The note editor is the object command dispatch receives as its third argument. ---- */

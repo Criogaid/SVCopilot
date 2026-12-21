@@ -39,16 +39,6 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
 /** Read vocalModeInherited of one group: 1 or 0, or -1 when the host, track or group cannot be verified. UI thread. */
 int sv_voice_read_inherited(int track_index, int group_index);
 
-/** 1-based index of the one track with exactly this name; 0 when none has it, -2 when several do, -1 when the
-    host cannot be read. UI thread only. */
-int sv_voice_track_index(const char* name);
-
-/** Number of tracks in the open project, or -1 when the host is not verified or unreadable. UI thread. */
-int sv_voice_track_count(void);
-
-/** The host's group reference object of a 1-based track and group (1 = the track's main group), or NULL. UI thread. */
-void* sv_voice_group_ref(int track_index, int group_index);
-
 /** malloc-allocated "trackIndex groupIndex inherited(0/1)" lines for every group reference of every track,
     or NULL when the host cannot be read. UI thread only. */
 char* sv_voice_inheritance_snapshot(void);
@@ -58,25 +48,25 @@ char* sv_voice_inheritance_snapshot(void);
 int sv_voice_group_has_singer(int track_index, int group_index);
 
 typedef struct {
+    char name[256];
+    float strength;
+} SvVocalModeEntry;
+
+/** Read native 1.11.0b1 vocalModeParams entries from a group reference.
+    Returns number of entries stored (0..cap), or -1 if unreadable. UI thread only. */
+int sv_voice_read_vocal_modes(int track_index, int group_index, SvVocalModeEntry* out, int cap);
+
+typedef struct {
     int track_index;
     int group_index;
 } SvTimingTarget;
 
 /**
  * Phoneme timing for one target or an ordered batch (1-based track and group, 1 = main group).
- * Times come from the note: group-local onset/duration in blicks,
- * start/end on the project timeline in seconds, and each phoneme's start/end from the note's relative dur weights
- * (null while that note has no weight array). Read-only. Must run on UI thread.
+ * Phoneme symbols come from note:getPhonemes() when set, otherwise the host's G2P synthesis result.
+ * Times combine systemAttributes.dur with attributes.dur multipliers across the note span.
+ * Read-only. Must run on UI thread.
  */
 SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch);
-
-/** The host's shared empty juce::String text, or NULL when the host string helpers are not verified. */
-const char* sv_host_empty_string(void);
-
-/**
- * New host juce::String text holding a copy of the UTF-8 text (the shared empty text for ""), owned by the
- * caller as one reference, or NULL when the host string helpers are not verified. UI thread.
- */
-const char* sv_host_string_from_utf8(const char* text);
 
 #endif

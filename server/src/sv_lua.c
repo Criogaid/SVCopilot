@@ -199,11 +199,6 @@ static bool has_vtable(const void* object, uint32_t vtable_rva) {
     return readable(object, sizeof(uintptr_t)) && *(const uintptr_t*)object == g_base + vtable_rva;
 }
 
-/** 打开的那一个文档；没有恰好一个时返回 NULL。 */
-void* sv_host_document(void) {
-    return sv_host_flat_document();
-}
-
 static bool flat_node_ok(uintptr_t node) {
     return node && readable((const void*)node, FLAT_NODE_VALUE + sizeof(uintptr_t));
 }

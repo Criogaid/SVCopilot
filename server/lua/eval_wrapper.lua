@@ -317,28 +317,6 @@ function SVMCP.fromSeconds(seconds)
   return SV:getProject():getTimeAxis():getBlickFromSeconds(seconds)
 end
 
--- 1.11.0b1 没有 SV:getComputedPitchForGroup，不能按网格读宿主计算音高。
-function SVMCP.pitchFrames(ref, step, params)
-  local fn = "SVMCP.pitchFrames(ref, step, params)"
-  local kind = type(ref)
-  local valid = (kind == "userdata" or kind == "table")
-    and pcall(function() return ref:getTarget():getName(), ref:getOnset(), ref:getEnd(), ref:getTimeOffset() end)
-  if not valid then fail(fn .. ": ref must be a NoteGroupReference") end
-  check_number(fn, step)
-  step = math.floor(step + 0.5)
-  if step < 1 then fail(fn .. ": step must be at least 1 blick") end
-  if params ~= nil then
-    if type(params) ~= "table" then fail(fn .. ": params must be a list of parameter names") end
-    local keys = 0
-    for _ in pairs(params) do keys = keys + 1 end
-    if keys ~= #params then fail(fn .. ": params must be a list of parameter names, such as {\"pitchDelta\"}") end
-    for _, name in ipairs(params) do
-      if type(name) ~= "string" then fail(fn .. ": params must be a list of parameter names") end
-    end
-  end
-  fail(fn .. ": Synthesizer V Studio Pro 1.11.0b1 has no SV:getComputedPitchForGroup")
-end
-
 -- 宿主对象每次取到的都是新的包装，不能用 == 比较；按目标组 UUID 与引用的时间/音高属性找出它现在的位置。
 local function signature(ref)
   return table.concat({ ref:getTarget():getUUID(), tostring(ref:getTimeOffset()), tostring(ref:getPitchOffset()),

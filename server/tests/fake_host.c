@@ -1,5 +1,5 @@
 /* 离线测试用的假宿主：一个隐藏的顶层窗口加消息循环，按完整路径加载被测 DLL。
- * 可执行文件必须命名为 synthv-studio.exe，被测 DLL 只在这个进程名下启动服务器。 */
+ * 可执行文件必须命名为 synthv-flat.exe，被测 DLL 只在这个进程名下启动服务器。 */
 #include <windows.h>
 
 int wmain(int argc, wchar_t** argv) {
