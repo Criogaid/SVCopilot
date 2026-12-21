@@ -9,7 +9,7 @@ import wave
 from functools import cached_property
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-render-review/scripts/blind_pack.py"
+SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv-render-review/scripts/blind_pack.py"
 
 
 class BlindPackTests(unittest.TestCase):

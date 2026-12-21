@@ -2,8 +2,8 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-lyrics/scripts/kana.py"
-spec = importlib.util.spec_from_file_location("sv2_lyrics_kana", SCRIPT)
+SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv-lyrics/scripts/kana.py"
+spec = importlib.util.spec_from_file_location("sv_lyrics_kana", SCRIPT)
 assert spec is not None and spec.loader is not None
 kana = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kana)

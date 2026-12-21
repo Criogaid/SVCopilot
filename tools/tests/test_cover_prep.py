@@ -6,7 +6,7 @@ import unittest
 from functools import cached_property
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-cover-prep/scripts/cover_prep.py"
+SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv-cover-prep/scripts/cover_prep.py"
 UST = """[#SETTING]
 Tempo=120
 Tracks=1

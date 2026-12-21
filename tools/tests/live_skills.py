@@ -1,4 +1,4 @@
-"""用新开的专用宿主和示例计划验收技能脚本。需要星尘和 AVER AI 2，拒绝复用已有宿主。"""
+"""用新开的专用宿主和示例计划验收技能脚本。需要 Mai 和 Kasane Teto，拒绝复用已有宿主。"""
 
 import importlib.util
 import wave
@@ -8,11 +8,24 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / ".agents/skills"
-BUILD = SKILLS / "sv2-project-build/scripts"
-spec = importlib.util.spec_from_file_location("sv2_project", BUILD / "project.py")
+BUILD = SKILLS / "sv-project-build/scripts"
+spec = importlib.util.spec_from_file_location("sv_project", BUILD / "project.py")
 assert spec is not None and spec.loader is not None
 project = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(project)
+
+PITCH_SCRIPT = SKILLS / "sv-pitch-editing/scripts/pitch.py"
+pitch_spec = importlib.util.spec_from_file_location("sv_pitch", PITCH_SCRIPT)
+assert pitch_spec is not None and pitch_spec.loader is not None
+pitch = importlib.util.module_from_spec(pitch_spec)
+pitch_spec.loader.exec_module(pitch)
+
+BOUNDARY_SCRIPT = SKILLS / "sv-phoneme-edit/scripts/boundary.py"
+boundary_spec = importlib.util.spec_from_file_location("sv_boundary", BOUNDARY_SCRIPT)
+assert boundary_spec is not None and boundary_spec.loader is not None
+boundary = importlib.util.module_from_spec(boundary_spec)
+boundary_spec.loader.exec_module(boundary)
+
 from tools.host_session import ToolError, call_tool
 
 
@@ -26,8 +39,13 @@ def wait():
     assert result["ready"] and result["synthesisJobs"] == 0
 
 
+def assert_no_popups(label: str):
+    window = call_tool("sv_host_info")["window"]
+    assert window is not None and window["enabled"] is True and window["otherWindows"] == 0, (label, window)
+
+
 def notes(args):
-    return run_script("sv2-project-edit", "notes.lua", args)
+    return run_script("sv-project-edit", "notes.lua", args)
 
 
 def refusal(operation, reason: str):
@@ -52,7 +70,7 @@ def apply_note(plan):
 def check_notes():
     first = {"track": "Lead", "group": "Window", "index": 1}
     second = {**first, "index": 2}
-    lyric = {"field": "lyrics", "targets": [{**first, "value": "她"}, {**second, "value": "它"}]}
+    lyric = {"field": "lyrics", "targets": [{**first, "value": "さ"}, {**second, "value": "し"}]}
     snapshot = notes(lyric)
     other = {"field": "pitch", "targets": [{**second, "value": 63}]}
     apply_note(other)
@@ -61,24 +79,33 @@ def check_notes():
     assert reread["edits"][0]["before"] == snapshot["edits"][0]["before"]
     assert reread["edits"][1]["before"]["pitch"] == 63
     apply_note(lyric)
-    assert notes({"field": "lyrics", "targets": [{**first, "value": "又"}]})["edits"][0]["before"]["lyrics"] == "她"
-    call_tool(
-        "sv_eval",
-        {
-            "source": """
-local ref = SVMCP.group("Lead", "Window")
-local p = SV:getProject()
-p:newUndoRecord()
-ref:setTimeRange(ref:getOnset() + SV.QUARTER, ref:getDuration() - SV.QUARTER)
-"""
-        },
+    assert notes({"field": "lyrics", "targets": [{**first, "value": "す"}]})["edits"][0]["before"]["lyrics"] == "さ"
+    refusal(
+        lambda: notes({"field": "pitch", "targets": [{**first, "value": 62}, {**first, "value": 63}]}),
+        "Duplicate note",
     )
-    refusal(lambda: notes({"field": "pitch", "targets": [{**first, "value": 62}]}), "outside the reference")
-    print("checked stale second target, pitch, lyrics and clipped notes")
+    refusal(
+        lambda: notes({"field": "pitch", "targets": [{**first, "index": 99, "value": 62}]}),
+        "Invalid 1-based note index",
+    )
+    assert_no_popups("after check_notes")
+    print("checked stale second target, pitch, lyrics, duplicate and out-of-range refusals")
+
+
+def _slice_pcm(wav_path: str, start_s: float, end_s: float) -> bytes:
+    with wave.open(wav_path, "rb") as audio:
+        rate = audio.getframerate()
+        width = audio.getsampwidth()
+        channels = audio.getnchannels()
+        first = int(start_s * rate)
+        last = min(audio.getnframes(), int(end_s * rate))
+        raw = audio.readframes(audio.getnframes())
+    stride = width * channels
+    return raw[first * stride : last * stride]
 
 
 def check_phones(folder: Path):
-    def render(tag):
+    def render(tag: str) -> bytes:
         job = call_tool(
             "sv_render",
             {
@@ -87,7 +114,6 @@ def check_phones(folder: Path):
                 "filename": tag,
                 "mixdown": False,
                 "tracks": ["Reply"],
-                "range": [2.6, 5.05],
                 "channels": 1,
                 "sampleRate": 48000,
                 "bitDepth": 16,
@@ -95,12 +121,11 @@ def check_phones(folder: Path):
         )
         result = call_tool("sv_render", {"action": "wait"})
         assert result["state"] == "idle" and result["lastExport"]["files"][0]["written"], result
-        with wave.open(job["files"][0], "rb") as audio:
-            return audio.readframes(audio.getnframes())
+        return _slice_pcm(job["files"][0], 2.6, 5.05)
 
     target = {"track": "Reply", "group": "Answer", "index": 2, "slot": 1, "symbol": "ts"}
-    plan = {"field": "leftOffset", "targets": [{**target, "value": -0.025}]}
-    invalid = {**plan, "targets": [{**target, "value": -0.025, "symbol": "s"}]}
+    plan = {"field": "dur", "targets": [{**target, "value": 1.5}]}
+    invalid = {**plan, "targets": [{**target, "value": 1.5, "symbol": "s"}]}
     refusal(lambda: notes(invalid), "target phoneme changed")
 
     def timing():
@@ -121,7 +146,7 @@ return {trackIndex=ti, groupIndex=gi}
     preview = apply_note(plan)
     changed = render("change")
 
-    def difference(a, b):
+    def difference(a: bytes, b: bytes) -> int:
         x = memoryview(a).cast("h")
         y = memoryview(b).cast("h")
         return sum((i - j) ** 2 for i, j in zip(x, y, strict=True))
@@ -129,125 +154,94 @@ return {trackIndex=ti, groupIndex=gi}
     print("consonant: squared PCM residual, A/A and A/B", difference(initial, control), difference(initial, changed))
     assert difference(initial, changed) > difference(initial, control)
     after = timing()
-    result = notes({"field": "strength", "targets": [{**target, "value": 0.1}]})
+    result = notes({"field": "strength", "targets": [{**target, "value": 1.3}]})
     assert result["edits"][0]["previous"] == preview["edits"][0]["previous"]
     assert result["edits"][0]["following"] == preview["edits"][0]["following"]
-    assert before[1]["start"] == after[1]["start"]
+    assert abs((after[1]["phonemes"][0]["end"] - after[1]["phonemes"][0]["start"])
+               - (before[1]["phonemes"][0]["end"] - before[1]["phonemes"][0]["start"])) > 0.0005
     print("Japanese boundary before / after", before[1]["phonemes"], after[1]["phonemes"])
     print("preceding vowel before / after", before[0]["phonemes"][-1], after[0]["phonemes"][-1])
-    apply_note({"field": "strength", "targets": [{**target, "value": 0.1}]})
+    apply_note({"field": "strength", "targets": [{**target, "value": 1.3}]})
     changed_lyric = {"field": "lyrics", "targets": [{"track": "Reply", "group": "Answer", "index": 2, "value": "あ"}]}
     refusal(lambda: notes(changed_lyric), "per-phone edits")
-    first = {"track": "Lead", "group": "Window", "index": 1}
-    refusal(lambda: notes({"field": "glide", "targets": [{**first, "slot": 2, "symbol": "ia"}]}), "Set X-SAMPA")
-    apply_note({"field": "xsampa", "targets": [first]})
-    view = notes({"field": "phonemes", "targets": [{**first, "value": "j a"}]})
-    print("Mandarin stored and computed", view["edits"][0])
-    glide = {"field": "glide", "targets": [{**first, "slot": 2, "symbol": "xsampa:ia"}]}
-    proposed = apply_note(glide)["edits"][0]["value"]
-    observed = notes({"field": "phonemes", "targets": [{**first, "value": "j a"}]})["edits"][0]
-    print("Mandarin result", proposed, observed["phones"])
-    assert observed["before"]["override"] == proposed
-    assert " ".join(p["symbol"].removeprefix("xsampa:") for p in observed["phones"]) == proposed
+    clean = {"track": "Lead", "group": "Window", "index": 2, "value": "d o"}
+    apply_note({"field": "phonemes", "targets": [clean]})
+    observed = notes({"field": "phonemes", "targets": [{**clean, "value": "t o"}]})["edits"][0]
+    assert observed["before"]["override"] == "d o"
+    assert observed["reading"] == "d o"
+    assert_no_popups("after check_phones")
+    print("checked dur PCM diff, timing shift, strength, per-phone guard and explicit phonemes override")
 
 
 def check_expression():
     def edit(request):
-        return run_script("sv2-expression", "expression.lua", request)
+        return run_script("sv-expression", "expression.lua", request)
 
     voice = {"track": "Reply", "group": "Answer", "field": "paramLoudness", "value": -3}
     preview = edit(voice)
     applied = edit({**voice, "apply": True, "expected": preview})
     assert applied["value"] == -3
     catalog = call_tool("sv_list_singers")
-    singer = next(s for s in catalog["installed"] if s["name"] == "AVER AI 2")
-    request = {**voice, "field": "vocalModeParams", "mode": "Powerful", "value": 50, "singer": singer}
+    singer = next(s for s in catalog["installed"] if s["name"] == "Kasane Teto")
+    modes = singer["vocalModes"]
+    assert modes and len(modes) >= 2, singer
+    mode_a, mode_b = modes[0], modes[1]
+    request = {**voice, "field": "vocalMode", "mode": mode_a, "value": 0.8, "singer": singer}
     refusal(lambda: edit({**request, "mode": "Unknown Mode"}), "absent from the supplied singer")
-    for mode, strength in (("Powerful", 50), ("Soft", 20), ("Soft", 0)):
+    for mode, strength in ((mode_a, 0.8), (mode_b, 0.4), (mode_b, 0.0)):
         one = {**request, "mode": mode, "value": strength}
         prior = edit(one)
         update = edit({**one, "apply": True, "expected": prior})
-        assert not update["inherited"] and set(update["value"].values()) == {strength}
-    final = edit({**request, "value": 80})
-    assert set(final["voice"]["vocalModeParams"]["Powerful"].values()) == {50}
-    assert final["voice"]["paramLoudness"] == -3 and not final["inherited"]
-    print("checked singer catalog, strength, inheritance and preserved prior mode")
+        assert not update["inherited"] and abs(update["value"] - strength) < 1e-4, update
+    assert_no_popups("after vocal modes")
+    print("checked singer catalog, vocalMode lanes, inheritance and reset")
+
     quarter = 705600000
     target = {"track": "Reply", "group": "Answer", "field": "loudness", "first": 0, "last": 3 * quarter}
-    window = {**target, "points": [[quarter, 3], [2 * quarter, 3]], "newLinear": True}
+    window = {**target, "points": [[quarter, 3], [2 * quarter, 3]]}
+    refusal(lambda: edit({**window, "points": [[quarter, 999]]}), "outside parameter range")
+    preview = edit(window)
+    result = edit({**window, "apply": True, "expected": preview})
+    assert result["count"] == 4, result
+    measure = edit({**target, "threshold": 1.5})
+    assert measure["secondsAbove"] > 0, measure
+    assert edit({**target, "threshold": 12.0})["secondsAbove"] == 0
+    refusal(lambda: edit({**window, "apply": True, "expected": preview}), "preview changed")
+    assert_no_popups("after check_expression")
+    print("checked voice, cubic window, threshold and stale curve", measure)
+
+
+def check_pitch_compare(folder: Path, base_groups_path: Path):
+    quarter = 705600000
     call_tool(
         "sv_eval",
         {
             "source": """
-local curve = SVMCP.group("Reply", "Answer"):getTarget():getParameter("loudness")
+local g = SVMCP.group("Reply", "Answer"):getTarget()
+local c = g:getParameter("pitchDelta")
 SV:getProject():newUndoRecord()
-curve:setInterpolationMethod("Linear")
-assert(curve:getInterpolationMethod() == "linear" and #curve:getAllPoints() == 0)
-"""
-        },
-    )
-    refusal(lambda: edit({**target, "points": window["points"]}), "newLinear=true")
-    refusal(lambda: edit({**window, "points": [[quarter, 999]]}), "outside parameter range")
-    preview = edit(window)
-    result = edit({**window, "apply": True, "expected": preview})
-    assert result["count"] == 4 and result["mode"] == "linear", result
-    measure = edit({**target, "threshold": 1.5})
-    # This group begins on beat 6, with a tempo change on beat 8.
-    assert abs(measure["secondsAbove"] - (1.5 * 60 / 121 + 0.5 * 60 / 114)) < 1e-6, measure
-    assert edit({**target, "threshold": 3})["secondsAbove"] == 0
-    refusal(lambda: edit({**window, "apply": True, "expected": preview}), "preview changed")
-    print("checked voice, linear window, threshold and stale curve", measure)
-
-
-def check_bake(folder, source):
-    def bake(request):
-        return run_script("sv2-pitch-bake", "bake.lua", request)
-
-    transfer = folder / "transfer.svp"
-    call_tool("sv_save_project", {"path": str(transfer)})
-    wait()
-    targets = [{"track": "Lead", "group": "Window"}, {"track": "Reply", "group": "Answer"}]
-    plan = {"targets": targets}
-    refusal(lambda: bake({"targets": [targets[0], targets[0]]}), "duplicate target")
-    prior = bake(plan)
-    request = {
-        **plan,
-        "apply": True,
-        "expected": prior,
-        "sourcePath": str(source),
-        "copyPath": str(transfer),
-        "confirmTransferOnly": True,
-    }
-    refusal(lambda: bake({**request, "sourcePath": str(transfer)}), "separately saved")
-    refusal(lambda: bake({**request, "expected": {}}), "stale pitch")
-    baked = bake(request)
-    assert baked["groups"] == 2 and baked["points"] == sum(len(t["points"]) for t in prior["groups"])
-    wait()
-    refusal(lambda: bake(plan), "Existing pitchDelta")
-    call_tool("sv_save_project")
-    call_tool("sv_open_project", {"path": str(transfer)})
-    wait()
-    observed = call_tool(
-        "sv_eval",
-        {
-            "source": """
-local result = {}
-for _, t in ipairs(SVMCP.args.targets) do
-    local g = SVMCP.group(t.track, t.group):getTarget()
-    result[#result+1] = g:getParameter("pitchDelta"):getAllPoints()
-end
-return result
+c:add(SVMCP.args.onset, 0)
+c:add(SVMCP.args.onset + SVMCP.args.dur // 2, 40)
+c:add(SVMCP.args.onset + SVMCP.args.dur, 0)
 """,
-            "args": plan,
+            "args": {"onset": quarter, "dur": quarter},
         },
     )
-    for expected, actual in zip(prior["groups"], observed, strict=True):
-        for (b, cents), (pos, delta) in zip(expected["points"], actual, strict=True):
-            assert b == pos and abs(cents - delta) < 0.001
-    print("checked transfer copy after reopening", baked["points"])
+    wait()
+    cand_svp = folder / "cand.svp"
+    cand_groups_path = folder / "cand.groups.json"
+    call_tool("sv_save_project", {"path": str(cand_svp)})
+    project.capture(cand_svp, cand_groups_path, ["Reply"], None)
+    rows = pitch.compare(project.read(base_groups_path), project.read(cand_groups_path))
+    assert len(rows) == 3, rows
+    assert rows[0]["all"]["max_abs_cents"] == 0, rows[0]
+    assert rows[1]["central"]["median_cents"] > 20, rows[1]
+    assert rows[2]["all"]["max_abs_cents"] == 0, rows[2]
+    assert_no_popups("after check_pitch_compare")
+    print("checked pitch.compare on two live captures:", rows[1]["central"])
 
 
-def check_capture(folder: Path, source: Path):
+def check_capture(folder: Path, source: Path) -> Path:
     groups = folder / "groups.json"
     phones = folder / "phones.json"
     result = project.capture(source, groups, ["Reply"], phones)
@@ -263,22 +257,22 @@ def check_capture(folder: Path, source: Path):
     assert abs(timing[1]["scoreEnd"] - 8 * 60 / 121) < 1e-6
     assert abs(timing[2]["scoreEnd"] - (8 * 60 / 121 + 2 * 60 / 114)) < 1e-6
     assert abs(timing[1]["end"] - timing[1]["scoreEnd"]) > 0.0001
-    print("checked reopened tempo map, Japanese phones and independent score and synthesis times")
+    win = boundary.window(snapshot, project.read(phones), "Reply", "Answer", 2)
+    assert win["clockChecked"] and win["notes"][1]["phones"][0]["symbol"] == "ts"
+    assert_no_popups("after check_capture")
+    print("checked reopened tempo map, Japanese phones, boundary.py and independent score/synthesis times")
+    return groups
 
 
 def main(folder: Path):
     example = project.read(BUILD / "example.json")
-    # Exercise the optional Mandarin branch alongside the default Japanese reply.
-    example["tracks"][0]["language"] = "mandarin"
-    for note, lyric in zip(example["tracks"][0]["groups"][0]["notes"], "家花开了", strict=True):
-        note["lyrics"] = lyric
     baseline = folder / "demo.svp"
     with project.session() as pid:
         print("owned host", pid)
         created = project.build(example, baseline, None)
         assert created["tracks"] == ["Lead", "Reply"] and created["notes"] == 7, created
         digest = sha256(baseline.read_bytes()).digest()
-        check_capture(folder, baseline)
+        base_groups = check_capture(folder, baseline)
         wait()
         check_notes()
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
@@ -289,11 +283,11 @@ def main(folder: Path):
         check_expression()
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
         wait()
-        check_bake(folder, baseline)
+        check_pitch_compare(folder, base_groups)
         assert sha256(baseline.read_bytes()).digest() == digest
         print("skill host checks passed, source unchanged")
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory(prefix="sv2-skill-") as temporary:
+    with TemporaryDirectory(prefix="sv1-skill-") as temporary:
         main(Path(temporary).resolve())

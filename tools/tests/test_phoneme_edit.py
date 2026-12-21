@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-phoneme-edit/scripts/boundary.py"
+SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv-phoneme-edit/scripts/boundary.py"
 
 
 class BoundaryTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class BoundaryTests(unittest.TestCase):
                 "phonemes": "ky i cl",
                 "startSeconds": 0,
                 "endSeconds": 0.5,
-                "attr": {"phonemes": [{"strength": 0}, {"strength": 0}, {"leftOffset": 0.23}]},
+                "attr": {"dur": [1.0, 1.0, 1.3], "strength": [1.0, 1.2]},
             },
             {
                 "onset": 705600000,
@@ -88,7 +88,8 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(a["scoreEnd"], 0.5)
         self.assertEqual(a["phones"][0]["relativeStartMs"], -95)
         self.assertEqual(a["phones"][2]["durationMs"], 205)
-        self.assertEqual(a["phones"][2]["edited"], {"leftOffset": 0.23})
+        self.assertEqual(a["phones"][1]["edited"], {"dur": 1.0, "strength": 1.2})
+        self.assertEqual(a["phones"][2]["edited"], {"dur": 1.3})
         self.assertEqual(b["phones"][0]["relativeStartMs"], -50)
 
     def test_another_tempo_with_same_blicks_and_phonemes_is_rejected(self):

@@ -8,7 +8,7 @@ import unittest
 from functools import cached_property
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-vocal-arrangement"
+SKILL = Path(__file__).resolve().parents[2] / ".agents/skills/sv-vocal-arrangement"
 
 
 class ArrangementTests(unittest.TestCase):
@@ -55,7 +55,7 @@ class ArrangementTests(unittest.TestCase):
         self.doc["tracks"].append(
             {
                 "name": "Double",
-                "singer": "MEDIUM5·Stardust",
+                "singer": "Mai",
                 "language": "japanese",
                 "parts": [{"name": "Support", "phrase": "b", "role": "double"}],
             }
@@ -139,7 +139,7 @@ class ArrangementTests(unittest.TestCase):
                 "tracks": [
                     {
                         "name": "Lead",
-                        "singer": "MEDIUM5·Stardust",
+                        "singer": "Mai",
                         "language": "japanese",
                         "groups": [
                             {"name": "Call", "notes": self.doc["phrases"]["a"]},
@@ -148,7 +148,7 @@ class ArrangementTests(unittest.TestCase):
                     },
                     {
                         "name": "Reply",
-                        "singer": "AVER AI 2",
+                        "singer": "Kasane Teto",
                         "language": "japanese",
                         "groups": [
                             {

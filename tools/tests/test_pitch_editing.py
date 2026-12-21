@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / ".agents/skills/sv2-pitch-editing"
+SKILL = ROOT / ".agents/skills/sv-pitch-editing"
 SCRIPT = SKILL / "scripts/pitch.py"
 SPEC = importlib.util.spec_from_file_location("pitch", SCRIPT)
 if SPEC is None or SPEC.loader is None:

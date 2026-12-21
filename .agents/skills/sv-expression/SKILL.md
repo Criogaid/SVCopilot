@@ -1,0 +1,35 @@
+---
+name: sv-expression
+description: Use for SynthV vocal modes, group dynamics, tension, breathiness, timbre, growl, and local automation edits or threshold checks in a Japanese vocal phrase.
+---
+
+# 声线、力度与局部曲线
+
+输入为一段歌、声部、重音与限制。仅诊断时给出能区分原因的对照。需要改唱法时，交一个能重开验证的候选和相邻未改句对照。
+
+1. **先认角色和音区。** 用 `sv_list_singers` 查绑定、模式名称、原生语种与版本，确认目标引用是否另选了歌手。先听无伴奏，再放回原伴奏。干声已经有力却听不清时先查同音区遮蔽、叠唱字头和电平。低音接唱不必模仿原声库的最低音色。
+2. **按乐句定动态。** 日语先圈实词的元音核、句尾助词、长音和下一句起点。试三种方向中的一种——词头明确后退、长音后半才推进、尾句有意收掉。促音闭塞期间别拿响度补静音。若声线转换比加音量更接近意图，按下节试一个模式。若气声只是尾部，保住前面清辅音。吸气事件和元音咬字走[发音处理](../sv-phoneme-edit/SKILL.md)。
+3. **预览再改。** [expression.lua](scripts/expression.lua) 用于一组一个参数。按[工程写回](../sv-project-edit/SKILL.md)的方式把脚本全文与请求传给 `sv_eval`。先预览，再给原请求加 `apply=true` 与 `expected=完整预览对象`。组级字段是 `paramLoudness`、`paramTension`、`paramBreathiness`、`paramGender`、`paramToneShift`，用 `value` 指定目标值。用宿主实际范围限制候选，不取最大值当推荐。例 `{"track":"Reply","group":"Answer","field":"paramLoudness","value":-3}`。
+4. **复核。** 等合成，检查新旧组参数、模式继承、自动化原点与实际取值，再做[同窗分轨和混音](../sv-render-review/SKILL.md)。将双人问答放回前后句判断谁提出问题、谁接住句尾。保留原始增益对照平衡，另做等响副本判断音色。
+
+## 声线模式与风格
+
+1.11.0b1 的 Lua `ref:getVoice()` 不读写 `vocalModeParams`，声线模式通过组内参数层 `vocalMode_<Mode>`（范围通常为 `0..1.5`，以 `curve:getDefinition().range` 为准）和继承标志 `SVMCP.getVocalModeInherited(ref)` 控制。先比较同声库、同音区、同歌词。授权新模式时在同一撤销记录中写入 `vocalMode_<Mode>` 参数层并调用 `SVMCP.setVocalModeInherited(ref,false)`，返回后再查继承和 `sv_check_project`。读取模式名只能证明该库提供这个选项，实际效果按分轨确认。
+
+`expression.lua` 支持 `field="vocalMode"` 一次调一个模式。把 `sv_list_singers.installed` 中当前有效声库的完整条目作为 `singer`，其余字段例如 `{"track":"Reply","group":"Answer","field":"vocalMode","mode":"Powerful","value":0.8}`。预览会列明目标参数层、原曲线点和继承状态。写入要求组未被多处引用，并会关闭本组的继承；关闭已设模式传 `0`（清空该模式参数层）。
+
+- 日语流行和摇滚先选重音与元音的推进方向。强唱从换声点两边各取一句，比较力度、张力和音色偏移的独立候选。唱得更响不一定更用力。耳语保留字头起声，尾元音才试放松。希望发声减弱时，分开比较 voicing 和 breathiness，听清音与尾部噪声的差异。
+- 只在演唱目标明确要求粗糙感时，取短持音，先留干净版，分别试偏差起伏、发声和张力，再按需要叠合。检查低频调制、字头可辨性、削波和长音中心。周期响度、声带粗糙与音高颤动分开判断。不要把跨歌手的参数组当作固定处方。
+- 需要戏剧性的真假声交替、民族或古典唱法时，先画词重和连贯的气息线，核实装饰音是独立落点还是一段连续转音。音高测量和演绎候选见[音高编辑](../sv-pitch-editing/SKILL.md)。
+
+## 自动化窗口
+
+横坐标为**组内整数 blick**。1.11.0b1 的常规参数层（`loudness`、`breathiness`、`tension`、`voicing`、`gender`、`pitchDelta`、`vibratoEnv`、`toneShift`）使用固定插值模式（Lua 没有 `setInterpolationMethod`）。授权小窗后才用下例。保存窗外点，在两端锚定当前值，仅新增或替换点表中指定的位置。旧窗内未点名的点也保留。多次引用会被拒绝。
+
+```json
+{"track":"Reply","group":"Answer","field":"loudness","first":0,"last":2116800000,"points":[[705600000,3],[1411200000,3]]}
+```
+
+同一请求去掉 `points`，只加 `threshold: 1.5`，测量窗口内曲线严格高于门槛的秒数。空表或窗口没有两端明确覆盖时不下结论。非线性曲线按细步距（最高约 2 ms 或 256 段）配合变速点分段累计。该数值描述参数包络，不能替代实际声压。
+
+把源组控制点加引用偏移，再按目标锚点平移并减目标组偏移。先定按拍还是按秒复制，变速时两者不同。复制与运算先核对两条 lane 的定义、单位、插值和边界，旧点与末端之外都要比。响度 dB 相加代表线性倍率相乘，混合波形或平均倍率时先转线性。参数裁切要单列，不将音分、半音或张力的数字直接相加。
