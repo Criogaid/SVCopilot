@@ -448,9 +448,23 @@ def check_project_vocal_modes(folder, singer):
     installed = call_tool("sv_list_singers")["installed"]
     mode = next(s["vocalModes"][0] for s in installed if s["name"] == singer and s["vocalModes"])
     loc = eval_lua("""
+local project = SV:getProject()
 local track, ti = SVMCP.track("mcp timing")
-local ref, gi = SVMCP.group(track, "mcp phonemes")
-return {trackIndex=ti, groupIndex=gi, name=ref:getTarget():getName()}
+project:newUndoRecord()
+local group = SV:create("NoteGroup")
+group:setName("mcp vocal modes")
+local note = SV:create("Note")
+note:setTimeRange(0, SV.QUARTER)
+note:setPitch(60)
+note:setLyrics("la")
+group:addNote(note)
+project:addNoteGroup(group)
+local ref = SV:create("NoteGroupReference")
+ref:setTarget(group)
+ref:setTimeOffset(20 * SV.QUARTER)
+track:addGroupReference(ref)
+local _, gi = SVMCP.indexOf(ref)
+return {trackIndex=ti, groupIndex=gi, name=group:getName()}
 """)
     mode_svp = folder / "check-vocal-modes.svp"
     call_tool("sv_save_project", {"path": str(mode_svp), "overwrite": True})
@@ -649,7 +663,7 @@ project:getTrack(1):setName({})
             doc = json.loads(cross.read_bytes().rstrip(b"\0"))
             raw = doc["tracks"][imported["trackIndex"] - 1]["mainRef"]["audio"]["filename"]
             assert Path(raw).is_absolute() and Path(raw).resolve() == backing.resolve(), raw
-            open_when_idle(second_file)
+            call_tool("sv_open_project", {"path": str(second_file)})
             call_tool("sv_open_project", {"path": str(cross)})
             track = call_tool("sv_project_overview")["tracks"][imported["trackIndex"] - 1]
             assert track["name"] == "SaveAs BGM" and track["audioExists"] is True, track
@@ -833,6 +847,7 @@ return {{length = #data.arr, nullSlot = data.arr[2] == SVMCP.null,
     encoded = eval_lua('return SVMCP.encodeJson(SVMCP.decodeJson([[ { "z": {}, "a": [1,null,true,false] } ]]))')
     assert encoded == canonical, encoded
     assert eval_lua(f"return SVMCP.encodeJson(SVMCP.decodeJson([[{encoded}]]))") == canonical
+    assert eval_lua("return SVMCP.encodeJson(-0.0)") == "0"
 
     for malformed in ('[1,]', '[1 2]', r'"\ud83d"', 'truX', 'true false', '"unclosed', '"a\x01b"'):
         error = expect_tool_error(f"return SVMCP.decodeJson([=[{malformed}]=])")
@@ -1211,9 +1226,13 @@ project:addTrack(track)
     add_render_group([60, 64, 67, 62, 65, 69, 64, 62, 67, 60])
     add_render_group([60, 60], track_index=2)
     eval_lua("""
+local refA = SVMCP.group("A", "mcp live render")
 local ref = SVMCP.group("B", "mcp live render")
 local offset = SVMCP.beats(1.005)
 SV:getProject():newUndoRecord()
+-- Prevent 0 dBFS hard clipping when summing two full-scale vocal stems in MixDown.
+refA:setVoice{paramLoudness=-12}
+ref:setVoice{paramLoudness=-12}
 ref:setTimeOffset(offset)
 local curve = ref:getTarget():getParameter("pitchDelta")
 curve:add(0, 0)
@@ -1307,7 +1326,7 @@ curve:add(2 * SV.QUARTER, 0)
     print("  render checks passed")
 
 
-def check(host):
+def check(host, folder):
     assert host.pid in host_processes()
     assert other_host_running() is True
     names = tool_names()
@@ -1451,7 +1470,7 @@ def main():
     try:
         host, info = start_host()
         try:
-            singer = check(host)
+            singer = check(host, temp_dir)
             check_add_audio_track(temp_dir)
             check_save_project(temp_dir)
             check_open_project(temp_dir)

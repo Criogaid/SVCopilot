@@ -27,6 +27,7 @@ local function encode(value, depth, what)
     if math.type(value) == "integer" then return string.format("%d", value) end
     -- JSON 没有 NaN 和无穷大
     if value ~= value or value == math.huge or value == -math.huge then return "null" end
+    if value == 0 then return "0" end
     return string.format("%.17g", value)
   end
   if kind ~= "table" then

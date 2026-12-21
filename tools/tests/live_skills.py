@@ -256,11 +256,12 @@ def check_capture(folder: Path, source: Path) -> Path:
     assert timing[1]["phonemes"][0]["symbol"] == "ts"
     assert abs(timing[1]["scoreEnd"] - 8 * 60 / 121) < 1e-6
     assert abs(timing[2]["scoreEnd"] - (8 * 60 / 121 + 2 * 60 / 114)) < 1e-6
-    assert abs(timing[1]["end"] - timing[1]["scoreEnd"]) > 0.0001
+    assert abs(timing[1]["end"] - timing[1]["scoreEnd"]) < 1e-6
+    assert timing[1]["phonemes"][-1]["end"] == timing[1]["end"]
     win = boundary.window(snapshot, project.read(phones), "Reply", "Answer", 2)
     assert win["clockChecked"] and win["notes"][1]["phones"][0]["symbol"] == "ts"
     assert_no_popups("after check_capture")
-    print("checked reopened tempo map, Japanese phones, boundary.py and independent score/synthesis times")
+    print("checked reopened tempo map, Japanese phones, boundary.py and microsecond score/timing alignment")
     return groups
 
 

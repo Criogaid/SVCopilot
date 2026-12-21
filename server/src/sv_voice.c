@@ -4,9 +4,9 @@
  *
  * Group references, the vocalModeInherited byte, the seven-string database on a reference,
  * and the installed-voicebank library are this build's own objects. Vocal-mode names come
- * from the version object's vtable slot +0x38. Phoneme timing reads the note's phonemes
- * string and the relative weights in attributes.dur (systemAttributes.dur when that array
- * is empty), then places them across the note with the project's tempo map.
+ * from the version object's vtable slot +0x38. Phoneme timing reads note:getPhonemes()
+ * (or the host's G2P result when empty) and weights slots by attributes.dur (default 1.0
+ * per unset slot), then places them across the note with the project's tempo map.
  *
  * Official SV.* Lua does not expose singer enumeration, a voicebank's vocal-mode names,
  * or the per-group vocalModeInherited flag.
@@ -166,7 +166,6 @@ static const uint8_t BYTES_FLAT_PHONEMES[] = { 0x49,0x89,0x4e,0x40 };
 static const uint8_t BYTES_FLAT_ONSET[] = { 0x49,0x89,0x46,0x60 };
 static const uint8_t BYTES_FLAT_DURATION[] = { 0x49,0x89,0x46,0x68 };
 static const uint8_t BYTES_FLAT_ATTR[] = { 0x49,0x8d,0x56,0x78 };
-static const uint8_t BYTES_FLAT_SYSATTR[] = { 0x49,0x8d,0x96,0x08,0x01,0x00,0x00 };
 static const uint8_t BYTES_FLAT_DUR_COUNT[] = { 0x45,0x89,0x77,0x4c };
 static const uint8_t BYTES_FLAT_DUR_CAP[] = { 0x41,0x3b,0x4f,0x48 };
 static const uint8_t BYTES_FLAT_DUR_DATA[] = { 0x49,0x8b,0x47,0x40 };
@@ -214,12 +213,11 @@ static const uint8_t BYTES_FLAT_SECONDS[] = {
 #define FLAT_RVA_NOTE_INDEX  0x0053ffb8u
 /* Reference blickOffset, the group's origin on the project timeline. */
 #define FLAT_RVA_BLICK_OFF   0x0054e9d3u
-/* Note JSON loader: phonemes, onset, duration, attributes, systemAttributes, dur array. */
+/* Note JSON loader: phonemes, onset, duration, attributes, dur array. */
 #define FLAT_RVA_PHONEMES    0x0054d888u
 #define FLAT_RVA_ONSET       0x0054d7e7u
 #define FLAT_RVA_DURATION    0x0054d812u
 #define FLAT_RVA_ATTR        0x0054d9adu
-#define FLAT_RVA_SYSATTR     0x0054d9d5u
 #define FLAT_RVA_DUR_COUNT   0x0054d170u
 #define FLAT_RVA_DUR_CAP     0x0054d1abu
 #define FLAT_RVA_DUR_DATA    0x0054d1dbu
@@ -233,7 +231,6 @@ static const uint8_t BYTES_FLAT_SECONDS[] = {
 #define FLAT_RVA_SECONDS     0x00535db0u
 #define FLAT_NOTE_BYTES      0x240u
 #define FLAT_ATTR_USER       0x078u
-#define FLAT_ATTR_SYSTEM     0x108u
 
 typedef void (*FlatNewUndoFn)(void* ref);
 typedef void (*FlatBeginEditFn)(void* track, int32_t host_index);
@@ -1063,6 +1060,12 @@ static const char FLAT_TIMING_LAYOUT[] =
 
 typedef double (*FlatBlickSecondsFn)(void* axis, int64_t blick);
 
+/* NoteAttributes::getDur: returns dur.data[index] when index < dur.count, else 1.0f. */
+#define FLAT_RVA_GET_DUR     0x0051f3d0u
+static const uint8_t BYTES_FLAT_GET_DUR[] = {
+    0x48,0x8b,0xc1,0x3b,0x51,0x4c,0x7c,0x09,0xf3,0x0f,0x10,0x05,0x0c,0x40,0x63,0x00,0xc3
+};
+
 static bool flat_timing_ready(void) {
     if (!flat_groups_ready()) return false;
     static int ready;
@@ -1076,10 +1079,10 @@ static bool flat_timing_ready(void) {
             && sv_flat_bytes(FLAT_RVA_ONSET, BYTES_FLAT_ONSET, sizeof(BYTES_FLAT_ONSET))
             && sv_flat_bytes(FLAT_RVA_DURATION, BYTES_FLAT_DURATION, sizeof(BYTES_FLAT_DURATION))
             && sv_flat_bytes(FLAT_RVA_ATTR, BYTES_FLAT_ATTR, sizeof(BYTES_FLAT_ATTR))
-            && sv_flat_bytes(FLAT_RVA_SYSATTR, BYTES_FLAT_SYSATTR, sizeof(BYTES_FLAT_SYSATTR))
             && sv_flat_bytes(FLAT_RVA_DUR_COUNT, BYTES_FLAT_DUR_COUNT, sizeof(BYTES_FLAT_DUR_COUNT))
             && sv_flat_bytes(FLAT_RVA_DUR_CAP, BYTES_FLAT_DUR_CAP, sizeof(BYTES_FLAT_DUR_CAP))
             && sv_flat_bytes(FLAT_RVA_DUR_DATA, BYTES_FLAT_DUR_DATA, sizeof(BYTES_FLAT_DUR_DATA))
+            && sv_flat_bytes(FLAT_RVA_GET_DUR, BYTES_FLAT_GET_DUR, sizeof(BYTES_FLAT_GET_DUR))
             && sv_flat_bytes(FLAT_RVA_TIME_VT, BYTES_FLAT_TIME_VT, sizeof(BYTES_FLAT_TIME_VT))
             && sv_flat_bytes(FLAT_RVA_TIME_SLOTS, BYTES_FLAT_TIME_SLOTS, sizeof(BYTES_FLAT_TIME_SLOTS))
             && sv_flat_bytes(FLAT_RVA_TIME_ONSET, BYTES_FLAT_TIME_ONSET, sizeof(BYTES_FLAT_TIME_ONSET))
@@ -1129,7 +1132,7 @@ static bool flat_note_span(const uint8_t* note, int64_t* onset, int64_t* duratio
     return true;
 }
 
-/* attributes.dur, or systemAttributes.dur when the user array is empty. count 0 is empty, not an error. */
+/* attributes.dur weight vector. count 0 is empty, not an error. */
 static bool flat_weight_view(const uint8_t* attr, const float** data, int32_t* count) {
     int32_t capacity = 0, n = 0;
     memcpy(&capacity, attr + 0x48, sizeof(capacity));
@@ -1174,10 +1177,8 @@ static const char* flat_add_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_o
                                      const uint8_t* const* res_notes, int32_t res_count, int32_t note_index,
                                      void* axis, int64_t offset, int64_t onset, int64_t duration, int* pending) {
     const float* user = NULL;
-    const float* system = NULL;
-    int32_t user_count = 0, system_count = 0;
-    if (!flat_weight_view(note + FLAT_ATTR_USER, &user, &user_count)
-        || !flat_weight_view(note + FLAT_ATTR_SYSTEM, &system, &system_count)) {
+    int32_t user_count = 0;
+    if (!flat_weight_view(note + FLAT_ATTR_USER, &user, &user_count)) {
         return FLAT_TIMING_LAYOUT;
     }
 
@@ -1206,7 +1207,7 @@ static const char* flat_add_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_o
     if (symbol_count < 0) return FLAT_TIMING_LAYOUT;
 
     if (symbol_count == 0) {
-        if (system_count == 0 && user_count == 0) {
+        if (user_count == 0) {
             yyjson_mut_obj_add_arr(doc, note_obj, "phonemes");
         } else {
             yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
@@ -1215,29 +1216,19 @@ static const char* flat_add_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_o
         return NULL;
     }
 
-    float stored[256];
-    double sum = 0.0;
-    if (system_count == symbol_count && user_count <= symbol_count) {
-        for (int i = 0; i < symbol_count; i++) {
-            float base_w = 0.0f, mul_w = 1.0f;
-            memcpy(&base_w, (const char*)system + (size_t)i * sizeof(float), sizeof(float));
-            if (i < user_count) memcpy(&mul_w, (const char*)user + (size_t)i * sizeof(float), sizeof(float));
-            if (!(base_w >= 0.0f && base_w < 1.0e6f) || !(mul_w >= 0.0f && mul_w < 1.0e6f)) {
-                return FLAT_TIMING_LAYOUT;
-            }
-            stored[i] = base_w * mul_w;
-            sum += stored[i];
-        }
-    } else if (system_count == 0 && user_count == symbol_count) {
-        for (int i = 0; i < symbol_count; i++) {
-            memcpy(&stored[i], (const char*)user + (size_t)i * sizeof(float), sizeof(float));
-            if (!(stored[i] >= 0.0f && stored[i] < 1.0e6f)) return FLAT_TIMING_LAYOUT;
-            sum += stored[i];
-        }
-    } else {
+    if (user_count > symbol_count) {
         yyjson_mut_obj_add_null(doc, note_obj, "phonemes");
         (*pending)++;
         return NULL;
+    }
+    float stored[256];
+    double sum = 0.0;
+    for (int i = 0; i < symbol_count; i++) {
+        float w = 1.0f;
+        if (i < user_count) memcpy(&w, (const char*)user + (size_t)i * sizeof(float), sizeof(float));
+        if (!(w >= 0.0f && w < 1.0e6f)) return FLAT_TIMING_LAYOUT;
+        stored[i] = w;
+        sum += w;
     }
     if (!(sum > 0.0)) {
         yyjson_mut_obj_add_null(doc, note_obj, "phonemes");

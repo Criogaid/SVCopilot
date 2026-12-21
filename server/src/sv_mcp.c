@@ -1293,10 +1293,9 @@ static const Tool g_tools[] = {
       "{groups:[...]} in request order from one UI dispatch. An invalid target fails the batch. "
       "The source is the note. onset and duration are its blicks. start and end use the project's tempo map "
       "at the group's blickOffset. Phoneme symbols come from note:getPhonemes() when explicitly set, or from the "
-      "host's G2P synthesis result (same source as SV:getPhonemesForGroup) when empty. Durations combine "
-      "systemAttributes.dur with attributes.dur multipliers (default 1.0 per trailing slot), falling back to "
-      "attributes.dur alone when systemAttributes.dur is empty. phonemes is null while G2P is unavailable or "
-      "disagrees with the weight arrays.",
+      "host's G2P synthesis result (same source as SV:getPhonemesForGroup) when empty. Durations weight slots by "
+      "attributes.dur (default 1.0 per unset slot). phonemes is null while G2P is unavailable or attributes.dur has "
+      "more entries than phonemes.",
       "{\"type\":\"object\",\"properties\":{" TIMING_FIELDS ","
       "\"groups\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{"
       "\"type\":\"object\",\"properties\":{" TIMING_FIELDS "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}}"
