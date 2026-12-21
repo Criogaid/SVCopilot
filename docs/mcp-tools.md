@@ -58,6 +58,19 @@ Read the project open in Synthesizer V: its file name and, for each track, the n
 
 ## `sv_check_project`
 
+**新增：曲线用法检查**（都是 `warning`，要求说出演唱上的理由，不是要求自动撤回）：
+
+| code | 触发条件 |
+|---|---|
+| `loudness_lowered` | 没有别的轨同时在唱的组，组级 `paramLoudness` 为负，或 Loudness 曲线在各音符中点的平均值不高于 −1.5 dB。齐唱、和声按人数分配的负响度不报。响度用来塑造演唱，不是削波或导出电平的修法 |
+| `notewise_points` | 组里至少 8 个音符，某个参数（loudness、tension、breathiness、voicing、gender、toneShift、vibratoEnv、pitchDelta）的点数不少于音符数，且 80% 以上的音符各自带点 |
+| `repeated_shape` | 同一个参数在至少 5 个音符上用同一形状（按音符内相对位置和取值取整比较），且占带点音符的 60% 以上 |
+| `params_in_lockstep` | 两个连续参数有至少 6 个点时间重合（误差 1/64 拍），且相邻点的变化 85% 以上同向或镜像 |
+
+阈值在 `server/lua/check_project.lua` 开头。
+
+原文：
+
 Check the open project against the tuning guide's self-check list and return findings (severity warning or info). Warnings: missing or unverified audio files, groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the group or its track. Infos: several phrases in one group (with the notes they break after), notes in a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, pitchDelta use. Read-only.
 
 

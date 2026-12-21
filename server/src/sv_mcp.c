@@ -1389,9 +1389,10 @@ static const Tool g_tools[] = {
     { "sv_check_project",
       "Check the open project against the tuning guide's self-check list. Returns findings with severity warning "
       "(missing or unverified audio files, overlapping groups, notes outside their group's range, ranges left at beat "
-      "0, own vocal modes that still inherit the track's, notes without a singer) or info (several phrases in one "
-      "group, notes in a main group, vocal-mode values, non-zero pan, default names, pitchDelta use). Read-only. "
-      "Details: docs/mcp-tools.md.",
+      "0, own vocal modes that still inherit the track's, notes without a singer; and mechanical curve use: a solo line "
+      "turned down, points on nearly every note, one shape stamped on many notes, controls moving in lockstep) or info "
+      "(several phrases in one group, notes in a main group, vocal-mode values, non-zero pan, default names, pitchDelta "
+      "use). A curve warning asks for a singing reason, not an automatic undo. Read-only. Details: docs/mcp-tools.md.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_check_project, ANNOT_READ("Check project") },
     { "sv_eval",
