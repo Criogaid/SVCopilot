@@ -5,8 +5,9 @@
  * 在各自的字节核对通过后启用。此宿主没有区间导出。
  * 声线里，各组引用、vocalModeInherited、native vocalModeParams、音轨已保存声库、已安装声库与 vocalModes
  * 在字节核对通过后启用。
- * 音素时值优先读音符的显式 phonemes，为空时回落到宿主 G2P 合成结果（与 SV:getPhonemesForGroup 同源），
- * 时长结合 systemAttributes.dur 与 attributes.dur 权重按音符区间摊开。
+ * Phoneme timing prefers explicit note phonemes and falls back to the host G2P synthesis result
+ * (same source as SV:getPhonemesForGroup); durations weight phoneme slots by attributes.dur
+ * (default 1.0 per unset slot) across the note span.
  * sv_host_info 读工程路径（工程 +0x118，没保存过则为空）和宿主自己的未保存判断。
  * 提取音高（0x3A0C）和 Instant Mode 下重置音高（0x3A06）走命令分发里已核对的编辑器对象。
  * 启动自动恢复弹窗与 JUCE AlertWindow 模态弹窗在 ui_latch_window / ui_execute 时被屏蔽，Lua 对话框函数被拦截。
@@ -1237,7 +1238,7 @@ static const Tool g_tools[] = {
       "\"required\":[\"source\"],\"additionalProperties\":false}",
       tool_eval },
     { "sv_list_singers",
-      "List installed local Synthesizer V singers (voicebanks) with the vocal-mode names each one supports (the keys valid in setVoice vocalModeParams; null if unavailable) and each track's effective bound database. Read-only. "
+      "List installed local Synthesizer V singers (voicebanks) with the vocal-mode names each one supports (the <Mode> names for NoteGroup:getParameter(\"vocalMode_<Mode>\") and .svp vocalModeParams; null if unavailable) and each track's effective bound database. Read-only. "
       "catalog is \"ready\" when the host's voicebank list was read and at least one voicebank in it is ready. Right "
       "after the host starts it can be \"scanning\" (a voicebank scan is rebuilding the list), \"busy\" (another "
       "thread holds the list) or \"empty\" (no ready voicebank yet; the host fills the list a moment after start), "
@@ -1261,8 +1262,7 @@ static const Tool g_tools[] = {
       tool_set_singer },
     { "sv_vocal_mode_inheritance",
       "Read or set whether groups inherit the track's vocal modes (the project file's vocalModeInherited). "
-      "Lua getVoice/setVoice cannot see or clear this flag: a group whose own vocalModeParams were written by "
-      "setVoice still inherits and its own modes are ignored until inherited=false. Pass trackIndex alone to "
+      "Lua getVoice/setVoice exposes neither vocalModeParams nor vocalModeInherited: a group with its own vocalModeParams in the Voice panel or .svp file still inherits the track's modes and ignores its own until inherited=false. Pass trackIndex alone to "
       "list every group of the track (groupIndex is 1-based, 1 = main group, same order as Track:getGroupReference); "
       "add groupIndex to read one group; add inherited to set it as one undo step.",
       "{\"type\":\"object\",\"properties\":{"

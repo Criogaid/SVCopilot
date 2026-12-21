@@ -10,7 +10,7 @@ description: Use for Japanese SynthV pronunciation, kana and particle readings, 
 ## 先听哪一段
 
 1. 先按[日语核词](../sv-lyrics/SKILL.md)区分读错、落错、拖长和换人。揃える 是要齐辅音、齐元音还是齐收尾，按该句选择。切同一段干声与带伴奏版本，标前一字最后元音、目标辅音起点、目标元音核、后一字头。录音不清楚时保留不确定性。
-2. 用[分组和音素采集](../sv-project-build/SKILL.md)取同一版数据。从仓库根运行 [boundary.py](scripts/boundary.py)，如 `python -X utf8 .agents/skills/sv-phoneme-edit/scripts/boundary.py groups.json phones.json --track Reply --group Answer --note 2`。重名时补 `--id 组UUID --offset 引用偏移blick`。输出目标和相邻音的模型起止秒、时长、相对合成音符起点的毫秒数和已存 `dur`/`strength`/`alt` 属性。`noteStart/noteEnd` 取自合成结果，`scoreStart/scoreEnd` 为速度图换算的谱面秒，两者可能相差一个合成帧。`clockChecked` 表示已用宿主换算的音符工程秒交叉核对。旧采集只有拍位，需重新采集才能排除变速后误用旧表。组首或组末另查隔壁组，不能把表中缺邻音当作休止。
+2. 用[分组和音素采集](../sv-project-build/SKILL.md)取同一版数据。从仓库根运行 [boundary.py](scripts/boundary.py)，如 `python -X utf8 .agents/skills/sv-phoneme-edit/scripts/boundary.py groups.json phones.json --track Reply --group Answer --note 2`。重名时补 `--id 组UUID --offset 引用偏移blick`。输出目标和相邻音的模型起止秒、时长、相对合成音符起点的毫秒数和已存 `dur`/`strength`/`alt` 属性。在 1.11.0b1 上，`sv_phoneme_timing` 按工程速度图将音符 blick 加组偏移换算为 `noteStart/noteEnd`（四舍五入至微秒），并按 `attributes.dur` 权重（未设槽默认 `1.0`）划分音素区间；`scoreStart/scoreEnd` 用于与独立的 Lua `TimeAxis` 换算交叉核对。`clockChecked` 表示已用宿主换算的音符工程秒交叉核对。旧采集只有拍位，需重新采集才能排除变速后误用旧表。组首或组末另查隔壁组，不能把表中缺邻音当作休止。
 3. 用下表只选一个变量。量完改动再回到词内、句内、带伴奏的语境。
 
 | 现象 | 操作与验收 |

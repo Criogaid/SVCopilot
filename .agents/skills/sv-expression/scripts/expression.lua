@@ -55,7 +55,7 @@ if a.field == "vocalMode" then
     assert(row.inherited or not same, "Mode is unchanged")
     if not apply() then return row end
     curve:removeAll()
-    if a.value > 0 then
+    if a.value ~= 0 then
         curve:add(0, a.value)
         curve:add(row.last - row.first, a.value)
     end

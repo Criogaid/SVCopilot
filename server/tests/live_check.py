@@ -46,7 +46,7 @@ local function addGroup(name, onset, mode)
     ref:setTimeOffset(onset)
     track:addGroupReference(ref)
     ref = findGroup(name)
-    ref:setVoice{vocalModeParams={[mode]={pitch=100, timbre=100, pronunciation=100}}}
+    group:getParameter("vocalMode_" .. mode):add(0, 100)
     return ref
 end
 """
@@ -323,7 +323,7 @@ local inherited = SVMCP.getVocalModeInherited(ref)
 local _, predecessorIndex = findGroup({predecessor})
 track:removeGroupReference(predecessorIndex)
 local _, after = findGroup({target})
-return {{before=before, after=after, inherited=inherited, voice=ref:getVoice().vocalModeParams}}
+return {{before=before, after=after, inherited=inherited, voice=ref:getVoice().vocalModeParams, modeValue=ref:getTarget():getParameter("vocalMode_" .. {mode_literal}):get(0)}}
 """
     result = rpc("tools/call", {"name": "sv_eval", "arguments": {"source": source}})["result"]
     assert result["isError"] is False and result["_meta"]["sv-mcp/luaExecuted"] is True, result
@@ -332,6 +332,7 @@ return {{before=before, after=after, inherited=inherited, voice=ref:getVoice().v
     assert observed["before"] != observed["after"], result
     assert observed["inherited"] is False, result
     assert not observed.get("voice"), result
+    assert observed["modeValue"] == 100, result
     after = flags_by_name()
     assert after == {**before, target_name: False}, after
 

@@ -14,9 +14,9 @@ description: Use for SynthV vocal modes, group dynamics, tension, breathiness, t
 
 ## 声线模式与风格
 
-1.11.0b1 的 Lua `ref:getVoice()` 不读写 `vocalModeParams`，声线模式通过组内参数层 `vocalMode_<Mode>`（范围通常为 `0..1.5`，以 `curve:getDefinition().range` 为准）和继承标志 `SVMCP.getVocalModeInherited(ref)` 控制。先比较同声库、同音区、同歌词。授权新模式时在同一撤销记录中写入 `vocalMode_<Mode>` 参数层并调用 `SVMCP.setVocalModeInherited(ref,false)`，返回后再查继承和 `sv_check_project`。读取模式名只能证明该库提供这个选项，实际效果按分轨确认。
+1.11.0b1 的 Lua `ref:getVoice()` 不读写 `vocalModeParams`，声线模式通过组内参数层 `vocalMode_<Mode>`（百分比刻度，范围 `-150..150`，默认 `0`，以 `curve:getDefinition().range` 为准）和继承标志 `SVMCP.getVocalModeInherited(ref)` 控制。先比较同声库、同音区、同歌词。授权新模式时在同一撤销记录中写入 `vocalMode_<Mode>` 参数层并调用 `SVMCP.setVocalModeInherited(ref,false)`，返回后再查继承和 `sv_check_project`。读取模式名只能证明该库提供这个选项，实际效果按分轨确认。
 
-`expression.lua` 支持 `field="vocalMode"` 一次调一个模式。把 `sv_list_singers.installed` 中当前有效声库的完整条目作为 `singer`，其余字段例如 `{"track":"Reply","group":"Answer","field":"vocalMode","mode":"Powerful","value":0.8}`。预览会列明目标参数层、原曲线点和继承状态。写入要求组未被多处引用，并会关闭本组的继承；关闭已设模式传 `0`（清空该模式参数层）。
+`expression.lua` 支持 `field="vocalMode"` 一次调一个模式。把 `sv_list_singers.installed` 中当前有效声库的完整条目作为 `singer`，其余字段例如 `{"track":"Reply","group":"Answer","field":"vocalMode","mode":"Powerful","value":80}`（支持负值百分比，最小 `-150`）。预览会列明目标参数层、原曲线点和继承状态。写入要求组未被多处引用，并会关闭本组的继承；关闭已设模式传 `0`（清空该模式参数层）。
 
 - 日语流行和摇滚先选重音与元音的推进方向。强唱从换声点两边各取一句，比较力度、张力和音色偏移的独立候选。唱得更响不一定更用力。耳语保留字头起声，尾元音才试放松。希望发声减弱时，分开比较 voicing 和 breathiness，听清音与尾部噪声的差异。
 - 只在演唱目标明确要求粗糙感时，取短持音，先留干净版，分别试偏差起伏、发声和张力，再按需要叠合。检查低频调制、字头可辨性、削波和长音中心。周期响度、声带粗糙与音高颤动分开判断。不要把跨歌手的参数组当作固定处方。
@@ -24,7 +24,21 @@ description: Use for SynthV vocal modes, group dynamics, tension, breathiness, t
 
 ## 自动化窗口
 
-横坐标为**组内整数 blick**。1.11.0b1 的常规参数层（`loudness`、`breathiness`、`tension`、`voicing`、`gender`、`pitchDelta`、`vibratoEnv`、`toneShift`）使用固定插值模式（Lua 没有 `setInterpolationMethod`）。授权小窗后才用下例。保存窗外点，在两端锚定当前值，仅新增或替换点表中指定的位置。旧窗内未点名的点也保留。多次引用会被拒绝。
+横坐标为**组内整数 blick**。1.11.0b1 的 8 条内置组级参数层及范围如下（使用固定插值模式，Lua 没有 `setInterpolationMethod`）：
+
+- `pitchDelta`：`-1200..1200` cents（默认 `0`）
+- `vibratoEnv`：`0..2` x（默认 `1`）
+- `loudness`：`-48..24` dB（默认 `0`）
+- `tension`：`-2..2`（默认 `0`）
+- `breathiness`：`-2..2`（默认 `0`）
+- `voicing`：`0..1`（默认 `1`）
+- `gender`：`-2..2`（默认 `0`）
+- `toneShift`：`-800..800` cents（默认 `0`）
+- `vocalMode_<Mode>`：`-150..150` 百分比（默认 `0`）
+
+说明：1.11.0b1 的 Rap 语调由音符级 `NoteAttributes`（`rIntonation`、`rTone`）控制，不是组级曲线；在同一组上两次调用 `NoteGroup:getParameter("rapIntonation")` 会触发宿主释放后使用（UAF）崩溃，`expression.lua` 已拒绝该字段。
+
+授权小窗后才用下例。保存窗外点，在两端锚定当前值，仅新增或替换点表中指定的位置。旧窗内未点名的点也保留。多次引用会被拒绝。
 
 ```json
 {"track":"Reply","group":"Answer","field":"loudness","first":0,"last":2116800000,"points":[[705600000,3],[1411200000,3]]}

@@ -64,7 +64,7 @@ typedef struct {
 /**
  * Phoneme timing for one target or an ordered batch (1-based track and group, 1 = main group).
  * Phoneme symbols come from note:getPhonemes() when set, otherwise the host's G2P synthesis result.
- * Times combine systemAttributes.dur with attributes.dur multipliers across the note span.
+ * Durations weight phoneme slots by attributes.dur (default 1.0 per unset slot) across the note span.
  * Read-only. Must run on UI thread.
  */
 SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch);

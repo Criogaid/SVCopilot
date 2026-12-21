@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "sv2": {
+    "sv1": {
       "type": "http",
       "url": "http://127.0.0.1:28761/mcp"
     },
