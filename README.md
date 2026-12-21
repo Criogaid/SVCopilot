@@ -62,6 +62,10 @@ cmd /c "cd menu_fix && build.bat"
 
 Copy `menu_fix/menu_fix.dll` to `<host_dir>\plugins\menu_fix.dll` (while Synthesizer V is closed) and launch Synthesizer V.
 
+To diagnose a real click, close Flat and run `python -X utf8 menu_fix/tests/live_verify.py --manual`. Use only the dedicated test window, then press Enter in the terminal. This installs the local build, enables an in-memory trace for that instance, prints the last 4096 records, and closes the test host. The standard startup check does not exercise menus.
+
+The trace groups callbacks by menu number. `result` is the JUCE modal result (zero on dismissal, nonzero for a selection). `callers` lists host return addresses relative to the image base. For mouse and timer callbacks, `.in` records state before the guard and `.out` records state after JUCE returns, before the guard's final adjustments. The low bits of `detail` mean clear pressed state (1), refresh focus on entry or set pressed state on return (2), and adjust creation time on return (4). The plugin records no text or cursor coordinates and writes no trace file.
+
 ## Verification
 
 Offline tests (no Synthesizer V host required):

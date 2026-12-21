@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "menu_guard.h"
+#include "menu_trace.h"
 #include "sv_plugin.h"
 
 /* ------------------------------------------------------------------------ */
@@ -35,9 +36,15 @@
 #define RVA_CURRENT_MODIFIERS       0x00d4944cu
 #define RVA_DESKTOP_INSTANCE        0x00d494b0u
 #define RVA_LAST_MS_COUNTER         0x00d4f8dcu
+#define RVA_MODAL_MANAGER           0x00d610f8u
+#define RVA_MENU_LOST_FOCUS         0x00d6102bu
 
 #define RVA_MENU_WINDOW_DTOR        0x0015e190u
 #define RVA_MENU_MOUSE_THUNK        0x0015ac40u
+#define RVA_MENU_VISIBLE            0x0090e480u
+#define RVA_MENU_COMMAND            0x0015ac30u
+#define RVA_MENU_CAN_MODAL          0x0090d550u
+#define RVA_MENU_INPUT_ATTEMPT      0x0015aa60u
 #define RVA_MENU_HANDLE_MOUSE       0x0015ac80u
 #define RVA_MENU_GET_MOUSE_STATE    0x0015ae4au
 #define RVA_MENU_CLOCK_LOAD         0x00159627u
@@ -131,13 +138,19 @@ typedef struct SvMenuFixDiag {
     uintptr_t hooked_mss_vt;
     uintptr_t cwp_hook;
     uintptr_t msg_hook;
+    SvMenuTrace trace;
 } SvMenuFixDiag;
 
+_Static_assert(offsetof(SvMenuFixDiag, trace) == 48, "Unexpected menu diagnostics layout");
 __declspec(dllexport) SvMenuFixDiag g_sv_menu_fix_diag;
 
 typedef void* (*MenuDtorFn)(void* win, uint32_t flags);
 typedef void (*MenuMouseFn)(void* win, const void* event);
 typedef void (*MouseTimerFn)(void* mss);
+typedef void (*MenuVisibleFn)(void* win, bool visible);
+typedef void (*MenuCommandFn)(void* win, uint32_t command);
+typedef bool (*MenuCanModalFn)(void* win, void* component);
+typedef void (*MenuInputAttemptFn)(void* win);
 
 static uintptr_t g_host_base;
 static volatile LONG g_installed;
@@ -152,6 +165,10 @@ static MenuMouseFn g_orig_mouse_down;
 static MenuMouseFn g_orig_mouse_drag;
 static MenuMouseFn g_orig_mouse_up;
 static MouseTimerFn g_orig_mss_timer;
+static MenuVisibleFn g_orig_visible;
+static MenuCommandFn g_orig_command;
+static MenuCanModalFn g_orig_can_modal;
+static MenuInputAttemptFn g_orig_input_attempt;
 
 static SRWLOCK g_guard_lock = SRWLOCK_INIT;
 static SvMenuGuardTable g_guard_table;
@@ -249,6 +266,9 @@ static void sync_window_mouse_states(void* win) {
     }
 }
 
+static void trace_event(const char* name, void* win, const void* event, void* source,
+                        uint32_t detail, bool capture_stack);
+
 static void sync_open_menu_vtables(void) {
     if (!g_sv_menu_fix_diag.initialized) return;
     const uint8_t* desktop = *(const uint8_t* const*)(g_host_base + RVA_DESKTOP_INSTANCE);
@@ -272,6 +292,7 @@ static void sync_open_menu_vtables(void) {
             AcquireSRWLockExclusive(&g_guard_lock);
             sv_menu_guard_register_open(&g_guard_table, item, now_tick, msg_time, true, button_down);
             ReleaseSRWLockExclusive(&g_guard_lock);
+            trace_event("open", item, NULL, NULL, 0, true);
             bool in_fg = false;
             bool fg_null = false;
             sample_foreground_state(&in_fg, &fg_null);
@@ -324,6 +345,67 @@ static void* find_active_mouse_state(void* win, const void* event, void* explici
     return fallback;
 }
 
+/* exitModalState stores the result and clears active before asynchronous
+   deletion. triggerCurrentlyHighlightedItem can finish without setVisible(false).
+   Read the actual result while this window still has a modal record. */
+static void trace_modal_result(SvMenuTraceEvent* entry, const void* win) {
+    const uint8_t* manager = *(const uint8_t* const*)(g_host_base + RVA_MODAL_MANAGER);
+    if (!manager) return;
+    int32_t count = *(const int32_t*)(manager + 0x24);
+    const uint8_t* const* list = *(const uint8_t* const* const*)(manager + 0x18);
+    if (!list || count <= 0 || count > 4096) return;
+    for (int32_t i = count - 1; i >= 0; --i) {
+        const uint8_t* record = list[i];
+        if (!record || *(const void* const*)(record + 0x40) != win) continue;
+        entry->modal = record[0x5c] ? 1 : 2;
+        if (entry->modal == 2) entry->result = *(const int32_t*)(record + 0x58);
+        return;
+    }
+}
+
+static void trace_event(const char* name, void* win, const void* event, void* source,
+                        uint32_t detail, bool capture_stack) {
+    SvMenuTrace* trace = &g_sv_menu_fix_diag.trace;
+    if (!trace->enabled || GetCurrentThreadId() != g_sv_menu_fix_diag.ui_thread_id) return;
+    SvMenuTraceEvent entry = { 0 };
+    entry.ms = timeGetTime();
+    entry.message_ms = (uint32_t)GetMessageTime();
+    entry.detail = detail;
+    strncpy(entry.name, name, sizeof(entry.name) - 1);
+    entry.juce_down = read_is_button_down();
+    entry.physical_down = ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON)
+                          | GetAsyncKeyState(VK_MBUTTON)) & 0x8000) != 0;
+    bool in_fg, fg_null;
+    sample_foreground_state(&in_fg, &fg_null);
+    entry.foreground = fg_null ? 2 : in_fg;
+    if (win) {
+        const uint8_t* w = win;
+        const uint8_t* mss = find_active_mouse_state(win, event, source);
+        entry.win = (uintptr_t)win;
+        entry.parent = *(const uintptr_t*)(w + 0xe0);
+        entry.created_ms = *(const uint32_t*)(w + OFF_MENU_CREATION_TIME);
+        entry.focused_ms = *(const uint32_t*)(w + OFF_MENU_LAST_FOCUSED_TIME);
+        entry.was_down = mss && mss[OFF_MSS_WAS_DOWN];
+        entry.has_been_over = w[OFF_MENU_HAS_BEEN_OVER];
+        entry.visible = (w[0xd8] & 2) != 0;
+        entry.dismissed = w[0x1bc];
+        entry.lost_focus = *(const uint8_t*)(g_host_base + RVA_MENU_LOST_FOCUS);
+        entry.highlighted = *(const uintptr_t*)(w + 0x178) != 0;
+        entry.mouse_sources = w[OFF_MENU_MSS_COUNT];
+        trace_modal_result(&entry, win);
+    }
+    if (capture_stack) {
+        void* stack[32];
+        USHORT count = CaptureStackBackTrace(0, ARRAYSIZE(stack), stack, NULL);
+        size_t n = 0;
+        for (USHORT i = 0; i < count && n < ARRAYSIZE(entry.callers); ++i) {
+            uintptr_t rva = (uintptr_t)stack[i] - g_host_base;
+            if (rva < TARGET_SIZE_OF_IMAGE) entry.callers[n++] = (uint32_t)rva;
+        }
+    }
+    sv_menu_trace_publish(trace, &entry);
+}
+
 static SvMenuGuardInput sample_input(SvMenuEventKind kind, void* win) {
     SvMenuGuardInput in = { 0 };
     in.kind = kind;
@@ -361,7 +443,32 @@ static void apply_after_actions(void* win, const void* event, void* explicit_mss
 /* 3. Shadow vtable hooks and UI-thread message hooks                       */
 /* ------------------------------------------------------------------------ */
 
+static void hook_menu_visible(void* win, bool visible) {
+    trace_event(visible ? "show" : "hide", win, NULL, NULL, 0, true);
+    g_orig_visible(win, visible);
+}
+
+static void hook_menu_command(void* win, uint32_t command) {
+    trace_event("command", win, NULL, NULL, command, true);
+    g_orig_command(win, command);
+}
+
+static bool hook_menu_can_modal(void* win, void* component) {
+    /* The exitModalState notification can still have the entire synchronous
+       selection stack, including checkButtonState's return address. */
+    if ((uintptr_t)__builtin_return_address(0) == g_host_base + 0x189323u) {
+        trace_event("modal-notify", win, NULL, NULL, 0, true);
+    }
+    return g_orig_can_modal(win, component);
+}
+
+static void hook_menu_input_attempt(void* win) {
+    trace_event("input-attempt", win, NULL, NULL, 0, true);
+    g_orig_input_attempt(win);
+}
+
 static void* hook_menu_window_dtor(void* win, uint32_t flags) {
+    trace_event("destroy", win, NULL, NULL, flags, true);
     AcquireSRWLockExclusive(&g_guard_lock);
     sv_menu_guard_remove(&g_guard_table, win);
     ReleaseSRWLockExclusive(&g_guard_lock);
@@ -382,6 +489,9 @@ static void dispatch_mouse(SvMenuEventKind kind, MenuMouseFn orig, void* win, co
     AcquireSRWLockExclusive(&g_guard_lock);
     SvMenuGuardBeforeActions before = sv_menu_guard_before(&g_guard_table, win, &before_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
+    static const char* const enter[] = { "move.in", "down.in", "drag.in", "up.in" };
+    trace_event(enter[kind], win, event, NULL,
+                before.clear_was_down | (before.refresh_last_focused_time << 1), false);
     if (before.clear_was_down) {
         clear_all_was_down(win);
     }
@@ -402,6 +512,9 @@ static void dispatch_mouse(SvMenuEventKind kind, MenuMouseFn orig, void* win, co
     AcquireSRWLockExclusive(&g_guard_lock);
     SvMenuGuardActions actions = sv_menu_guard_after(&g_guard_table, win, &after_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
+    static const char* const leave[] = { "move.out", "down.out", "drag.out", "up.out" };
+    trace_event(leave[kind], win, event, NULL, actions.clear_was_down
+                | (actions.set_was_down << 1) | (actions.adjust_creation_time << 2), false);
     apply_after_actions(win, event, NULL, &actions);
 }
 
@@ -437,6 +550,8 @@ static void hook_timer_callback(void* mss) {
     AcquireSRWLockExclusive(&g_guard_lock);
     SvMenuGuardBeforeActions before = sv_menu_guard_before(&g_guard_table, win, &before_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
+    trace_event("timer.in", win, NULL, mss,
+                before.clear_was_down | (before.refresh_last_focused_time << 1), false);
     if (before.clear_was_down) {
         clear_all_was_down(win);
     }
@@ -457,6 +572,8 @@ static void hook_timer_callback(void* mss) {
     AcquireSRWLockExclusive(&g_guard_lock);
     SvMenuGuardActions actions = sv_menu_guard_after(&g_guard_table, win, &after_in);
     ReleaseSRWLockExclusive(&g_guard_lock);
+    trace_event("timer.out", win, NULL, mss, actions.clear_was_down
+                | (actions.set_was_down << 1) | (actions.adjust_creation_time << 2), false);
     apply_after_actions(win, NULL, mss, &actions);
 }
 
@@ -481,6 +598,10 @@ static bool is_cwp_sync_message(UINT msg) {
 static LRESULT CALLBACK menu_cwp_hook(int code, WPARAM wparam, LPARAM lparam) {
     if (code >= 0 && lparam) {
         const CWPSTRUCT* cwp = (const CWPSTRUCT*)lparam;
+        if (g_sv_menu_fix_diag.trace.enabled && cwp->message == WM_NCCREATE && cwp->lParam) {
+            const CREATESTRUCTW* create = (const CREATESTRUCTW*)cwp->lParam;
+            trace_event("peer-create", NULL, NULL, NULL, create->dwExStyle, true);
+        }
         if (is_cwp_sync_message(cwp->message)) {
             sync_open_menu_vtables();
         }
@@ -492,6 +613,9 @@ static LRESULT CALLBACK menu_getmsg_hook(int code, WPARAM wparam, LPARAM lparam)
     if (code >= 0 && wparam == PM_REMOVE && lparam) {
         const MSG* m = (const MSG*)lparam;
         UINT msg = m->message;
+        if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP || msg == WM_LBUTTONDBLCLK) {
+            trace_event("button", NULL, NULL, NULL, msg, false);
+        }
         if ((msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || msg == WM_TIMER || msg >= WM_USER) {
             sync_open_menu_vtables();
         }
@@ -600,6 +724,27 @@ static bool verify_unpacked_signatures(const char** out_reason) {
         *out_reason = "MouseSourceState vtable slot 1 does not match 1.11.0b1.";
         return false;
     }
+    if (g_sv_menu_fix_diag.trace.enabled) {
+        static const uint8_t manager_load[] = { 0x48, 0x8b, 0x05, 0x27, 0x4d, 0xd2, 0x00 };
+        static const uint8_t modal_array[] = { 0x4c, 0x8b, 0x40, 0x18, 0x48, 0x63, 0x40, 0x24 };
+        static const uint8_t modal_result[] = {
+            0x48, 0x39, 0x68, 0x40, 0x75, 0x3f, 0x44, 0x89, 0x70, 0x58, 0x80, 0x78, 0x5c, 0
+        };
+        static const uint8_t focus_loss[] = { 0xc6, 0x05, 0x15, 0x3a, 0xc0, 0x00, 1 };
+        if (menu_vt[11] != g_host_base + RVA_MENU_VISIBLE
+            || menu_vt[39] != g_host_base + RVA_MENU_COMMAND
+            || menu_vt[40] != g_host_base + RVA_MENU_CAN_MODAL
+            || menu_vt[41] != g_host_base + RVA_MENU_INPUT_ATTEMPT
+            || !readable((const void*)(g_host_base + RVA_MODAL_MANAGER), sizeof(uintptr_t))
+            || !readable((const void*)(g_host_base + RVA_MENU_LOST_FOCUS), 1)
+            || !code_bytes_match(0x03c3ca, manager_load, sizeof(manager_load))
+            || !code_bytes_match(0x90d58f, modal_array, sizeof(modal_array))
+            || !code_bytes_match(0x90d628, modal_result, sizeof(modal_result))
+            || !code_bytes_match(0x15d60f, focus_loss, sizeof(focus_loss))) {
+            *out_reason = "Menu diagnostics do not match 1.11.0b1.";
+            return false;
+        }
+    }
     return true;
 }
 
@@ -627,6 +772,16 @@ static bool install_menu_hooks(uint32_t ui_thread_id, const char** out_reason) {
     g_hooked_menu_vt[4] = (uintptr_t)&hook_mouse_down;
     g_hooked_menu_vt[5] = (uintptr_t)&hook_mouse_drag;
     g_hooked_menu_vt[6] = (uintptr_t)&hook_mouse_up;
+    if (g_sv_menu_fix_diag.trace.enabled) {
+        g_orig_visible = (MenuVisibleFn)orig_menu_vt[11];
+        g_orig_command = (MenuCommandFn)orig_menu_vt[39];
+        g_orig_can_modal = (MenuCanModalFn)orig_menu_vt[40];
+        g_orig_input_attempt = (MenuInputAttemptFn)orig_menu_vt[41];
+        g_hooked_menu_vt[11] = (uintptr_t)&hook_menu_visible;
+        g_hooked_menu_vt[39] = (uintptr_t)&hook_menu_command;
+        g_hooked_menu_vt[40] = (uintptr_t)&hook_menu_can_modal;
+        g_hooked_menu_vt[41] = (uintptr_t)&hook_menu_input_attempt;
+    }
 
     memcpy(g_mss_vt_storage, orig_mss_vt - 1, (1 + MOUSE_STATE_VT_SLOTS) * sizeof(uintptr_t));
     g_orig_mss_timer = (MouseTimerFn)(uintptr_t)g_hooked_mss_vt[1];
@@ -648,6 +803,7 @@ static bool install_menu_hooks(uint32_t ui_thread_id, const char** out_reason) {
     g_sv_menu_fix_diag.cwp_hook = (uintptr_t)cwp;
     g_sv_menu_fix_diag.msg_hook = (uintptr_t)msg;
     g_sv_menu_fix_diag.initialized = 1;
+    trace_event("ready", NULL, NULL, NULL, ui_thread_id, false);
 
     sync_open_menu_vtables();
     return true;
@@ -667,6 +823,13 @@ __declspec(dllexport) const char* __cdecl sv_plugin_init(const SvPluginContext* 
         return "Host PE header does not match Synthesizer V Studio Pro 1.11.0b1.";
     }
     g_host_base = ctx->host_base;
+    SvMenuTrace* trace = &g_sv_menu_fix_diag.trace;
+    trace->version = 1;
+    trace->event_size = sizeof(SvMenuTraceEvent);
+    trace->capacity = ARRAYSIZE(trace->events);
+    wchar_t setting[2];
+    trace->enabled = GetEnvironmentVariableW(L"SV_MENU_FIX_TRACE", setting, ARRAYSIZE(setting)) == 1
+        && setting[0] == L'1';
     const char* reason = "Unknown verification failure.";
     if (!verify_unpacked_signatures(&reason)) {
         return reason;

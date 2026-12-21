@@ -9,6 +9,7 @@ RTTI COL preservation, hook pointers inside menu_fix.dll, and untouched host
 .rdata vtables), and stops the host cleanly.
 """
 
+import argparse
 import ctypes
 import struct
 import sys
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from tools.host_session import _host_exe, call_tool, host_processes, install_dll, start_host, stop_host  # noqa: E402
+from menu_fix.tests.menu_trace import format_trace, read_trace  # noqa: E402
 
 TH32CS_SNAPMODULE = 0x00000008
 TH32CS_SNAPMODULE32 = 0x00000010
@@ -129,6 +131,9 @@ def parse_base(value) -> int:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    _ = parser.add_argument("--manual", action="store_true", help="Trace real menu interactions until Enter.")
+    manual = parser.parse_args().manual
     stray_dxgi = Path(_host_exe()).with_name("dxgi.dll")
     if stray_dxgi.exists():
         raise AssertionError(f"Stray proxy dxgi.dll must not exist: {stray_dxgi}")
@@ -143,7 +148,7 @@ def main() -> None:
     expected_plugin = (Path(_host_exe()).parent / "plugins" / "menu_fix.dll").resolve()
     host = None
     try:
-        host, info = start_host()
+        host, info = start_host(extra_env={"SV_MENU_FIX_TRACE": "1" if manual else "0"})
         engine_pid = int(info["pid"])
         print(f"started host launcher={host.pid} engine={engine_pid} imageBase={info.get('imageBase')}")
         print("sv_host_info plugins:", info.get("plugins"))
@@ -163,9 +168,7 @@ def main() -> None:
         print(f"plugin loaded: {plugin_path} [{hex(plugin_base)}, {hex(plugin_base + plugin_size)})")
 
         host_base = parse_base(info["imageBase"])
-        exe_matches = [m for m in modules if m[1] == host_base]
-        if not exe_matches:
-            exe_matches = [m for m in modules if m[0] in ("synthv-studio.mz", "synthv-studio.exe")]
+        exe_matches = [m for m in modules if m[0] == "synthv-studio.mz"]
         if not exe_matches:
             raise AssertionError(f"engine module not found in snapshot: {[m[0] for m in modules[:10]]}")
         _exe_name, exe_base, exe_size, _exe_path = exe_matches[0]
@@ -183,15 +186,19 @@ def main() -> None:
             initialized, ui_tid, diag_host_base, hooked_menu_vt, hooked_mss_vt, cwp_hook, msg_hook = (
                 struct.unpack("<IIQQQQQ", diag_raw)
             )
-            orig_menu_vt = read_ptrs(proc, host_base + RVA_MENU_WINDOW_VT - 8, 8)
+            orig_menu_vt = read_ptrs(proc, host_base + RVA_MENU_WINDOW_VT - 8, 46)
             orig_mss_vt = read_ptrs(proc, host_base + RVA_MOUSE_STATE_VT - 8, 3)
-            shadow_menu_vt = read_ptrs(proc, hooked_menu_vt - 8, 8)
+            shadow_menu_vt = read_ptrs(proc, hooked_menu_vt - 8, 46)
             shadow_mss_vt = read_ptrs(proc, hooked_mss_vt - 8, 3)
+            if manual:
+                trace = read_trace(lambda addr, size: read_bytes(proc, addr, size), plugin_base + diag_rva)
+                if not trace or trace[0].name != "ready" or trace[0].detail != ui_tid:
+                    raise AssertionError("Missing UI-thread trace startup record")
         finally:
             k32.CloseHandle(proc)
 
         print(f"diag: init={initialized} ui_tid={ui_tid} host_base={hex(diag_host_base)} cwp={hex(cwp_hook)} msg={hex(msg_hook)}")
-        print("shadow MenuWindow VT [-1..6]:      ", [hex(x) for x in shadow_menu_vt])
+        print("shadow MenuWindow VT [-1..6]:      ", [hex(x) for x in shadow_menu_vt[:8]])
         print("shadow MouseSourceState VT [-1..1]:", [hex(x) for x in shadow_mss_vt])
         print(f"plugin range:                       [{hex(plugin_base)}, {hex(plugin_base + plugin_size)})")
         print(f"exe    range:                       [{hex(exe_base)}, {hex(exe_base + exe_size)})")
@@ -210,10 +217,15 @@ def main() -> None:
         # Shadow MenuWindow vtable: index 0 is RTTI COL (-1), indices 1..7 are slots 0..6.
         if shadow_menu_vt[0] != orig_menu_vt[0]:
             raise AssertionError(f"Shadow MenuWindow RTTI COL mismatch: {hex(shadow_menu_vt[0])} != {hex(orig_menu_vt[0])}")
-        for slot in (0, 1, 4, 5, 6):
+        hooked = {0, 1, 4, 5, 6}
+        if manual:
+            hooked.update({11, 39, 40, 41})
+        for slot in hooked:
             if not in_plugin(shadow_menu_vt[slot + 1]):
                 raise AssertionError(f"Shadow MenuWindow vt[{slot}] = {hex(shadow_menu_vt[slot + 1])} not inside menu_fix.dll")
-        for slot in (2, 3):
+        for slot in set(range(45)) - hooked:
+            if shadow_menu_vt[slot + 1] != orig_menu_vt[slot + 1]:
+                raise AssertionError(f"Unexpected change to MenuWindow slot {slot}")
             if not in_exe(shadow_menu_vt[slot + 1]):
                 raise AssertionError(f"Shadow MenuWindow vt[{slot}] = {hex(shadow_menu_vt[slot + 1])} not inside host exe")
 
@@ -230,12 +242,32 @@ def main() -> None:
         # Original .rdata vtables must remain completely untouched.
         if (orig_menu_vt[1] != host_base + RVA_MENU_WINDOW_DTOR
                 or orig_menu_vt[2] != host_base + RVA_MENU_MOUSE_THUNK
+                or orig_menu_vt[12] != host_base + 0x90E480
+                or orig_menu_vt[40] != host_base + 0x15AC30
+                or orig_menu_vt[41] != host_base + 0x90D550
+                or orig_menu_vt[42] != host_base + 0x15AA60
                 or orig_mss_vt[1] != host_base + RVA_MOUSE_STATE_DTOR
                 or orig_mss_vt[2] != host_base + RVA_MOUSE_STATE_TIMER):
             raise AssertionError("Original .rdata vtable was unexpectedly modified")
 
         overview = call_tool("sv_project_overview")
         print("sv_project_overview keys:", sorted(overview.keys()))
+        if manual:
+            _ = input("Try the track-header voicebank and File > Edit hover in this test host, then press Enter. ")
+            proc = k32.OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, False, engine_pid)
+            if not proc:
+                raise OSError(f"Cannot read menu trace for PID {engine_pid}")
+            try:
+                trace = read_trace(lambda addr, size: read_bytes(proc, addr, size), plugin_base + diag_rva)
+                for line in format_trace(trace):
+                    print(line)
+            finally:
+                k32.CloseHandle(proc)
+            end_info = call_tool("sv_host_info")
+            if end_info["pid"] != engine_pid or end_info["window"]["otherWindows"] != 0:
+                raise AssertionError("Unexpected host or extra window after manual menu test")
+            if not any(e.name == "open" for e in trace):
+                raise AssertionError("No menu was observed in the dedicated Flat window")
     finally:
         if host is not None:
             stop_host(host)
