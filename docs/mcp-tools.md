@@ -26,7 +26,7 @@ Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/p
 
 ## `initialize` 的 `instructions`
 
-服务端在 `initialize` 结果里给出几行使用约定：坐标系、撤销、按名字或 UUID 定位、`sv_eval` 只开放调音 API、编辑后先等合成、只用 `sv_save_project` 保存。客户端可以把它放进模型的系统提示；Claude Code 会截断超过 4,096 字符的部分，所以保持简短。原文见 `server/src/sv_mcp.c` 的 `MCP_INSTRUCTIONS`。
+服务端在 `initialize` 结果里给出几行使用约定：坐标系、撤销、按名字或 UUID 定位、`sv_eval` 只开放调音 API、编辑后的合成延迟、只用 `sv_save_project` 保存。客户端可以把它放进模型的系统提示；Claude Code 会截断超过 4,096 字符的部分，所以保持简短。原文见 `server/src/sv_mcp.c` 的 `MCP_INSTRUCTIONS`。
 
 ## 工具注解
 

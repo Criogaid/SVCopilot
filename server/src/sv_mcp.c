@@ -46,10 +46,9 @@
     "to a track's main group: create a NoteGroup, addNoteGroup it and attach a NoteGroupReference.\n" \
     "- Find tracks and groups by name or UUID (SVMCP.track, SVMCP.group, SVMCP.refs); do not reuse indices across " \
     "edits.\n" \
-    "- sv_eval exposes only the tuning API; mixer settings, playback control, views and dialogs are absent. Keep " \
-    "reusable scripts in .lua files and run them with sv_eval file plus args.\n" \
-    "- After edits run sv_render waitSynthesis before reading computed pitch or sv_phoneme_timing. To listen, " \
-    "export with sv_render start (range, tracks, wait=true).\n" \
+    "- sv_eval exposes only the tuning API; mixer settings, playback control, views and dialogs are absent.\n" \
+    "- The host queues synthesis about 90 ms after an edit, so computed pitch and sv_phoneme_timing read sooner " \
+    "can be stale. sv_render waitSynthesis returns after 500 ms with no synthesis jobs.\n" \
     "- Save only with sv_save_project. Reference: docs/sv-lua-api.md and docs/mcp-tools.md in the SV2 repository."
 #define HOST_EXE_NAME L"synthv-studio.exe"
 
