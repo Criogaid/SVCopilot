@@ -90,7 +90,7 @@ def compare(notes: list[Note], reference: list[Note]) -> dict[str, int | float]:
     }
 
 
-def prepare_host(root: Path, pcm: bytes, filters: bytes) -> None:
+def prepare_flat(root: Path) -> None:
     engine = checked_file(SV1 / host.ENGINE_IMAGE, ENGINE_SHA256)
     (root / host.ENGINE_IMAGE).write_bytes(engine)
     for name in ('synthv-flat.exe', 'synthv-flat.dll', 'synthv-studio.dll', 'libunwind.dll',
@@ -100,6 +100,10 @@ def prepare_host(root: Path, pcm: bytes, filters: bytes) -> None:
         shutil.copytree(SV1 / name, root / name)
     shutil.copyfile(HERE.parent / 'server' / 'dwmapi.dll', root / 'dwmapi.dll')
     (root / 'plugins').mkdir()
+
+
+def prepare_host(root: Path, pcm: bytes, filters: bytes) -> None:
+    prepare_flat(root)
     shutil.copyfile(HERE / PLUGIN, root / 'plugins' / PLUGIN)
     (root / 'input.f32').write_bytes(pcm)
     (root / 'filters.f32').write_bytes(filters)

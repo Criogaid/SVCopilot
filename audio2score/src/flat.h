@@ -6,7 +6,8 @@
 #include <stdbool.h>
 
 // Only for the pinned 1.11.0b1 process. The two hosts do not share an ABI.
-enum { HOP = 240, MAX_FRAMES = 1024, RATE = 48000, BINS = 513, BANDS = 72 };
+enum { HOP = 240, MAX_FRAMES = 1024, CONTEXT_FRAMES = 128, RATE = 48000, BINS = 513, BANDS = 72,
+       WINDOW_CAPACITY = MAX_FRAMES + 2 * CONTEXT_FRAMES };
 #define FRAME_SECONDS 0.005
 
 typedef struct { float *first, *last, *end; } FloatRow;
@@ -25,6 +26,7 @@ typedef struct {
 typedef struct {
     void *engine;
     void **root;
+    void *registry;
 } Model;
 
 typedef struct {
@@ -40,8 +42,44 @@ typedef float FilterBank[BANDS][BINS];
 _Static_assert(sizeof(Analysis) == 208 && offsetof(Analysis, midi) == 184, "Flat frame analysis");
 _Static_assert(sizeof(Segment) == 56 && offsetof(Segment, frames) == 24, "Flat segment");
 
-// Replace the frame predictions in an analysis owned by this isolated run.
+typedef struct { void *vtable; Model *model; } Service;
+typedef struct {
+    int channels, samples;
+    size_t capacity;
+    float **data;
+    void *allocation;
+    char inline_storage[256];
+    bool cleared;
+} MonoBuffer;
+typedef struct {
+    void **methods;
+    char reserved[128];
+    void *reader;
+    double step;
+    int rate, window, before, after;
+    double start, end;
+    double low, high, threshold, minimum;
+    int count;
+    bool round_pitch, lyrics;
+    uint16_t padding;
+    const char *language;
+} AnalysisTask;
+
+_Static_assert(offsetof(MonoBuffer, cleared) == 288, "Flat audio buffer");
+_Static_assert(offsetof(AnalysisTask, low) == 184 && sizeof(AnalysisTask) == 232, "Flat worker");
+
+typedef Service *(*GetService)(void);
+typedef Analysis **(*Analyze)(AnalysisTask *, Analysis **, MonoBuffer *, int, int, int);
+typedef Notes *(*Decode)(AnalysisTask *, Notes *, Analysis *);
+typedef void (*ReleaseNotes)(Notes *);
+typedef void (*Destroy)(void *, int);
+
+bool verified_engine(uintptr_t base);
+bool valid_analysis(const Analysis *analysis, int frames, int languages);
+
 const char *predict(uintptr_t base, const Model *model, const float *pcm,
                     const FilterBank bank, Analysis *analysis);
+
+void decode_upgrade(uintptr_t base, AnalysisTask *task, Notes *notes, Analysis *analysis);
 
 #endif

@@ -58,7 +58,7 @@ Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program F
 
 通过远程桌面（RDP）启动时，即使宿主没有调用窗口相关的 DWM 接口，加载器也会在启动后的 30 秒内查找可见的带标题窗口，并在界面线程上初始化插件。无需先连接 MCP 或查询 `sv_host_info`。多个入口共用一次加载检查。
 
-[音符提取实验](audio2score/README.md)可在临时 SV1 实例中用本机 SV2 模型分析短人声，逐音符比较两版原生结果和实验结果。请使用实验启动器，保留日常安装和菜单设置。
+[音符提取插件](audio2score/README.md)在 SV1 原来的“从音频提取音符”窗口使用本机 SV2 模型。多段音频分别写入人声轨，保留时间偏移。只安装 `audio2score/audio2score.dll`，无需改动原模型或启动 SV2。
 
 The menu plugin targets the verified Flat `1.11.0b1` engine (`synthv-studio.mz`) and its embedded JUCE 7.0.4. Opening a menu with a press and releasing over a menu item should leave the menu open. A second click selects the item. The guard also protects against transient focus changes while the editor stays in the foreground. The plugin uses RTTI-preserving shadow vtables on live objects and leaves the host image untouched.
 
@@ -110,6 +110,7 @@ Set `SVMCP_CRASH_DIR` to an existing directory to record unhandled exception sum
 |---|---|
 | `server/` | In-process MCP server (C and embedded Lua), build script, fake host, and offline/live checks. |
 | `menu_fix/` | `menu_fix.dll` plugin fixing JUCE 7.0.4 `PopupMenu` auto-click bug (loaded by `dwmapi.dll` from `plugins/`), build script, and offline/live tests. |
+| `audio2score/` | SV1 音符提取插件、原版与新版模型的对照工具及实机测试。 |
 | `tools/` | Dedicated host lifecycle (`host_session.py`), isolated Lua runner (`probe.py`), window capture (`host_window.py`), phrase audio/timing/review utilities, and unit/live tests. |
 | `.agents/skills/` | `sv-*` skills and scripts for Japanese vocal production, cover preparation, lyrics, phoneme timing, expression, pitch editing, project build/edit, render review, and critique. |
 
