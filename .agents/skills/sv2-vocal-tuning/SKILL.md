@@ -1,17 +1,17 @@
 ---
 name: sv2-vocal-tuning
-description: Use for a SynthV vocal tuning pass, especially Japanese covers, coordinating performance intent, one edit at a time, A/B verification and a saved candidate. Also handles the dedicated Kagiri tuning rounds.
+description: Use when discussing how a singer would perform a phrase or tuning a SynthV vocal, especially a Japanese cover. Includes A/B review, saved candidates and dedicated Kagiri tuning rounds.
 ---
 
 # SV2 演唱调教
 
-输入是基线、歌词或分唱意图、可改范围和希望听到的效果。交付可重开的候选工程、试听与逐句证据。若只问听起来如何，走[只读听审](../sv2-phrase-critique/SKILL.md)。指定 `output/kagiri-full/loop/rNN` 的《限りなく灰色へ》调音回合用[该曲流程](references/kagiri.md)，其中的冻结项、目录和命名只适用于该曲。
+先分清这次要讨论唱法、听审录音，还是实际调声。只聊唱法时，说清歌手在这句想表达什么、具体会怎么唱，停在交流。只评价已有录音用[只读听审](../sv2-phrase-critique/SKILL.md)。获准调声时，交付可重开的候选工程、试听与逐句证据。指定 `output/kagiri-full/loop/rNN` 的《限りなく灰色へ》调音回合用[该曲流程](references/kagiri.md)，其中的冻结项、目录和命名只适用于该曲。
 
 ## 先决定一句怎么唱
 
-1. 读[本地调教规则](../../../docs/sv-tuning-guide.md)与[写入约定](../sv2-project-edit/SKILL.md)。确认曲目、哪版伴奏、当前声库、实际语言、唱段、主唱与应答、哪些内容被冻结。优先沿用既有决定。无参工程先听干声并检查默认语种、唱法、混音、曲线和旧版导入痕迹，保留有效的原演绎。
-2. 按 Aメロ、Bメロ、サビ、落ちサビ、ラスサビ等实际段落列明要说给谁听、哪一拍着力、句尾留给谁、哪次重复需要升级。日语先标重音所在的元音、促音闭塞、鼻音去向、长音和换气。保留原歌词和旋律，除非任务允许改编。
-3. 选择症状最明显的一句和两边邻句。给出一个可以被反驳的判断。例如「答句压住了主句尾音」，先试去掉答句的对照。只在完整混音里糊时，先听主唱加伴奏和主唱加叠唱，找出遮蔽来源。
+1. 从现有素材确认曲目、伴奏版本、声库、实际语言、分唱与冻结项。先听原演绎中已经成立的部分。无参工程核对默认语种、唱法、混音、曲线和旧版导入痕迹。没有录音时，把试唱设想和已知事实分开。
+2. 先按[演唱行为规范](../../../docs/vocal-performance.md)做一次完整的虚拟演唱。声乐指导从歌词、旋律、和声与前后句确定动机，演唱者用这位歌手的声区、气息和咬字把话唱完，调声师听出现有版本还差在哪里。翻唱保留歌词、旋律和律动，除非用户允许改编。日语注意重音元音、促音闭塞、鼻音去向、长音和换气。
+3. 写入前读[本地调教规则](../../../docs/sv-tuning-guide.md)与[写入约定](../sv2-project-edit/SKILL.md)。先试一个可听辨的演唱动作，带上铺垫和下一句对照。若仅在混音里听不清，分别对照主唱加伴奏、主唱加叠唱，先确认遮蔽来源。
 
 ## 按证据选一次改动
 
@@ -20,7 +20,7 @@ description: Use for a SynthV vocal tuning pass, especially Japanese covers, coo
 | 每一遍都偏早，或只在第二次副歌错拍 | 独立伴奏锚点、剪辑、速度图、同一组的不同引用 | [翻唱准备](../sv2-cover-prep/SKILL.md) |
 | 词对但字落错音，或者把日语读成另一个词 | 官词、假名、逐音读法、语种、发音覆盖 | [核词](../sv2-lyrics/SKILL.md)和[发音](../sv2-phoneme-edit/SKILL.md) |
 | 快句挤、促音像断气、尾音盖住回答 | 邻音元音、闭塞和下一辅音，核实是气声、吸气还是留白 | [音素与接缝](../sv2-phoneme-edit/SKILL.md) |
-| 情绪不够、整段机械、高音换色 | 先比较两种句尾和重音，再听同一音区的声线，先组级后局部 | [表情与自动化](../sv2-expression/SKILL.md) |
+| 情绪不够、整段机械、高音换色 | 确认情绪转折和换声位置。允许改声线时先试当前声库的唱法，复听吐字和音高，再决定局部变化 | [表情与自动化](../sv2-expression/SKILL.md) |
 | 颤音不自然、滑音冲高、意外电音感 | 同声部的计算音高、原控制、前后元音与叠唱拍频 | [音高与 Retake](../sv2-pitch-editing/SKILL.md) |
 | 交替感弱、和声挤、低音像在模仿原角色 | 先做角色和音区试唱，分开独立接唱、短答、齐唱与和声 | [声部编排](../sv2-vocal-arrangement/SKILL.md) |
 
@@ -29,4 +29,4 @@ description: Use for a SynthV vocal tuning pass, especially Japanese covers, coo
 - 每个候选从同一份已核对基线开始。写前先预览，明确要改变和要保留的轨与区间。先取后写，每批一次撤销，另存到新路径。失败先读回。多个候选用不同文件名保留。版号、声库版本、take、混音和实际起止秒要能复查。
 - 先 `sv_render waitSynthesis`，再按[渲染核验](../sv2-render-review/SKILL.md)导出同一会话的两遍基线和候选。保持前文、效果器和导出设置一致。按[乐句核验](../../../docs/phrase-review.md)检查目标声部、邻音与未改轨。需要实际听辨时再做短窗盲评，记录直接听到、测量和推断的区别。
 - 重开已保存候选，核对伴奏存在、实际绑定、歌词与冻结条件、修改值和同窗渲染。单独报告可辨性、语气、回答位置及证据不足之处。工程检查通过不代表唱法合适。只提交用户需要的工程和试听，临时文件留在歌曲工作区，结束自己启动的宿主。
-- 报告按「位置和意图 → 只改了什么 → 什么保持原样 → 前后证据 → 采纳或保留基线」逐句写。明确未听到或未核实的项目。达到当前目标即停。
+- 用具体歌词和可听见的差别说明动机、演唱动作、实际改动与取舍，注明未听到或未核实的部分。测量只用于解释和核验。达到当前目标即停。

@@ -38,6 +38,8 @@
 
 ## 4. `sv_eval` 脚本编写规范
 
+For vocal performance design or expressive edits, follow [Vocal Performance](docs/vocal-performance.md) before choosing SV controls. Work at phrase scale even for a single syllable. A request to discuss an interpretation stops at the proposed performance.
+
 编写发往 `sv_eval` 的 Lua 脚本时遵循 `docs/sv-lua-api.md`；涉及调教手法（分组、声线、参数、和声、发音）时遵循 `docs/sv-tuning-guide.md`：
 - 严格区分 **group-local 坐标**与 `NoteGroupReference:getTimeOffset()` / `getPitchOffset()`；Lua 索引均为 1-based。
 - 不要对轨道自带的 `main` 组调用 `addNote`；新建 `NoteGroup`、加入工程库并通过 `NoteGroupReference` 挂到轨道。

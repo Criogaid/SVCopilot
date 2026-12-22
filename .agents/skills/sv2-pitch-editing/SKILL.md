@@ -7,6 +7,8 @@ description: Diagnose Japanese singing and other SynthV Studio 2 pitch issues fr
 
 默认只读。先报哪一轨、哪一句、哪一段有证据，哪里还听不准。只有用户明确要求改音高才写工程。转换交给 `sv2-pitch-bake`。先读[宿主坐标和实测限制](../../../docs/sv-lua-api.md)与[调教规则 §4](../../../docs/sv-tuning-guide.md)。
 
+为表现力改音高前，按[演唱行为规范](../../../docs/vocal-performance.md)连着前后句试唱，先确定要唱稳的元音、重心与换声位置。只有具体动作需要时才画滑音、过冲或颤音。
+
 ## 从已保存工程重新采集
 
 实机获准后，从仓库根目录用专用宿主采集非主组。替换工程和轨名，输出用两个新路径。每版各取一次，别拿旧快照判断当前演唱。仅离线时跳到合成样例。

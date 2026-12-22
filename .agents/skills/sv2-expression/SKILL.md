@@ -8,8 +8,8 @@ description: Use for SynthV vocal modes, group dynamics, tension, breathiness, t
 输入为一段歌、声部、重音与限制。仅诊断时给出能区分原因的对照。需要改唱法时，交一个能重开验证的候选和相邻未改句对照。
 
 1. **先认角色和音区。** 读[调教规则](../../../docs/sv-tuning-guide.md)，用 `sv_list_singers` 查绑定、模式名称、语种与版本，确认目标引用是否另选了歌手。先听无伴奏，再放回原伴奏。干声已经有力却听不清时先查同音区遮蔽、叠唱字头和电平。低音接唱不必模仿原声库的最低音色。
-2. **按乐句定动态。** 日语先圈实词的元音核、句尾助词、长音和下一句起点。试三种方向中的一种——词头明确后退、长音后半才推进、尾句有意收掉。促音闭塞期间别拿响度补静音。若声线转换比加音量更接近意图，按下节试一个模式。若气声只是尾部，保住前面清辅音。吸气事件和元音咬字走[发音处理](../sv2-phoneme-edit/SKILL.md)。
-3. **预览再改。** [expression.lua](scripts/expression.lua) 用于一组一个参数。按[工程写回](../sv2-project-edit/SKILL.md)的方式把脚本全文与请求传给 `sv_eval`。先预览，再给原请求加 `apply=true` 与 `expected=完整预览对象`。组级字段是 `paramLoudness`、`paramTension`、`paramBreathiness`、`paramGender`，用 `value` 指定目标值。用宿主实际范围限制候选，不取最大值当推荐。例 `{"track":"Reply","group":"Answer","field":"paramLoudness","value":-3}`。
+2. **按乐句定动态。** 按[演唱行为规范](../../../docs/vocal-performance.md)先试唱整句，听清前句留下的气息、重音元音和下一次起声。要改变基础质感时先按下节试听声库模式，重新核对音色、发音与音高。只为仍未唱出的动作加局部控制，各项可先后进入和退出。促音闭塞保留静音。吸气事件和元音咬字走[发音处理](../sv2-phoneme-edit/SKILL.md)。
+3. **预览再改。** [expression.lua](scripts/expression.lua) 用于一组一个参数。按[工程写回](../sv2-project-edit/SKILL.md)的方式把脚本全文与请求传给 `sv_eval`。先预览，再给原请求加 `apply=true` 与 `expected=完整预览对象`。组级字段是 `paramLoudness`、`paramTension`、`paramBreathiness`、`paramGender`，用 `value` 指定目标值。用宿主实际范围限制候选，不取最大值当推荐。例 `{"track":"Reply","group":"Answer","field":"paramBreathiness","value":0.1}`。
 4. **复核。** 等合成，检查新旧组参数、模式继承、自动化原点与实际取值，再做[同窗分轨和混音](../sv2-render-review/SKILL.md)。将双人问答放回前后句判断谁提出问题、谁接住句尾。保留原始增益对照平衡，另做等响副本判断音色。
 
 ## 声线模式与风格
