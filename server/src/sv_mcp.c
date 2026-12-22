@@ -233,12 +233,14 @@ static volatile LONG64 g_dispatchToken;
 static HWND g_latchedWindow;
 static WNDPROC g_originalWndProc;
 static UINT g_hookMessage;
-static HHOOK g_hook;
-static DWORD g_hookThread;
+
+/* Windows 会在安装线程退出时撤销钩子。启动线程和 MCP 线程各自持有自己的钩子。 */
+typedef struct { HHOOK handle; DWORD thread; } UiHook;
 
 static void ui_execute(UINT_PTR token) {
     sv_flat_suppress_popups();
     ui_load_plugins_once();
+    if (token == 0) return;  /* 启动消息只做界面初始化，没有待执行的 MCP 请求。 */
     AcquireSRWLockExclusive(&g_dispatchLock);
     UiDispatch* entry = g_pendingDispatches;
     while (entry && entry->token != token) entry = entry->next;
@@ -299,30 +301,51 @@ static BOOL CALLBACK ui_find_window_cb(HWND window, LPARAM lparam) {
 }
 
 /* 宿主不再调用 DWM 时没有已挂接窗口，改用界面线程上的 WH_CALLWNDPROC 钩子。 */
-static HWND ui_hook_target(void) {
+static HWND ui_hook_target(UiHook* hook) {
     FindWindowState state = { GetCurrentProcessId(), NULL };
     EnumWindows(ui_find_window_cb, (LPARAM)&state);
     if (!state.window) return NULL;
-    DWORD thread = GetWindowThreadProcessId(state.window, NULL);
-    if (!g_hook || thread != g_hookThread) {
-        if (g_hook) UnhookWindowsHookEx(g_hook);
-        g_hook = SetWindowsHookExW(WH_CALLWNDPROC, ui_hook_proc, NULL, thread);
-        if (!g_hook) return NULL;
-        g_hookThread = thread;
+    DWORD pid = 0;
+    DWORD thread = GetWindowThreadProcessId(state.window, &pid);
+    if (!thread || pid != state.pid) return NULL;
+    if (!hook->handle || thread != hook->thread) {
+        if (hook->handle) UnhookWindowsHookEx(hook->handle);
+        hook->handle = SetWindowsHookExW(WH_CALLWNDPROC, ui_hook_proc, NULL, thread);
+        if (!hook->handle) return NULL;
+        hook->thread = thread;
     }
     return state.window;
 }
 
 /* 派发目标：已挂接的窗口，否则界面线程钩子所在的窗口。 */
-static HWND ui_dispatch_target(UINT* message) {
-    if (!g_hookMessage) g_hookMessage = RegisterWindowMessageW(L"SvMcpUiDispatch");
+static HWND ui_dispatch_target(UINT* message, UiHook* hook) {
     *message = WM_SV_UI_DISPATCH;
     HWND window = ui_latched_window();
     if (!window) {
-        window = ui_hook_target();
         *message = g_hookMessage;
+        if (*message) window = ui_hook_target(hook);
     }
     return window;
+}
+
+/* RDP 下可能一直没有带窗口的 DWM 调用。窗口出现后主动唤醒界面线程，
+   与 DWM 和工具调用共用 ui_load_plugins_once，不等待客户端连接。 */
+static DWORD WINAPI plugin_startup_thread(LPVOID unused) {
+    (void)unused;
+    UiHook startup = { 0 };
+    ULONGLONG started = GetTickCount64();
+    while (InterlockedCompareExchange(&g_pluginsLoaded, 0, 0) == 0
+           && GetTickCount64() - started < UI_DISPATCH_START_TIMEOUT_MS) {
+        UINT message;
+        HWND window = ui_dispatch_target(&message, &startup);
+        if (window) {
+            SendMessageTimeoutW(window, message, 0, 0, SMTO_ABORTIFHUNG,
+                                UI_DISPATCH_SEND_TIMEOUT_MS, NULL);
+        }
+        Sleep(UI_DISPATCH_CHECK_MS);
+    }
+    if (startup.handle) UnhookWindowsHookEx(startup.handle);
+    return 0;
 }
 
 /**
@@ -331,8 +354,9 @@ static HWND ui_dispatch_target(UINT* message) {
  * 回调尚未开始就用同一个 token 重试。ui_execute 在锁内检查 running，迟到或重复的消息不会重做修改。
  */
 static bool ui_run(UiCallback callback, void* param) {
+    static UiHook mcp;
     UINT message = 0;
-    HWND window = ui_dispatch_target(&message);
+    HWND window = ui_dispatch_target(&message, &mcp);
     if (!window) return false;
 
     HANDLE completed = CreateEventW(NULL, TRUE, FALSE, NULL);
@@ -356,7 +380,7 @@ static bool ui_run(UiCallback callback, void* param) {
         bool running = entry.running;
         ReleaseSRWLockShared(&g_dispatchLock);
         if (running) break;   /* 回调正在使用 param，下面等它完成。 */
-        window = ui_dispatch_target(&message);
+        window = ui_dispatch_target(&message, &mcp);
     }
     AcquireSRWLockExclusive(&g_dispatchLock);
     if (wait != WAIT_OBJECT_0 && entry.running) {
@@ -1821,6 +1845,11 @@ static void crash_guard_start(void) {
 static DWORD WINAPI http_thread(LPVOID unused) {
     (void)unused;
     crash_guard_start();
+    g_hookMessage = RegisterWindowMessageW(L"SvMcpUiDispatch");
+    /* 即使本机端口已被另一实例占用，当前进程的插件仍要启动。 */
+    HANDLE startup = CreateThread(NULL, 0, plugin_startup_thread, NULL, 0, NULL);
+    if (startup) CloseHandle(startup);
+    else OutputDebugStringA("sv-mcp: cannot start plugin initialization thread\n");
     WSADATA wsa;
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return 1;
     SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);

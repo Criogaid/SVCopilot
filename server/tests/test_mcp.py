@@ -42,8 +42,9 @@ def call(name, arguments=None):
 
 
 class FakeHost:
-    def __init__(self):
-        self.process = subprocess.Popen([str(ROOT / "build" / "synthv-flat.exe"), str(ROOT / "dwmapi.dll")])
+    def __init__(self, *options: str):
+        self.process: subprocess.Popen[bytes] = subprocess.Popen(
+            [ROOT / "build" / "synthv-flat.exe", ROOT / "dwmapi.dll", *options])
 
     def __enter__(self):
         for _ in range(50):
@@ -333,6 +334,10 @@ def check_render():
 
 def main():
     subprocess.run([str(ROOT / "build" / "test_synth_wait.exe")], check=True)
+    with FakeHost("--no-dwm") as host:
+        # Let the delayed window appear and the plugin startup thread exit before the first UI call.
+        time.sleep(1)
+        check_protocol(host)
     with FakeHost() as host:
         check_protocol(host)
         tools = list_tools()

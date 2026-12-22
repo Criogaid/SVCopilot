@@ -54,6 +54,8 @@ Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program F
 
 `server/dwmapi.dll` loads any `*.dll` placed under `<host_dir>\plugins\` once on the host UI thread after the `1.11.0b1` image is unpacked and verified. Plugins may optionally export `sv_plugin_init(const SvPluginContext* ctx)` (`server/src/sv_plugin.h`, ABI version `1`) returning `NULL` on success or a static UTF-8 error string to unload the DLL. Load status is reported in `sv_host_info.plugins`.
 
+通过远程桌面（RDP）启动时，即使宿主没有调用窗口相关的 DWM 接口，加载器也会在启动后的 30 秒内查找可见的带标题窗口，并在界面线程上初始化插件。无需先连接 MCP 或查询 `sv_host_info`。多个入口共用一次加载检查。
+
 The menu plugin targets the verified Flat `1.11.0b1` engine (`synthv-studio.mz`) and its embedded JUCE 7.0.4. Opening a menu with a press and releasing over a menu item should leave the menu open. A second click selects the item. The guard also protects against transient focus changes while the editor stays in the foreground. The plugin uses RTTI-preserving shadow vtables on live objects and leaves the host image untouched.
 
 While a top-level menu is open, moving or dragging across the menu bar keeps that menu open. Click another heading to switch directly. Clicking the active heading closes it. The original JUCE hit test and menu opening code still handle the click, and navigation within a popup or submenu is unchanged.

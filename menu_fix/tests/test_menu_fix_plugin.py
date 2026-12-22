@@ -62,6 +62,29 @@ class MenuFixPluginTests(unittest.TestCase):
             b"Host is not the verified Synthesizer V Studio Pro 1.11.0b1 build.",
         )
 
+    def test_plugin_starts_on_ui_thread_without_dwm_or_mcp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dwm_copy = root / "dwmapi.dll"
+            _ = shutil.copyfile(SERVER_DLL, dwm_copy)
+            plugins_dir = root / "plugins"
+            plugins_dir.mkdir()
+            # PostQuitMessage only reaches the calling thread's message loop.
+            probe = """#include "sv_plugin.h"
+__declspec(dllexport) const char* __cdecl sv_plugin_init(const SvPluginContext* ctx) {
+    PostQuitMessage(ctx && ctx->ui_thread_id == GetCurrentThreadId() ? 0 : 1);
+    return NULL;
+}
+"""
+            _ = subprocess.run(
+                ["gcc", "-shared", "-o", plugins_dir / "probe.dll", "-I", ROOT / "server" / "src", "-x", "c", "-"],
+                input=probe, text=True, check=True,
+            )
+            try:
+                _ = subprocess.run([FAKE_HOST_EXE, dwm_copy, "--no-dwm"], cwd=root, check=True, timeout=5)
+            except subprocess.TimeoutExpired:
+                self.fail("No plugin initialization on the fake host UI thread before any MCP request")
+
     def test_dwmapi_plugin_loader_discovers_and_reports_plugins(self):
         try:
             rpc("ping")
