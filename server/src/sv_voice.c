@@ -688,15 +688,6 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines) {
     return result;
 }
 
-int sv_voice_read_inherited(int track_index, int group_index) {
-    if (verify_inherit_host()) return -1;
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!get_project_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
-    uint8_t* ref = resolve_verified_ref((uint8_t*)tracks[track_index - 1], group_index);
-    return ref ? (ref[REF_FIELD_MODE_INHERITED] != 0) : -1;
-}
-
 int sv_voice_track_count(void) {
     void** tracks = NULL;
     int32_t track_count = 0;
@@ -758,30 +749,6 @@ char* sv_voice_inheritance_snapshot(void) {
         }
     }
     return text;
-}
-
-int sv_voice_group_has_singer(int track_index, int group_index) {
-    if (verify_voice_host()) return -1;
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!get_project_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
-    uint8_t* track = (uint8_t*)tracks[track_index - 1];
-    RefResolveDbFn resolve_db = (RefResolveDbFn)(sv_host_base() + RVA_REF_RESOLVE_DB);
-    /* The group's own database first; an empty one means the group uses the track's (main group's). */
-    int refs[2] = { group_index, 1 };
-    for (int i = 0; i < 2; i++) {
-        void* ref = resolve_group_ref(track, refs[i]);
-        if (!ref) return -1;
-        HostDbInfo db;
-        resolve_db(ref, &db);
-        char name[8];
-        bool readable = copy_host_str(db.name, name, sizeof(name));
-        db_info_destroy(&db);
-        if (!readable) return -1;
-        if (name[0] != '\0') return 1;
-        if (group_index == 1) break;
-    }
-    return 0;
 }
 
 SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited) {

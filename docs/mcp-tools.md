@@ -34,7 +34,7 @@ Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/p
 
 | 工具 | 只读 | 破坏性 | 幂等 |
 |---|---|---|---|
-| `sv_host_info`、`sv_project_overview`、`sv_check_project`、`sv_list_singers`、`sv_phoneme_timing`、代理的 `sv_instances` | 是 | 否 | 是 |
+| `sv_host_info`、`sv_project_overview`、`sv_list_singers`、`sv_phoneme_timing`、代理的 `sv_instances` | 是 | 否 | 是 |
 | 代理的 `sv_select_instance`（只改代理里的选择） | 否 | 否 | 是 |
 | `sv_set_singer`、`sv_vocal_mode_inheritance` | 否 | 是 | 是 |
 | `sv_eval`、`sv_save_project`、`sv_open_project`、`sv_render` | 否 | 是 | 否 |
@@ -54,24 +54,6 @@ Report the Synthesizer V host process this server runs inside: pid, UI thread id
 ## `sv_project_overview`
 
 Read the project open in Synthesizer V: its file name and, for each track, the name and the number of groups and notes, displayOrder (1-based), instrumental and, for audio tracks, resolved audioPath and audioExists (null if unknown). Tracks stay in 1-based project index order. Read-only.
-
-
-## `sv_check_project`
-
-**新增：曲线用法检查**（都是 `warning`）：
-
-| code | 触发条件 |
-|---|---|
-| `loudness_lowered` | 没有别的轨同时在唱的组，组级 `paramLoudness` 为负，或 Loudness 曲线在各音符中点的平均值不高于 −1.5 dB。齐唱、和声按人数分配的负响度不报。响度用来塑造演唱，不是削波或导出电平的修法 |
-| `notewise_points` | 组里至少 8 个音符，某个参数（loudness、tension、breathiness、voicing、gender、toneShift、vibratoEnv、pitchDelta）的点数不少于音符数，且 80% 以上的音符各自带点 |
-| `repeated_shape` | 与 `notewise_points` 同样只看至少 8 个音符、该参数点数不少于音符数的组；音符内至少两个点才算一个形状。同一形状出现在至少 5 个音符上，且占带点音符的 60% 以上 |
-| `params_in_lockstep` | 两个连续参数有至少 6 个点时间重合（误差 1/64 拍），且相邻点的变化 85% 以上同向或镜像 |
-
-阈值在 `server/lua/check_project.lua` 开头。
-
-原文：
-
-Check the open project against a built-in list and return findings (severity warning or info). Warnings: missing or unverified audio files, groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the group or its track. Infos: several phrases in one group (with the notes they break after), notes in a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, pitchDelta use. Read-only.
 
 
 ## `sv_eval`

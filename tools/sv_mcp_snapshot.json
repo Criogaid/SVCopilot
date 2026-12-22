@@ -38,22 +38,6 @@
    }
   },
   {
-   "name": "sv_check_project",
-   "description": "Check the open project against a built-in list. Returns findings with severity warning (missing or unverified audio files, overlapping groups, notes outside their group's range, ranges left at beat 0, own vocal modes that still inherit the track's, notes without a singer; and mechanical curve use: a solo line turned down, points on nearly every note, one shape stamped on many notes, controls moving in lockstep) or info (several phrases in one group, notes in a main group, vocal-mode values, non-zero pan, default names, pitchDelta use). A curve warning asks for a singing reason, not an automatic undo. Read-only. Details: docs/mcp-tools.md.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "annotations": {
-    "title": "Check project",
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   }
-  },
-  {
    "name": "sv_eval",
    "description": "Run Lua inside Synthesizer V's script engine and return the script's return value as JSON. Pass source (Lua text) or file (absolute path of a UTF-8 .lua file), and optionally args, an object the script reads as SVMCP.args. The SV API is limited to tuning: notes, lyrics, phonemes, pitch controls, parameter curves, group voice settings, tracks, groups, tempo, selection and computed pitch/phonemes; the mixer only reports isMuted/isSolo and playback only getStatus/getPlayhead. The script can modify the project and read or write files. Do not use SV:setTimeout or *Async callbacks. SVMCP helpers: readJson/writeJson, track/group/refs/indexOf, setVocalModeInherited/getVocalModeInherited, pitchFrames, beats/toBeats/toSeconds/fromSeconds. See docs/sv-lua-api.md.",
    "inputSchema": {

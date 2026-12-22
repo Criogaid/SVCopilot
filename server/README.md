@@ -1,6 +1,6 @@
 # SynthV 宿主 MCP 服务
 
-`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_check_project`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
+`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
 
 所有宿主读写都派发到界面线程执行：服务端子类化宿主经 `dwmapi.dll` 转发入口最先传入的顶层窗口，向它发送带 token 的消息；没有可用窗口时改用界面线程上的 `WH_CALLWNDPROC` 钩子。启动画面销毁或宿主一时忙于别的工作时，发给界面线程的消息可能在接收前失效。单次发送超时且回调还没启动时，`ui_run` 用同一个 token 重试。锁内的 `running` 标记保证同一请求至多执行一次。回调 30 秒内仍未开始时返回 “The host UI thread is not available yet”。
 
@@ -32,7 +32,7 @@
 
 `sv_eval` 的脚本环境还提供纯 Lua 辅助函数（同在 `lua/eval_wrapper.lua`，不调用原生代码）：`SVMCP.readJson`/`writeJson`/`encodeJson`/`decodeJson` 与外部工具交换 JSON 数据文件（JSON `null` 解码为 `SVMCP.null`），`SVMCP.track`/`group`/`refs`/`indexOf` 按名字定位轨道与组、求引用的当前下标，`SVMCP.beats`/`toBeats`/`toSeconds`/`fromSeconds` 做时间换算，`SVMCP.pitchFrames(ref, step, params)` 在以工程 0 为原点、间隔 `step` blick 的网格上读取引用范围内的宿主计算音高（可同时按同一网格取 `params` 列出的曲线值，内部减去组偏移），宿主返回的帧数不足时报错而不是返回残缺数组。详见 `docs/sv-lua-api.md`。
 
-`sv_eval` 只向脚本暴露调音相关的 `SV` 方法。包装脚本在用户脚本运行前把 `SV` 换成过滤后的表；宿主对象（无元表的普通 table，宿主只凭 `__ptr__` 与 `isMemoryManaged` 识别对象和所有权）只保留这两个原始字段，白名单内的方法移进元表 `__index`，其余方法遍历不到也调用不到，方法返回的对象与数组里的对象同样处理。宿主对象表里不能放 Lua 函数（宿主转换参数时报 `invalid key to 'next'`），所以方法放在元表里；每个原方法只调用一次（`addNote` 第二次调用时音符已归宿主所有）。被隐藏的有混音台的增益、声像、效果器和静音/独奏写入（`Track:getMixer` 只剩 `isMuted`/`isSolo`）、播放控制（只剩 `getStatus`/`getPlayhead`）、视图导航、编曲视图、对话框、`setTimeout` 与 `*Async`、剪贴板、选区回调、轨道颜色与 `setBounced`、`NoteGroupReference:setMuted`；`SV:create` 只能创建音符、组、引用、曲线、音高控制、轨道与 TimeAxis。`debug`、`package`、`require`、`dofile`、`loadfile` 被移除，否则能取回原方法。白名单在 `lua/eval_wrapper.lua`，宿主升级新增的方法默认隐藏。这是让模型专注调音的护栏，不是安全边界：`io`、`os` 仍可用。`sv_check_project`、`sv_project_overview` 与原生工具内部的脚本不过滤；宿主进程设置 `SVMCP_FULL_API=1` 时也不过滤，`tools.probe` 的专用宿主据此核对未验证的接口与效果参数。
+`sv_eval` 只向脚本暴露调音相关的 `SV` 方法。包装脚本在用户脚本运行前把 `SV` 换成过滤后的表；宿主对象（无元表的普通 table，宿主只凭 `__ptr__` 与 `isMemoryManaged` 识别对象和所有权）只保留这两个原始字段，白名单内的方法移进元表 `__index`，其余方法遍历不到也调用不到，方法返回的对象与数组里的对象同样处理。宿主对象表里不能放 Lua 函数（宿主转换参数时报 `invalid key to 'next'`），所以方法放在元表里；每个原方法只调用一次（`addNote` 第二次调用时音符已归宿主所有）。被隐藏的有混音台的增益、声像、效果器和静音/独奏写入（`Track:getMixer` 只剩 `isMuted`/`isSolo`）、播放控制（只剩 `getStatus`/`getPlayhead`）、视图导航、编曲视图、对话框、`setTimeout` 与 `*Async`、剪贴板、选区回调、轨道颜色与 `setBounced`、`NoteGroupReference:setMuted`；`SV:create` 只能创建音符、组、引用、曲线、音高控制、轨道与 TimeAxis。`debug`、`package`、`require`、`dofile`、`loadfile` 被移除，否则能取回原方法。白名单在 `lua/eval_wrapper.lua`，宿主升级新增的方法默认隐藏。这是让模型专注调音的护栏，不是安全边界：`io`、`os` 仍可用。`sv_project_overview` 与原生工具内部的脚本不过滤；宿主进程设置 `SVMCP_FULL_API=1` 时也不过滤，`tools.probe` 的专用宿主据此核对未验证的接口与效果参数。
 
 多宿主：DLL 依次试 28765 到 28774，监听第一个空闲端口（`SO_EXCLUSIVEADDRUSE`；环境变量 `SVMCP_PORT` 指定单个端口时只试它），然后写 `%LOCALAPPDATA%\sv2-mcp\instances\<pid>.json`（`{pid, port, owner, startedAt}`），进程正常退出时删除。`owner` 在环境变量 `SVMCP_OWNER=agent`（`host_session.start_host` 设置）时为 `agent`，否则为 `user`；`sv_host_info` 也返回 `port` 与 `owner`。进程被强行结束留下的登记由 `tools/sv_instances.py` 按 pid 是否仍是 `synthv-studio.exe` 清理。不用端口扫描找宿主：Windows 上连接本机未监听的端口要约 2 秒才失败。
 
@@ -48,9 +48,7 @@
 
 `sv_host_info` 的 `project` 返回 `fileName` 和 `modified`，后者和 `sv_open_project` 使用同一撤销记录标记。新建未命名工程的文件名为空字符串。`window` 返回主窗口是否可用、是否最小化和其他可见带标题窗口数（`enabled`、`minimized`、`otherWindows`）。无法读取时对应对象为 `null`。窗口可用仍可能有内嵌对话框，拿不准时用 `tools.host_window` 查看宿主截图。
 
-`sv_project_overview` 的轨道数组仍按工程索引排列，`displayOrder` 是从 1 起算的界面顺序。`instrumental=true` 的轨道另给出宿主解析的绝对路径 `audioPath` 和文件是否存在 `audioExists`。无法确认的字段为 `null`。`sv_check_project` 对缺失文件或目录报 `missing_audio`，路径无法解析或无权检查时另报 `audio_unverified` 并将 `summary.audioChecked` 置为 false。文件检查在 UI 线程外进行，只确认文件存在，能否解码、是否出声仍需渲染核验。
-
-`sv_check_project` 的 Lua 部分另返回有音符的组列表，DLL 用宿主的 `NoteGroupReference` 声库解析函数（与 `sv_list_singers` 相同）逐组检查：组自己或其轨道主组都没有声库名时报 `no_singer` 警告（宿主不会合成这些音符），`summary.singersChecked` 表示是否全部读到。
+`sv_project_overview` 的轨道数组仍按工程索引排列，`displayOrder` 是从 1 起算的界面顺序。`instrumental=true` 的轨道另给出宿主解析的绝对路径 `audioPath` 和文件是否存在 `audioExists`。无法确认的字段为 `null`。文件检查在 UI 线程外进行，只确认文件存在，能否解码、是否出声仍需渲染核验。
 
 ## 构建与检查
 

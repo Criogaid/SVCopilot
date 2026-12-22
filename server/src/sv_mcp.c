@@ -390,12 +390,6 @@ __asm__(".section .rdata,\"dr\"\n"
         ".byte 0\n"
         ".text\n");
 extern const char sv_lua_project_overview[];
-__asm__(".section .rdata,\"dr\"\n"
-        "sv_lua_check_project:\n"
-        ".incbin \"lua/check_project.lua\"\n"
-        ".byte 0\n"
-        ".text\n");
-extern const char sv_lua_check_project[];
 
 typedef struct {
     const char* source;
@@ -440,21 +434,19 @@ static ToolResult run_lua_call(LuaCall* call) {
 }
 
 typedef struct {
-    bool overview;
     SvLuaResult result;
     yyjson_mut_doc* doc;
-} ProjectReport;
+} ProjectOverview;
 
 /* 同一次 UI 派发里取得轨道、组和宿主解析的路径，文件系统检查留给 HTTP 线程。 */
-static void project_report_on_ui(void* param) {
-    ProjectReport* call = param;
-    call->result = sv_lua_run(call->overview ? sv_lua_project_overview : sv_lua_check_project, NULL, NULL, false);
+static void project_overview_on_ui(void* param) {
+    ProjectOverview* call = param;
+    call->result = sv_lua_run(sv_lua_project_overview, NULL, NULL, false);
     if (!call->result.ok) return;
     yyjson_doc* parsed = yyjson_read(call->result.text, strlen(call->result.text), 0);
     yyjson_mut_doc* doc = yyjson_doc_mut_copy(parsed, NULL);
     yyjson_doc_free(parsed);
-    yyjson_mut_val* root = yyjson_mut_doc_get_root(doc);
-    yyjson_mut_val* tracks = yyjson_mut_obj_get(root, call->overview ? "tracks" : "audioTracks");
+    yyjson_mut_val* tracks = yyjson_mut_obj_get(yyjson_mut_doc_get_root(doc), "tracks");
     if (!yyjson_mut_is_arr(tracks)) {
         yyjson_mut_doc_free(doc);
         return;
@@ -462,131 +454,43 @@ static void project_report_on_ui(void* param) {
     size_t index, count;
     yyjson_mut_val* item;
     yyjson_mut_arr_foreach(tracks, index, count, item) {
-        if (call->overview && !yyjson_mut_get_bool(yyjson_mut_obj_get(item, "instrumental"))) continue;
-        int track = call->overview ? (int)index + 1 : (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
-        char* path = sv_project_audio_path(track);
+        if (!yyjson_mut_get_bool(yyjson_mut_obj_get(item, "instrumental"))) continue;
+        char* path = sv_project_audio_path((int)index + 1);
         if (path) yyjson_mut_obj_add_strcpy(doc, item, "audioPath", path);
         else yyjson_mut_obj_add_null(doc, item, "audioPath");
         free(path);
     }
-    if (call->overview) {
-        call->doc = doc;
-        return;
-    }
-    yyjson_mut_val* findings = yyjson_mut_obj_get(root, "findings");
-    yyjson_mut_val* summary = yyjson_mut_obj_get(root, "summary");
-    yyjson_mut_val* groups = yyjson_mut_obj_remove_key(root, "modeGroups");
-    yyjson_mut_val* sung = yyjson_mut_obj_remove_key(root, "sungGroups");
-    if (!findings || !summary || !yyjson_mut_is_arr(groups) || !yyjson_mut_is_arr(sung)) {
-        yyjson_mut_doc_free(doc);
-        return;
-    }
-    int64_t warnings = yyjson_mut_get_sint(yyjson_mut_obj_get(summary, "warnings"));
-    bool unverified = false;
-    yyjson_mut_arr_foreach(groups, index, count, item) {
-        int track = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
-        int group = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "group"));
-        int inherited = sv_voice_read_inherited(track, group);
-        if (inherited < 0) { unverified = true; continue; }
-        if (!inherited) continue;
-        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
-        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
-        yyjson_mut_obj_add_str(doc, f, "code", "inherited_modes_ignored");
-        yyjson_mut_obj_add_int(doc, f, "track", track);
-        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
-        yyjson_mut_obj_add_int(doc, f, "group", group);
-        yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
-        yyjson_mut_obj_add_str(doc, f, "message", "the group sets its own vocal modes but still inherits the track's, so they are ignored; "
-                               "call SVMCP.setVocalModeInherited(ref, false) or sv_vocal_mode_inheritance");
-        warnings++;
-    }
-    bool singers_unverified = false;
-    yyjson_mut_arr_foreach(sung, index, count, item) {
-        int track = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track"));
-        int group = (int)yyjson_mut_get_sint(yyjson_mut_obj_get(item, "group"));
-        int bound = sv_voice_group_has_singer(track, group);
-        if (bound < 0) { singers_unverified = true; continue; }
-        if (bound) continue;
-        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
-        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
-        yyjson_mut_obj_add_str(doc, f, "code", "no_singer");
-        yyjson_mut_obj_add_int(doc, f, "track", track);
-        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
-        yyjson_mut_obj_add_int(doc, f, "group", group);
-        yyjson_mut_obj_add_val(doc, f, "groupName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "groupName")));
-        yyjson_mut_obj_add_str(doc, f, "message", "the group has notes but neither it nor its track has a singer, so the host "
-                               "does not synthesize them; bind one with sv_set_singer (sv_list_singers lists installed singers)");
-        warnings++;
-    }
-    yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "warnings"), yyjson_mut_sint(doc, warnings));
-    yyjson_mut_obj_add_bool(doc, summary, "inheritanceChecked", !unverified);
-    yyjson_mut_obj_add_bool(doc, summary, "singersChecked", !singers_unverified);
     call->doc = doc;
 }
 
-static void check_audio_files(yyjson_mut_doc* doc, bool overview) {
-    yyjson_mut_val* root = yyjson_mut_doc_get_root(doc);
-    yyjson_mut_val* tracks = overview ? yyjson_mut_obj_get(root, "tracks") : yyjson_mut_obj_remove_key(root, "audioTracks");
-    yyjson_mut_val* findings = yyjson_mut_obj_get(root, "findings");
-    bool checked = true;
-    int warnings = 0;
+static void check_audio_files(yyjson_mut_doc* doc) {
+    yyjson_mut_val* tracks = yyjson_mut_obj_get(yyjson_mut_doc_get_root(doc), "tracks");
     size_t index, count;
     yyjson_mut_val* item;
     yyjson_mut_arr_foreach(tracks, index, count, item) {
         yyjson_mut_val* path = yyjson_mut_obj_get(item, "audioPath");
         if (!path) continue;
         int exists = sv_audio_file_exists(yyjson_mut_get_str(path));
-        if (overview) {
-            if (exists < 0) yyjson_mut_obj_add_null(doc, item, "audioExists");
-            else yyjson_mut_obj_add_bool(doc, item, "audioExists", exists);
-            continue;
-        }
-        if (exists == 1) continue;
-        if (exists < 0) checked = false;
-        yyjson_mut_val* f = yyjson_mut_arr_add_obj(doc, findings);
-        yyjson_mut_obj_add_str(doc, f, "severity", "warning");
-        yyjson_mut_obj_add_str(doc, f, "code", exists == 0 ? "missing_audio" : "audio_unverified");
-        yyjson_mut_obj_add_int(doc, f, "track", yyjson_mut_get_sint(yyjson_mut_obj_get(item, "track")));
-        yyjson_mut_obj_add_val(doc, f, "trackName", yyjson_mut_val_mut_copy(doc, yyjson_mut_obj_get(item, "trackName")));
-        yyjson_mut_obj_add_val(doc, f, "audioPath", yyjson_mut_val_mut_copy(doc, path));
-        yyjson_mut_obj_add_str(doc, f, "message", exists == 0 ? "the audio track's file is missing or is a directory"
-                                                             : "could not resolve or check the audio track's file");
-        warnings++;
+        if (exists < 0) yyjson_mut_obj_add_null(doc, item, "audioExists");
+        else yyjson_mut_obj_add_bool(doc, item, "audioExists", exists);
     }
-    if (!overview) {
-        yyjson_mut_val* summary = yyjson_mut_obj_get(root, "summary");
-        int64_t total = yyjson_mut_get_sint(yyjson_mut_obj_get(summary, "warnings")) + warnings;
-        yyjson_mut_obj_put(summary, yyjson_mut_str(doc, "warnings"), yyjson_mut_sint(doc, total));
-        yyjson_mut_obj_add_bool(doc, summary, "audioChecked", checked);
-    }
-}
-
-static ToolResult project_report(bool overview) {
-    ProjectReport call = { .overview = overview };
-    if (!ui_run(project_report_on_ui, &call)) {
-        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
-    }
-    if (!call.result.ok) return (ToolResult){ call.result.text, true, call.result.executed };
-    free(call.result.text);
-    if (call.doc) check_audio_files(call.doc, overview);
-    char* text = call.doc ? yyjson_mut_write(call.doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL) : NULL;
-    yyjson_mut_doc_free(call.doc);
-    if (!text) return (ToolResult){ _strdup("Could not construct the project report."), true, true };
-    return (ToolResult){ text, false, true };
 }
 
 static ToolResult tool_project_overview(yyjson_val* arguments) {
     if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments))) {
         return tool_error("Invalid arguments: sv_project_overview takes no parameters.");
     }
-    return project_report(true);
-}
-
-static ToolResult tool_check_project(yyjson_val* arguments) {
-    if (arguments && (!yyjson_is_obj(arguments) || yyjson_obj_size(arguments))) {
-        return tool_error("Invalid arguments: sv_check_project takes no parameters.");
+    ProjectOverview call = {0};
+    if (!ui_run(project_overview_on_ui, &call)) {
+        return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
-    return project_report(false);
+    if (!call.result.ok) return (ToolResult){ call.result.text, true, call.result.executed };
+    free(call.result.text);
+    if (call.doc) check_audio_files(call.doc);
+    char* text = call.doc ? yyjson_mut_write(call.doc, YYJSON_WRITE_ALLOW_INVALID_UNICODE, NULL) : NULL;
+    yyjson_mut_doc_free(call.doc);
+    if (!text) return (ToolResult){ _strdup("Could not construct the project overview."), true, true };
+    return (ToolResult){ text, false, true };
 }
 
 /* "args" is handed to the script as JSON text and decoded there into SVMCP.args. */
@@ -1386,15 +1290,6 @@ static const Tool g_tools[] = {
       "audioPath and audioExists (null if unknown). Tracks stay in 1-based project index order. Read-only.",
       "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
       tool_project_overview, ANNOT_READ("Project overview") },
-    { "sv_check_project",
-      "Check the open project against a built-in list. Returns findings with severity warning "
-      "(missing or unverified audio files, overlapping groups, notes outside their group's range, ranges left at beat "
-      "0, own vocal modes that still inherit the track's, notes without a singer; and mechanical curve use: a solo line "
-      "turned down, points on nearly every note, one shape stamped on many notes, controls moving in lockstep) or info "
-      "(several phrases in one group, notes in a main group, vocal-mode values, non-zero pan, default names, pitchDelta "
-      "use). A curve warning asks for a singing reason, not an automatic undo. Read-only. Details: docs/mcp-tools.md.",
-      "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
-      tool_check_project, ANNOT_READ("Check project") },
     { "sv_eval",
       "Run Lua inside Synthesizer V's script engine and return the script's return value as JSON. Pass source (Lua "
       "text) or file (absolute path of a UTF-8 .lua file), and optionally args, an object the script reads as "
