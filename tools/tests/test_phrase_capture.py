@@ -6,10 +6,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.phrase_capture import capture, timing_batches
+from tools.phrase_capture import capture, main, timing_batches
 from tools.phrase_review import captions, read
 
-PID = {"pid": 21}
+PID = {"pid": 21, "project": {"fileName": "song.svp"}}
 READY = {"ready": True, "synthesisJobs": 0, "waitedMs": 500}
 ROWS = [{"name": "同一句", "id": "group", "offset": i, "track": "和声"} for i in (10, 100)]
 
@@ -41,6 +41,14 @@ def batch(*rows):
 
 
 class CaptureTests(unittest.TestCase):
+    def test_cli_uses_the_requested_host_before_capture(self):
+        with patch("sys.argv", ["phrase_capture", "groups.json", "phones.json", "--pid", "234"]), \
+             patch("tools.phrase_capture.use_instance") as select, \
+             patch("tools.phrase_capture.capture", return_value=PID) as run, patch("builtins.print"):
+            main()
+        select.assert_called_once_with(234)
+        run.assert_called_once_with(Path("groups.json"), Path("phones.json"))
+
     def files(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         source = root / "groups.json"
@@ -48,6 +56,14 @@ class CaptureTests(unittest.TestCase):
             dict(g, notes=[dict(lyrics="に", onset=g["offset"], duration=9, phonemes="n i")]) for g in ROWS]}
         source.write_text(json.dumps(data), encoding="utf-8")
         return source, root / "phones.json", self.enterContext(patch("tools.phrase_capture.call_tool"))
+
+    def test_different_project_is_rejected_before_waiting_for_synthesis(self):
+        source, output, call = self.files()
+        call.return_value = {"pid": 21, "project": {"fileName": "another.svp"}}
+        with self.assertRaisesRegex(ValueError, "工程路径"):
+            capture(source, output)
+        call.assert_called_once_with("sv_host_info")
+        self.assertFalse(output.exists())
 
     def test_repeated_group_uses_each_real_reference_index(self):
         source, output, call = self.files()

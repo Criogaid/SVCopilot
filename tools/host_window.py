@@ -57,10 +57,12 @@ def _capture(user, hwnd: wt.HWND, pid: int) -> bytes:
         user.ReleaseDC(hwnd, dc)
 
 
-def snapshot(path: Path):
+def snapshot(path: Path, *, expected_pid=None):
     user = ct.WinDLL("user32", use_last_error=True)
     user.SetProcessDPIAware()
     pid = host.call_tool("sv_host_info")["pid"]
+    if expected_pid is not None and pid != expected_pid:
+        raise RuntimeError(f"MCP 进程已更换，预期 PID {expected_pid}，实际 PID {pid}")
     if pid not in host.host_processes():
         raise RuntimeError("MCP 进程不是本机的 SynthV 宿主")
     windows = host.titled_windows(pid)
@@ -83,11 +85,18 @@ def snapshot(path: Path):
             "image": str(path.resolve()), "check": "inspect_windows" if not enabled or titles[1:] else "inspect_image"}
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("png", type=Path, help="新 PNG 文件，已有文件不会被覆盖")
+    parser.add_argument("--pid", type=int, help="要截图的宿主 PID。只有一个登记的宿主时可省略")
+    options = parser.parse_args()
     try:
-        result = snapshot(parser.parse_args().png)
+        instance = host.use_instance(options.pid)
+        result = snapshot(options.png, expected_pid=instance["pid"])
     except (OSError, RuntimeError) as error:
         parser.exit(1, f"{error}\n")
     print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

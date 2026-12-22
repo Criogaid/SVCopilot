@@ -1,19 +1,28 @@
 """启动、连接和结束一个专用的 Synthesizer V 测试宿主（供调声示例与服务端实机检查使用）。
 
-只操作自己启动的那个进程：保留 Popen 句柄，按该句柄结束，从不按进程名查找或结束进程。
-当前宿主是 Synthesizer V Studio Pro 1.11.0b1（synthv-flat.exe 启动，引擎在 synthv-studio.mz）。
-进程内原生工具只接受这一版；字节核对失败就拒绝执行。
-禁止直接操作键盘或鼠标，也不允许宿主弹出模态窗口。
+启动器是 synthv-flat.exe，MCP 也可能运行在同目录的引擎 synthv-studio.mz 中。
+每次启动用独立会话 ID 认领注册，退出时只操作已核对的端点和窗口。
+实例选择和 DLL 改名参考 SV2 9143d790、472c995d（69e78730 中的版本）。
 """
 import csv
 import hashlib
+import importlib
 import json
 import os
+import secrets
 import shutil
 import subprocess
+import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
+
+if __package__:
+    from . import sv_instances
+else:  # tools/ is on sys.path
+    sv_instances = importlib.import_module("sv_instances")
+
 
 DEFAULT_HOST_EXE = r"C:\Program Files\Synthesizer V Studio Flat\synthv-flat.exe"
 HOST_EXE = os.environ.get("SVMCP_HOST_EXE") or DEFAULT_HOST_EXE
@@ -22,6 +31,11 @@ CRASH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 HOST_IMAGE = "synthv-flat.exe"
 ENGINE_IMAGE = "synthv-studio.mz"
 HOST_IMAGES = frozenset({HOST_IMAGE, ENGINE_IMAGE})
+_DEFAULT_URL = "http://127.0.0.1:28761/mcp"
+_selected_entry = None
+CREATE_NO_WINDOW = 0x08000000
+DETACHED_PROCESS = 0x00000008
+CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 
 def _host_exe() -> str:
@@ -29,10 +43,6 @@ def _host_exe() -> str:
     if HOST_EXE != DEFAULT_HOST_EXE:
         return HOST_EXE
     return os.environ.get("SVMCP_HOST_EXE") or HOST_EXE
-MCP_URL = "http://127.0.0.1:28761/mcp"
-CREATE_NO_WINDOW = 0x08000000
-DETACHED_PROCESS = 0x00000008
-CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 
 class _HostProcess(subprocess.Popen[bytes]):
@@ -42,30 +52,55 @@ class _HostProcess(subprocess.Popen[bytes]):
         super().__init__([executable, *arguments], cwd=os.path.dirname(executable), env=env,
                          creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, close_fds=True)
         self.mcp_pid = self.pid
+        self._mcp_entry: dict[str, str | int | float | None] | None = None
+        self._mcp_executable: Path | None = None
 
 
 class ToolError(RuntimeError):
     """工具返回 isError 时抛出，文本为工具给出的错误信息。"""
 
 
-def rpc(method, params=None, timeout=60):
+def current_url() -> str:
+    """返回当前所选 MCP 地址，未选择实例时使用兼容端口 28761。"""
+    entry = _selected_entry
+    return _DEFAULT_URL if entry is None else entry["url"]
+
+
+def _http_rpc(url, method, params, timeout, *, expected_pid=None):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode()
-    request = urllib.request.Request(MCP_URL, data=body, method="POST",
-                                     headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if expected_pid is not None:
+        headers["X-SV1-Pid"] = str(expected_pid)
+    request = urllib.request.Request(url, data=body, method="POST", headers=headers)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read())
 
 
-# 各工具的客户端默认超时（秒），比服务端自己的最长等待多留余量，免得服务端仍在正常工作时客户端先放弃：
-# sv_open_project 先等合成最多 180 秒；sv_render 的 wait 最多 300 秒；sv_eval 运行时间由脚本决定。
-DEFAULT_TIMEOUTS = {"sv_open_project": 280, "sv_render": 330, "sv_eval": 300, "sv_add_audio_track": 120}
+def rpc(method, params=None, timeout=60, *, url=None, expected_pid=None):
+    entry = _selected_entry
+    if url is None and entry is not None:
+        _check_registration(entry)
+        url, expected_pid = entry["url"], entry["pid"]
+    return _http_rpc(_DEFAULT_URL if url is None else url, method, params, timeout, expected_pid=expected_pid)
 
 
-def call_tool(name, arguments=None, timeout=None):
-    """调用一个 MCP 工具并返回解析后的 JSON；timeout 省略时按 DEFAULT_TIMEOUTS，其余工具 60 秒。"""
+# 客户端为服务端等待合成、打开工程和导出预留时间。
+DEFAULT_TIMEOUTS = {"sv_open_project": 420, "sv_render": 420, "sv_eval": 300, "sv_add_audio_track": 120}
+
+
+def call_tool(name, arguments=None, timeout=None, *, url=None, expected_pid=None):
+    """调用 MCP 工具并解析结果。url 和 expected_pid 可固定本次请求的目标。"""
     if timeout is None:
         timeout = DEFAULT_TIMEOUTS.get(name, 60)
-    reply = rpc("tools/call", {"name": name, "arguments": arguments or {}}, timeout)
+    params = {"name": name, "arguments": arguments or {}}
+    if url is None and expected_pid is None:
+        reply = rpc("tools/call", params, timeout)
+    else:
+        reply = rpc("tools/call", params, timeout, url=url, expected_pid=expected_pid)
+    return _tool_result(reply)
+
+
+def _tool_result(reply):
     if "error" in reply:
         raise ToolError(json.dumps(reply["error"]))
     result = reply["result"]
@@ -102,52 +137,145 @@ def other_host_running():
     try:
         rpc("ping", timeout=2)
         return True
-    except OSError:
+    except (OSError, ToolError):
         return False
 
 
+def use_instance(pid=None):
+    """选择已登记的宿主。省略 PID 时要求只有一个可选实例。"""
+    if pid is not None:
+        entry = sv_instances.find(pid)
+        if entry is None:
+            raise RuntimeError(f"no registered Synthesizer V host matches pid {pid}")
+    else:
+        live = sv_instances.live_instances()
+        if not live:
+            raise RuntimeError("no registered Synthesizer V host is running")
+        if len(live) != 1:
+            choices = ", ".join(f"pid {item['pid']} (port {item['port']}, owner {item['owner']})" for item in live)
+            raise RuntimeError(f"several hosts are running ({choices}); pass the pid")
+        entry = live[0]
+    _verify_endpoint(entry)
+    _select(entry)
+    return entry
+
+
+def _select(entry):
+    global _selected_entry
+    _selected_entry = entry.copy()
+
+
+def _check_registration(entry):
+    if sv_instances.find(entry["pid"]) != entry:
+        raise ToolError(f"registration changed for pid {entry['pid']}; select a running instance")
+
+
+def _matching_endpoint(info, entry):
+    return (isinstance(info, dict) and info.get("pid") == entry["pid"]
+            and info.get("port") == entry["port"])
+
+
+def _check_endpoint(info, entry):
+    if not _matching_endpoint(info, entry):
+        raise ToolError(f"MCP endpoint identity mismatch for registered pid {entry['pid']} on port {entry['port']}")
+
+
+def _verify_endpoint(entry, timeout=10):
+    _check_registration(entry)
+    info = call_tool("sv_host_info", timeout=timeout, url=entry["url"], expected_pid=entry["pid"])
+    _check_endpoint(info, entry)
+    _check_registration(entry)
+
+
+def _matches_host(info, entry, executable):
+    return (_matching_endpoint(info, entry)
+            and info.get("owner") == entry["owner"] == "agent"
+            and isinstance(info.get("executable"), str)
+            and bool(info["executable"])
+            and Path(info["executable"]).resolve() == executable)
+
+
 def owns_mcp(host, info_pid=None):
-    """判断 MCP 端点是否属于 start_host 启动的这一对启动器/引擎进程。"""
+    """判断当前选择的端点是否属于本次启动，或核对调用方已取得的 PID。"""
     if info_pid is None:
-        info_pid = call_tool("sv_host_info", timeout=10)["pid"]
+        info = call_tool("sv_host_info", timeout=10)
+        entry = getattr(host, "_mcp_entry", None)
+        if isinstance(entry, dict):
+            return _matches_host(info, entry, host._mcp_executable)
+        info_pid = info["pid"]
     return info_pid in {host.pid, getattr(host, "mcp_pid", host.pid)}
 
 
 def start_host(extra_env=None, arguments=(), startup_seconds=90):
-    """启动专用宿主并等到界面线程可用。返回 (Popen, sv_host_info 结果)。"""
-    if other_host_running():
-        raise RuntimeError("a Synthesizer V host is already running or an MCP endpoint is answering; "
-                           "refusing to start another one next to a host this run did not start")
-    env = {**os.environ, "SVMCP_CRASH_DIR": CRASH_DIR, **(extra_env or {})}
+    """启动并选择一个专用宿主。返回 (Popen, sv_host_info 结果)。"""
+    session_id = secrets.token_hex(16)
+    env = {**os.environ, "SVMCP_CRASH_DIR": CRASH_DIR, **(extra_env or {}),
+           "SVMCP_OWNER": "agent", "SVMCP_SESSION_ID": session_id}
     if env["SVMCP_CRASH_DIR"]:
         os.makedirs(env["SVMCP_CRASH_DIR"], exist_ok=True)
     host_exe = _host_exe()
+    launcher = Path(host_exe).resolve()
     host = _HostProcess(host_exe, tuple(arguments), env)
-    deadline = time.time() + startup_seconds
-    while time.time() < deadline:
-        if host.poll() is not None:
-            raise RuntimeError(f"host exited during startup with code {host.returncode}")
-        try:
-            info = call_tool("sv_host_info", timeout=40)
-        except (OSError, ToolError):
-            time.sleep(0.5)
-            continue
-        # A different Flat installation can win the port race after other_host_running().
-        # Validate the engine before registering its PID as a shutdown target.
-        if info["pid"] != host.pid and (
-            _image_name(info["pid"]).lower() != ENGINE_IMAGE
-            or Path(info.get("executable") or "").resolve() != Path(host_exe).resolve().with_name(ENGINE_IMAGE)
-        ):
-            stop_host(host)
-            raise RuntimeError(f"MCP endpoint belongs to pid {info['pid']}, not the started pid {host.pid}")
-        host.mcp_pid = info["pid"]
-        other_windows = (info.get("window") or {}).get("otherWindows", 0)
-        if other_windows > 0:
-            stop_host(host)
-            raise RuntimeError(f"host spawned {other_windows} unexpected extra window(s) during startup")
-        return host, info
-    stop_host(host)
-    raise RuntimeError("host did not become ready")
+    try:
+        entry, info = _wait_for_host(host, launcher, session_id, startup_seconds)
+    except BaseException:
+        _cleanup_failed_start(host)
+        raise
+    _select(entry)
+    return host, info
+
+
+def _wait_for_host(host, launcher, session_id, startup_seconds):
+    deadline = time.monotonic() + startup_seconds
+    while (remaining := deadline - time.monotonic()) > 0:
+        matches = [item for item in sv_instances.live_instances() if item.get("sessionId") == session_id]
+        if len(matches) > 1:
+            raise RuntimeError(f"several registrations match the session for launcher pid {host.pid}")
+        if matches:
+            entry = matches[0]
+            pid = entry["pid"]
+            executable = launcher if pid == host.pid else launcher.with_name(ENGINE_IMAGE)
+            try:
+                info = call_tool("sv_host_info", timeout=min(40, remaining), url=entry["url"], expected_pid=pid)
+            except (OSError, ToolError):
+                pass
+            else:
+                if (not _matches_host(info, entry, executable)
+                        or (pid != host.pid and _image_name(pid).lower() != ENGINE_IMAGE)):
+                    raise RuntimeError(f"MCP endpoint identity mismatch for registered pid {pid} "
+                                       f"(launcher pid {host.pid})")
+                _check_registration(entry)
+                host.mcp_pid = pid
+                host._mcp_entry = entry.copy()
+                host._mcp_executable = executable
+                other_windows = (info.get("window") or {}).get("otherWindows", 0)
+                if other_windows > 0:
+                    raise RuntimeError(f"host spawned {other_windows} unexpected extra window(s) during startup")
+                return entry, info
+        elif (code := host.poll()) not in (None, 0):
+            raise RuntimeError(f"launcher pid {host.pid} exited during startup with code {code}")
+        time.sleep(min(0.5, max(0, deadline - time.monotonic())))
+    raise RuntimeError(f"host did not become ready (launcher pid {host.pid})")
+
+
+def _cleanup_failed_start(host):
+    try:
+        if host._mcp_entry is not None:
+            if stop_host(host) is not None:
+                return
+            reason = f"verified host pid {host.mcp_pid} did not complete normal shutdown"
+        elif host.poll() is not None:
+            reason = "launcher exited before its engine could be verified"
+        else:
+            windows = titled_windows(host.pid)
+            if len(windows) == 1 and host.poll() is None and _request_close(windows[0], host.pid):
+                host.wait(timeout=5)
+                reason = "launcher closed normally, but no engine was verified"
+            else:
+                reason = "no verified engine or single launcher window available for normal shutdown"
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+        reason = str(error)
+    print(f"host_session: startup cleanup for launcher pid {host.pid}: {reason}", file=sys.stderr)
 
 
 def titled_windows(pid: int) -> list[int]:
@@ -175,77 +303,176 @@ def titled_windows(pid: int) -> list[int]:
     return [hwnd for _, hwnd in sorted(found, reverse=True)]
 
 
-def stop_host(host, close_seconds=20):
-    """结束 start_host 启动的那个进程，返回退出码。
+def _request_close(window, pid):
+    import ctypes
+    from ctypes import wintypes
 
-    先中止可能正在进行的导出并刷新状态（恢复临时格式覆盖），再把工程存到临时目录下固定的
-    sv1-host-session-exit.svp 以清除未保存标记，最后向主窗口发送 WM_QUERYENDSESSION
-    触发正常退出流程（不使用任何键鼠模拟或弹窗应答）。超时后强制结束。
-    """
-    if host.poll() is None:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    owner = wintypes.DWORD()
+    hwnd = wintypes.HWND(window)
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+    if owner.value != pid or not user32.IsWindowEnabled(hwnd):
+        return False
+    send = user32.SendMessageTimeoutW
+    send.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                     wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
+    send.restype = wintypes.LPARAM
+    WM_QUERYENDSESSION, SMTO_ABORTIFHUNG = 0x0011, 0x0002
+    return bool(send(hwnd, WM_QUERYENDSESSION, 0, 0, SMTO_ABORTIFHUNG, 5000, ctypes.byref(ctypes.c_size_t())))
+
+
+def stop_host(host, close_seconds=20):
+    """中止导出并把工程存到临时目录，再请已核对的宿主正常退出。"""
+    entry = getattr(host, "_mcp_entry", None)
+    if not isinstance(entry, dict):
+        return host.poll()
+    pid = entry["pid"]
+    url = entry["url"]
+
+    def is_running():
+        return host.poll() is None or (pid != host.pid and sv_instances.host_alive(pid))
+
+    def owned_call(name, arguments=None, *, timeout):
+        _check_registration(entry)
+        return call_tool(name, arguments, timeout=timeout, url=url, expected_pid=pid)
+
+    def verify_host():
+        info = owned_call("sv_host_info", timeout=10)
+        if not _matches_host(info, entry, host._mcp_executable):
+            raise ToolError(f"MCP endpoint identity mismatch for pid {pid}")
+
+    try:
+        if not is_running():
+            return host.returncode
+        verify_host()
         try:
-            if owns_mcp(host):
+            owned_call("sv_render", {"action": "abort"}, timeout=5)
+        except ToolError:
+            pass  # Render may already be idle. Refresh its status before saving.
+        owned_call("sv_render", {"action": "status"}, timeout=5)
+        verify_host()
+        directory = Path(os.environ.get("TEMP") or tempfile.gettempdir())
+        exit_project = directory.resolve() / f"sv1-host-session-exit-{entry['sessionId']}.svp"
+        owned_call("sv_save_project", {"path": str(exit_project), "overwrite": True}, timeout=30)
+        windows = titled_windows(pid)
+        if (len(windows) != 1 or sv_instances.find(pid) != entry
+                or not _request_close(windows[0], pid)):
+            raise ToolError(f"no verified main window to close for pid {pid}")
+        deadline = time.monotonic() + close_seconds
+        while is_running() and (remaining := deadline - time.monotonic()) > 0:
+            time.sleep(min(0.4, remaining))
+        if not is_running():
+            return host.returncode
+        raise ToolError(f"did not exit within {close_seconds} s")
+    except (OSError, ToolError, ValueError, KeyError) as error:
+        if not is_running():
+            return host.returncode
+        print(f"host_session: pid {pid} left running: {error}", file=sys.stderr)
+        return None
+
+
+def _digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _remove_dll_copy(path):
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass  # Windows can keep a renamed DLL locked until its host exits.
+
+
+def _install_dll(source, target, staged, backup, digest):
+    if target.is_file() and _digest(target) == digest:
+        return
+    if target.exists() and not target.is_file():
+        raise ValueError(f"DLL target is not a file: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        shutil.copyfile(source, staged)
+        if _digest(staged) != digest:
+            raise RuntimeError("installed DLL hash differs from the local build")
+        backed_up = target.is_file()
+        try:
+            if backed_up:
+                os.replace(target, backup)
+            os.rename(staged, target)
+        except BaseException:
+            # An interrupt can arrive immediately after either move completed.
+            if backed_up and backup.is_file() and not target.exists():
                 try:
-                    call_tool("sv_render", {"action": "abort"}, timeout=5)
-                    call_tool("sv_render", {"action": "status"}, timeout=5)
-                except (OSError, ToolError):
-                    pass
-                exit_project = os.path.join(os.environ.get("TEMP", os.path.dirname(_host_exe())), "sv1-host-session-exit.svp")
-                call_tool("sv_save_project", {"path": exit_project, "overwrite": True}, timeout=30)
-        except (OSError, ToolError, KeyError):
-            pass
-        windows = titled_windows(getattr(host, "mcp_pid", host.pid))
-        if windows:
-            window = windows[0]
-            import ctypes
-            from ctypes import wintypes
-            WM_QUERYENDSESSION, SMTO_ABORTIFHUNG = 0x0011, 0x0002
-            send = ctypes.windll.user32.SendMessageTimeoutW
-            send.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
-                             wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
-            send(window, WM_QUERYENDSESSION, 0, 0, SMTO_ABORTIFHUNG, 5000, ctypes.byref(ctypes.c_size_t()))
-            deadline = time.time() + close_seconds
-            while time.time() < deadline:
-                try:
-                    return host.wait(timeout=0.4)
-                except subprocess.TimeoutExpired:
-                    continue
-    mcp_pid = getattr(host, "mcp_pid", None)
-    if mcp_pid and mcp_pid != host.pid:
-        subprocess.run(["taskkill", "/PID", str(mcp_pid), "/T", "/F"],
-                       capture_output=True, creationflags=CREATE_NO_WINDOW)
-    if host.poll() is None:
-        host.terminate()
-    return host.wait(timeout=15)
+                    os.rename(backup, target)
+                except OSError as error:
+                    raise RuntimeError(f"DLL rollback failed; original kept at {backup}") from error
+            raise
+    finally:
+        _remove_dll_copy(staged)
+    if backed_up:
+        _remove_dll_copy(backup)
+
+
+def _install_dll_elevated(source, target, staged, backup, digest):
+    # -File avoids interpreting paths as shell syntax. Escape PowerShell's single-quote characters.
+    paths = {name: str(path).translate(str.maketrans({quote: quote * 2 for quote in "'‘’"}))
+             for name, path in (("source", source), ("target", target), ("staged", staged), ("backup", backup))}
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", prefix="sv1-install-dll-",
+                                     suffix=".ps1", delete=False) as file:
+        script = Path(file.name)
+    try:
+        variables = "".join(f"${name} = '{path}'\n" for name, path in paths.items())
+        script.write_text(variables + f"$digest = '{digest}'\n" + """\
+$ErrorActionPreference = 'Stop'
+function Get-DllHash($path) {
+    $stream = [IO.File]::OpenRead($path)
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+        finally { $sha.Dispose() }
+    } finally { $stream.Dispose() }
+}
+if ([IO.File]::Exists($target) -and (Get-DllHash $target) -eq $digest) { return }
+[IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
+try {
+    [IO.File]::Copy($source, $staged)
+    if ((Get-DllHash $staged) -ne $digest) {
+        throw 'Installed DLL hash differs from the local build'
+    }
+    $backedUp = [IO.File]::Exists($target)
+    try {
+        if ($backedUp) { [IO.File]::Move($target, $backup) }
+        [IO.File]::Move($staged, $target)
+    } finally {
+        if ($backedUp -and [IO.File]::Exists($backup) -and -not [IO.File]::Exists($target)) {
+            try { [IO.File]::Move($backup, $target) }
+            catch { throw "DLL rollback failed; original kept at $backup. $_" }
+        }
+    }
+} finally {
+    Remove-Item -LiteralPath $staged -ErrorAction SilentlyContinue
+}
+if ($backedUp) { Remove-Item -LiteralPath $backup -ErrorAction SilentlyContinue }
+""", encoding="utf-8-sig")
+        subprocess.run(["gsudo", "powershell", "-NoProfile", "-File", str(script)],
+                       check=True, creationflags=CREATE_NO_WINDOW)
+    finally:
+        script.unlink(missing_ok=True)
 
 
 def install_dll(local_dll, target_name="dwmapi.dll"):
-    """把构建出的 DLL 复制到宿主安装目录（支持子目录如 plugins/menu_fix.dll）并核对哈希。只能在没有宿主运行时调用。"""
-    source_path = Path(local_dll).resolve()
-    target = Path(_host_exe()).parent / target_name
-    source_digest = hashlib.sha256(source_path.read_bytes()).hexdigest()
-    if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == source_digest:
-        return source_digest
-    if other_host_running():
-        raise RuntimeError("a host is running; the installed DLL is locked and must not be replaced")
+    """核对新 DLL 后安装，可指定 plugins/menu_fix.dll 等相对路径。已运行宿主继续使用旧映像。"""
+    source = Path(local_dll).resolve()
+    relative = Path(target_name)
+    root = Path(_host_exe()).resolve().parent
+    target = root / relative
+    if (relative.anchor or not relative.parts or ".." in relative.parts
+            or any(":" in part for part in relative.parts) or not target.resolve().is_relative_to(root)):
+        raise ValueError(f"DLL target must be inside the host installation: {target_name}")
+    digest = _digest(source)
+    suffix = secrets.token_hex(8)
+    staged = target.with_name(f"{target.name}.new-{suffix}")
+    backup = target.with_name(f"{target.name}.old-{suffix}")
     try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source_path, target)
+        _install_dll(source, target, staged, backup, digest)
     except PermissionError:
-        script = Path(os.environ.get("TEMP", ".")) / "sv1-install-dll.ps1"
-        source_escaped = str(source_path).replace("'", "''")
-        dest_escaped = str(target).replace("'", "''")
-        parent_escaped = str(target.parent).replace("'", "''")
-        script.write_text(
-            f"New-Item -ItemType Directory -Force -Path '{parent_escaped}' | Out-Null\n"
-            f"Copy-Item -LiteralPath '{source_escaped}' -Destination '{dest_escaped}' -Force\n",
-            encoding="utf-8")
-        try:
-            subprocess.run(["gsudo", "powershell", "-NoProfile", "-File", str(script)],
-                           check=True, creationflags=CREATE_NO_WINDOW)
-        finally:
-            script.unlink(missing_ok=True)
-    target_digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    if source_digest != target_digest:
-        raise RuntimeError("installed DLL hash differs from the local build")
-    return target_digest
+        _install_dll_elevated(source, target, staged, backup, digest)
+    return digest

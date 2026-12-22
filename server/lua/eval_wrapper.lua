@@ -420,6 +420,22 @@ local function resolve_requests()
   return table.concat(lines, "\n") .. "\n"
 end
 
+-- Based on SV2 9143d790. Rank names from the receiver's SV1 methods after a failed lookup.
+local function edit_distance(a, b)
+  local previous = {}
+  for j = 0, #b do previous[j] = j end
+  for i = 1, #a do
+    local current = { [0] = i }
+    for j = 1, #b do
+      local cost = a:byte(i) == b:byte(j) and 0 or 1
+      current[j] = math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+    end
+    previous = current
+  end
+  return previous[#b]
+end
+
+local with_method_hint
 -- Block host dialog APIs and NoteGroup:getParameter("rapIntonation") (1.11.0b1 UAF) without hiding other APIs.
 do
   local raw_sv = SV
@@ -434,6 +450,34 @@ do
   local hidden = setmetatable({}, { __mode = "k" })
   local wrappers = setmetatable({}, { __mode = "k" })
   local shade
+  local missing_name, missing_methods
+
+  function with_method_hint(message)
+    if type(message) ~= "string" or not missing_methods then return message end
+    local name = message:match("attempt to call a nil value %(method '([%w_]+)'%)$")
+      or message:match("attempt to call a nil value %(field '([%w_]+)'%)$")
+    if not name or name ~= missing_name then return message end
+
+    local wanted, limit = name:lower(), math.max(2, #name // 4)
+    local scored = {}
+    for candidate, value in next, missing_methods do
+      if type(candidate) == "string" and candidate:match("^[%a][%w_]*$")
+        and not blocked[candidate] and not KEEP_RAW[candidate]
+        and (type(value) == "function" or type(value) == "userdata") then
+        local lower = candidate:lower()
+        local distance = edit_distance(wanted, lower)
+        if #wanted >= 4 and #lower >= 4 and (lower:find(wanted, 1, true) or wanted:find(lower, 1, true)) then
+          distance = math.min(distance, 1)
+        end
+        if distance <= limit then scored[#scored + 1] = { candidate, distance } end
+      end
+    end
+    table.sort(scored, function(a, b) return a[2] < b[2] or (a[2] == b[2] and a[1] < b[1]) end)
+    local names = {}
+    for i = 1, math.min(#scored, 5) do names[i] = scored[i][1] end
+    if #names == 0 then return message end
+    return message .. " (methods with similar names: " .. table.concat(names, ", ") .. ")"
+  end
 
   local function pass(...)
     local n = select("#", ...)
@@ -459,6 +503,7 @@ do
         if type(f) == "function" then return f end
         return wrap(f)
       end
+      if type(key) == "string" then missing_name, missing_methods = key, methods end
     end,
     __metatable = false,
   }
@@ -510,6 +555,9 @@ do
         cache[key] = hit
         return hit
       end
+      if val == nil and type(key) == "string" then
+        missing_name, missing_methods = key, type(raw_sv) == "table" and raw_sv or nil
+      end
       return val
     end,
     __newindex = function() fail("SVMCP: SV is read-only") end,
@@ -544,7 +592,8 @@ else
       end
     end
   else
-    ok, text = false, outcome[2]
+    local hinted, message = pcall(with_method_hint, outcome[2])
+    ok, text = false, hinted and message or outcome[2]
   end
 end
 

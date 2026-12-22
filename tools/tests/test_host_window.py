@@ -1,8 +1,11 @@
 """窗口判断与截图写入边界。"""
 
+import io
+import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -59,3 +62,21 @@ class WindowTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             host_window.snapshot(path)
         capture.assert_not_called()
+
+    def test_cli_selects_requested_pid_before_capturing(self):
+        path, _, host, _ = self.prepare()
+        host.use_instance.return_value = {"pid": 99}
+        with patch.object(sys, "argv", ["host_window", str(path), "--pid", "99"]), \
+             redirect_stdout(io.StringIO()) as output:
+            host_window.main()
+        host.use_instance.assert_called_once_with(99)
+        self.assertEqual(json.loads(output.getvalue())["pid"], 99)
+        self.assertEqual(path.read_bytes(), b"png")
+
+    def test_requested_pid_mismatch_does_not_capture_other_local_host(self):
+        path, _, host, capture = self.prepare()
+        host.host_processes.return_value = [99, 202]
+        with self.assertRaisesRegex(RuntimeError, "202.*99"):
+            host_window.snapshot(path, expected_pid=202)
+        capture.assert_not_called()
+        self.assertFalse(path.exists())

@@ -28,8 +28,6 @@ def run_probe(script: Path):
         # MCP 端点可能比工程窗口更早可用。这里只重试只读检查，绝不重放试验。
         deadline = time.monotonic() + READY_SECONDS
         while True:
-            if process.poll() is not None:
-                raise RuntimeError(f"专用宿主已退出，退出码 {process.returncode}")
             if not host.owns_mcp(process):
                 raise RuntimeError("MCP 端点已变更，停止试验")
             try:
@@ -40,12 +38,17 @@ def run_probe(script: Path):
                     raise
                 time.sleep(0.5)
 
-        return host.call_tool("sv_eval", {
+        result = host.call_tool("sv_eval", {
             "source": PROBE,
             "args": {"source": source},
         })
     finally:
-        host.stop_host(process)
+        code = host.stop_host(process)
+    if code is None:
+        raise RuntimeError(f"试验已执行，专用宿主 {process.mcp_pid} 仍在运行，请先核对工程")
+    if code != 0:
+        raise RuntimeError(f"试验已执行，专用宿主退出码为 {code}")
+    return result
 
 
 if __name__ == "__main__":

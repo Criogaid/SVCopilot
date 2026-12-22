@@ -1,0 +1,433 @@
+{
+ "serverInfo": {
+  "name": "sv-mcp",
+  "version": "0.1.0"
+ },
+ "instructions": "Work in the selected Synthesizer V Studio Pro / Flat 1.11.0b1 project. Check sv_host_info before editing.\n- Lua indices are 1-based. Notes and curves use group-local blicks. Add ref:getTimeOffset() for project time. SV.QUARTER is 705600000 blicks.\n- Use SVMCP.track and SVMCP.group for names. SVMCP.refs enumerates a track's group references. Begin edits with SV:getProject():newUndoRecord(). Keep separate phrases in named groups. Remove an existing tempo mark before adding its replacement, even at beat 0.\n- sv_eval accepts source or an absolute UTF-8 Lua file plus optional args. Never use asynchronous callbacks or dialogs. Use note attributes rIntonation/rTone instead of the disabled rapIntonation lane.\n- Wait for sv_render waitSynthesis after edits. sv_phoneme_timing estimates timing from note weights. Use sv_render start with wait=true to export the full song and check status.state before saving with sv_save_project. See README.md for the SV1 tool reference.",
+ "tools": [
+  {
+   "name": "sv_host_info",
+   "description": "Report this SV1 engine's pid, UI thread, executable, version, image base, port, owner (user or agent), window, project {fileName,modified} and plugins [{name,ok,error?}]. Unknown window or project is null.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Host info",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_project_overview",
+   "description": "List the open project and its tracks in 1-based index order with names, displayOrder, group and note counts, instrumental flag and resolved audioPath and audioExists (null if unknown).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Project overview",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_check_project",
+   "description": "Check audio files, group spans, phrasing, singers, vocal modes and pitchDelta. Flags lowered solo lines, points on nearly every note, repeated shapes and controls moving together. Review curve warnings in context before changing the performance.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Check project",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_eval",
+   "description": "Execute Lua in SV1 and return its result as JSON. Pass source or file (absolute path to a UTF-8 Lua script) and optional args (available as SVMCP.args). Can edit the project and read or write files. No async callbacks, host dialogs or rapIntonation parameter. Helpers include track/group/refs/indexOf, vocal mode inheritance, JSON and time conversion.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string"
+     },
+     "file": {
+      "type": "string"
+     },
+     "args": {
+      "type": "object"
+     }
+    },
+    "if": {
+     "required": [
+      "source"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "file"
+      ]
+     }
+    },
+    "else": {
+     "required": [
+      "file"
+     ]
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Run Lua",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_list_singers",
+   "description": "List installed voicebanks, vocalModes for vocalMode_<Mode> automation and track bindings. Retry while catalog is scanning, busy or empty, or notReady is positive. A ready catalog may still be incomplete.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "List singers",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_set_singer",
+   "description": "Bind a singer with undo on a 1-based track or group (default 1, main group). Use singer=\"\" on an extra group to inherit the track singer. A nonempty languageOverride must match the voicebank's native language.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trackIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "singer": {
+      "type": "string"
+     },
+     "groupIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "languageOverride": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "trackIndex",
+     "singer"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Set singer",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_vocal_mode_inheritance",
+   "description": "List vocalModeInherited for a track, read one group with groupIndex, or set inherited with undo. Indices start at 1. Group vocal modes take effect only when inherited=false. Lua scripts can use SVMCP.setVocalModeInherited.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trackIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "groupIndex": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "inherited": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "trackIndex"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Vocal mode inheritance",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_extract_pitch",
+   "description": "Queue Edit > Extract Pitch from Audio in the SV1 note editor. Returns {started:true} before pitch is available. Requires an active editor.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Extract pitch",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_reset_pitch",
+   "description": "Reset pitch under Instant Mode for the current group in the SV1 note editor, with undo. Returns {reset:true}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Reset pitch",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_phoneme_timing",
+   "description": "Estimate phoneme timing in project seconds for one group (default groupIndex 1) or groups alone (1-256). SV1 uses explicit phonemes or G2P and note duration weights attributes.dur. Onset and duration are group-local blicks. Check computed and pending after waitSynthesis.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "trackIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+     },
+     "groupIndex": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+     },
+     "groups": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+       "type": "object",
+       "properties": {
+        "trackIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 4096
+        },
+        "groupIndex": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 65536
+        }
+       },
+       "required": [
+        "trackIndex"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "if": {
+     "required": [
+      "groups"
+     ]
+    },
+    "then": {
+     "maxProperties": 1
+    },
+    "else": {
+     "required": [
+      "trackIndex"
+     ]
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Phoneme timing",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_save_project",
+   "description": "Save the current project or Save As to an absolute .svp path in an existing directory. Rebase relative audio references. Replacing another file requires overwrite=true. Wait for idle while a render overrides the format.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "overwrite": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Save project",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_add_audio_track",
+   "description": "Import an absolute audio file path (WAV, FLAC, MP3, etc.) as the last track with undo. It starts at project zero. Move it with getGroupReference(1):setTimeOffset. Returns {trackIndex,trackName,path}.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Add audio track",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_open_project",
+   "description": "Open an existing absolute .svp path after waiting for synthesis. Unsaved edits require discardChanges=true. Refused during export or while another titled window is open.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1
+     },
+     "discardChanges": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Open project",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "sv_render",
+   "description": "Export the full song. start returns {files,overwriting}. Add wait=true to include status after up to 300 s. Check state and lastExport. Use overwrite to replace files. Destination and filename persist, mixdown, tracks and format apply to one export. waitSynthesis waits for 500 ms with no jobs (timeoutSeconds 1-300, default 180). Other actions are status, wait and abort.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "status",
+       "wait",
+       "waitSynthesis",
+       "abort"
+      ]
+     },
+     "wait": {
+      "type": "boolean"
+     },
+     "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+     },
+     "channels": {
+      "type": "integer",
+      "enum": [
+       1,
+       2
+      ]
+     },
+     "sampleRate": {
+      "type": "integer",
+      "enum": [
+       44100,
+       48000,
+       96000
+      ]
+     },
+     "bitDepth": {
+      "type": "integer",
+      "enum": [
+       16,
+       24,
+       32
+      ]
+     },
+     "overwrite": {
+      "type": "boolean"
+     },
+     "destination": {
+      "type": "string"
+     },
+     "filename": {
+      "type": "string"
+     },
+     "mixdown": {
+      "type": "boolean"
+     },
+     "tracks": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 256
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Render audio",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

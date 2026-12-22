@@ -2,20 +2,21 @@
 
 import ctypes
 import json
+import os
 import shutil
 import subprocess
 import tempfile
-import time
+import sys
 import unittest
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from server.tests import test_mcp  # noqa: E402
 MENU_FIX_DIR = ROOT / "menu_fix"
 PLUGIN_DLL = MENU_FIX_DIR / "menu_fix.dll"
 SERVER_DLL = ROOT / "server" / "dwmapi.dll"
 FAKE_HOST_EXE = ROOT / "server" / "build" / "synthv-flat.exe"
-MCP_URL = "http://127.0.0.1:28761/mcp"
 
 FORBIDDEN_INPUT_APIS = (
     "SetCursorPos",
@@ -34,15 +35,6 @@ class SvPluginContext(ctypes.Structure):
         ("ui_thread_id", ctypes.c_uint32),
         ("is_verified_flat_111", ctypes.c_bool),
     ]
-
-
-def rpc(method: str, params=None):
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode()
-    req = urllib.request.Request(
-        MCP_URL, data=body, method="POST", headers={"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req, timeout=5) as resp:
-        return json.loads(resp.read())
 
 
 class MenuFixPluginTests(unittest.TestCase):
@@ -81,18 +73,12 @@ __declspec(dllexport) const char* __cdecl sv_plugin_init(const SvPluginContext* 
                 input=probe, text=True, check=True,
             )
             try:
-                _ = subprocess.run([FAKE_HOST_EXE, dwm_copy, "--no-dwm"], cwd=root, check=True, timeout=5)
+                env = {**os.environ, "LOCALAPPDATA": tmp, "SVMCP_PORT": "0"}
+                _ = subprocess.run([FAKE_HOST_EXE, dwm_copy, "--no-dwm"], cwd=root, env=env, check=True, timeout=5)
             except subprocess.TimeoutExpired:
                 self.fail("No plugin initialization on the fake host UI thread before any MCP request")
 
     def test_dwmapi_plugin_loader_discovers_and_reports_plugins(self):
-        try:
-            rpc("ping")
-        except OSError:
-            pass
-        else:
-            self.skipTest("MCP port 28761 is currently in use by a running Synthesizer V host")
-
         self.assertTrue(PLUGIN_DLL.is_file(), f"Build missing: {PLUGIN_DLL}")
         self.assertTrue(SERVER_DLL.is_file(), f"Build missing: {SERVER_DLL}")
         self.assertTrue(FAKE_HOST_EXE.is_file(), f"Build missing: {FAKE_HOST_EXE}")
@@ -119,22 +105,12 @@ __declspec(dllexport) const char* __cdecl sv_plugin_init(const SvPluginContext* 
                 check=True,
             )
 
-            proc = subprocess.Popen([str(FAKE_HOST_EXE), str(dwm_copy)], cwd=str(root))
-            try:
-                for _ in range(50):
-                    try:
-                        rpc("ping")
-                        break
-                    except OSError:
-                        self.assertIsNone(proc.poll(), f"fake host exited with {proc.returncode}")
-                        time.sleep(0.1)
-                else:
-                    self.fail("fake host MCP server did not start")
-
-                reply = rpc("tools/call", {"name": "sv_host_info", "arguments": {}})
+            with test_mcp.fake_host(dll=dwm_copy) as proc:
+                reply = test_mcp.call("sv_host_info")
                 result = reply["result"]
                 self.assertFalse(result["isError"])
                 info = json.loads(result["content"][0]["text"])
+                self.assertEqual(info["pid"], proc.pid)
                 self.assertEqual(
                     info["plugins"],
                     [
@@ -146,9 +122,6 @@ __declspec(dllexport) const char* __cdecl sv_plugin_init(const SvPluginContext* 
                         },
                     ],
                 )
-            finally:
-                proc.terminate()
-                proc.wait(timeout=5)
 
     def test_no_forbidden_input_simulation_apis_in_sources(self):
         sources = list(MENU_FIX_DIR.rglob("*.c")) + list(MENU_FIX_DIR.rglob("*.h"))

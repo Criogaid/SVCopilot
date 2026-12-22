@@ -6,19 +6,24 @@
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import sys
 import time
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from server.tests.test_mcp import check_annotations, check_eval_validation  # noqa: E402
+from tools import host_session  # noqa: E402
 from tools.host_session import (  # noqa: E402
-    ToolError, call_tool, host_processes, install_dll, other_host_running, rpc, start_host, stop_host,
+    ToolError, call_tool, host_processes, install_dll, rpc, start_host, stop_host,
 )
 
 LIBRARY_COUNT_SOURCE = "return SV:getProject():getNumNoteGroupsInLibrary()"
@@ -52,10 +57,6 @@ end
 """
 
 
-def tool_names():
-    return [tool["name"] for tool in rpc("tools/list")["result"]["tools"]]
-
-
 def eval_lua(source):
     return call_tool("sv_eval", {"source": source})
 
@@ -75,7 +76,7 @@ def wait_for_project(host, seconds=90):
         try:
             return call_tool("sv_project_overview")
         except ToolError as error:
-            assert host.poll() is None, f"host exited with {host.returncode} while loading"
+            assert host.mcp_pid in host_processes(), f"host pid {host.mcp_pid} exited while loading"
             if time.time() > deadline:
                 raise AssertionError(f"project never became available: {error}")
             time.sleep(1)
@@ -443,6 +444,111 @@ return indices
                and entry["group"] == indices[clipped_name]]
     assert [(entry["phrases"], entry["breakAfterNotes"]) for entry in phrases] == [(3, [2, 4])], phrases
     print("  project check verified")
+
+
+def check_curve_warnings(track_name, harmony_name, groups):
+    call_tool("sv_eval", {"args": {"lead": track_name, "harmony": harmony_name, "groups": groups}, "source": """
+local project, Q = SV:getProject(), SV.QUARTER
+local names = SVMCP.args.groups
+local function phrase(track, name, beat, count, spacing)
+    local group = SV:create("NoteGroup")
+    group:setName(name)
+    local step = (spacing or 1) * Q
+    for i = 0, count - 1 do
+        local note = SV:create("Note")
+        note:setTimeRange(i * step, Q)
+        note:setPitch(64)
+        note:setLyrics("la")
+        group:addNote(note)
+    end
+    project:addNoteGroup(group)
+    local ref = SV:create("NoteGroupReference")
+    ref:setTarget(group)
+    ref:setTimeOffset(beat * Q)
+    track:addGroupReference(ref)
+    return SVMCP.group(track, name)
+end
+
+local lead = SVMCP.track(SVMCP.args.lead)
+project:newUndoRecord()
+local harmony = SV:create("Track")
+harmony:setName(SVMCP.args.harmony)
+project:addTrack(harmony)
+local solo = phrase(lead, names.solo_low, 32, 4)
+solo:setVoice{paramLoudness=-4}
+local curveLow = phrase(lead, names.curve_low, 48, 4):getTarget():getParameter("loudness")
+curveLow:add(0, -3)
+curveLow:add(4 * Q, -3)
+local leadWithHarmony = phrase(lead, names.lead_with_harm, 64, 4)
+local harm = phrase(harmony, names.harm_low, 64, 4)
+leadWithHarmony:setVoice{paramLoudness=-4}
+harm:setVoice{paramLoudness=-7}
+assert(solo:getVoice().paramLoudness == -4 and leadWithHarmony:getVoice().paramLoudness == -4
+       and harm:getVoice().paramLoudness == -7)
+
+local stamped = phrase(lead, names.stamped, 96, 10):getTarget()
+local tension = stamped:getParameter("tension")
+local loudness = stamped:getParameter("loudness")
+local breathiness = stamped:getParameter("breathiness")
+for i = 0, stamped:getNumNotes() - 1 do
+    tension:add(i * Q + Q / 4, 0.2)
+    tension:add(i * Q + 3 * Q / 4, -0.1)
+    loudness:add(i * Q + Q / 2, i % 2 == 0 and 2 or -1)
+    breathiness:add(i * Q + Q / 2, i % 2 == 0 and 0.3 or -0.2)
+end
+
+local clean = phrase(lead, names.clean, 128, 10):getTarget()
+local level = clean:getParameter("loudness")
+local effort = clean:getParameter("tension")
+for i = 1, 6 do
+    local t = (i - 0.5) * Q
+    level:add(t, i)
+    effort:add(t, i / 10)
+end
+-- 六对占八点的 75%；若重复配对第一个 tension 点，就会误达到 80%。
+level:add(Q / 2 + Q / 128, 1.01)
+level:add(8.5 * Q, 3)
+effort:add(7.5 * Q, 0.2)
+effort:add(9.5 * Q, 0.3)
+
+local junctions = phrase(lead, names.junction_points, 144, 8):getTarget():getParameter("tension")
+-- 四个连接点各归一个音符。其余四点只落在第一个音符里。
+for beat = 1, 7, 2 do
+    junctions:add(beat * Q, 0.2)
+end
+for i = 1, 4 do
+    junctions:add(i * (Q / 5), 0.2)
+end
+
+-- 同一个和声组的两个音符位于 164–165 和 172–173 拍，独唱位于中间的空隙。
+phrase(harmony, names.harmony_gap, 164, 2, 8)
+local soloInGap = phrase(lead, names.solo_in_gap, 168, 1)
+soloInGap:setVoice{paramLoudness=-4}
+assert(soloInGap:getVoice().paramLoudness == -4)
+"""})
+
+    expected = [
+        ("solo_low", "loudness_lowered", ()),
+        ("curve_low", "loudness_lowered", ()),
+        ("solo_in_gap", "loudness_lowered", ()),
+        ("stamped", "notewise_points", ("loudness",)),
+        ("stamped", "notewise_points", ("tension",)),
+        ("stamped", "notewise_points", ("breathiness",)),
+        ("stamped", "repeated_shape", ("tension",)),
+        ("stamped", "params_in_lockstep", ("loudness", "breathiness")),
+    ]
+    codes = {code for _, code, _ in expected}
+    report = call_tool("sv_check_project")
+    remaining = [entry for entry in report["findings"]
+                 if entry["code"] in codes and entry.get("groupName") in groups.values()]
+    for name, code, params in expected:
+        matches = [entry for entry in remaining if entry["groupName"] == groups[name] and entry["code"] == code
+                   and all(param in entry["message"] for param in params)]
+        assert len(matches) == 1 and matches[0]["severity"] == "warning", (name, code, params, remaining)
+        assert matches[0]["trackName"] == track_name, matches[0]
+        remaining.remove(matches[0])
+    assert not remaining, remaining
+    print("  project curve warnings verified")
 
 
 def check_project_vocal_modes(folder, singer):
@@ -820,6 +926,17 @@ def check_svmcp_json(folder):
     assert call_tool("sv_eval", {"source": "return SVMCP.args", "args": args}) == args
     assert eval_lua("return SVMCP.args == nil") is True
 
+    def invoke(arguments):
+        return rpc("tools/call", {"name": "sv_eval", "arguments": arguments})["result"]
+
+    check_eval_validation(invoke, folder)
+    script = folder / "参数.lua"
+    script.write_text('return {label = "参数", args = SVMCP.args}', encoding="utf-8-sig")
+    result = call_tool("sv_eval", {"file": str(script), "args": args})
+    assert result == {"label": "参数", "args": args}, result
+    script.write_text("return SVMCP.args == nil", encoding="utf-8")
+    assert call_tool("sv_eval", {"file": str(script)}) is True
+
     input_path = folder / "svmcp-input.json"
     output_path = folder / "svmcp-output.json"
     lyric = 'café "la" \\ 😀'
@@ -993,6 +1110,16 @@ def check_dialogs_blocked():
     print("  Lua dialog APIs and rapIntonation blocked; SVMCP.pitchFrames removed")
 
 
+def check_lua_method_hints():
+    for expression, missing, expected in (
+        ("SV:getProjec()", "getProjec", "getProject"),
+        ("SV:getProject():getNumTrack()", "getNumTrack", "getNumTracks"),
+    ):
+        error = expect_tool_error(f"return {expression}")
+        message, _, suggestions = error.partition("methods with similar names: ")
+        assert missing in message and expected in suggestions.removesuffix(")").split(", "), error
+
+
 def check_editor_pitch_commands():
     eval_lua("""
 local editor = SV:getMainEditor()
@@ -1089,6 +1216,8 @@ def check_render(folder: Path, singer: str):
         # 1.11 writes _Asp files for aspirationFormat 2 or 4 only; this project's is noAspiration.
         assert [Path(path) for path in started["files"]] == [render_folder / name for name in names], started
         assert started["overwriting"] == [], started
+        if arguments.get("wait") is False:
+            assert "status" not in started, started
         return started["files"]
 
     def wait_for_export(*paths):
@@ -1109,6 +1238,10 @@ def check_render(folder: Path, singer: str):
         status = render_status("wait")
         while status["state"] != "idle" and time.monotonic() - started < budget:
             status = render_status("wait")
+        check_export(status, *paths)
+
+    def check_export(status, *paths):
+        assert isinstance(status, dict), status
         assert status["lastExport"] == {
             "files": [{"path": path, "written": True} for path in paths], "aborted": False,
         }, status
@@ -1121,6 +1254,10 @@ def check_render(folder: Path, singer: str):
     wait_for_synthesis(timeoutSeconds=2)
     assert is_idle(render_status(), no_export=True)
     assert call_tool("sv_render", {"action": "abort"}) == {"aborted": False}
+    bad_wait = 'Invalid arguments: "wait" is a boolean and only goes with action "start".'
+    expect_refusal("sv_render", {"action": "start", "wait": "true"}, bad_wait)
+    expect_refusal("sv_render", {"action": "status", "wait": False}, bad_wait)
+    assert is_idle(render_status(), no_export=True)
     # 1.11 resolves a blank destination to the project directory, so start is not refused.
     bad_destination = '"destination" must be an existing folder given as an absolute path.'
     for destination in (".", str(folder / "missing-render-folder")):
@@ -1168,7 +1305,7 @@ track:addGroupReference(ref)
     open_fixture(long_project)
 
     override = {"channels": 3 - config["numChannels"], "sampleRate": 44100, "bitDepth": 16}
-    long_output = start_export("live render long", **override)
+    long_output = start_export("live render long", wait=False, **override)
     blocked = folder / "during-export.svp"
     expect_refusal("sv_save_project", {"path": str(blocked)}, "The current export uses a temporary channel count")
     assert not blocked.exists()
@@ -1193,6 +1330,26 @@ track:addGroupReference(ref)
     after_abort = folder / "after-abort.svp"
     save_fixture(after_abort)
     check_saved_format(after_abort, config)
+
+    # A second client must still be able to check and cancel a synchronous export.
+    with ThreadPoolExecutor(max_workers=1) as client:
+        request = {"action": "start", "filename": "cancellable", "wait": True, **override}
+        waiting = client.submit(call_tool, "sv_render", request)
+        deadline = time.monotonic() + 15
+        while True:
+            current = call_tool("sv_render", {"action": "status"}, timeout=10)
+            if current["state"] != "idle":
+                break
+            if waiting.done() or time.monotonic() > deadline:
+                raise AssertionError(f"could not observe the synchronous export: {current}, {waiting.result()}")
+            time.sleep(0.05)
+        assert call_tool("sv_host_info", timeout=10)["owner"] == "agent"
+        assert call_tool("sv_render", {"action": "abort"}, timeout=10) == {"aborted": True}
+        cancelled = waiting.result(timeout=15)
+    assert cancelled["status"]["state"] == "idle", cancelled
+    assert cancelled["status"]["lastExport"]["aborted"] is True, cancelled
+    assert cancelled["files"] == [str(render_folder / "cancellable_MixDown.wav")], cancelled
+    print("  status and abort during wait=true passed")
 
     open_fixture(short_project)
     before_refusal = render_status()
@@ -1292,8 +1449,11 @@ curve:add(2 * SV.QUARTER, 0)
 
     expect_refusal("sv_render", {**stems, "filename": "excerpt", "range": [0.5, 1.5]},
                    'Invalid arguments: expected an object with "action"')
-    plain = start_export("plain")
-    wait_for_export(*plain)
+    waited = call_tool("sv_render", {"action": "start", "filename": "plain", "wait": True})
+    plain = waited["files"]
+    assert list(map(Path, plain)) == [render_folder / "plain_MixDown.wav"], waited
+    assert waited["overwriting"] == [], waited
+    check_export(waited["status"], *plain)
     assert Path(plain[0]).read_bytes() == expected[0].read_bytes(), (plain, expected[0])
     after_error = folder / "after-range-error.svp"
     save_fixture(after_error)
@@ -1339,15 +1499,17 @@ curve:add(2 * SV.QUARTER, 0)
 
 
 def check(host, folder):
-    assert host.pid in host_processes()
-    assert other_host_running() is True
-    names = tool_names()
-    assert names == [
-        "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
-        "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
-        "sv_extract_pitch", "sv_reset_pitch", "sv_phoneme_timing",
-        "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
-    ], names
+    assert host.mcp_pid in host_processes()
+    info = call_tool("sv_host_info")
+    assert info["pid"] == host.mcp_pid and info["owner"] == "agent", info
+    assert type(info["port"]) is int and 0 < info["port"] <= 65535, info
+    assert info["port"] == urlsplit(host_session.current_url()).port, info
+    assert isinstance(info["plugins"], list), info
+    registration = Path(os.environ["LOCALAPPDATA"]) / "sv1-mcp" / "instances" / f"{info['pid']}.json"
+    entry = json.loads(registration.read_text(encoding="utf-8"))
+    assert all(entry[key] == info[key] for key in ("pid", "port", "owner")), (entry, info)
+    assert re.fullmatch(r"[0-9a-f]{32}", entry["sessionId"]), entry
+    check_annotations(rpc("tools/list")["result"]["tools"])
     overview = wait_for_project(host)
     installed = wait_for_singers()
     print("  overview:", overview)
@@ -1371,6 +1533,7 @@ def check(host, folder):
     check_svmcp_json(folder)
     check_svmcp_lookup(overview)
     check_svmcp_time()
+    check_lua_method_hints()
     print("  SVMCP helpers: passed")
 
     print("  installed singers:", [singer["name"] for singer in installed])
@@ -1400,7 +1563,11 @@ def check(host, folder):
     target = track_name + " deferred"
     predecessor = track_name + " predecessor"
     check_groups = tuple(track_name + " " + suffix for suffix in ("zero range", "overlap lead", "clipped", "clean"))
-    library_groups = ", ".join(map(json.dumps, (neighbor, target, predecessor, *check_groups)))
+    harmony_name = track_name + " harmony"
+    curve_groups = {name: f"{track_name} curve {name}"
+                    for name in ("solo_low", "curve_low", "lead_with_harm", "harm_low", "stamped", "clean",
+                                 "junction_points", "harmony_gap", "solo_in_gap")}
+    library_groups = ", ".join(map(json.dumps, (neighbor, target, predecessor, *check_groups, *curve_groups.values())))
     library_count = eval_lua(LIBRARY_COUNT_SOURCE)
     try:
         track_index = eval_lua(f"""
@@ -1449,14 +1616,15 @@ return {{notes=ref:getTarget():getNumNotes(), trackCount=project:getNumTracks(),
         check_vocal_mode_inheritance(track_index, fixture)
         check_deferred_vocal_mode_inheritance(track_source, track_index, neighbor, target, predecessor, mode)
         check_project(track_source, track_index, check_groups)
+        check_curve_warnings(track_name, harmony_name, curve_groups)
     finally:
         eval_lua(f"""
 local project = SV:getProject()
 project:newUndoRecord()
 for i = project:getNumTracks(), 1, -1 do
-    if project:getTrack(i):getName() == {json.dumps(track_name)} then
+    local name = project:getTrack(i):getName()
+    if name == {json.dumps(track_name)} or name == {json.dumps(harmony_name)} then
         project:removeTrack(i)
-        break
     end
 end
 local libraryGroups = {{{library_groups}}}
@@ -1477,10 +1645,12 @@ end
 
 
 def main():
+    if host_processes():
+        raise RuntimeError("close other Synthesizer V hosts before running this live check")
     print("installed dll sha256", install_dll(ROOT / "server" / "dwmapi.dll"))
     temp_dir = Path(mkdtemp(prefix="sv1-live-")).resolve()
     try:
-        host, info = start_host()
+        host, info = start_host(extra_env={"SVMCP_PORT": "0"})
         try:
             singer = check(host, temp_dir)
             check_add_audio_track(temp_dir)
@@ -1492,11 +1662,13 @@ def main():
             check_relocated_audio(temp_dir)
             check_initial_tempo()
             assert_no_popups("at end of live_check")
-            assert host.poll() is None, f"host exited with {host.returncode} during the check"
+            assert host.mcp_pid in host_processes(), f"host pid {host.mcp_pid} exited during the check"
         finally:
             code = stop_host(host)
     finally:
         shutil.rmtree(temp_dir)
+    assert info["pid"] not in host_processes(), f"host pid {info['pid']} is still running"
+    assert code == 0, f"host pid {info['pid']} exit code {code}"
     print(f"  host pid {info['pid']} terminated, exit code {code}")
     print("mcp live check: passed")
 

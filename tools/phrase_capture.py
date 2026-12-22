@@ -5,7 +5,7 @@ import json
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
-from tools.host_session import call_tool
+from tools.host_session import call_tool, use_instance
 from tools.phrase_review import captions, group_keys, read
 
 # sv_phoneme_timing 限制整批的引用数和音符总数。
@@ -14,7 +14,9 @@ BATCH_NOTES = 1 << 20
 
 # 在同一次只读调用里建立索引。主组、空组和音频组占用下标，但不在采集结果中。
 INDEX = """
-local rows, axis = {}, SV:getProject():getTimeAxis()
+local project = SV:getProject()
+if project:getFileName() ~= SVMCP.args.path then return {path=project:getFileName(), groups={}} end
+local rows, axis = {}, project:getTimeAxis()
 for _, name in ipairs(SVMCP.args.tracks) do
     local track, ti = SVMCP.track(name)
     for gi, ref in ipairs(SVMCP.refs(track)) do
@@ -36,7 +38,7 @@ for _, name in ipairs(SVMCP.args.tracks) do
         end
     end
 end
-return {path=SV:getProject():getFileName(), groups=rows}
+return {path=project:getFileName(), groups=rows}
 """
 
 
@@ -61,8 +63,11 @@ def capture(source: Path, destination: Path):
     keys = group_keys(groups)
     tracks = list(dict.fromkeys(g["track"] for g in groups))
     score_times = any("startSeconds" in n or "endSeconds" in n for g in groups for n in g["notes"])
-    query = {"source": INDEX, "args": {"tracks": tracks, "scoreTimes": score_times}}
-    pid = call_tool("sv_host_info")["pid"]
+    query = {"source": INDEX, "args": {"tracks": tracks, "scoreTimes": score_times, "path": data["path"]}}
+    info = call_tool("sv_host_info")
+    pid = info["pid"]
+    if not info["project"] or info["project"]["fileName"] != data["path"]:
+        raise ValueError("当前工程路径与采集文件不一致，请核对宿主和工程")
     call_tool("sv_render", {"action": "waitSynthesis"})
     live = call_tool("sv_eval", query)
     if live["path"] != data["path"] or len(live["groups"]) != len(groups):
@@ -100,12 +105,18 @@ def capture(source: Path, destination: Path):
     return {"pid": pid, "groups": len(phones), "notes": sum(map(len, phones.values()))}
 
 
-if __name__ == "__main__":
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("groups", type=Path, help="同一工程刚采集的 groups.json 文件")
     parser.add_argument("phones", type=Path, help="要新建的音素表 JSON 文件")
+    parser.add_argument("--pid", type=int, help="目标宿主 PID，只有一个已登记实例时可以省略")
     args = parser.parse_args()
     try:
+        use_instance(args.pid)
         print(json.dumps(capture(args.groups, args.phones)))
     except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         parser.exit(1, f"音素采集失败：{exc}\n")
+
+
+if __name__ == "__main__":
+    main()
