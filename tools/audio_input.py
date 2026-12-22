@@ -1,6 +1,7 @@
 """Prepare one bounded local audio excerpt for the project Pi extension."""
 
 import base64
+import hashlib
 import io
 import json
 import math
@@ -16,6 +17,13 @@ FORMATS = {".wav": "wav", ".mp3": "mp3", ".flac": "flac", ".m4a": "mov",
            ".aac": "aac", ".ogg": "ogg", ".opus": "ogg"}
 
 
+def find_ffmpeg() -> str:
+    ffmpeg = shutil.which("ffmpeg") or Path.home() / ".agent-tools/bin/ffmpeg.exe"
+    if not Path(ffmpeg).is_file():
+        raise ValueError("FFmpeg not found. Add it to PATH or put it in ~/.agent-tools/bin/.")
+    return str(ffmpeg)
+
+
 def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
     if not math.isfinite(start) or start < 0 or not 1 <= limit <= 300:
         raise ValueError("Start must be a non-negative number of seconds; the limit must be 1-300 seconds.")
@@ -24,15 +32,13 @@ def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
     fmt = FORMATS.get(path.suffix.lower())
     if not fmt or path.drive.startswith("\\\\") or not path.is_file():
         raise ValueError("Expected a local audio file: " + ", ".join(FORMATS))
-    ffmpeg = shutil.which("ffmpeg") or Path.home() / ".agent-tools/bin/ffmpeg.exe"
-    if not Path(ffmpeg).is_file():
-        raise ValueError("FFmpeg not found. Add it to PATH or put it in ~/.agent-tools/bin/.")
+    ffmpeg = find_ffmpeg()
     # One extra sample distinguishes a complete attachment from an implicit truncation.
     samples = round(((end - start) if end is not None else limit) * RATE)
     # Decode before trimming: input-side -ss can skip the AAC priming interval twice in M4A.
     first = round(start * RATE)
     stop = first + samples + int(end is None)
-    cmd = [str(ffmpeg), "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file",
+    cmd = [ffmpeg, "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file",
            "-f", fmt, "-i", str(path.resolve()), "-map", "0:a:0",
            "-af", f"aresample={RATE},atrim=start_sample={first}:end_sample={stop}",
            "-ac", "1", "-f", "s16le", "pipe:1"]
@@ -55,8 +61,20 @@ def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
     return data.getvalue()
 
 
+def compress(wav: bytes) -> bytes:
+    """Encode for upload. Opus keeps the start and length exact; the same input gives the same bytes."""
+    cmd = [find_ffmpeg(), "-nostdin", "-v", "error", "-f", "wav", "-i", "pipe:0",
+           "-map_metadata", "-1", "-c:a", "libopus", "-b:a", "128k",
+           "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "ogg", "pipe:1"]
+    try:
+        # -nostdin only disables interactive commands; pipe:0 is still read.
+        return subprocess.run(cmd, input=wav, capture_output=True, check=True, timeout=30).stdout
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("Could not encode the excerpt. FFmpeg needs libopus.") from exc
+
+
 def preview(wav: bytes) -> dict[str, str | float]:
-    """Summarize the exact mono samples sent to the model, not the source file."""
+    """Summarize the mono samples to be sent to the model, not the source file."""
     with wave.open(io.BytesIO(wav), "rb") as audio:
         count = audio.getnframes()
         samples = memoryview(audio.readframes(count)).cast("h")
@@ -73,7 +91,8 @@ if __name__ == "__main__":
     try:
         name, first, last, maximum = sys.argv[1:]
         wav = excerpt(Path(name), float(first), float(last) if last else None, int(maximum))
-        print(json.dumps(preview(wav)))
-        print(base64.b64encode(wav).decode("ascii"))
+        data = compress(wav)
+        print(json.dumps({**preview(wav), "sha256": hashlib.sha256(data).hexdigest()}))
+        print(base64.b64encode(data).decode("ascii"))
     except (OSError, ValueError, OverflowError) as error:
         sys.exit(str(error))

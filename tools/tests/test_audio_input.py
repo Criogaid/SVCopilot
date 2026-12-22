@@ -1,15 +1,19 @@
 """Local audio input checks; no network, credentials or project media."""
 
+import base64
+import hashlib
 import io
+import json
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 import wave
 from pathlib import Path
 
-from tools.audio_input import RATE, excerpt, preview
+from tools.audio_input import RATE, compress, excerpt, preview
 
 FFMPEG = shutil.which("ffmpeg") or str(Path.home() / ".agent-tools/bin/ffmpeg.exe")
 
@@ -42,6 +46,36 @@ class AudioInputTests(unittest.TestCase):
         self.assertEqual(data, preview(excerpt(path, 0, 1.5, 2)))
         self.assertEqual(preview(excerpt(path, 0, 1, 2)),
                          {"duration": 1, "waveform": "·" * 24 + "▃" * 24})
+
+    def test_compress_is_repeatable_and_preserves_timing(self):
+        wav = excerpt(self.source(), .375, .75, 1)
+        encoded = compress(wav)
+        self.assertTrue(encoded.startswith(b"OggS"))
+        self.assertIn(b"OpusHead", encoded)
+        self.assertEqual(compress(wav), encoded)
+
+        pcm = subprocess.check_output([FFMPEG, "-nostdin", "-v", "error", "-i", "pipe:0",
+                                       "-ar", str(RATE), "-f", "s16le", "pipe:1"], input=encoded)
+        samples = memoryview(pcm).cast("h")
+        self.assertEqual(len(samples), 3 * RATE // 8)
+        # The step out of silence at 0.5 s is 125 ms into this excerpt.
+        onset = max(range(1, len(samples)), key=lambda i: abs(samples[i] - samples[i - 1]))
+        self.assertAlmostEqual(onset, RATE // 8, delta=2)
+
+    def test_compress_rejects_non_wav(self):
+        with self.assertRaises(ValueError):
+            _ = compress(b"not a WAV")
+
+    def test_cli_emits_repeatable_opus_and_digest_for_20_ms(self):
+        cmd = [sys.executable, "-X", "utf8", "-m", "tools.audio_input", self.source(), ".49", ".51", "1"]
+        output = subprocess.check_output(cmd)
+        self.assertEqual(output, subprocess.check_output(cmd))
+        info, payload = output.splitlines()
+        encoded = base64.b64decode(payload, validate=True)
+        self.assertTrue(encoded.startswith(b"OggS"))
+        self.assertIn(b"OpusHead", encoded)
+        self.assertEqual(json.loads(info), {"waveform": "·" * 24 + "▃" * 24, "duration": .02,
+                                           "sha256": hashlib.sha256(encoded).hexdigest()})
 
     def test_excerpt_accepts_limit_300_and_rejects_301(self):
         path = self.source()
