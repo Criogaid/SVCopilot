@@ -376,168 +376,6 @@ return true
     print("  deferred vocal mode inheritance checked")
 
 
-def check_project(track_source, track_index, group_names, mode):
-    zero_range, overlap_lead, clipped, clean = map(json.dumps, group_names)
-    mode_literal = json.dumps(mode, ensure_ascii=False)
-    indices = eval_lua(track_source + f"""
-local Q = SV.QUARTER
-local function addCheckGroup(name, noteBeats, rangeStart, rangeDuration)
-    local group = SV:create("NoteGroup")
-    group:setName(name)
-    for _, beat in ipairs(noteBeats) do
-        local note = SV:create("Note")
-        note:setTimeRange(beat * Q, Q)
-        note:setPitch(60)
-        note:setLyrics("la")
-        group:addNote(note)
-    end
-    project:addNoteGroup(group)
-    local ref = SV:create("NoteGroupReference")
-    ref:setTarget(group)
-    track:addGroupReference(ref)
-    if rangeStart then ref:setTimeRange(rangeStart * Q, rangeDuration * Q) end
-end
-
-project:newUndoRecord()
-addCheckGroup({zero_range}, {{4}})
-addCheckGroup({overlap_lead}, {{12}}, 12, 2)
-addCheckGroup({clipped}, {{13, 14, 16, 17, 20, 21}}, 13, 2)
-addCheckGroup({clean}, {{24}}, 24, 1)
-
-local clipped = findGroup({clipped})
-clipped:setVoice{{vocalModeParams={{[{mode_literal}]={{pitch=100, timbre=50, pronunciation=25}}}}}}
-local clean = findGroup({clean})
-clean:setVoice{{vocalModeParams={{[{mode_literal}]={{pitch=100, timbre=100, pronunciation=100}}}}}}
-SVMCP.setVocalModeInherited(clean, false)
-
-local indices = {{}}
-for _, name in ipairs({{{zero_range}, {overlap_lead}, {clipped}, {clean}}}) do
-    local _, index = findGroup(name)
-    indices[name] = index
-end
-return indices
-""")
-
-    def track_findings():
-        before = call_tool("sv_project_overview")
-        library_count = eval_lua(LIBRARY_COUNT_SOURCE)
-        report = call_tool("sv_check_project")
-        assert call_tool("sv_project_overview") == before
-        assert eval_lua(LIBRARY_COUNT_SOURCE) == library_count
-        assert set(report) == {"summary", "findings"}, report
-        assert report["summary"]["inheritanceChecked"] is True, report
-        assert report["summary"]["singersChecked"] is True, report
-        findings = report["findings"]
-        for severity, count_key in (("warning", "warnings"), ("info", "infos")):
-            assert report["summary"][count_key] == sum(entry["severity"] == severity for entry in findings), report
-        return [entry for entry in findings if entry["track"] == track_index]
-
-    zero_name, _, clipped_name, clean_name = group_names
-    before = track_findings()
-    assert not any(entry.get("group") == indices[clean_name] for entry in before), before
-    group_findings = {(entry.get("group"), entry.get("groupName"), entry["code"], entry["severity"])
-                      for entry in before}
-    expected = {
-        (indices[zero_name], zero_name, "range_starts_at_zero", "warning"),
-        (indices[clipped_name], clipped_name, "notes_outside_range", "warning"),
-        (indices[clipped_name], clipped_name, "overlapping_groups", "warning"),
-        (indices[clipped_name], clipped_name, "inherited_modes_ignored", "warning"),
-        (indices[clipped_name], clipped_name, "multi_phrase_group", "info"),
-        (indices[clipped_name], clipped_name, "mode_components_differ", "info"),
-    }
-    assert expected <= group_findings, (expected - group_findings, before)
-    phrases = [entry for entry in before if entry["code"] == "multi_phrase_group"
-               and entry["group"] == indices[clipped_name]]
-    assert [(entry["phrases"], entry["breakAfterNotes"]) for entry in phrases] == [(3, [2, 4])], phrases
-
-    assert eval_lua(track_source + f"""
-local ref = findGroup({clipped})
-project:newUndoRecord()
-SVMCP.setVocalModeInherited(ref, false)
-return true
-""") is True
-    after = track_findings()
-    clipped_codes = {entry["code"] for entry in after if entry.get("group") == indices[clipped_name]}
-    assert "inherited_modes_ignored" not in clipped_codes, after
-    assert "mode_components_differ" in clipped_codes, after
-    assert not any(entry.get("group") == indices[clean_name] for entry in after), after
-    print("  project check verified")
-
-
-def check_curve_warnings(track_name, harmony_name, groups):
-    call_tool("sv_eval", {"args": {"lead": track_name, "harmony": harmony_name, "groups": groups}, "source": """
-local project, Q = SV:getProject(), SV.QUARTER
-local names = SVMCP.args.groups
-local function phrase(track, name, beat, count)
-    local group = SV:create("NoteGroup")
-    group:setName(name)
-    for i = 0, count - 1 do
-        local note = SV:create("Note")
-        note:setTimeRange(i * Q, Q)
-        note:setPitch(64)
-        note:setLyrics("la")
-        group:addNote(note)
-    end
-    project:addNoteGroup(group)
-    local ref = SV:create("NoteGroupReference")
-    ref:setTarget(group)
-    ref:setTimeOffset(beat * Q)
-    track:addGroupReference(ref)
-    ref:setTimeRange(beat * Q, count * Q)
-    return ref
-end
-
-local lead = SVMCP.track(SVMCP.args.lead)
-project:newUndoRecord()
-local harmony = SV:create("Track")
-harmony:setName(SVMCP.args.harmony)
-project:addTrack(harmony)
-phrase(lead, names.solo_low, 32, 4):setVoice{paramLoudness=-4}
-phrase(lead, names.lead_with_harm, 64, 4)
-local harm = phrase(harmony, names.harm_low, 64, 4)
--- 和声组的空白部分盖住独唱，实际演唱只和第 64 拍的主旋律重叠。
-harm:setTimeRange(32 * Q, 36 * Q)
-harm:setVoice{paramLoudness=-7}
-assert(harm:getVoice().paramLoudness == -7)
-
-local stamped = phrase(lead, names.stamped, 96, 10):getTarget()
-local tension = stamped:getParameter("tension")
-local loudness = stamped:getParameter("loudness")
-local breathiness = stamped:getParameter("breathiness")
-for i = 0, stamped:getNumNotes() - 1 do
-    tension:add(i * Q + Q / 4, 0.2)
-    tension:add(i * Q + 3 * Q / 4, -0.1)
-    loudness:add(i * Q + Q / 2, i % 2 == 0 and 2 or -1)
-    breathiness:add(i * Q + Q / 2, i % 2 == 0 and 0.3 or -0.2)
-end
-local clean = phrase(lead, names.clean, 128, 10):getTarget():getParameter("loudness")
-clean:add(0, 0)
-clean:add(8 * Q, 1.5)
-clean:add(10 * Q, -2)
-"""})
-
-    expected = [
-        ("solo_low", "loudness_lowered", ()),
-        ("stamped", "notewise_points", ("loudness",)),
-        ("stamped", "notewise_points", ("tension",)),
-        ("stamped", "notewise_points", ("breathiness",)),
-        ("stamped", "repeated_shape", ("tension",)),
-        ("stamped", "params_in_lockstep", ("loudness", "breathiness")),
-    ]
-    codes = {code for _, code, _ in expected}
-    report = call_tool("sv_check_project")
-    remaining = [entry for entry in report["findings"]
-                 if entry["code"] in codes and entry.get("groupName") in groups.values()]
-    for name, code, params in expected:
-        matches = [entry for entry in remaining if entry["groupName"] == groups[name] and entry["code"] == code
-                   and all(param in entry["message"] for param in params)]
-        assert len(matches) == 1 and matches[0]["severity"] == "warning", (name, code, params, remaining)
-        remaining.remove(matches[0])
-    # harm_low、lead_with_harm 和 clean 不应触发这四类警告。
-    assert not remaining, remaining
-    print("  project curve warnings verified")
-
-
 def check_add_audio_track(folder):
     track_count_source = "return SV:getProject():getNumTracks()"
     count_before = eval_lua(track_count_source)
@@ -606,12 +444,8 @@ return offset
     assert actual_offset == expected_offset, (expected_offset, actual_offset)
 
     track = call_tool("sv_project_overview")["tracks"][track_index - 1]
-    assert track["instrumental"] and track["audioExists"] and Path(track["audioPath"]) == audio_path, track
-    report = call_tool("sv_check_project")
-    assert report["summary"]["audioChecked"] is True, report
-    assert isinstance(report["findings"], list), report
-    assert all(entry["track"] != track_index and entry["trackName"] != track_name
-               for entry in report["findings"]), report
+    assert track["name"] == track_name and track["instrumental"] is True, track
+    assert Path(track["audioPath"]) == audio_path and track["audioExists"] is True, track
     print("  add audio track checks passed")
 
 
@@ -761,12 +595,10 @@ def check_relocated_audio(folder):
     assert Path(tracks[index]["audioPath"]) == backing and tracks[index]["audioExists"] is True, tracks
     moved = backing.rename(backing.with_suffix(".moved"))
     try:
-        assert call_tool("sv_project_overview")["tracks"][index]["audioExists"] is False
-        report = call_tool("sv_check_project")
-        missing = [f for f in report["findings"] if f["code"] == "missing_audio"]
-        assert len(missing) == 1 and missing[0]["track"] == index + 1, report
-        assert Path(missing[0]["audioPath"]) == backing and missing[0]["trackName"] == "SaveAs BGM", missing
-        assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"])
+        tracks = call_tool("sv_project_overview")["tracks"]
+        missing = [(i, t["name"], Path(t["audioPath"])) for i, t in enumerate(tracks)
+                   if t["instrumental"] and t["audioExists"] is False]
+        assert missing == [(index, "SaveAs BGM", backing)], missing
         # Save As must preserve where the missing media belongs so reconnecting the file works.
         call_tool("sv_save_project", {"path": str(folder / "without-media.svp")})
         missing_track = call_tool("sv_project_overview")["tracks"][index]
@@ -1456,19 +1288,13 @@ curve:add(0, 0)
 curve:add(SV.QUARTER, 50)
 curve:add(2 * SV.QUARTER, 0)
 """)
-    report = call_tool("sv_check_project")
-    assert report["summary"]["singersChecked"] is True, report
-    missing = [entry for entry in report["findings"] if entry["code"] == "no_singer"]
-    assert sorted((entry["track"], entry["trackName"]) for entry in missing) == [(1, "A"), (2, "B")], report
-    assert all(entry["severity"] == "warning" and entry["group"] == 2 and entry["groupName"] == "mcp live render"
-               and entry["message"] for entry in missing), missing
-    assert report["summary"]["warnings"] == sum(f["severity"] == "warning" for f in report["findings"]), report
     for index in (1, 2):
         bound = call_tool("sv_set_singer", {"trackIndex": index, "singer": singer, "languageOverride": STEM_LANGUAGE})
         assert bound["database"]["name"] == singer, bound
-    report = call_tool("sv_check_project")
-    assert report["summary"]["singersChecked"] is True, report
-    assert not any(entry["code"] == "no_singer" for entry in report["findings"]), report
+    bindings = call_tool("sv_list_singers")["tracks"]
+    assert [(t["trackIndex"], t["trackName"], t["database"]["name"]) for t in bindings] == [
+        (1, "A", singer), (2, "B", singer),
+    ], bindings
 
     def saved_render_flags(name):
         path = folder / f"{name}.svp"
@@ -1555,7 +1381,7 @@ def check(host, folder):
         assert isinstance(tool["annotations"], dict) and tool["annotations"], tool
     names = [tool["name"] for tool in tools]
     assert names == [
-        "sv_host_info", "sv_project_overview", "sv_check_project", "sv_eval",
+        "sv_host_info", "sv_project_overview", "sv_eval",
         "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
         "sv_extract_notes", "sv_phoneme_timing",
         "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
@@ -1607,11 +1433,7 @@ def check(host, folder):
     neighbor = track_name + " neighbor"
     target = track_name + " deferred"
     predecessor = track_name + " predecessor"
-    check_groups = tuple(track_name + " " + suffix for suffix in ("zero range", "overlap lead", "clipped", "clean"))
-    harmony_name = track_name + " harmony"
-    curve_groups = {name: f"{track_name} curve {name}"
-                    for name in ("solo_low", "lead_with_harm", "harm_low", "stamped", "clean")}
-    library_groups = ", ".join(map(json.dumps, (neighbor, target, predecessor, *check_groups, *curve_groups.values())))
+    library_groups = ", ".join(map(json.dumps, (neighbor, target, predecessor)))
     library_count = eval_lua(LIBRARY_COUNT_SOURCE)
     try:
         track_index = eval_lua(f"""
@@ -1659,15 +1481,12 @@ return {{notes=ref:getTarget():getNumNotes(), trackCount=project:getNumTracks(),
         assert after["notes"] == before["notes"] + 1
         check_vocal_mode_inheritance(track_index, fixture, mode)
         check_deferred_vocal_mode_inheritance(track_source, track_index, neighbor, target, predecessor, mode)
-        check_project(track_source, track_index, check_groups, mode)
-        check_curve_warnings(track_name, harmony_name, curve_groups)
     finally:
         eval_lua(f"""
 local project = SV:getProject()
 project:newUndoRecord()
 for i = project:getNumTracks(), 1, -1 do
-    local name = project:getTrack(i):getName()
-    if name == {json.dumps(track_name)} or name == {json.dumps(harmony_name)} then
+    if project:getTrack(i):getName() == {json.dumps(track_name)} then
         project:removeTrack(i)
     end
 end

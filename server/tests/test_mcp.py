@@ -161,7 +161,6 @@ def check_annotations(tools):
     expected = {
         "sv_host_info": ("Host info", read_only),
         "sv_project_overview": ("Project overview", read_only),
-        "sv_check_project": ("Check project", read_only),
         "sv_eval": ("Run Lua", edit),
         "sv_list_singers": ("List singers", read_only),
         "sv_set_singer": ("Set singer", assign),
@@ -522,7 +521,7 @@ def main():
         eval_description = next(tool["description"] for tool in tools if tool["name"] == "sv_eval")
         assert "limited to tuning" in eval_description, eval_description
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
-        assert schemas["sv_check_project"] == {
+        assert schemas["sv_project_overview"] == {
             "type": "object",
             "properties": {},
             "additionalProperties": False,
@@ -619,13 +618,7 @@ def main():
         # 假宿主不是核对过的版本，宿主工具必须拒绝而不是去调用宿主地址
         refused = call("sv_project_overview")["result"]
         assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False
-        for arguments, reason in [
-            ({"extra": 1}, "sv_check_project takes no parameters."),
-            ({}, "This host build is not the verified"),
-        ]:
-            refused = call("sv_check_project", arguments)["result"]
-            assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False, refused
-            assert reason in refused["content"][0]["text"], refused
+        assert "This host build is not the verified" in refused["content"][0]["text"], refused
         check_eval()
         assert call("sv_list_singers")["result"]["isError"] is True
         assert call("sv_list_singers", {"extra": 1})["result"]["isError"] is True
