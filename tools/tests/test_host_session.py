@@ -10,6 +10,23 @@ from tools import host_session
 
 
 class HostSessionTests(unittest.TestCase):
+    def test_other_installation_cannot_become_the_shutdown_target(self):
+        launcher = Mock(pid=101, mcp_pid=101)
+        launcher.poll.return_value = None
+        info = {"pid": 202, "executable": str(Path("other") / host_session.ENGINE_IMAGE)}
+        with (
+            patch.object(host_session, "other_host_running", return_value=False),
+            patch.object(host_session, "_host_exe", return_value=str(Path("test") / host_session.HOST_IMAGE)),
+            patch.object(host_session, "_HostProcess", return_value=launcher),
+            patch.object(host_session, "call_tool", return_value=info),
+            patch.object(host_session, "_image_name", return_value=host_session.ENGINE_IMAGE),
+            patch.object(host_session, "stop_host") as stop,
+        ):
+            with self.assertRaises(RuntimeError):
+                host_session.start_host(extra_env={"SVMCP_CRASH_DIR": ""})
+            stop.assert_called_once_with(launcher)
+            self.assertFalse(host_session.owns_mcp(launcher, info["pid"]))
+
     def test_host_processes_includes_launcher_and_engine(self):
         csv_out = (
             '"System Idle Process","0","Services","0","8 K"\n'

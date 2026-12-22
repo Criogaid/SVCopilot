@@ -31,6 +31,8 @@ http://127.0.0.1:28761/mcp
 
 Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program Files\Synthesizer V Studio Flat\synthv-flat.exe`) for `tools/host_session.py`, `tools/probe.py`, and the live verification scripts.
 
+专用宿主如果由启动器另开引擎进程，`tools/host_session.py` 会先核对进程名和引擎路径，确认 `synthv-studio.mz` 与本次启动器位于同一目录后才登记退出时使用的 PID。
+
 ## MCP Tools
 
 | Tool | Description |

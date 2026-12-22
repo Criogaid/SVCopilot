@@ -35,6 +35,15 @@ DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 
+class _HostProcess(subprocess.Popen[bytes]):
+    """启动器持有进程句柄，只有核对成功后才会记录引擎 PID。"""
+
+    def __init__(self, executable: str, arguments: tuple[str, ...], env: dict[str, str]):
+        super().__init__([executable, *arguments], cwd=os.path.dirname(executable), env=env,
+                         creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, close_fds=True)
+        self.mcp_pid = self.pid
+
+
 class ToolError(RuntimeError):
     """工具返回 isError 时抛出，文本为工具给出的错误信息。"""
 
@@ -113,8 +122,7 @@ def start_host(extra_env=None, arguments=(), startup_seconds=90):
     if env["SVMCP_CRASH_DIR"]:
         os.makedirs(env["SVMCP_CRASH_DIR"], exist_ok=True)
     host_exe = _host_exe()
-    host = subprocess.Popen([host_exe, *arguments], cwd=os.path.dirname(host_exe), env=env,
-                            creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, close_fds=True)
+    host = _HostProcess(host_exe, tuple(arguments), env)
     deadline = time.time() + startup_seconds
     while time.time() < deadline:
         if host.poll() is not None:
@@ -124,7 +132,12 @@ def start_host(extra_env=None, arguments=(), startup_seconds=90):
         except (OSError, ToolError):
             time.sleep(0.5)
             continue
-        if info["pid"] != host.pid and _image_name(info["pid"]).lower() != ENGINE_IMAGE:
+        # A different Flat installation can win the port race after other_host_running().
+        # Validate the engine before registering its PID as a shutdown target.
+        if info["pid"] != host.pid and (
+            _image_name(info["pid"]).lower() != ENGINE_IMAGE
+            or Path(info.get("executable") or "").resolve() != Path(host_exe).resolve().with_name(ENGINE_IMAGE)
+        ):
             stop_host(host)
             raise RuntimeError(f"MCP endpoint belongs to pid {info['pid']}, not the started pid {host.pid}")
         host.mcp_pid = info["pid"]
