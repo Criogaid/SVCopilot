@@ -22,7 +22,7 @@
 
 用户打开的宿主可以在用户请求涉及它时直接编辑和保存，但不要关闭它；试验另起专用宿主，一项任务内反复复用同一个（`host_session.use_instance(pid)`），任务结束再关。宿主只能正常退出（`host_session.stop_host`），强关会让宿主丢失在线授权，用户必须重新登录。
 
-Claude Code 使用仓库根目录的 `.mcp.json`（`${CLAUDE_PROJECT_DIR:-.}/tools/sv_mcp_proxy.py`）。其他客户端把命令写成 `python -X utf8 <仓库>/tools/sv_mcp_proxy.py`。
+Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/plugins/sv2/mcp_config.json`，两份都包含 `sv2` 和逆向分析用的 `ida`（需本机装有 IDA）。Pi 使用不入库的 `.pi/mcp.json`。其他客户端把命令写成 `uv run --script <仓库>/tools/sv_mcp_proxy.py`，没有 `uv` 时用 `python` 直接运行该脚本。
 
 ## `initialize` 的 `instructions`
 

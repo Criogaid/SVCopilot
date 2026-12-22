@@ -32,7 +32,7 @@
    ```
 
 2. 关闭现有 SynthV 后，将 `server/dwmapi.dll` 复制到 `synthv-studio.exe` 同目录，再启动 Synthesizer V Studio 2 Pro。
-3. 让 AI 客户端以 stdio 方式运行代理 `python -X utf8 <仓库>/tools/sv_mcp_proxy.py`（仓库根目录的 `.mcp.json` 已为 Claude Code 配好）。代理在宿主关闭时仍列出工具，宿主启动或重启后无需重连，长调用也不受 HTTP 5 分钟空闲超时影响。也可以直接配置 Streamable HTTP 地址：
+3. 让 AI 客户端以 stdio 方式运行代理 `uv run --script <仓库>/tools/sv_mcp_proxy.py`（Claude Code 的 `.mcp.json` 和 Antigravity 的 `.agents/plugins/sv2/` 已配好）。代理在宿主关闭时仍列出工具，宿主启动或重启后无需重连，长调用也不受 HTTP 5 分钟空闲超时影响。也可以直接配置 Streamable HTTP 地址：
 
    ```text
    http://127.0.0.1:28765/mcp

@@ -2,8 +2,13 @@
   "mcpServers": {
     "sv2": {
       "type": "stdio",
-      "command": "python",
-      "args": ["-X", "utf8", "${CLAUDE_PROJECT_DIR:-.}/tools/sv_mcp_proxy.py"]
+      "command": "uv",
+      "args": ["run", "--script", "${CLAUDE_PROJECT_DIR:-.}/tools/sv_mcp_proxy.py"]
+    },
+    "ida": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--exclude-newer=1s", "ida-mcp", "stdio"]
     }
   }
 }

@@ -1,7 +1,14 @@
 {
   "mcpServers": {
     "sv2": {
-      "url": "http://127.0.0.1:28765/mcp"
+      "command": "uv",
+      "args": ["run", "--script", "tools/sv_mcp_proxy.py"],
+      "cwd": "../../..",
+      "timeoutSeconds": 1860
+    },
+    "ida": {
+      "command": "uvx",
+      "args": ["--exclude-newer=1s", "ida-mcp", "stdio"]
     }
   }
 }

@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
 """SV2 MCP 的 stdio 代理：客户端始终看得到工具，宿主何时启动或重启都不必重连。
 
 MCP 服务端在 Synthesizer V 进程里（http://127.0.0.1:28765/mcp），宿主没开时 HTTP 连接失败，客户端会把整个
