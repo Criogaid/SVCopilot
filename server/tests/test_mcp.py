@@ -175,7 +175,6 @@ def check_annotations(tools):
     expected = {
         "sv_host_info": read_only,
         "sv_project_overview": read_only,
-        "sv_check_project": read_only,
         "sv_eval": edit,
         "sv_list_singers": read_only,
         "sv_set_singer": assign,
@@ -531,11 +530,6 @@ def main():
         check_annotations(tools)
         check_snapshot(initialized, tools)
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
-        assert schemas["sv_check_project"] == {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": False,
-        }
         assert schemas["sv_eval"] == {
             "type": "object",
             "properties": {"source": {"type": "string"}, "file": {"type": "string"}, "args": {"type": "object"}},
@@ -555,6 +549,7 @@ def main():
             "additionalProperties": False,
         }
         empty = {"type": "object", "properties": {}, "additionalProperties": False}
+        assert schemas["sv_project_overview"] == empty
         assert schemas["sv_extract_pitch"] == empty
         assert schemas["sv_reset_pitch"] == empty
         timing_fields = {
@@ -617,13 +612,11 @@ def main():
             "additionalProperties": False,
         }
         # 假宿主不是核对过的版本，宿主工具必须拒绝而不是去调用宿主地址
-        refused = call("sv_project_overview")["result"]
-        assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False
         for arguments, reason in [
-            ({"extra": 1}, "sv_check_project takes no parameters."),
+            ({"extra": 1}, "sv_project_overview takes no parameters."),
             ({}, "This host build is not the verified"),
         ]:
-            refused = call("sv_check_project", arguments)["result"]
+            refused = call("sv_project_overview", arguments)["result"]
             assert refused["isError"] is True and refused["_meta"]["sv-mcp/luaExecuted"] is False, refused
             assert reason in refused["content"][0]["text"], refused
         check_eval()

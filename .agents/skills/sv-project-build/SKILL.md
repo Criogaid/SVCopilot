@@ -11,7 +11,7 @@ description: Use when building and reopening a new SynthV project from a Japanes
 
 1. 按[素材对齐](../sv-cover-prep/SKILL.md)查时钟，用[分唱计划](../sv-vocal-arrangement/SKILL.md)确认声库、语种和换人位置。制作试唱时在首音前留出预备拍，零点起唱的清辅音可能落到文件外。已有伴奏的歌曲先核对全局起点，不能只移人声。日语歌使用 `japanese` 原生声库（1.11.0b1 仅支持使用声库原生语言渲染），检查助词、促音、英文插句和发音覆盖。先按 `sv_list_singers` 的正式名称选库。
 2. 从仓库根运行下例，父目录已存在，每次指定新文件。[示例计划](scripts/example.json)用两轨日语短句，含一次变速。交付带伴奏时追加 `--backing 伴奏.wav`，文件需已对齐工程零点。导入会建立外部引用，搬家时连同素材一起交付。
-3. 核对实际轨序、声库、语种、各轨组数和音符数、伴奏路径与 `findings`。详查起止和歌词时再采集，对照原计划。需要试听再按[渲染核验](../sv-render-review/SKILL.md)导出。构建成功只说明工程结构成立。
+3. 核对实际轨序、声库、语种、各轨组数和音符数、伴奏路径。详查起止和歌词时再采集，对照原计划。需要试听再按[渲染核验](../sv-render-review/SKILL.md)导出。构建成功只说明工程结构成立。
 
 ```sh
 python -X utf8 .agents/skills/sv-project-build/scripts/project.py build .agents/skills/sv-project-build/scripts/example.json output/duet.svp

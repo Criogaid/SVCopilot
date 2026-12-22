@@ -14,7 +14,7 @@ description: Use for SynthV vocal modes, group dynamics, tension, breathiness, t
 
 ## 声线模式与风格
 
-1.11.0b1 的 Lua `ref:getVoice()` 不读写 `vocalModeParams`，声线模式通过组内参数层 `vocalMode_<Mode>`（百分比刻度，范围 `-150..150`，默认 `0`，以 `curve:getDefinition().range` 为准）和继承标志 `SVMCP.getVocalModeInherited(ref)` 控制。先比较同声库、同音区、同歌词。授权新模式时在同一撤销记录中写入 `vocalMode_<Mode>` 参数层并调用 `SVMCP.setVocalModeInherited(ref,false)`，返回后再查继承和 `sv_check_project`。读取模式名只能证明该库提供这个选项，实际效果按分轨确认。
+1.11.0b1 的 Lua `ref:getVoice()` 不读写 `vocalModeParams`，声线模式通过组内参数层 `vocalMode_<Mode>`（百分比刻度，范围 `-150..150`，默认 `0`，以 `curve:getDefinition().range` 为准）和继承标志 `SVMCP.getVocalModeInherited(ref)` 控制。先比较同声库、同音区、同歌词。授权新模式时在同一撤销记录中写入 `vocalMode_<Mode>` 参数层并调用 `SVMCP.setVocalModeInherited(ref,false)`，返回后复查继承标志和该参数层的实际取值。读取模式名只能证明该库提供这个选项，实际效果按分轨确认。
 
 `expression.lua` 支持 `field="vocalMode"` 一次调一个模式。把 `sv_list_singers.installed` 中当前有效声库的完整条目作为 `singer`，其余字段例如 `{"track":"Reply","group":"Answer","field":"vocalMode","mode":"Powerful","value":80}`（支持负值百分比，最小 `-150`）。预览会列明目标参数层、原曲线点和继承状态。写入要求组未被多处引用，并会关闭本组的继承；关闭已设模式传 `0`（清空该模式参数层）。
 

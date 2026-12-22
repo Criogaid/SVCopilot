@@ -313,17 +313,6 @@ static void flat_add_track_name(yyjson_mut_doc* doc, yyjson_mut_val* obj, const 
     yyjson_mut_obj_add_strcpy(doc, obj, "trackName", name);
 }
 
-/* Native 1.11.0b1 vocalModeParams list walk in voice serializer (0x55dcfe..0x55dd3c). */
-#define FLAT_VOICE_MODES_HEAD   0x098u
-#define FLAT_RVA_MODE_MAP_WALK  0x0055dcfeu
-#define FLAT_RVA_MODE_NAME      0x0055dd20u
-#define FLAT_RVA_MODE_VAL       0x0055dd37u
-static const uint8_t BYTES_FLAT_MODE_MAP_WALK[] = {
-    0x49,0x8b,0xb5,0x98,0x00,0x00,0x00, 0x48,0x8b,0x1e, 0x48,0x3b,0xde
-};
-static const uint8_t BYTES_FLAT_MODE_NAME[] = { 0x48,0x8b,0x43,0x10 };
-static const uint8_t BYTES_FLAT_MODE_VAL[] = { 0xf3,0x0f,0x10,0x43,0x18 };
-
 /* G2P synthesis result lookup used by SV:getPhonemesForGroup (0x50b7cc -> 0x49bae0). */
 #define FLAT_DOC_SYNTH_RESULTS    0x27b8u
 #define FLAT_RVA_PHONEME_SITE     0x0050b7ccu
@@ -783,15 +772,6 @@ static SvVoiceResult flat_set_singer(int track_index, int group_index, const cha
     return finish_json(doc);
 }
 
-static int flat_read_inherited(int track_index, int group_index) {
-    if (!flat_inherit_ready()) return -1;
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!sv_flat_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
-    uint8_t* ref = flat_group_ref((uint8_t*)tracks[track_index - 1], group_index);
-    return ref ? (ref[FLAT_REF_INHERITED] != 0) : -1;
-}
-
 #define DEFERRED_MAX 65536
 
 static const char* flat_edit_problem(void) {
@@ -954,56 +934,6 @@ static char* flat_inheritance_snapshot(void) {
     return text;
 }
 
-static int flat_group_has_singer(int track_index, int group_index) {
-    if (!flat_groups_ready()) return -1;
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!sv_flat_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
-    uint8_t* ref = flat_group_ref((uint8_t*)tracks[track_index - 1], group_index);
-    HostDbInfo db;
-    if (!ref || !flat_fill_db(ref, &db) || !db.name || !sv_host_readable(db.name, 1)) return -1;
-    return db.name[0] != '\0';
-}
-
-static bool flat_mode_map_ready(void) {
-    if (!flat_groups_ready()) return false;
-    static int ready;
-    if (!ready) {
-        ready = sv_flat_bytes(FLAT_RVA_VOICE, BYTES_FLAT_VOICE, sizeof(BYTES_FLAT_VOICE))
-            && sv_flat_bytes(FLAT_RVA_MODE_MAP_WALK, BYTES_FLAT_MODE_MAP_WALK, sizeof(BYTES_FLAT_MODE_MAP_WALK))
-            && sv_flat_bytes(FLAT_RVA_MODE_NAME, BYTES_FLAT_MODE_NAME, sizeof(BYTES_FLAT_MODE_NAME))
-            && sv_flat_bytes(FLAT_RVA_MODE_VAL, BYTES_FLAT_MODE_VAL, sizeof(BYTES_FLAT_MODE_VAL))
-            ? 1 : -1;
-    }
-    return ready > 0;
-}
-
-int sv_voice_read_vocal_modes(int track_index, int group_index, SvVocalModeEntry* out, int cap) {
-    if (sv_host_verify() || !flat_mode_map_ready() || !out || cap <= 0) return -1;
-    void** tracks = NULL;
-    int32_t track_count = 0;
-    if (!sv_flat_tracks(&tracks, &track_count) || track_index < 1 || track_index > track_count) return -1;
-    uint8_t* ref = flat_group_ref((uint8_t*)tracks[track_index - 1], group_index);
-    if (!ref || !sv_host_readable(ref + FLAT_REF_VOICE + FLAT_VOICE_MODES_HEAD, sizeof(void*))) return -1;
-    const uint8_t* head = *(const uint8_t* const*)(ref + FLAT_REF_VOICE + FLAT_VOICE_MODES_HEAD);
-    if (!head || !sv_host_readable(head, sizeof(void*))) return 0;
-    const uint8_t* node = *(const uint8_t* const*)head;
-    int count = 0;
-    for (int steps = 0; node && node != head && steps < 64; steps++) {
-        if (!sv_host_readable(node, 0x1c)) return -1;
-        const char* name_ptr = *(const char* const*)(node + 0x10);
-        float strength = 0.0f;
-        memcpy(&strength, node + 0x18, sizeof(strength));
-        if (count < cap && name_ptr && sv_flat_copy_text(name_ptr, out[count].name, sizeof(out[count].name))
-            && out[count].name[0] && isfinite(strength)) {
-            out[count].strength = strength;
-            count++;
-        }
-        node = *(const uint8_t* const*)node;
-    }
-    return node == head ? count : -1;
-}
-
 SvVoiceResult sv_voice_list_singers(void) {
     const char* problem = sv_host_verify();
     if (problem) return voice_error(problem);
@@ -1023,19 +953,9 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines) {
     return flat_apply_deferred(lines);
 }
 
-int sv_voice_read_inherited(int track_index, int group_index) {
-    if (sv_host_verify()) return -1;
-    return flat_read_inherited(track_index, group_index);
-}
-
 char* sv_voice_inheritance_snapshot(void) {
     if (sv_host_verify()) return NULL;
     return flat_inheritance_snapshot();
-}
-
-int sv_voice_group_has_singer(int track_index, int group_index) {
-    if (sv_host_verify()) return -1;
-    return flat_group_has_singer(track_index, group_index);
 }
 
 SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited) {

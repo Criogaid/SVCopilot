@@ -92,21 +92,28 @@ def build(plan: dict[str, object], destination: Path, backing: Path | None) -> d
     overview = host.call_tool("sv_project_overview")
     order = {t["name"]: i for i, t in enumerate(overview["tracks"], 1)}
     for t in tracks:
-        host.call_tool(
+        bound = host.call_tool(
             "sv_set_singer", {"trackIndex": order[t["name"]], "singer": t["singer"], "languageOverride": t["language"]}
         )
+        if bound["database"]["name"] != t["singer"]:
+            raise RuntimeError(f"声库绑定未生效，请检查 {t['name']}")
     if backing:
         host.call_tool("sv_add_audio_track", {"path": str(backing.resolve())})
     host.call_tool("sv_render", {"action": "waitSynthesis"})
-    report = host.call_tool("sv_check_project")
-    if any(
-        f["code"] in ("missing_audio", "audio_unverified", "no_singer", "overlapping_groups")
-        for f in report["findings"]
-    ):
-        raise RuntimeError(f"工程检查未通过 {report['findings']}")
+
+    def checked_overview():
+        current = host.call_tool("sv_project_overview")
+        if backing:
+            audio = [t for t in current["tracks"] if t["instrumental"]]
+            if len(audio) != 1 or not audio[0]["audioExists"] or Path(audio[0]["audioPath"]) != backing.resolve():
+                raise RuntimeError("伴奏路径复核失败")
+        return current
+
+    if backing:
+        checked_overview()
     host.call_tool("sv_save_project", {"path": str(target)})
     host.call_tool("sv_open_project", {"path": str(target)})
-    observed = host.call_tool("sv_project_overview")
+    observed = checked_overview()
     bindings = {t["trackName"]: t["database"] for t in host.call_tool("sv_list_singers")["tracks"]}
     vocals = sorted((t for t in observed["tracks"] if not t["instrumental"]), key=lambda t: t["displayOrder"])
     if len(vocals) != len(tracks) or Path(observed["fileName"]) != target:
@@ -121,16 +128,11 @@ def build(plan: dict[str, object], destination: Path, backing: Path | None) -> d
             or sum(len(g["notes"]) for g in t["groups"]) != result["notes"]
         ):
             raise RuntimeError(f"重开后轨序、歌手、语种或音符数量不一致，请检查 {t['name']}")
-    if backing:
-        audio = [t for t in observed["tracks"] if t["instrumental"]]
-        if len(audio) != 1 or not audio[0]["audioExists"] or Path(audio[0]["audioPath"]) != backing.resolve():
-            raise RuntimeError("伴奏路径复核失败")
     return {
         "path": str(target),
         "groups": created["groups"],
         "notes": created["notes"],
         "tracks": [t["name"] for t in vocals],
-        "findings": report["findings"],
     }
 
 

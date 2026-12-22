@@ -38,22 +38,6 @@
    }
   },
   {
-   "name": "sv_check_project",
-   "description": "Check audio files, group spans, phrasing, singers, vocal modes and pitchDelta. Flags lowered solo lines, points on nearly every note, repeated shapes and controls moving together. Review curve warnings in context before changing the performance.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "annotations": {
-    "title": "Check project",
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   }
-  },
-  {
    "name": "sv_eval",
    "description": "Execute Lua in SV1 and return its result as JSON. Pass source or file (absolute path to a UTF-8 Lua script) and optional args (available as SVMCP.args). Can edit the project and read or write files. No async callbacks, host dialogs or rapIntonation parameter. Helpers include track/group/refs/indexOf, vocal mode inheritance, JSON and time conversion.",
    "inputSchema": {

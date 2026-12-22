@@ -463,6 +463,7 @@ def main(folder: Path):
     with project.session() as pid:
         print("owned host", pid)
         created = project.build(example, baseline, None)
+        assert set(created) == {"path", "groups", "notes", "tracks"}, created
         assert created["tracks"] == ["Lead", "Reply"] and created["notes"] == 7, created
         digest = sha256(baseline.read_bytes()).digest()
         base_groups, base_phones = check_capture(folder, baseline)

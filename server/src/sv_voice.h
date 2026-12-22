@@ -36,25 +36,9 @@ SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, 
  */
 SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
 
-/** Read vocalModeInherited of one group: 1 or 0, or -1 when the host, track or group cannot be verified. UI thread. */
-int sv_voice_read_inherited(int track_index, int group_index);
-
 /** malloc-allocated "trackIndex groupIndex inherited(0/1)" lines for every group reference of every track,
     or NULL when the host cannot be read. UI thread only. */
 char* sv_voice_inheritance_snapshot(void);
-
-/** 1 when the group, or failing that its track, is bound to a voice database (non-empty name), 0 when
-    neither is, -1 when the host cannot be read. UI thread only. */
-int sv_voice_group_has_singer(int track_index, int group_index);
-
-typedef struct {
-    char name[256];
-    float strength;
-} SvVocalModeEntry;
-
-/** Read native 1.11.0b1 vocalModeParams entries from a group reference.
-    Returns number of entries stored (0..cap), or -1 if unreadable. UI thread only. */
-int sv_voice_read_vocal_modes(int track_index, int group_index, SvVocalModeEntry* out, int cap);
 
 typedef struct {
     int track_index;

@@ -1,6 +1,6 @@
 # SV1
 
-面向 Windows x64 的 **Synthesizer V Studio Pro / Flat 1.11.0b1**。宿主内的 `dwmapi.dll` 提供 14 个 MCP 工具。项目自带的 stdio 代理再提供两个实例管理工具，可以在打开软件前先连接客户端。
+面向 Windows x64 的 **Synthesizer V Studio Pro / Flat 1.11.0b1**。宿主内的 `dwmapi.dll` 提供 13 个 MCP 工具。项目自带的 stdio 代理再提供两个实例管理工具，可以在打开软件前先连接客户端。
 
 宿主自动化不模拟键鼠。加载器拦截启动恢复询问和 JUCE 异步弹窗。Lua 禁用 10 个 `SV:show*` 对话框方法和会导致本版宿主崩溃的 `NoteGroup:getParameter("rapIntonation")`。
 
@@ -39,7 +39,6 @@ python -B -X utf8 -c "from tools.host_session import install_dll; print(install_
 |---|---|
 | `sv_host_info` | 进程、可执行文件、版本、端口、启动者、窗口、工程文件与修改标记、`plugins` 加载结果。 |
 | `sv_project_overview` | 按工程索引返回音轨、显示顺序、组数、音符数，以及音频轨的实际路径与文件状态。 |
-| `sv_check_project` | 只读检查音频、歌手、组范围、声线模式、分句和参数曲线，返回警告和提示。 |
 | `sv_eval` | 在界面线程运行 Lua。用 `source` 传源码或用 `file` 传绝对路径，二选一，另可传对象 `args`。 |
 | `sv_list_singers` | 列出已安装歌手、可用声线模式和轨道绑定。刚启动时等待 `catalog=ready`，`notReady` 大于零时列表可能还不全。 |
 | `sv_set_singer` | 可撤销地设置轨道或组的歌手。额外组可用空字符串恢复继承。本版本只接受声库原生语言或空的 `languageOverride`。 |
@@ -71,15 +70,6 @@ python -B -X utf8 -c "from tools.host_session import install_dll; print(install_
 `start` 最多等 60 秒让合成任务清零。默认启动后返回 `files` 和 `overwriting`。使用 `wait=true` 再等最多 300 秒，返回时附带 `status`。核对 `status.state` 为 `idle`、`lastExport.aborted` 为假，且目标文件均已写出。仍在导出时可继续 `wait`。等待中其他请求可读状态或用 `abort` 中止，不能同时开始另一轮导出。单独的 `waitSynthesis` 只等待合成连续 500 毫秒空闲，默认超时 180 秒，可设 1–300 秒。
 
 `destination` 和 `filename` 会保留在工程中。混音、轨道、声道、采样率、位深的覆盖仅用于本次导出。临时格式生效期间先等到空闲再保存。本版只接受整首导出。
-
-### 曲线检查
-
-`sv_check_project` 会提示四类值得复核的情况。它们只用于判断是否需要听回放，不会改动工程。
-
-- `loudness_lowered` 检查没有其他轨音符同时发声的乐句，组响度偏移为负或音符中点的平均响度不高于 −1.5 dB 时提示。
-- `notewise_points` 在至少 8 个音符的组中，某条曲线的点数不少于音符数且覆盖至少 80% 的音符时提示。
-- `repeated_shape` 使用相同的组长和点数门槛，若同一形状至少重复 5 次，且占有点音符的 60% 以上，则提示复核。
-- `params_in_lockstep` 检查两条曲线是否在相近时间内多次同向或反向起伏。每个点只参与一次配对。
 
 ## Plugins (`plugins/*.dll`) and menu behavior (`menu_fix/menu_fix.dll`)
 
