@@ -1,6 +1,6 @@
 #include "sv_plugin.h"
 #include "loader.h"
-#include "dialog.h"
+#include "job.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,7 +44,7 @@ static Analysis **analyze(AnalysisTask *task, Analysis **out, MonoBuffer *audio,
     bool applied = false;
     if (pcm && result && valid_analysis(*result, frames, 4)) {
         AcquireSRWLockExclusive(&prediction_lock);
-        const char *error = predict(engine, &upgrade.graph, pcm, upgrade.filters, *result);
+        const char *error = predict(engine, &upgrade.graph, pcm, upgrade.filters, *result, task->lyrics);
         ReleaseSRWLockExclusive(&prediction_lock);
         if (error) OutputDebugStringA(error);
         applied = !error;
@@ -54,9 +54,23 @@ static Analysis **analyze(AnalysisTask *task, Analysis **out, MonoBuffer *audio,
         InterlockedAdd64(&sv_audio2score_frames, length);
         InterlockedIncrement64(&sv_audio2score_windows);
     } else {
+        if (task->lyrics) request_native_retry(task);
         InterlockedIncrement64(&sv_audio2score_fallbacks);
     }
     return result;
+}
+
+static Notes *decode(AnalysisTask *task, Notes *notes, Analysis *analysis) {
+    // Run segmentation and pitch once. Flat's built-in lyric wrapper would
+    // select the SV1 network even when fed SV2 features.
+    AnalysisTask segmentation = *task;
+    segmentation.lyrics = false;
+    decode_upgrade(engine, &segmentation, notes, analysis);
+    if (task->lyrics && !recognize_lyrics(engine, &upgrade.graph, task, notes, analysis)) {
+        InterlockedIncrement64(&sv_audio2score_fallbacks);
+        return NULL;
+    }
+    return notes;
 }
 
 __declspec(dllexport) const char *__cdecl sv_plugin_init(const SvPluginContext *ctx) {
@@ -67,7 +81,7 @@ __declspec(dllexport) const char *__cdecl sv_plugin_init(const SvPluginContext *
     const char *error = load_upgrade(engine, &upgrade);
     if (error) return error;
     native_analyze = (Analyze)(engine + 0x4c8ed0);
-    error = install_dialog(ctx, analyze);
+    error = install_dialog(ctx, (Worker){analyze, decode});
     if (error) release_upgrade(&upgrade);
     return error;
 }

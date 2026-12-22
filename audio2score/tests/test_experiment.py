@@ -8,7 +8,7 @@ import wave
 from pathlib import Path
 
 from audio2score.workspace import private_workspace
-from audio2score.model import SV1, SV2, checked_file, load_weights
+from audio2score.model import SV1, SV2, record_ranges, checked_file, load_weights
 from audio2score.probe import HOP, MAX_FRAMES, RATE, Note, compare, read_notes, read_pcm
 
 
@@ -66,8 +66,22 @@ class ExperimentTests(unittest.TestCase):
                          'Requires both local models')
     def test_prepared_trunk_and_filter_bank_match_the_live_fixture(self):
         weights = load_weights()
+        updated = (SV2 / 'audio2score.dnni').read_bytes()
+        old, new = record_ranges(weights.adapted), record_ranges(updated)
+        # The last token advances a note. Every embedding column and every
+        # quantized projection row must agree on its position.
+        for index, offset, count, width in [(216, 8, 64, 4), (241, 16, 1, 4),
+                                            (241, 24 + 99 * 4, 256, 1), (242, 4, 1, 4)]:
+            with self.subTest(index=index, offset=offset):
+                dest = old[index][0] + 20 + offset
+                src = new[index + 4][0] + 20 + offset + (9 * 4 if width == 1 else 0)
+                for row in range(count):
+                    pos = src + row * 108 * width
+                    expected = updated[pos:pos + 98 * width] + updated[pos + 107 * width:pos + 108 * width]
+                    start = dest + row * 99 * width
+                    self.assertEqual(weights.adapted[start:start + 99 * width], expected)
         self.assertEqual(hashlib.sha256(weights.adapted).hexdigest(),
-                         '1a092700ccd784574b1f09ce43f3a2177894e01d0f607f8e70e7d408f412d4b9')
+                         '08c9cb51067653e6e93c33e360b6f3d7a4d127662637f77d647113654e35b0be')
         self.assertEqual(len(weights.filters), 72 * 513 * 4)
         self.assertEqual(weights.original, (SV1 / 'audio2score.dnni').read_bytes())
 

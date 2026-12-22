@@ -79,7 +79,7 @@ static LRESULT CALLBACK before_dispatch(int code, WPARAM removed, LPARAM message
     return CallNextHookEx(NULL, code, removed, message);
 }
 
-const char *install_dialog(const SvPluginContext *ctx, Analyze worker) {
+const char *install_dialog(const SvPluginContext *ctx, Worker worker) {
     engine = ctx->host_base;
     if (ctx->ui_thread_id != GetCurrentThreadId() || !sv_flat_strings_ready() ||
         sv_host_base() != engine || !matches_build() || !prepare_worker(engine, worker))

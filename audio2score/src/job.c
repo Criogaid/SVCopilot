@@ -34,7 +34,16 @@ typedef void (*AppendTrack)(void *, uint8_t **, int, bool);
 typedef void (*NativeSubmit)(Confirmation *, Settings *);
 
 static uintptr_t engine;
+static Decode decode_clip;
 static void *task_methods[5];
+static void *retry_methods[5];
+
+void request_native_retry(AnalysisTask *task) {
+    // A worker can fail while other windows are still running. Mark only this
+    // task and let later windows finish natively. Both tables live until exit.
+    InterlockedCompareExchangePointer((void *volatile *)&task->methods,
+                                      retry_methods + 1, task_methods + 1);
+}
 
 static bool multithreaded(void) {
     // Read the same AudioAnalysis property as the menu (default enabled).
@@ -141,14 +150,25 @@ static bool save_completed_group(const Selection *selection, int added_at) {
     return false;
 }
 
+static bool start_clip(Selection *selection, uint8_t *clip, bool native);
 static bool start_next(Selection *selection);
 
 static void finish_clip(Completion *completion, Analysis *analysis, AnalysisTask *task) {
     Selection *selection = completion->selection;
-    if (!analysis || !task || task->methods != task_methods + 1 ||
-        selection->document != sv_flat_document() || selection->project != sv_flat_project()) return;
+    if (!analysis || !task || selection->document != sv_flat_document() ||
+        selection->project != sv_flat_project()) return;
     Notes notes = {0};
-    decode_upgrade(engine, task, &notes, analysis);
+    if ((uintptr_t)task->methods == engine + 0xb11a60) {
+        ((Decode)(engine + 0x4ce3b0))(task, &notes, analysis);
+    } else if (task->methods != task_methods + 1 && task->methods != retry_methods + 1) {
+        return;
+    } else if (task->methods == retry_methods + 1 || !decode_clip(task, &notes, analysis)) {
+        // A mixed clip cannot be decoded by either lyric model. Retry the original
+        // audio once before opening an undo record or writing any notes.
+        ((ReleaseNotes)(engine + 0x1a9d0))(&notes);
+        if (!start_clip(selection, completion->clip, true)) start_next(selection);
+        return;
+    }
     if (!selection->started) {
         selection->started = true;
         void **methods = *(void ***)selection->project;
@@ -185,29 +205,32 @@ static AnalysisTask *make_task(void *clip, const Settings *settings) {
         ((Destroy)task->methods[0])(task, 1);
         return NULL;
     }
-    // This task is still private. Its RTTI, run, finish and destructor stay native.
-    task->methods = task_methods + 1;
     return task;
+}
+
+static bool start_clip(Selection *selection, uint8_t *clip, bool native) {
+    if (!clip[65]) return false;
+    AnalysisTask *task = make_task(clip, &selection->settings);
+    if (!task) return false;
+    if (!native) task->methods = task_methods + 1;
+    Shared job = {0};
+    ((CreateJob)(engine + 0x18860))(&job, &task, multithreaded());
+    // StartJob consumes the std::function, including our initial inline reference.
+    typedef struct { Completion callback; void *padding[4]; Completion *target; } Function;
+    Function fn = {
+        .callback = {completion_methods, selection, clip}, .target = &fn.callback
+    };
+    _Static_assert(offsetof(Function, target) == 56, "Flat job completion");
+    InterlockedIncrement(&selection->owners);
+    ((StartJob)(engine + 0x18970))(job.object, &fn);
+    ((Release)(engine + 0x14bf0))(job.control);
+    return true;
 }
 
 static bool start_next(Selection *selection) {
     while (selection->next < selection->count) {
         uint8_t *clip = selection->clips[selection->next++];
-        if (!clip[65]) continue;
-        AnalysisTask *task = make_task(clip, &selection->settings);
-        if (!task) continue;
-        Shared job = {0};
-        ((CreateJob)(engine + 0x18860))(&job, &task, multithreaded());
-        // StartJob consumes the std::function, including our initial inline reference.
-        typedef struct { Completion callback; void *padding[4]; Completion *target; } Function;
-        Function fn = {
-            .callback = {completion_methods, selection, clip}, .target = &fn.callback
-        };
-        _Static_assert(offsetof(Function, target) == 56, "Flat job completion");
-        InterlockedIncrement(&selection->owners);
-        ((StartJob)(engine + 0x18970))(job.object, &fn);
-        ((Release)(engine + 0x14bf0))(job.control);
-        return true;
+        if (start_clip(selection, clip, false)) return true;
     }
     return false;
 }
@@ -235,13 +258,15 @@ void submit_selection(Confirmation *confirmation, Settings *settings) {
     if (!submitted) ((NativeSubmit)(engine + 0x3e9e00))(confirmation, settings);
 }
 
-bool prepare_worker(uintptr_t base, Analyze worker) {
+bool prepare_worker(uintptr_t base, Worker worker) {
     void **original = (void **)(base + 0xb11a60);
     if ((uintptr_t)original[0] != base + 0x71e50 || (uintptr_t)original[1] != base + 0x4d4560 ||
         (uintptr_t)original[2] != base + 0x4c8ed0 || (uintptr_t)original[3] != base + 0x6dd30)
         return false;
     engine = base;
+    decode_clip = worker.decode;
     memcpy(task_methods, original - 1, sizeof(task_methods));
-    task_methods[3] = (void *)worker;
+    memcpy(retry_methods, original - 1, sizeof(retry_methods));
+    task_methods[3] = (void *)worker.analyze;
     return true;
 }

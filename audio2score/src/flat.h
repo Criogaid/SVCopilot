@@ -29,11 +29,13 @@ typedef struct {
     void *registry;
 } Model;
 
+typedef struct { const char **items; int capacity, count; } Phones;
+
 typedef struct {
     int32_t voiced;
     double midi, duration;
     int32_t frames;
-    void *phones[2];
+    Phones phones;
     const char *text;
 } Segment;
 typedef struct { Segment *data; int capacity, count; } Notes;
@@ -78,8 +80,9 @@ bool verified_engine(uintptr_t base);
 bool valid_analysis(const Analysis *analysis, int frames, int languages);
 
 const char *predict(uintptr_t base, const Model *model, const float *pcm,
-                    const FilterBank bank, Analysis *analysis);
+                    const FilterBank bank, Analysis *analysis, bool lyrics);
 
 void decode_upgrade(uintptr_t base, AnalysisTask *task, Notes *notes, Analysis *analysis);
+bool recognize_lyrics(uintptr_t base, const Model *model, AnalysisTask *task, Notes *notes, Analysis *analysis);
 
 #endif

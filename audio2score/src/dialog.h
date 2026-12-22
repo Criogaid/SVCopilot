@@ -17,7 +17,9 @@ typedef struct { void **methods; void *document; PointerArray *selection; } Conf
 _Static_assert(sizeof(Settings) == 48 && offsetof(Settings, language) == 40, "Flat audio settings");
 _Static_assert(sizeof(PointerArray) == 16 && sizeof(Confirmation) == 24, "Flat selection callback");
 
-const char *install_dialog(const SvPluginContext *ctx, Analyze worker);
+typedef struct { Analyze analyze; Decode decode; } Worker;
+
+const char *install_dialog(const SvPluginContext *ctx, Worker worker);
 bool observe_dialog(void **callback);
 
 #endif

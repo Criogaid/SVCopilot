@@ -74,8 +74,33 @@ static void add(float *dest, const float *source) {
     for (int j = 0; j < 256; j++) dest[j] += source[j];
 }
 
+// The shared 256 values per frame feed both segmentation and phoneme prediction.
+// Flat stitches these rows along with the gates, dropping window context once.
+static bool lyric_features(void **root, Batch *features, Batch *languages, Analysis *a, int frames) {
+    if (a->embeddings.last - a->embeddings.first != frames) return false;
+    layer(root[24], languages, features);
+    if (!shape(languages, frames, 5)) return false;
+    for (int i = 0; i < frames; i++) {
+        const FloatRow *row = &a->embeddings.first[i];
+        if (row->last - row->first != 256) return false;
+        Vector *v = languages->rows[i];
+        ((Transform)v->methods[23])(v, v);
+        for (int j = 0; j < 5; j++)
+            if (!isfinite(v->data[j])) return false;
+        for (int j = 0; j < 256; j++)
+            if (!isfinite(features->rows[i]->data[j])) return false;
+    }
+    // SV1's auto detector scores only its four supported languages. The fifth
+    // probability is Spanish, which has no dictionary in Flat.
+    for (int i = 0; i < frames; i++) {
+        memcpy(a->languages.first[i].first, languages->rows[i]->data, 4 * sizeof(float));
+        memcpy(a->embeddings.first[i].first, features->rows[i]->data, 256 * sizeof(float));
+    }
+    return true;
+}
+
 static bool forward(uintptr_t base, const Model *model, const float *pcm, const FilterBank bank,
-                    Analysis *a, Batch batches[8]) {
+                    Analysis *a, bool lyrics, Batch batches[9]) {
     Batch *input = &batches[0], *normalized = &batches[1], *full = &batches[2], *half = &batches[3];
     Batch *work = &batches[4], *left = &batches[5], *right = &batches[6], *out = &batches[7];
     int frames = a->left + a->length + a->right, pairs = frames / 2;
@@ -117,8 +142,6 @@ static bool forward(uintptr_t base, const Model *model, const float *pcm, const 
         add(full->rows[2*i]->data, residual);
         add(full->rows[2*i+1]->data, residual);
     }
-    // Language and phoneme tensors belong to the original decoder. The SV2 classifiers
-    // have different vocabularies, so only replace the three shared note predictions.
     for (int head = 0; head < 3; head++) {
         layer(root[21 + head], out, full);
         if (!shape(out, frames, 1)) return false;
@@ -129,7 +152,8 @@ static bool forward(uintptr_t base, const Model *model, const float *pcm, const 
             gates[head][i] = v->data[0];
         }
     }
-    // Commit a complete window only after every layer has succeeded.
+    // Once the last optional layer succeeds, all remaining writes are infallible.
+    if (lyrics && !lyric_features(root, full, &batches[8], a, frames)) return false;
     for (int h = 0; h < 3; h++) memcpy(a->gates[h].first, gates[h], frames * sizeof(float));
     for (int i = 0; i < frames; i++) a->pitch.first[i].first[2] = energies[i];
     return true;
@@ -142,7 +166,7 @@ static void release_batch(uintptr_t base, Batch *batch) {
 }
 
 const char *predict(uintptr_t base, const Model *model, const float *pcm,
-                    const FilterBank bank, Analysis *analysis) {
+                    const FilterBank bank, Analysis *analysis, bool lyrics) {
     int64_t frames = (int64_t)analysis->left + analysis->length + analysis->right;
     if (frames < 2 || frames > WINDOW_CAPACITY) return "Window length outside the Flat analysis range.";
     // Like the native analysis worker, keep the recurrent state local to one window.
@@ -150,8 +174,8 @@ const char *predict(uintptr_t base, const Model *model, const float *pcm,
     void **methods = model->root[0];
     ((Clone)methods[1])(model->root, &local.root, NULL);
     if (!local.root) return "Could not clone the Flat audio2score graph.";
-    Batch batches[8] = {0};
-    bool ok = forward(base, &local, pcm, bank, analysis, batches);
+    Batch batches[9] = {0};
+    bool ok = forward(base, &local, pcm, bank, analysis, lyrics, batches);
     for (size_t i = 0; i < sizeof(batches) / sizeof(*batches); i++) release_batch(base, &batches[i]);
     ((Destroy)methods[0])(local.root, 1);
     return ok ? NULL : "Unexpected activation shape or non-finite prediction in the SV2 trunk.";

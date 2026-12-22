@@ -44,12 +44,11 @@ static Byte *assemble(const Byte *original, const Byte *updated, Upgrade *upgrad
     Byte *graph = malloc(GRAPH_BYTES);
     if (!graph) return NULL;
     // Only verified files reach this point. The build generates the same layout as the probe.
-    memcpy(graph, original, PREFIX_BYTES);
-    Byte *dest = graph + PREFIX_BYTES;
+    Byte *dest = graph;
     for (size_t i = 0; i < sizeof(blocks) / sizeof(*blocks); i++) {
-        memcpy(dest, original + blocks[i].descriptor, 16);
-        memcpy(dest + 16, updated + blocks[i].payload, blocks[i].length);
-        dest += 16 + blocks[i].length;
+        const Byte *source = blocks[i].updated ? updated : original;
+        memcpy(dest, source + blocks[i].offset, blocks[i].length);
+        dest += blocks[i].length;
     }
     memcpy(upgrade->filters, updated + FILTER_OFFSET, sizeof(upgrade->filters));
     return graph;

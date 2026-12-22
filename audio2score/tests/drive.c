@@ -5,7 +5,7 @@
 #include "sv_flat.h"
 #include <stdio.h>
 
-static const char *start_test(int count, bool lyrics) {
+static const char *start_test(int count, bool lyrics, const char *language) {
     void **tracks;
     int n;
     if (!sv_flat_tracks(&tracks, &n) || count < 2 || count > 8 || n != count + 1)
@@ -25,7 +25,8 @@ static const char *start_test(int count, bool lyrics) {
     if (observe_dialog(outer)) return "Accepted an incomplete settings handler.";
     handler[21] = call;
     if (!observe_dialog(outer) || observe_dialog(outer)) return "Expected exactly one attachment.";
-    Settings settings = {60, 1000, 1.0 - 80.0 / 100, 0.6, 20, true, lyrics, sv_flat_from_utf8("japanese")};
+    Settings settings = {60, 1000, 1.0 - 80.0 / 100, 0.6, 20, true, lyrics,
+                         sv_flat_from_utf8(!strcmp(language, "auto") ? "" : language)};
     if (!settings.language) return "Could not allocate the language string.";
     ((void (*)(Confirmation *, Settings *))call->methods[2])(call, &settings);
     sv_flat_release(settings.language);
@@ -58,11 +59,12 @@ static void CALLBACK run_test(HWND window, UINT message, UINT_PTR timer, DWORD n
     if (!signal) return;
     unsigned long pid = 0;
     int count = 0, lyrics = 0;
-    int fields = fscanf(signal, "%lu %d %d", &pid, &count, &lyrics);
+    char language[16];
+    int fields = fscanf(signal, "%lu %d %d %15s", &pid, &count, &lyrics, language);
     fclose(signal);
-    if (fields != 3 || pid != GetCurrentProcessId()) return;
+    if (fields != 4 || pid != GetCurrentProcessId()) return;
     stage = WAIT_UNDO;
-    const char *error = start_test(count, lyrics != 0);
+    const char *error = start_test(count, lyrics != 0, language);
     if (error) {
         FILE *file = fopen("a2s-error", "w");
         if (file) {

@@ -57,7 +57,7 @@ static const char *run(uintptr_t base, float *pcm, int frames, const FilterBank 
     int languages = bank ? 5 : 4;
     const char *error = NULL;
     if (!valid_analysis(a, frames, languages)) error = "Unexpected audio2score output dimensions or pitch.";
-    if (!error && bank) error = predict(base, model, pcm, bank, a);
+    if (!error && bank) error = predict(base, model, pcm, bank, a, task.lyrics);
     if (!error) {
         Notes notes = {0};
         if (bank) decode_upgrade(base, &task, &notes, a);

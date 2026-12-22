@@ -68,7 +68,12 @@ return result
 '''
 
 
-def check(clips: list[Path], blank: bool, lyrics: bool) -> None:
+LANGUAGES = ('auto', 'japanese', 'mandarin', 'english', 'cantonese')
+
+
+def check(clips: list[Path], blank: bool, lyrics: bool, language: str = 'japanese') -> None:
+    if language not in LANGUAGES:
+        raise ValueError(f'提取语言必须是 {", ".join(LANGUAGES)} 中的一项')
     if not 2 <= len(clips) <= 8:
         raise ValueError('需要 2 到 8 段能提取出音符的人声')
     with private_workspace() as root:
@@ -97,7 +102,7 @@ return true
 '''})
             before = host.call_tool('sv_project_overview')['tracks']
             signal = root / 'start.tmp'
-            _ = signal.write_text(f"{info['pid']} {len(clips)} {int(lyrics)}", encoding='ascii')
+            _ = signal.write_text(f"{info['pid']} {len(clips)} {int(lyrics)} {language}", encoding='ascii')
             _ = signal.rename(root / 'a2s-start')
             deadline = time.monotonic() + 180
             expected = 1 + 2 * len(clips) - int(blank)
@@ -144,6 +149,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument('clips', type=Path, nargs='+')
     _ = parser.add_argument('--blank', action='store_true', help='验证空白首轨只复用一次')
-    _ = parser.add_argument('--lyrics', action='store_true', help='启用日语歌词识别')
+    _ = parser.add_argument('--lyrics', action='store_true', help='启用歌词识别')
+    _ = parser.add_argument('--language', choices=LANGUAGES, default='japanese', help='提取语言，默认日语')
     options = parser.parse_args()
-    check([clip.resolve(strict=True) for clip in options.clips], options.blank, options.lyrics)
+    check([clip.resolve(strict=True) for clip in options.clips], options.blank, options.lyrics, options.language)
