@@ -58,7 +58,7 @@ Read the project open in Synthesizer V: its file name and, for each track, the n
 
 ## `sv_check_project`
 
-**新增：曲线用法检查**（都是 `warning`，要求说出演唱上的理由，不是要求自动撤回）：
+**新增：曲线用法检查**（都是 `warning`）：
 
 | code | 触发条件 |
 |---|---|
@@ -71,12 +71,12 @@ Read the project open in Synthesizer V: its file name and, for each track, the n
 
 原文：
 
-Check the open project against the tuning guide's self-check list and return findings (severity warning or info). Warnings: missing or unverified audio files, groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the group or its track. Infos: several phrases in one group (with the notes they break after), notes in a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, pitchDelta use. Read-only.
+Check the open project against a built-in list and return findings (severity warning or info). Warnings: missing or unverified audio files, groups whose ranges overlap, notes outside their group's range (not sung), a range left at beat 0, and groups that set their own vocal modes but still inherit the track's, and groups with notes but no singer on the group or its track. Infos: several phrases in one group (with the notes they break after), notes in a track's main group, unequal or off-step vocal-mode values, more than 3 modes, non-zero pan, default group names, pitchDelta use. Read-only.
 
 
 ## `sv_eval`
 
-**新增：`file`。** 与 `source` 二选一：绝对路径下的 UTF-8 Lua 文件（必须是合法 UTF-8，开头的 BOM 会去掉，最大 16 MiB，不能含 NUL）。可与 `args` 同用，让技能脚本不必先读进上下文再整段粘贴。服务端在宿主外读文件，脚本的报错位置仍以 `source:行号` 显示。
+**新增：`file`。** 与 `source` 二选一：绝对路径下的 UTF-8 Lua 文件（必须是合法 UTF-8，开头的 BOM 会去掉，最大 16 MiB，不能含 NUL）。可与 `args` 同用，让脚本不必先读进上下文再整段粘贴。服务端在宿主外读文件，脚本的报错位置仍以 `source:行号` 显示。
 
 **新增：报错提示。** 过滤开启时，脚本调用了不存在或被隐藏的方法（“attempt to call a nil value (method 'X')”），报错后面会附上白名单里名字相近的方法，最多 5 个；没有相近的就提示查看 `docs/sv-lua-api.md`。提示只从开放的方法里挑。
 

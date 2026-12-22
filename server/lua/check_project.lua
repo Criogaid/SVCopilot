@@ -1,7 +1,7 @@
--- 工具 sv_check_project：只读，按 docs/sv-tuning-guide.md 的自检清单检查工程。
+-- 工具 sv_check_project：只读，按本文件的清单检查工程。
 -- DLL 用 modeGroups、sungGroups、audioTracks 核对声线继承、歌手绑定和音频文件，随后删除这三个内部字段。
 local Q = SV.QUARTER
--- Steps seen in the reference projects (docs/sv-tuning-guide.md section 2): the author's 0/20/25/50/80/100/150
+-- Steps seen in the reference projects: the author's 0/20/25/50/80/100/150
 -- plus the community projects' 5/15/30/35/60/70.
 local MODE_STEPS = { [0] = true, [5] = true, [15] = true, [20] = true, [25] = true, [30] = true, [35] = true,
   [50] = true, [60] = true, [70] = true, [80] = true, [100] = true, [150] = true }
@@ -19,7 +19,7 @@ local function add(severity, code, trackIndex, trackName, groupIndex, groupName,
   return f
 end
 
--- 参数“味道”：机械或补救式的曲线用法。它们不一定错，出现时要能说出演唱上的理由（docs/vocal-performance.md）。
+-- 参数“味道”：机械或补救式的曲线用法。它们不一定错。
 local SHAPE_PARAMS = { "loudness", "tension", "breathiness", "voicing", "gender", "toneShift", "vibratoEnv", "pitchDelta" }
 local LOCKSTEP_PARAMS = { "loudness", "tension", "breathiness", "voicing", "gender", "toneShift" }
 local NOTEWISE_MIN_NOTES, NOTEWISE_RATIO = 8, 0.8
@@ -244,7 +244,7 @@ for ti = 1, project:getNumTracks() do
 end
 
 -- 没有别的轨同时在唱的组（独唱句）被压低：响度不是削波的修法，削波在导出或混音时处理。
--- 齐唱与和声按人数分配的负响度（docs/sv-tuning-guide.md）不报。
+-- 齐唱与和声按人数分配的负响度不报。
 for _, c in ipairs(soloCandidates) do
   local accompanied = false
   for _, span in ipairs(allSpans) do

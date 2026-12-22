@@ -25,8 +25,7 @@
 | `.pi/extensions/` | Pi 项目扩展：`sv-audio.ts` 让当前模型直接听本地音频片段，`sv-curve.ts` 收集手绘唱法草图。都不写工程。用法见 [docs/phrase-review.md](docs/phrase-review.md)。 |
 | `docs/sv-lua-api.md` | 面向 `sv_eval` 的官方 `SV.*` API 与坐标系速查；遇到新的宿主 API 实测约束时同步补充。 |
 | `docs/mcp-tools.md` | 接入方式（stdio 代理）、工具注解与各工具的完整行为说明；工具描述只保留要点，细节写在这里。 |
-| `docs/sv-tuning-guide.md` | 调教规则（分组、声线模式、组级参数、和声、发音）与自检清单，依据本地 `reference/`（不入库）中的参考工程统计。 |
-| `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）与 `skills/sv2-host-upgrade/`（宿主升级适配技能）。本地 `.pi/mcp.json` 不入库。 |
+| `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）、`skills/sv2-host-upgrade/`（宿主升级适配步骤）与 `skills/*/scripts/`（建谱、采集、编辑和测量脚本）。本地 `.pi/mcp.json` 不入库。 |
 
 ## 3. 原生 C 与宿主互操作规范
 
@@ -38,9 +37,7 @@
 
 ## 4. `sv_eval` 脚本编写规范
 
-For vocal performance design or expressive edits, follow [Vocal Performance](docs/vocal-performance.md) before choosing SV controls. Work at phrase scale even for a single syllable. A request to discuss an interpretation stops at the proposed performance.
-
-编写发往 `sv_eval` 的 Lua 脚本时遵循 `docs/sv-lua-api.md`；涉及调教手法（分组、声线、参数、和声、发音）时遵循 `docs/sv-tuning-guide.md`：
+编写发往 `sv_eval` 的 Lua 脚本时遵循 `docs/sv-lua-api.md`：
 - 严格区分 **group-local 坐标**与 `NoteGroupReference:getTimeOffset()` / `getPitchOffset()`；Lua 索引均为 1-based。
 - 不要对轨道自带的 `main` 组调用 `addNote`；新建 `NoteGroup`、加入工程库并通过 `NoteGroupReference` 挂到轨道。
 - 修改工程前调用一次 `SV:getProject():newUndoRecord()`，保证单次操作对应一步撤销。
@@ -48,11 +45,6 @@ For vocal performance design or expressive edits, follow [Vocal Performance](doc
 - 耗时计算放在宿主外完成，保持“一次读 → 外部算 → 一次写”。宿主与外部工具之间用 `SVMCP.writeJson` / `SVMCP.readJson` 交换 JSON 数据文件，不要由外部脚本生成 Lua 源码。
 - 按名字定位轨道与组（`SVMCP.track` / `SVMCP.group`），编辑循环前先用 `SVMCP.refs` 收集引用，不要依赖跨编辑的 `getTrack(i)` / `getGroupReference(i)` 下标。
 - 工程的唯一写入路径是宿主内 `sv_eval` 修改 + `sv_save_project` 保存；不要离线手写 `.svp` JSON。
-- **调音禁区**：
-  - 削波和导出电平不是演唱问题。不为防削波或“留余量”调低 Loudness 曲线、组级 `paramLoudness` 或轨道增益；导出触顶只报告，交给混音。
-  - 默认不改。每处改动先写一句“听到的问题 → 歌手做了什么 → 期望听到的变化”，写不出就不改；已经唱到位的地方保留。
-  - 学到的手法不是待用清单。先说出这一句听到的症状再选手法；把同一手法用到别的乐句前，逐句说明各自的理由。
-  - 每轮只做一个能听出来的改动。改完运行 `sv_check_project`，曲线用法警告（`loudness_lowered`、`notewise_points`、`repeated_shape`、`params_in_lockstep`）要么给出演唱理由，要么撤回。
 
 ## 5. 构建、测试与实机纪律
 

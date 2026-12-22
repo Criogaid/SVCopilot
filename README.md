@@ -8,7 +8,7 @@
 |---|---|
 | `sv_host_info` | 只读，返回宿主进程 PID、UI 线程 ID、路径、版本、基址、窗口状态和工程文件名、未保存标记 |
 | `sv_project_overview` | 只读，返回当前工程文件名、各轨道名称、显示顺序、分组数、音符数及音频轨的实际路径和文件是否存在 |
-| `sv_check_project` | 只读，按 `docs/sv-tuning-guide.md` 的自检清单检查工程，返回 warning / info 级发现（块重叠、音符落在块外、块从第 0 拍开始、设了组级声线却仍继承、有音符却没有歌手、音频文件缺失或无法核实等；一组多句时给出断句位置） |
+| `sv_check_project` | 只读，按内置清单检查工程，返回 warning / info 级发现（块重叠、音符落在块外、块从第 0 拍开始、设了组级声线却仍继承、有音符却没有歌手、音频文件缺失或无法核实等；一组多句时给出断句位置） |
 | `sv_eval` | 在宿主 UI 线程执行官方 `SV.*` Lua 脚本，返回值自动编码为 JSON。脚本只看得到调音相关的方法，混音台增益/声像/效果器、播放控制、视图导航、对话框与剪贴板被隐藏（见 `server/README.md`）。可用 `file`（绝对路径的 UTF-8 `.lua` 文件）代替 `source`，可选的 `args` 对象在脚本里是 `SVMCP.args`，同一份脚本换参数即可复用。调用了不存在或被隐藏的方法时，报错附上名字相近的可用方法。脚本内另有 `SVMCP` 辅助函数：JSON 文件读写、按名字找轨道/组、读写声线继承、按工程零点对齐的计算音高采样 `pitchFrames`、时间换算（见 `docs/sv-lua-api.md`） |
 | `sv_list_singers` | 只读，列出本机已安装的歌手声库（含每个声库支持的声线模式名 `vocalModes`）以及当前工程各轨道绑定的声库。`catalog` 为 `ready` 表示列表可读且至少有一个声库就绪：宿主刚启动的几秒内可能是 `scanning`/`busy`/`empty`，此时重试；`notReady` 为因数据库未就绪而暂未列出的声库数，大于 0 时要找的歌手可能稍后才出现 |
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
@@ -50,9 +50,9 @@
 - 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用；有多个宿主时加 `--pid`。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
 - 运行离线检查用 `python -X utf8 -m unittest discover -s tools/tests`。
 
-## 按乐句核对调音
+## 按乐句核对导出
 
-先写清这句想表达什么、哪些声部要变、哪些要保留。用同一版的两次导出估计波动，再与变体逐轨比较。已有渲染和音素表时，核验与出图都可以离线完成。
+用同一版的两次导出估计波动，再与变体逐轨比较。已有渲染和音素表时，核验与出图都可以离线完成。
 
 ```powershell
 python -X utf8 -m tools.phrase_capture groups.json phones.json
@@ -61,16 +61,6 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 ```
 
 第一行只在需要新音素表时连接宿主。后两行可任选其一。输入格式、状态与声部对齐示例见[乐句核验](docs/phrase-review.md)。
-
-
-### 调音与听审资料
-
-- [按症状诊断](docs/vocal-diagnosis.md)涵盖咬字、情绪、颤音、拆轨接缝和参考演唱对齐。只点评录音时用[只读听审技能](.agents/skills/sv2-phrase-critique/SKILL.md)。
-- [SynthVCopilot 对照](docs/synthvcopilot.md)列出已吸收的方法和仍缺少的功能。[音频模型记录](docs/audio-models.md)保留 Carbon 对照结果与后续测试设计。
-
-### 按日语歌曲任务选技能
-
-从[技能和方法索引](docs/sv2-methods.md)按实际问题进入。可从 UST 开始核对歌词与拍位，用星尘、AVER 的日语分唱示例建谱，或从现有工程检查促音、尾颤、声部交接和混音。只听现有录音时直接用[乐句听审](.agents/skills/sv2-phrase-critique/SKILL.md)。
 
 ## 目录结构
 
@@ -82,8 +72,7 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 | [tools/phrase_capture.py](tools/phrase_capture.py)、[tools/phrase_review.py](tools/phrase_review.py) | 音素采集、分轨核验与乐句图 |
 | [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
-| [docs/sv-tuning-guide.md](docs/sv-tuning-guide.md) | 从参考工程统计出的 SV2 调教规则与自检清单 |
-| [.agents/skills/](.agents/skills) | [日语歌曲制作和听审](docs/sv2-methods.md)、[宿主升级适配](.agents/skills/sv2-host-upgrade/SKILL.md) |
+| [.agents/skills/](.agents/skills) | 建谱、采集、编辑和测量脚本，以及[宿主升级适配](.agents/skills/sv2-host-upgrade/SKILL.md) |
 | [COMPLIANCE.md](COMPLIANCE.md) | 互操作与合规说明 |
 
 历史版本归档分支：
