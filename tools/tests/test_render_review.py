@@ -9,8 +9,6 @@ import wave
 from functools import cached_property
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-render-review/scripts/blind_pack.py"
-
 
 class BlindPackTests(unittest.TestCase):
     @cached_property
@@ -44,7 +42,8 @@ class BlindPackTests(unittest.TestCase):
                 sys.executable,
                 "-X",
                 "utf8",
-                SCRIPT,
+                "-m",
+                "tools.blind_pack",
                 self.a,
                 second or self.b,
                 self.output,

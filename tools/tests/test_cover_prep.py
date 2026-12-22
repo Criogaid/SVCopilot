@@ -6,7 +6,6 @@ import unittest
 from functools import cached_property
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-cover-prep/scripts/cover_prep.py"
 UST = """[#SETTING]
 Tempo=120
 Tracks=1
@@ -48,7 +47,8 @@ class CoverPrepTests(unittest.TestCase):
             sys.executable,
             "-X",
             "utf8",
-            str(SCRIPT),
+            "-m",
+            "tools.cover_prep",
             str(source),
             str(output or self.output),
             "--encoding",
@@ -132,7 +132,7 @@ class CoverPrepTests(unittest.TestCase):
 
     def slice_score(self, expected, *ranges):
         target = self.root / "phrases.json"
-        command = [sys.executable, "-X", "utf8", str(SCRIPT.with_name("slice_ust.py")), str(self.output), str(target)]
+        command = [sys.executable, "-X", "utf8", "-m", "tools.slice_ust", str(self.output), str(target)]
         for name, first, last in ranges:
             command.extend(["--phrase", name, str(first), str(last)])
         result = subprocess.run(command, check=False, capture_output=True, encoding="utf8")

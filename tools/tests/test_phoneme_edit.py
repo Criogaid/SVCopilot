@@ -7,8 +7,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-phoneme-edit/scripts/boundary.py"
-
 
 class BoundaryTests(unittest.TestCase):
     def invoke(self, *, note_end: float = 0.5, index: int = 1):
@@ -64,9 +62,10 @@ class BoundaryTests(unittest.TestCase):
                 sys.executable,
                 "-X",
                 "utf8",
-                str(SCRIPT),
-                "g.json",
-                "p.json",
+                "-m",
+                "tools.boundary",
+                root / "g.json",
+                root / "p.json",
                 "--track",
                 "主旋律",
                 "--group",
@@ -74,7 +73,6 @@ class BoundaryTests(unittest.TestCase):
                 "--note",
                 str(index),
             ],
-            cwd=root,
             check=False,
             capture_output=True,
             encoding="utf-8",

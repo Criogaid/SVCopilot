@@ -1,33 +1,26 @@
-"""Offline checks for the pitch editing skill, using only synthetic captures."""
+"""Offline checks for pitch editing using only synthetic captures."""
 
 import copy
-import importlib.util
 import json
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / ".agents/skills/sv2-pitch-editing"
-SCRIPT = SKILL / "scripts/pitch.py"
-SPEC = importlib.util.spec_from_file_location("pitch", SCRIPT)
-if SPEC is None or SPEC.loader is None:
-    raise ImportError(f"Cannot load {SCRIPT}")
-pitch = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(pitch)
+from tools import pitch
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures/pitch"
 
 
 def fixture(name):
-    return json.loads((SKILL / "fixtures" / (name + ".json")).read_text(encoding="utf-8"))
+    return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
 
 
 class PitchEditingTests(unittest.TestCase):
     def cli(self, action, *names, options=()):
-        paths = [SKILL / "fixtures" / (name + ".json") for name in names]
-        return json.loads(
-            subprocess.check_output([sys.executable, "-X", "utf8", SCRIPT, action, *paths, *options], cwd=ROOT)
-        )
+        paths = [FIXTURES / f"{name}.json" for name in names]
+        command = [sys.executable, "-X", "utf8", "-m", "tools.pitch", action, *paths, *options]
+        return json.loads(subprocess.check_output(command))
 
     def test_normal_vs_pitch_retake_with_shifted_frame_origin(self):
         target, neighbor = self.cli("compare", "normal", "retake")
@@ -159,7 +152,9 @@ class PitchEditingTests(unittest.TestCase):
         window["f0"] = [60 - t / 2 for t in window["seconds"]]
         result = pitch.vibrato(window)
         self.assertIsNone(result["hz"])
-        self.assertAlmostEqual(result["drift_cents_s"], -50)
+        drift = result["drift_cents_s"]
+        assert isinstance(drift, (int, float))
+        self.assertAlmostEqual(drift, -50)
 
     def test_missing_clock_or_pitch_cannot_be_fitted(self):
         for field, value in [("seconds", None), ("seconds", 0), ("seconds", 1), ("f0", 0)]:

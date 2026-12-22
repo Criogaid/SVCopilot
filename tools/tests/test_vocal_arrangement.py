@@ -8,7 +8,7 @@ import unittest
 from functools import cached_property
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[2] / ".agents/skills/sv2-vocal-arrangement"
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples/arrange.json"
 
 
 class ArrangementTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class ArrangementTests(unittest.TestCase):
 
     @cached_property
     def doc(self):
-        return json.loads((SKILL / "references/example.json").read_text(encoding="utf-8"))
+        return json.loads(EXAMPLE.read_text(encoding="utf-8"))
 
     @property
     def parts(self):
@@ -37,7 +37,7 @@ class ArrangementTests(unittest.TestCase):
         score.write_text(json.dumps(self.doc), encoding="utf-8")
         existed = self.plan.exists()
         result = subprocess.run(
-            [sys.executable, "-X", "utf8", SKILL / "scripts/arrange.py", score, self.plan],
+            [sys.executable, "-X", "utf8", "-m", "tools.arrange", score, self.plan],
             check=False,
             capture_output=True,
             encoding="utf-8",

@@ -1,24 +1,13 @@
-"""用新开的专用宿主和示例计划验收技能脚本。需要星尘和 AVER AI 2，拒绝复用已有宿主。"""
+"""用新开的专用宿主和示例计划验收工具脚本。需要星尘和 AVER AI 2，拒绝复用已有宿主。"""
 
-import importlib.util
 import wave
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[2]
-SKILLS = ROOT / ".agents/skills"
-BUILD = SKILLS / "sv2-project-build/scripts"
-spec = importlib.util.spec_from_file_location("sv2_project", BUILD / "project.py")
-assert spec is not None and spec.loader is not None
-project = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(project)
+from tools import project
 from tools.host_session import ToolError, call_tool
-
-
-def run_script(skill: str, script: str, args: dict[str, object]):
-    path = SKILLS / skill / "scripts" / script
-    return call_tool("sv_eval", {"source": path.read_text("utf-8"), "args": args})
+from tools.phrase_review import read
 
 
 def wait():
@@ -27,7 +16,7 @@ def wait():
 
 
 def notes(args):
-    return run_script("sv2-project-edit", "notes.lua", args)
+    return project.lua("notes.lua", args)
 
 
 def refusal(operation, reason: str):
@@ -153,7 +142,7 @@ return {trackIndex=ti, groupIndex=gi}
 
 def check_expression():
     def edit(request):
-        return run_script("sv2-expression", "expression.lua", request)
+        return project.lua("expression.lua", request)
 
     voice = {"track": "Reply", "group": "Answer", "field": "paramLoudness", "value": -3}
     preview = edit(voice)
@@ -199,9 +188,23 @@ assert(curve:getInterpolationMethod() == "linear" and #curve:getAllPoints() == 0
     print("checked voice, linear window, threshold and stale curve", measure)
 
 
+def check_group_and_curve():
+    group = project.lua("add_group.lua", {
+        "track": "Reply", "name": "Coda",
+        "notes": [{"start": 6.0, "end": 6.5, "pitch": 62, "lyrics": "あ"}],
+    })
+    assert group["track"] == "Reply" and group["group"] == "Coda" and group["notes"] == 1, group
+    target = {"track": "Reply", "group": "Coda", "param": "loudness"}
+    written = project.lua("write_curve.lua", {**target, "points": [[6.0, -3], [6.4, 0]]})
+    assert written["points"] == 2 and written["interpolation"] == "linear", written
+    cleared = project.lua("write_curve.lua", {**target, "points": []})
+    assert cleared["replaced"] == 2 and cleared["points"] == 0, cleared
+    print("checked group creation and curve replacement")
+
+
 def check_bake(folder, source):
     def bake(request):
-        return run_script("sv2-pitch-bake", "bake.lua", request)
+        return project.lua("bake.lua", request)
 
     transfer = folder / "transfer.svp"
     call_tool("sv_save_project", {"path": str(transfer)})
@@ -251,12 +254,13 @@ def check_capture(folder: Path, source: Path):
     groups = folder / "groups.json"
     phones = folder / "phones.json"
     result = project.capture(source, groups, ["Reply"], phones)
+    assert isinstance(result["phones"], dict)
     assert result["notes"] == result["phones"]["notes"] == 3
-    snapshot = project.read(groups)
+    snapshot = read(groups)
     assert [m["bpm"] for m in snapshot["tempo"]] == [121, 114]
     (group,) = snapshot["groups"]
     assert group["name"] == "Answer"
-    timing = project.read(phones)["Answer"]
+    timing = read(phones)["Answer"]
     for n, t in zip(group["notes"], timing, strict=True):
         assert n["startSeconds"] == t["scoreStart"] and n["endSeconds"] == t["scoreEnd"]
     assert timing[1]["phonemes"][0]["symbol"] == "ts"
@@ -267,7 +271,7 @@ def check_capture(folder: Path, source: Path):
 
 
 def main(folder: Path):
-    example = project.read(BUILD / "example.json")
+    example = read(Path(__file__).resolve().parents[1] / "examples/project.json")
     # Exercise the optional Mandarin branch alongside the default Japanese reply.
     example["tracks"][0]["language"] = "mandarin"
     for note, lyric in zip(example["tracks"][0]["groups"][0]["notes"], "家花开了", strict=True):
@@ -287,13 +291,14 @@ def main(folder: Path):
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
         wait()
         check_expression()
+        check_group_and_curve()
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
         wait()
         check_bake(folder, baseline)
         assert sha256(baseline.read_bytes()).digest() == digest
-        print("skill host checks passed, source unchanged")
+        print("tool host checks passed, source unchanged")
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory(prefix="sv2-skill-") as temporary:
+    with TemporaryDirectory(prefix="sv2-tools-") as temporary:
         main(Path(temporary).resolve())
