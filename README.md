@@ -63,6 +63,11 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 第一行只在需要新音素表时连接宿主。后两行可任选其一。输入格式、状态与声部对齐示例见[乐句核验](docs/phrase-review.md)。
 
 
+### 调音与听审资料
+
+- [按症状诊断](docs/vocal-diagnosis.md)涵盖咬字、情绪、颤音、拆轨接缝和参考演唱对齐。只点评录音时用[只读听审技能](.agents/skills/sv2-phrase-critique/SKILL.md)。
+- [SynthVCopilot 对照](docs/synthvcopilot.md)列出已吸收的方法和仍缺少的功能。[音频模型记录](docs/audio-models.md)保留 Carbon 对照结果与后续测试设计。
+
 ### 按日语歌曲任务选技能
 
 从[技能和方法索引](docs/sv2-methods.md)按实际问题进入。可从 UST 开始核对歌词与拍位，用星尘、AVER 的日语分唱示例建谱，或从现有工程检查促音、尾颤、声部交接和混音。只听现有录音时直接用[乐句听审](.agents/skills/sv2-phrase-critique/SKILL.md)。

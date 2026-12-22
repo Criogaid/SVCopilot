@@ -10,7 +10,7 @@ Use this reference when executing Lua inside Synthesizer V Studio 2 Pro through 
 - The script environment is torn down as soon as `sv_eval` returns. Do not use `SV:setTimeout` or `*Async` callbacks.
 - Before modifying the project, call `SV:getProject():newUndoRecord()` once so the entire edit is one undo step.
 - Do not call `addNote` on a track's embedded `main` group (`ref:isMain() == true`); create a `NoteGroup`, add notes to it, register it via `project:addNoteGroup(group)`, and attach a `NoteGroupReference` to the track.
-- Keep heavy computation outside Lua: read data in one `sv_eval` call, compute externally, then verify expected state and write back in one `sv_eval` call.
+- See [写回前后如何核对](#写回前后如何核对). Keep heavy computation outside Lua: read data in one `sv_eval` call, compute externally, then verify expected state and write back in one `sv_eval` call.
 
 ## `SVMCP` Helpers (native, inside `sv_eval`)
 
@@ -204,3 +204,12 @@ for i, n in ipairs(notes) do
 end
 return out
 ```
+
+## 写回前后如何核对
+
+1. **读。** 保存工程标识、轨名、目标组 UUID、引用偏移和计划依赖的旧值。改音符时带上组内起点、时值、歌词与音高，改曲线时带上参数名、插值方式和影响目标区间的相邻点。检查同一组还有哪些引用，改组内容会影响这些引用。
+2. **算。** 在宿主外列出每项预期旧值和目标值。只保留有变化的字段，保留定位与核对依据。
+3. **核对再写。** 在同一次写回的 `sv_eval` 里先收集引用并核对整批目标。任一目标不唯一、被移动、依赖值已变或会波及保护轨，就在首笔写入前停下，报告冲突并重新读取。不能边核对边改。确有改动才调用一次 `newUndoRecord()`，再写入。
+4. **回读。** 客户端超时或脚本中途报错时，先确认原请求已结束，再核对同一工程的实际状态。全部达到目标就不重放；全为旧值时查明失败原因，重新核对后才重试；部分写入或出现第三种值时停止，列明差异，避免覆盖其他编辑。无法确认时保留未知状态。一步撤销不保证报错时自动回滚。
+
+例如计划同时修改两句的张力，第二句已被手动调整，即使第一句仍符合预期也先不动。若重连后两句都已达到目标，继续核验分轨即可。
