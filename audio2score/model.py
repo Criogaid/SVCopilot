@@ -1,4 +1,4 @@
-"""把本机两份模型的记录位置编入验证版和正式版共用的布局。"""
+"""用本机两份原模型构建 Flat 私有模型和加载校验信息。"""
 
 import hashlib
 import struct
@@ -12,6 +12,7 @@ ENGINE_SHA256 = '89878abd2417f9149c9f9a898caa381bb268c38b7b96c74627a884dc0fea561
 SV1_SHA256 = 'cf6a0f44b600e3c8cc774d942113109d25dd9d8fcfa45dcf34308e3197cee19a'
 SV2_SHA256 = 'f298161222f706f8996980f0afa7c2f2e6f0bbc71e7e4f339923e669764fa811'
 HEADER = struct.Struct('<16sI')
+LANGUAGES = ('japanese', 'mandarin', 'english', 'cantonese')
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class Weights:
     original: bytes
     adapted: bytes
     filters: bytes
+    rules: tuple[tuple[int, bool, bool], ...]
 
 
 def checked_file(path: Path, digest: str) -> bytes:
@@ -26,19 +28,6 @@ def checked_file(path: Path, digest: str) -> bytes:
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f'文件版本未验证，请使用 SV1 Flat 1.11.0b1 和 SV2 Pro 2.3.1 的原始文件。{path}')
     return data
-
-
-@dataclass(frozen=True)
-class Block:
-    updated: bool
-    offset: int
-    length: int
-
-
-@dataclass(frozen=True)
-class Layout:
-    blocks: list[Block]
-    filters: int
 
 
 def record_ranges(data: bytes) -> list[tuple[int, int]]:
@@ -54,82 +43,106 @@ def record_ranges(data: bytes) -> list[tuple[int, int]]:
     return records
 
 
-def _phone_rows(offset: int, count: int, width: int) -> list[Block]:
-    # Both models use the same 98 phones. Flat expects the note-advance
-    # token immediately after them. SV2 inserts nine Spanish phones first.
-    rows: list[Block] = []
-    for i in range(count):
-        start = offset + i * 108 * width
-        rows.append(Block(True, start, 98 * width))
-        rows.append(Block(True, start + 107 * width, width))
-    return rows
+@dataclass(frozen=True)
+class Vocabulary:
+    name: str
+    symbols: tuple[str, ...]
+    categories: tuple[str, ...]
+    shared: tuple[str, ...]
 
 
-def layout(original: bytes, updated: bytes) -> Layout:
+def vocabulary(data: bytes, record: tuple[int, int]) -> Vocabulary:
+    # The file hashes are pinned before reading its length-prefixed UTF-8 fields.
+    offset = record[0] + HEADER.size
+
+    def integer() -> int:
+        nonlocal offset
+        size = int.from_bytes(data[offset:offset + 4], 'little')
+        offset += 4
+        return size
+
+    def string() -> str:
+        nonlocal offset
+        size = integer()
+        value = data[offset:offset + size].decode('utf-8')
+        offset += size
+        return value
+
+    def strings() -> tuple[str, ...]:
+        return tuple(string() for _ in range(integer()))
+
+    return Vocabulary(string(), strings(), strings(), strings())
+
+
+def phone_rules(original: bytes, updated: bytes) -> tuple[tuple[int, bool, bool], ...]:
     old, new = record_ranges(original), record_ranges(updated)
-    # The old language table stays in the Flat graph. SV2 adds one language before
-    # normalization and three spectrum records before the shared network.
-    blocks = [Block(False, 0, old[9][0])]
-    pairs = zip(old[9:], new[10:16] + new[19:], strict=True)
-    for index, ((target, _), (source, end)) in enumerate(pairs, start=9):
-        data = source + HEADER.size
-        # Keep Flat's dimensions as well as its descriptor on the three
-        # narrowed records. All coefficients come from the pinned SV2 file.
-        if index == 216:  # 64 x 108 input embeddings
-            blocks.append(Block(False, target, HEADER.size + 8))
-            blocks.extend(_phone_rows(data + 8, 64, 4))
-        elif index == 241:  # per-output scales, dimensions, then 256 int8 columns
-            blocks.append(Block(False, target, HEADER.size + 16))
-            blocks.extend(_phone_rows(data + 16, 1, 4))
-            blocks.append(Block(False, target + HEADER.size + 16 + 99 * 4, 8))
-            blocks.extend(_phone_rows(data + 16 + 108 * 4 + 8, 256, 1))
-        elif index == 242:  # output bias
-            blocks.append(Block(False, target, HEADER.size + 4))
-            blocks.extend(_phone_rows(data + 4, 1, 4))
-        else:
-            blocks.append(Block(False, target, 16))
-            blocks.append(Block(True, source + 16, end - source - 16))
+    flat = vocabulary(original, old[7])
+    full = vocabulary(updated, new[8])
+    if flat.symbols != full.symbols[:len(flat.symbols)] or len(full.symbols) != 107:
+        raise ValueError('两版模型的共享音素顺序不兼容')
+    masks = dict.fromkeys(full.symbols, 0)
+    for index, name in enumerate(LANGUAGES):
+        local = vocabulary(original, old[index + 3])
+        remote = vocabulary(updated, new[index + 3])
+        if local != remote or local.name.partition('-')[0] != name:
+            raise ValueError(f'{name} 的语言表或发音映射不匹配')
+        for phone in remote.shared:
+            if phone not in flat.symbols:
+                raise ValueError(f'原版语言表不支持音素 {phone}')
+            masks[phone] |= 1 << index
+    return tuple((masks[phone], category in ('vowel', 'diphthong', 'silence'),
+                  category in ('silence', 'breath'))
+                 for phone, category in zip(full.symbols, full.categories, strict=True))
+
+
+def load_weights() -> Weights:
+    original = checked_file(SV1 / 'audio2score.dnni', SV1_SHA256)
+    updated = checked_file(SV2 / 'audio2score.dnni', SV2_SHA256)
+    old, new = record_ranges(original), record_ranges(updated)
+    # Keep Flat's prefix and record descriptors. Take lengths and full payloads
+    # from SV2, skipping its extra language entry and spectrum records.
+    graph = bytearray(original[:old[9][0]])
+    for (target, _), (source, end) in zip(old[9:], new[10:16] + new[19:], strict=True):
+        graph.extend(original[target:target + 16])
+        graph.extend(updated[source + 16:end])
     if struct.unpack_from('<8I', updated, new[16][0] + HEADER.size) != (1, 1024, 240, 1024, 512, 512, 0, 0):
         raise ValueError('频谱参数与插件不匹配')
     start, end = new[18]
     matrix = start + HEADER.size
     if struct.unpack_from('<2I', updated, matrix) != (72, 513) or end - matrix != 8 + 72 * 513 * 4:
         raise ValueError('滤波矩阵必须为 72 行、513 列的单精度浮点数')
-    return Layout(blocks, matrix + 8)
+    return Weights(original, bytes(graph), updated[matrix + 8:end], phone_rules(original, updated))
 
 
-def load_weights() -> Weights:
-    original = checked_file(SV1 / 'audio2score.dnni', SV1_SHA256)
-    updated = checked_file(SV2 / 'audio2score.dnni', SV2_SHA256)
-    plan = layout(original, updated)
-    adapted = bytearray()
-    for block in plan.blocks:
-        source = updated if block.updated else original
-        adapted.extend(source[block.offset:block.offset + block.length])
-    return Weights(original, bytes(adapted), updated[plan.filters:plan.filters + 72 * 513 * 4])
-
-
-def write_header(destination: Path) -> None:
-    original = checked_file(SV1 / 'audio2score.dnni', SV1_SHA256)
-    updated = checked_file(SV2 / 'audio2score.dnni', SV2_SHA256)
-    plan = layout(original, updated)
-    size = sum(block.length for block in plan.blocks)
+def build_model(directory: Path) -> None:
+    weights = load_weights()
     engine = checked_file(SV1 / 'synthv-studio.mz', ENGINE_SHA256)
+    model = weights.adapted + weights.filters
     lines = [
-        f'enum {{ ENGINE_BYTES = {len(engine)} }};',
-        '// Generated by model.py. Contains only offsets, lengths and expected SHA-256 digests.',
-        f'enum {{ ORIGINAL_BYTES = {len(original)}, UPDATED_BYTES = {len(updated)},',
-        f'       GRAPH_BYTES = {size}, FILTER_OFFSET = {plan.filters} }};',
+        '// Generated by model.py. The filter bank immediately follows the graph.',
+        f'enum {{ ENGINE_BYTES = {len(engine)}, ORIGINAL_BYTES = {len(weights.original)},',
+        f'       GRAPH_BYTES = {len(weights.adapted)}, MODEL_BYTES = {len(model)} }};',
     ]
-    for name, digest in [('original', SV1_SHA256), ('updated', SV2_SHA256), ('engine', ENGINE_SHA256)]:
+    for name, digest in [('original', SV1_SHA256), ('model', hashlib.sha256(model).hexdigest()),
+                         ('engine', ENGINE_SHA256)]:
         values = ','.join(f'0x{byte:02x}' for byte in bytes.fromhex(digest))
         lines.append(f'static const unsigned char {name}_digest[32] = {{{values}}};')
-    lines.append('static const struct { unsigned updated, offset, length; } blocks[] = {')
-    lines.extend(f'    {{{int(b.updated)}, {b.offset}, {b.length}}},' for b in plan.blocks)
-    lines.append('};')
+    _ = (directory / 'audio2score_v2.dnni').write_bytes(model)
+    destination = directory / 'build' / 'model_layout.h'
     destination.parent.mkdir(exist_ok=True)
     _ = destination.write_text('\n'.join(lines) + '\n', encoding='ascii', newline='\n')
+    # Only classification flags are compiled into the plugin. The full 108
+    # embeddings, output weights and biases stay in the local model.
+    rules = [
+        '// Generated by model.py from the verified language and shared phone tables.',
+        'static const char *const languages[] = {' + ', '.join(f'"{name}"' for name in LANGUAGES) + '};',
+        'static const PhoneRule phones[] = {',
+    ]
+    rules.extend(f'    {{{mask}, {int(nucleus)}, {int(pause)}}},'
+                 for mask, nucleus, pause in weights.rules)
+    rules.append('};')
+    _ = (destination.parent / 'phone_layout.h').write_text('\n'.join(rules) + '\n', encoding='ascii', newline='\n')
 
 
 if __name__ == '__main__':
-    write_header(Path(__file__).parent / 'build' / 'model_layout.h')
+    build_model(Path(__file__).parent)

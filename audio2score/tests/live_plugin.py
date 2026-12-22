@@ -1,13 +1,14 @@
 """在隔离的 SV1 中同时提取多段人声，核对分轨、时间偏移和新版分析窗口。"""
 
 import argparse
+import hashlib
 import os
 import shutil
 import time
 from pathlib import Path
 from unittest.mock import patch
 
-from audio2score.model import SV1, SV1_SHA256, checked_file
+from audio2score.model import LANGUAGES, SV1, SV1_SHA256, checked_file
 from audio2score.probe import HERE, prepare_flat
 from audio2score.workspace import private_workspace
 from tools import host_session as host
@@ -68,21 +69,33 @@ return result
 '''
 
 
-LANGUAGES = ('auto', 'japanese', 'mandarin', 'english', 'cantonese')
+EXTRACTION_LANGUAGES = ('auto', *LANGUAGES)
+
+# Short, fully identified recordings used in the SV2 comparison. A count alone
+# misses a dropped nasal or a final consonant assigned to the preceding note.
+JAPANESE_CASES = {
+    '2ccdc2fcc51adf391ff84c98d3e58a13e07fefa1ed0df908ec23ab4925f82647': (97, 49, 'ん'),
+    '77a87364ef72dcc2f29943246d7580d27e978c95964057dd17eb1c18d5da8670': (31, 31, 'く'),
+}
 
 
 def check(clips: list[Path], blank: bool, lyrics: bool, language: str = 'japanese') -> None:
-    if language not in LANGUAGES:
-        raise ValueError(f'提取语言必须是 {", ".join(LANGUAGES)} 中的一项')
+    if language not in EXTRACTION_LANGUAGES:
+        raise ValueError(f'提取语言必须是 {", ".join(EXTRACTION_LANGUAGES)} 中的一项')
     if not 2 <= len(clips) <= 8:
         raise ValueError('需要 2 到 8 段能提取出音符的人声')
     with private_workspace() as root:
         prepare_flat(root)
         model = checked_file(SV1 / 'audio2score.dnni', SV1_SHA256)
         _ = (root / 'audio2score.dnni').write_bytes(model)
+        _ = shutil.copyfile(HERE / 'audio2score_v2.dnni', root / 'plugins' / 'audio2score_v2.dnni')
         _ = shutil.copyfile(HERE / 'build' / 'drive.dll', root / 'plugins' / 'drive.dll')
         engine = root / host.ENGINE_IMAGE
-        with patch.dict(os.environ, {'SVMCP_HOST_EXE': str(root / host.HOST_IMAGE)}):
+        # The earlier loader looked up SV2 under ProgramFiles. Give only the
+        # disposable host an empty installation root, even if SV2 is installed.
+        empty = root / 'empty'
+        empty.mkdir()
+        with patch.dict(os.environ, {'SVMCP_HOST_EXE': str(root / host.HOST_IMAGE), 'PROGRAMFILES': str(empty)}):
             process, info = host.start_host({'SV_A2S_HOST': str(engine)})
         try:
             if not host.owns_mcp(process, info['pid']) or Path(info['executable']) != engine:
@@ -120,6 +133,15 @@ return true
                 raise RuntimeError('提取后的轨道数或原始音频轨不符合预期')
             args = {'blank': blank, 'names': [clip.stem for clip in clips]}
             result = host.call_tool('sv_eval', {'source': VERIFY, 'args': args})
+            if lyrics and language == 'japanese':
+                for clip, output in zip(clips, result, strict=True):
+                    with clip.open('rb') as stream:
+                        expected = JAPANESE_CASES.get(hashlib.file_digest(stream, 'sha256').hexdigest())
+                    if expected:
+                        count, index, lyric = expected
+                        notes = output['notes']
+                        if len(notes) != count or notes[index - 1]['lyric'] != lyric:
+                            raise RuntimeError(f'{clip.name} 应有 {count} 个音符，第 {index} 个应为「{lyric}」')
             for step, done in [('undo', 'undone'), ('redo', 'redone')]:
                 (root / f'a2s-{step}').touch()
                 response = root / f'a2s-{done}'
@@ -150,6 +172,6 @@ if __name__ == '__main__':
     _ = parser.add_argument('clips', type=Path, nargs='+')
     _ = parser.add_argument('--blank', action='store_true', help='验证空白首轨只复用一次')
     _ = parser.add_argument('--lyrics', action='store_true', help='启用歌词识别')
-    _ = parser.add_argument('--language', choices=LANGUAGES, default='japanese', help='提取语言，默认日语')
+    _ = parser.add_argument('--language', choices=EXTRACTION_LANGUAGES, default='japanese', help='提取语言，默认日语')
     options = parser.parse_args()
     check([clip.resolve(strict=True) for clip in options.clips], options.blank, options.lyrics, options.language)

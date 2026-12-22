@@ -58,7 +58,7 @@ Set `SVMCP_HOST_EXE` to override the default host executable path (`C:\Program F
 
 通过远程桌面（RDP）启动时，即使宿主没有调用窗口相关的 DWM 接口，加载器也会在启动后的 30 秒内查找可见的带标题窗口，并在界面线程上初始化插件。无需先连接 MCP 或查询 `sv_host_info`。多个入口共用一次加载检查。
 
-[音符提取插件](audio2score/README.md)在 SV1 原来的“从音频提取音符”窗口使用本机 SV2 模型。多段音频分别写入人声轨，保留时间偏移。只安装 `audio2score/audio2score.dll`，无需改动原模型或启动 SV2。
+[音符提取插件](audio2score/README.md)在 SV1 原来的“从音频提取音符”窗口使用离线模型。把同一次构建生成的 `audio2score/audio2score.dll` 和 `audio2score/audio2score_v2.dnni` 一起放入 Flat 的 `plugins` 目录，保留原版模型。多段音频分别写入人声轨，保留时间偏移。只有构建需要读取本机 SV2 的模型，使用插件时无需安装或启动 SV2。
 
 The menu plugin targets the verified Flat `1.11.0b1` engine (`synthv-studio.mz`) and its embedded JUCE 7.0.4. Opening a menu with a press and releasing over a menu item should leave the menu open. A second click selects the item. The guard also protects against transient focus changes while the editor stays in the foreground. The plugin uses RTTI-preserving shadow vtables on live objects and leaves the host image untouched.
 

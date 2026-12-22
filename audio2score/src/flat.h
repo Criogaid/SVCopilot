@@ -10,6 +10,14 @@ enum { HOP = 240, MAX_FRAMES = 1024, CONTEXT_FRAMES = 128, RATE = 48000, BINS = 
        WINDOW_CAPACITY = MAX_FRAMES + 2 * CONTEXT_FRAMES };
 #define FRAME_SECONDS 0.005
 
+// CPU tensors created by this Flat build. The host owns each row and its allocation.
+typedef struct {
+    void **methods;
+    void *owner, *backend;
+    float *data;
+    int width;
+} Vector;
+
 typedef struct { float *first, *last, *end; } FloatRow;
 typedef struct { FloatRow *first, *last, *end; } FloatRows;
 

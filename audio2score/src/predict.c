@@ -3,13 +3,6 @@
 #include <math.h>
 #include <string.h>
 
-// CPU tensors created by this Flat build. The host owns each row and its allocation.
-typedef struct {
-    void **methods;
-    void *owner, *backend;
-    float *data;
-    int width;
-} Vector;
 typedef struct {
     Vector **rows, **last, **capacity;
     bool active;

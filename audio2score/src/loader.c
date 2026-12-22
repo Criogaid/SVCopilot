@@ -40,19 +40,7 @@ static Byte *read_checked(const wchar_t *path, size_t size, const Byte expected[
     return NULL;
 }
 
-static Byte *assemble(const Byte *original, const Byte *updated, Upgrade *upgrade) {
-    Byte *graph = malloc(GRAPH_BYTES);
-    if (!graph) return NULL;
-    // Only verified files reach this point. The build generates the same layout as the probe.
-    Byte *dest = graph;
-    for (size_t i = 0; i < sizeof(blocks) / sizeof(*blocks); i++) {
-        const Byte *source = blocks[i].updated ? updated : original;
-        memcpy(dest, source + blocks[i].offset, blocks[i].length);
-        dest += blocks[i].length;
-    }
-    memcpy(upgrade->filters, updated + FILTER_OFFSET, sizeof(upgrade->filters));
-    return graph;
-}
+_Static_assert(MODEL_BYTES == GRAPH_BYTES + sizeof(FilterBank), "Unexpected private model layout");
 
 static bool register_audio(uintptr_t base, Registry *registry) {
     // Flat's audio2score constructor registers four extra factories after the generic layers.
@@ -110,22 +98,24 @@ const char *load_upgrade(uintptr_t base, Upgrade *upgrade) {
 
     wchar_t *slash = wcsrchr(path, L'\\');
     if (!slash) return "Cannot locate the Flat model directory.";
-    slash[1] = 0;
-    if (wcscat_s(path, MAX_PATH, L"audio2score.dnni")) return "Flat model path is too long.";
+    const wchar_t native_name[] = L"audio2score.dnni";
+    const wchar_t private_name[] = L"plugins\\audio2score_v2.dnni";
+    wchar_t *name = slash + 1;
+    size_t remaining = (MAX_PATH - (name - path)) * sizeof(wchar_t);
+    if (remaining < sizeof(native_name) || remaining < sizeof(private_name))
+        return "Model path is too long. Audio analysis remains native.";
+    memcpy(name, native_name, sizeof(native_name));
     Byte *original = read_checked(path, ORIGINAL_BYTES, original_digest);
     if (!original) return "Missing or unsupported Flat audio2score.dnni. Audio analysis remains native.";
-    len = GetEnvironmentVariableW(L"ProgramFiles", path, MAX_PATH);
-    Byte *updated = NULL;
-    if (len && len < MAX_PATH && !wcscat_s(path, MAX_PATH, L"\\Synthesizer V Studio 2 Pro\\audio2score.dnni"))
-        updated = read_checked(path, UPDATED_BYTES, updated_digest);
-    Byte *graph = updated ? assemble(original, updated, upgrade) : NULL;
     free(original);
-    if (!updated) return "Missing or unsupported SV2 audio2score.dnni. Audio analysis remains native.";
-    free(updated);
-    if (!graph) return "Out of memory loading audio2score.";
-    bool ok = build_graph(base, &upgrade->graph, graph);
-    free(graph);
-    return ok ? NULL : "Flat could not load the SV2 graph. Audio analysis remains native.";
+
+    memcpy(name, private_name, sizeof(private_name));
+    Byte *model = read_checked(path, MODEL_BYTES, model_digest);
+    if (!model) return "Missing or invalid plugins/audio2score_v2.dnni. Audio analysis remains native.";
+    bool ok = build_graph(base, &upgrade->graph, model);
+    if (ok) memcpy(upgrade->filters, model + GRAPH_BYTES, sizeof(upgrade->filters));
+    free(model);
+    return ok ? NULL : "Flat could not load the private graph. Audio analysis remains native.";
 }
 
 void release_upgrade(Upgrade *upgrade) {
