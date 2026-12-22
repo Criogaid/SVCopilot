@@ -51,7 +51,7 @@
 
 ## 按乐句核对导出
 
-用同一版的两次导出估计波动，再与变体逐轨比较。已有渲染和音素表时，核验与出图都可以离线完成。
+逐轨测量改动前后两次导出的电平与差异，以及声部起音偏移，可加一份基线重复导出作对照。只输出数值。已有渲染和音素表时，测量与出图都可以离线完成。
 
 ```powershell
 python -X utf8 -m tools.phrase_capture groups.json phones.json
@@ -59,7 +59,7 @@ python -X utf8 -m tools.phrase_review job.json
 python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.png
 ```
 
-第一行只在需要新音素表时连接宿主。后两行可任选其一。输入格式、状态与声部对齐示例见[乐句核验](docs/phrase-review.md)。
+第一行只在需要新音素表时连接宿主。后两行可任选其一。输入格式、输出字段与声部配对示例见[乐句测量](docs/phrase-review.md)。
 
 ## 目录结构
 
@@ -68,7 +68,7 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 | [server/](server/README.md) | 进程内 MCP 服务（C / Lua）与离线、实机测试 |
 | [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
 | [tools/probe.py](tools/probe.py)、[tools/host_window.py](tools/host_window.py) | 独立宿主试验与只读窗口截图 |
-| [tools/phrase_capture.py](tools/phrase_capture.py)、[tools/phrase_review.py](tools/phrase_review.py) | 音素采集、分轨核验与乐句图 |
+| [tools/phrase_capture.py](tools/phrase_capture.py)、[tools/phrase_review.py](tools/phrase_review.py) | 音素采集、分轨差异测量与乐句图 |
 | [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
 | [tools/host.py](tools/host.py)、[tools/session.py](tools/session.py) | 可跨步骤复用的专用宿主，以及带日志和核对的工程操作 |

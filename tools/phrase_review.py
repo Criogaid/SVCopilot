@@ -1,4 +1,4 @@
-"""按工程秒、指定分轨和演唱意图核对同一句的录音。只读本地文件。"""
+"""按工程秒和指定分轨测量同一句两版录音的差异。只读本地文件，只输出数值。"""
 
 import argparse
 import json
@@ -9,10 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from tools.phrase_audio import SCALE, SR, Syllable, clip, difference, rms
-
-# 以同一版的实测波动为基准，留出一倍余量；邻近噪底的结果交给复查。
-MARGIN = 2
+from tools.phrase_audio import SR, Syllable, clip, difference, rms
 
 
 def read(path: Path):
@@ -149,11 +146,10 @@ def captions(groups: dict[str, list[Group]], phones: dict[str, list[TimedNote]])
 
 
 def timing(rule, notes: dict[str, dict[int, Syllable]], start: float, end: float):
-    fields(rule, ("lead", "part"), ("maxMs",))
+    fields(rule, ("lead", "part"))
     lead, part = rule["lead"], rule["part"]
     if lead == part:
         raise ValueError("lead 和 part 需要两个不同的声部")
-    limit = seconds(rule["maxMs"]) if "maxMs" in rule else None
     left, right = notes[lead], notes[part]
     shifts: list[dict[str, float | str]] = []
     unmatched: list[int] = []
@@ -168,61 +164,22 @@ def timing(rule, notes: dict[str, dict[int, Syllable]], start: float, end: float
         delta = round(1000 * (b.start - a.start), 6)
         shifts.append({"at": a.start, "lyric": a.lyric, "symbol": a.phones[0][0], "deltaMs": delta})
         worst = abs(delta) if worst is None else max(worst, abs(delta))
-    if limit is not None and worst is not None and worst > limit:
-        status = "block"
-    elif unmatched:
-        status = "review"
-    elif not shifts:
-        status = "not_applicable"
-    else:
-        status = "observed" if limit is None else "pass"
-    return {**rule, "status": status, "maxAbsMs": worst, "unmatchedOnsets": unmatched, "attacks": shifts}
+    return {**rule, "maxAbsMs": worst, "unmatchedOnsets": unmatched, "attacks": shifts}
 
 
-def check_track(expect: str, before: Sequence[int], after: Sequence[int],
-                repeat: Sequence[int] | None, active: bool | None):
-    if expect not in ("change", "keep"):
-        raise ValueError("tracks 的值必须为 change 或 keep")
-    delta = difference(before, after)
-    noise = second = None
-    unstable = False
-    if repeat is not None:
-        noise = difference(before, repeat)
-        second = difference(repeat, after)
-        unstable = noise["rms"] > 0 and noise["rms"] >= min(rms(before), rms(repeat))
-    result = {"expect": expect, "difference": delta, "repeatDifference": noise, "fromRepeat": second}
-    a, b = any(before), any(after)
-    if not a and not b:
-        if active is None:
-            status, why = "review", "双静音，缺少该轨音素时间，无法确认是否应当发声"
-        elif active:
-            status, why = "block", "音素表显示应当发声，但两版均静音"
-        else:
-            status, why = "not_applicable", "本句该轨无发声，且两版均静音"
-    elif not b:
-        status, why = "block", "原本有声的目标轨变为静音"
-    elif not a:
-        status, why = ("block" if expect == "keep" else "review"), "基线静音，需确认声部和静音设置"
-    elif unstable:
-        status, why = "review", "两次基线的差异已达到信号本身的电平，先核对渲染条件"
-    elif not delta["peak"]:
-        status, why = ("pass" if expect == "keep" else "review"), "所选声道的采样完全一致"
-    elif noise is None or second is None:
-        status, why = "review", "已有波形差异，缺少可用的同版重复渲染"
-    elif any(all(d[k] <= noise[k] for k in d) for d in (delta, second)):
-        status, why = ("pass" if expect == "keep" else "review"), "与至少一份基线的差异未超出同版重复波动"
-    elif all(d["peak"] > 1 / SCALE and all(d[k] > MARGIN * noise[k] for k in d)
-             for d in (delta, second)):
-        status, why = ("pass" if expect == "change" else "block"), "峰值差和均方根差均明显超出重复波动"
-    else:
-        status, why = "review", "差异接近重复波动或两个量不一致"
-    return {**result, "status": status, "reason": why}
+def measure_track(before: Sequence[int], after: Sequence[int], repeat: Sequence[int] | None, active: bool | None):
+    """各版电平与两两差异，满刻度为 1。active 为该轨在区间内是否有音素，没有音素表时为空。"""
+    return {
+        "active": active,
+        "rms": {"before": rms(before), "after": rms(after), "repeat": None if repeat is None else rms(repeat)},
+        "difference": difference(before, after),
+        "repeatDifference": None if repeat is None else difference(before, repeat),
+        "fromRepeat": None if repeat is None else difference(repeat, after),
+    }
 
 
 def review(path: Path, plot: tuple[str, Path] | None = None):
-    job = fields(read(path), ("intent", "range"), ("audio", "groups", "phones", "timing"))
-    if not isinstance(job["intent"], str) or not job["intent"].strip():
-        raise ValueError("intent 需要一句演唱意图")
+    job = fields(read(path), ("range",), ("audio", "groups", "phones", "timing"))
     if not isinstance(job["range"], list) or len(job["range"]) != 2:
         raise ValueError("range 需要 [开始秒, 结束秒]")
     start, end = map(seconds, job["range"])
@@ -236,14 +193,18 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
     rules = job.get("timing", [])
     if not isinstance(rules, list):
         raise ValueError("timing 需要声部配对数组")
+    if "audio" not in job and not rules:
+        raise ValueError("至少需要 audio 或一项 timing")
     offsets = [timing(rule, notes, start, end) for rule in rules]
-    checks = {}
+    measured = {}
     selected = None
     if "audio" in job:
         spec = fields(job["audio"], ("tracks", "before", "after"), ("repeat", "origin"))
         origin = frame(seconds(spec.get("origin", 0)))
-        if not isinstance(spec["tracks"], dict) or not spec["tracks"]:
-            raise ValueError("audio.tracks 至少要指定一条分轨")
+        tracks = spec["tracks"]
+        if (not isinstance(tracks, list) or not tracks or not all(isinstance(k, str) and k for k in tracks)
+                or len(set(tracks)) != len(tracks)):
+            raise ValueError("audio.tracks 需要不重复的轨名数组，至少一条分轨")
         manifests: dict[str, dict[str, Path]] = {}
         for role in ("before", "after", "repeat"):
             if role in spec:
@@ -252,8 +213,8 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
                 if not isinstance(files, dict) or not all(isinstance(k, str) and k and isinstance(v, str)
                                                           for k, v in files.items()):
                     raise ValueError(f"{manifest} 需要按轨名索引的文件路径")
-                manifests[role] = {k: manifest.parent / files[k] for k in spec["tracks"]}
-        for name, expect in spec["tracks"].items():
+                manifests[role] = {k: manifest.parent / files[k] for k in tracks}
+        for name in tracks:
             paths = {k: v[name] for k, v in manifests.items()}
             if paths["before"].samefile(paths["after"]):
                 raise ValueError("before 和 after 不能指向同一份音频")
@@ -262,24 +223,8 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
             samples = {k: clip(p, frame(start) - origin, frame(end) - origin) for k, p in paths.items()}
             if plot and name == plot[0]:
                 selected = samples["before"], samples["after"]
-            checks[name] = check_track(expect, samples["before"], samples["after"], samples.get("repeat"),
-                                       name in active if name in notes else None)
-    statuses = [row["status"] for row in [*checks.values(), *offsets]]
-    if not statuses:
-        raise ValueError("至少需要 audio 或一项 timing")
-    if "block" in statuses:
-        status = "block"
-    elif "review" in statuses:
-        status = "review"
-    elif all(s == "not_applicable" for s in statuses):
-        status = "not_applicable"
-    elif (any(q["status"] == "not_applicable" and q["expect"] == "change" for q in checks.values())
-          or any(q["status"] == "not_applicable" and "maxMs" in q for q in offsets)):
-        status = "review"
-    elif "pass" in statuses:
-        status = "pass"
-    else:
-        status = "observed"
+            measured[name] = measure_track(samples["before"], samples["after"], samples.get("repeat"),
+                                           name in active if name in notes else None)
     if plot:
         from tools.phrase_plot import draw
 
@@ -293,20 +238,17 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
                        key=lambda n: (n.start, n.onset, n.lyric))
         if not words:
             raise ValueError("出图需要该轨的歌词和音素时间，混音请通过 timing 指明主唱")
-        draw(destination, name, job["intent"], start, end, words, selected)
-    return {"intent": job["intent"], "range": [start, end], "status": status,
-            "activeTracks": active if notes else None,
-            "audio": checks, "timing": offsets}
+        draw(destination, name, start, end, words, selected)
+    return {"range": [start, end], "activeTracks": active if notes else None, "audio": measured, "timing": offsets}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("job", type=Path, help="乐句、轨道和预期的 JSON 声明")
-    parser.add_argument("--plot", nargs=2, metavar=("TRACK", "FILE"), help="指定核验轨名和新 .svg 或 .png 文件")
+    parser.add_argument("job", type=Path, help="区间、轨道和音频路径的 JSON 声明")
+    parser.add_argument("--plot", nargs=2, metavar=("TRACK", "FILE"), help="指定出图轨名和新 .svg 或 .png 文件")
     args = parser.parse_args()
     try:
         result = review(args.job, (args.plot[0], Path(args.plot[1])) if args.plot else None)
     except (KeyError, TypeError, ValueError, OSError, EOFError, wave.Error, OverflowError) as exc:
-        parser.exit(2, f"核验输入无效：{exc}\n")
+        parser.exit(2, f"输入无效：{exc}\n")
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
-    raise SystemExit(0 if result["status"] in ("pass", "observed") else 1)

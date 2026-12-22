@@ -98,7 +98,7 @@ def rasterize(svg: str) -> bytes:
         return dst.read_bytes()
 
 
-def draw(path: Path, name: str, intent: str, start: float, end: float, words: Sequence[Syllable],
+def draw(path: Path, name: str, start: float, end: float, words: Sequence[Syllable],
          clips: tuple[Sequence[int], Sequence[int]]) -> None:
     suffix = path.suffix.lower()
     if suffix not in (".svg", ".png"):
@@ -120,7 +120,6 @@ def draw(path: Path, name: str, intent: str, start: float, end: float, words: Se
         add(f'<path d="M{at:.2f},{y} L{x2:.2f},{y2}" stroke="{color}" fill="none"/>')
 
     text(30, 40, f"{name}   /   {start:g} – {end:g} 秒", 24)
-    text(30, 71, intent, 17)
     text(1100, 41, "A　改前", 18, COLORS[0])
     text(1240, 41, "B　改后", 18, COLORS[1])
     text(28, 118, "歌词", 16)
@@ -168,7 +167,7 @@ def draw(path: Path, name: str, intent: str, start: float, end: float, words: Se
         text(x(at), 844, f"{at:.3f}", 13, align="middle")
         line(x(at), 818, x(at), 825)
     text(30, 878, "横轴为工程秒。歌词和音素来自指定的合成时间表。电平为双声道均方根，侧 / 中表示左右差相对左右和的能量。")
-    text(30, 902, "频谱共用色标，暗到亮为 −90 至 −10 dBFS。极弱段隐藏侧 / 中曲线。请结合清晰度与演唱意图判断。")
+    text(30, 902, "频谱共用色标，暗到亮为 −90 至 −10 dBFS。极弱段隐藏侧 / 中曲线。")
     add("</g></svg>")
     svg = "\n".join(out)
     data = rasterize(svg) if suffix == ".png" else svg.encode("utf-8")
