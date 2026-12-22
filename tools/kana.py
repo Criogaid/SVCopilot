@@ -8,7 +8,6 @@ import unicodedata
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from tools.phrase_review import read
 
 SMALL = frozenset("ゃゅょぁぃぅぇぉゎ")

@@ -4,7 +4,7 @@
 
 ## 1. 架构边界与反膨胀原则
 
-- **技术栈约束**：仅使用 **C（MinGW x64）+ Lua（宿主内置引擎）+ Python 3（仅标准库）**。不引入 Node/TypeScript 客户端层、构建链或第三方运行时依赖。唯一例外是 `.pi/extensions/` 中由 Pi 直接加载的薄适配层：只用 Pi 自带的包，处理逻辑放在 `tools/` 的 Python 里。
+- **技术栈约束**：仅使用 **C（MinGW x64）+ Lua（宿主内置引擎）+ Python 3（仅标准库）**。不引入 Node/TypeScript 客户端层、构建链或第三方运行时依赖。例外有两个：`.pi/extensions/` 中由 Pi 直接加载的薄适配层只用 Pi 自带的包，处理逻辑放在 `tools/` 的 Python 里；`tools/audio/` 的音频测量脚本用根目录 `.venv` 里的包，其他模块不得导入它们。
 - **能力优先走 `sv_eval`**：凡是官方 `SV.*` Lua API 已支持的能力（音符、歌词、音高控件、自动化曲线、选区、试听、轨道结构等），由 AI 通过 `sv_eval` 自由编写 Lua 脚本完成，**不要**为这些能力堆砌固定工具、planner、facade 或复杂信封。
 - **新增固定工具的准入门槛**：仅当满足以下之一时才允许在 `server/` 中新增 MCP 工具：
   1. 官方 `SV.*` Lua API 确实未暴露该能力（例如 `sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`）；
@@ -21,11 +21,14 @@
 | `server/src/sv_render.{h,c}` | 2.3.1.0 原生音频导出，重现 Render 面板“导出到文件”：按工程的渲染设置列出输出文件并检查已有文件，调用宿主导出准备函数后置引擎的等待/导出中标记，由宿主引擎自己完成写出；按时间范围导出时临时换掉引擎音频源虚表的总长度与 `releaseResources` 槽位并定位读位置，导出结束时由 `releaseResources` 槽位换回；另提供进度查询与中止。导出进行中 `sv_project` 拒绝打开工程。 |
 | `server/lua/` | 构建时通过 `.incbin` 嵌入 DLL 的固定 Lua 脚本（修改后必须重新构建）。 |
 | `server/tests/` | `test_mcp.py`（假宿主离线协议与拒访测试）、`live_check.py`（专用宿主实机验收）。 |
-| `tools/` | `host_session.py` 管理专用宿主与 DLL 安装，`sv_instances.py` 列出运行中的宿主，`probe.py` 隔离试验，`host_window.py` 只读截图，`reverify_host.py` 核对升级。`sv_mcp_proxy.py` 是客户端接入用的 stdio 代理（宿主关闭时用 `sv_mcp_snapshot.json` 列出工具；多宿主时用 `sv_instances`/`sv_select_instance` 选定目标），`phrase_capture.py` 采集音素，`phrase_review.py` 离线核验乐句并按需出图，见 [docs/phrase-review.md](docs/phrase-review.md)。仅使用 Python 标准库。 |
+| `tools/` | `host_session.py` 管理专用宿主与 DLL 安装，`sv_instances.py` 列出运行中的宿主，`probe.py` 隔离试验，`host_window.py` 只读截图，`reverify_host.py` 核对升级。`sv_mcp_proxy.py` 是客户端接入用的 stdio 代理（宿主关闭时用 `sv_mcp_snapshot.json` 列出工具；多宿主时用 `sv_instances`/`sv_select_instance` 选定目标），`phrase_capture.py` 采集音素，`phrase_review.py` 离线核验乐句并按需出图，见 [docs/phrase-review.md](docs/phrase-review.md)。`host.py` 启停可跨步骤复用的专用宿主，`session.py` 在其中逐步操作工程并记日志。`project.py`（建谱、采集）、`arrange.py`、`cover_prep.py`、`slice_ust.py`、`kana.py`、`boundary.py`、`pitch.py`、`blind_pack.py` 是命令行工具，用 `python -X utf8 -m tools.<名字> --help` 查参数。仅使用 Python 标准库。第三方来源见 [tools/THIRD_PARTY.md](tools/THIRD_PARTY.md)。 |
+| `tools/lua/` | 供 `sv_eval` 的 `file` 与 `args` 使用的脚本，参数写在各文件开头或由断言给出。`build.lua` 和 `capture.lua` 由 `project.py` 调用；其余为 `add_group.lua`（加分组）、`notes.lua`（批量改音符）、`write_curve.lua`（整条替换参数曲线）、`expression.lua`（改一段曲线或组声线）、`bake.lua`（转档用音高）。 |
+| `tools/audio/` | 逐帧响度与亮度、CREPE 音高。用根目录 `.venv` 运行，依赖见 `requirements.txt`。 |
+| `.venv/`、`models/` | 本地分析共用的 Python 环境与模型权重（`models/torch` 作 `TORCH_HOME`，`models/phoneme-ctc` 为日语音素识别），不入库。歌曲目录不另建环境。 |
 | `.pi/extensions/` | Pi 项目扩展：`sv-audio.ts` 让当前模型直接听本地音频片段，`sv-curve.ts` 收集手绘唱法草图。都不写工程。用法见 [docs/phrase-review.md](docs/phrase-review.md)。 |
 | `docs/sv-lua-api.md` | 面向 `sv_eval` 的官方 `SV.*` API 与坐标系速查；遇到新的宿主 API 实测约束时同步补充。 |
 | `docs/mcp-tools.md` | 接入方式（stdio 代理）、工具注解与各工具的完整行为说明；工具描述只保留要点，细节写在这里。 |
-| `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）、`skills/sv2-host-upgrade/`（宿主升级适配步骤）与 `skills/*/scripts/`（建谱、采集、编辑和测量脚本）。本地 `.pi/mcp.json` 不入库。 |
+| `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）。本地 `.pi/mcp.json` 不入库。 |
 
 ## 3. 原生 C 与宿主互操作规范
 
@@ -60,8 +63,8 @@
 - **多宿主与生命周期**：本机可同时运行多个宿主，每个监听 28765 起的空闲端口并登记启动者（`sv_instances` 列出，`owner` 为 `user` 或 `agent`）。
   - 用户打开的宿主（`owner: user`）在用户请求涉及它时可直接通过 MCP 读写、导出和保存工程；有多个宿主时先用 `sv_select_instance` 选定。不要关闭它，也不要替用户回答它的恢复询问。
   - 需要隔离的试验、验收或空白工程另起专用宿主（`tools/host_session.py`、`tools.probe`），不必等用户关闭自己的宿主。
-  - 一项任务只起一个专用宿主并反复复用：记下它的 pid，之后每步用 `host_session.use_instance(pid)` 连回去，不要每步启动再关闭。整项任务结束（或用户要求）时再用 `stop_host` 关闭。`tools.probe` 例外，它每次自起自关。
-  - 只关闭自己用 `host_session.start_host` 启动并持有句柄的宿主，且只用 `stop_host` 正常退出。**绝不强关**（`terminate`、`taskkill /F`、按进程名查杀）：强关会让宿主丢失在线授权，用户必须重新登录。宿主不肯退出时留着它并告诉用户。
+  - 一项任务只起一个专用宿主并反复复用：用 `python -X utf8 -m tools.host start PIDFILE` 启动并记下 pid，之后每步用 `host_session.use_instance(pid)` 或 `tools.session.Session` 连回去，不要每步启动再关闭。整项任务结束（或用户要求）时再用 `tools.host stop PIDFILE` 关闭。`tools.probe` 例外，它每次自起自关。
+  - 只关闭自己用 `host_session.start_host` 或 `tools.host start` 启动的宿主，且只用 `stop_host` 或 `tools.host stop` 正常退出。**绝不强关**（`terminate`、`taskkill /F`、按进程名查杀）：强关会让宿主丢失在线授权，用户必须重新登录。宿主不肯退出时留着它并告诉用户。
   - 更新 DLL 用 `host_session.install_dll`：运行中的宿主继续用旧版，新启动的宿主加载新版。不使用桌面 UI 自动化。
 - Run unverified Lua API and effect parameter probes only with `python -X utf8 -m tools.probe FILE.lua` from the repo root. Do not run them via a connected `sv_eval` or a hand-written PID file, even on detached objects. The probe starts its own host, so it can run while the user has a host open.
 - For uncertain UI state, capture only the SV2 window with `python -X utf8 -m tools.host_window NEW.png` and inspect the image before any edit. An enabled main window may contain an inline dialog. Never answer a recovery prompt on the user’s behalf.
@@ -69,4 +72,4 @@
 
 ## 6. SynthV 版本升级
 
-宿主升级或原生工具提示版本不匹配时，遵循 `.agents/skills/sv2-host-upgrade/SKILL.md`：先运行 `python -X utf8 tools/reverify_host.py` 核对差异，再通过 `--write` 或锚点反汇编完成适配与实机验收，最后更新本文件与 `server/README.md` 中的已核对版本号并删除临时镜像。
+宿主升级或原生工具提示版本不匹配时，先运行 `python -X utf8 tools/reverify_host.py` 核对差异，再通过 `--write` 完成适配与实机验收，有常量定位不到时按锚点反汇编（锚点表见 `git show 1927b5fb:.agents/skills/sv2-host-upgrade/SKILL.md`），最后更新本文件与 `server/README.md` 中的已核对版本号并删除临时镜像。

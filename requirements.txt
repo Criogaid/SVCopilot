@@ -1,0 +1,16 @@
+# 根目录 .venv 的直接依赖，供 tools/audio/ 和本地分析脚本使用。tools/ 其余脚本与 server/ 只用标准库，不需要这个环境。
+# 重建（Python 3.12）：uv venv --python 3.12 .venv，再运行 uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+demucs==4.1.0
+librosa==1.0.1
+lupa==2.9
+matplotlib==3.11.2
+numpy==2.5.5
+onnxruntime==1.32.0
+openpyxl==3.1.5
+scikit-learn==1.10.0
+scipy==1.18.1
+soundfile==0.14.0
+torch==2.5.1+cpu
+torchaudio==2.5.1+cpu
+torchcrepe==0.0.24

@@ -183,7 +183,7 @@ return {wrote = SVMCP.writeJson([[E:\work\pitch.json]], SV:getComputedPitchForGr
 | `gender` | `-1.0 .. 1.0` | Masculine <-> Feminine | `0` |
 | `vocalMode_<Name>` | `0 .. 150` | Vocal mode strength | `0` |
 
-Read `curve:getDefinition().range` from the running host before choosing values. In 2.3.1.0 `setInterpolationMethod("Linear")` read back as `"linear"`. A second `add` at the same blick replaced the point. The [expression script](../.agents/skills/sv2-expression/scripts/expression.lua) preserves boundary values and checks every point after writing.
+Read `curve:getDefinition().range` from the running host before choosing values. In 2.3.1.0 `setInterpolationMethod("Linear")` read back as `"linear"`. A second `add` at the same blick replaced the point. The [expression script](../tools/lua/expression.lua) preserves boundary values and checks every point after writing.
 
 ## Minimal Example: Inspect & Edit Selected Notes
 

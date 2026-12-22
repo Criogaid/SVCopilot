@@ -20,8 +20,11 @@ __pycache__/
 .vscode/
 .idea/
 
+# Local model weights shared by analysis scripts
+/models/
+
 # Local reference material (third-party projects, large .svp files)
 /reference/
 
-# Local tuning work (projects, audio, analysis scripts and their environments)
+# Local tuning work (projects, audio, analysis scripts)
 /output/

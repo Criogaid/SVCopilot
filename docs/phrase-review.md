@@ -31,7 +31,7 @@
 
 按住左键画线，松开后可以在别的字上另起一笔。鼠标移到某个字下方可看时间和与原线的高度差。支持 Ctrl+Z 撤销、Ctrl+Y 重做。可以补一句「别硬顶，晚一点再上去」。点「Send to Pi」或按 Ctrl+Enter，把画布图、说明和走向交给当前对话；关闭窗口或按 Esc 不提交。只取画布，不截桌面。笔迹是唱法示意，没画的地方不代表要改，提交不会写入工程。
 
-带原线时，Pi 读取 [`project.py capture`](../.agents/skills/sv2-project-build/scripts/project.py) 生成的分组 JSON，**不是直接读取 `.svp`**。例如：
+带原线时，Pi 读取 [`project.py capture`](../tools/project.py) 生成的分组 JSON，**不是直接读取 `.svp`**。例如：
 
 ```json
 {"capture":"output/groups.json","track":"主唱","startSeconds":81.8,"endSeconds":84.5,"question":"最后一个字想怎么收尾？"}
@@ -102,7 +102,7 @@
 
    采集程序只读当前工程。它先用 `sv_render` 的 `waitSynthesis` 等合成稳定，按轨名查引用，再按每批最多 256 个组引用且合计不超过 1,048,576 个音符调用 `sv_phoneme_timing`，核对返回数量和引用顺序、宿主、工程路径、组身份、歌词、音符数量、位置与发音，拒绝未完成的合成和已有输出文件。音素表的值是各组返回的 `notes` 数组。键使用唯一组名，重名时使用 `UUID:offset`。离线核验也接受只覆盖部分声部的已有时间表，选中的每条轨必须完整。
 
-   运行 `python -X utf8 .agents/skills/sv2-project-build/scripts/project.py capture 工程.svp groups.json --phones phones.json` 可一次生成这两张表。新分组表带宿主直接换算的 `startSeconds` 和 `endSeconds`。采集音素时独立读取同一音符的谱面起止秒，补入 `scoreStart` 和 `scoreEnd`，以微秒容差核对两次采集。原始 `start` 和 `end` 位于合成帧上，保留原值。带谱面秒的新分组表需要配套的新音素表。旧分组表仍可配旧音素表，只校验拍位和发音。
+   运行 `python -X utf8 -m tools.project capture 工程.svp groups.json --phones phones.json` 可一次生成这两张表。新分组表带宿主直接换算的 `startSeconds` 和 `endSeconds`。采集音素时独立读取同一音符的谱面起止秒，补入 `scoreStart` 和 `scoreEnd`，以微秒容差核对两次采集。原始 `start` 和 `end` 位于合成帧上，保留原值。带谱面秒的新分组表需要配套的新音素表。旧分组表仍可配旧音素表，只校验拍位和发音。
 
    若直接从 MCP 整理数据，`groups` 文件需要 `groups` 数组，各组包含 `track`、`name`、`id`、`offset` 和 `notes`。每个音符的 `onset` 是加过组偏移的工程位置，`duration` 和位置单位都是 blick，`lyrics` 是原歌词，`phonemes` 是宿主计算的空格分隔发音。音素表保持原始组内位置，音素起止则是工程秒。第一拍起唱的辅音可能早于工程零点，采集会保留负时间。音频窗口起点和容差仍须非负。两轨的首音素若都早于零点，窗口内不会有这对音头，需另查导出开头是否截断。宿主接口只返回每个音符的第一个音节。
 

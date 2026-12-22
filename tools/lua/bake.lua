@@ -1,5 +1,5 @@
 -- Create a transfer-only pitchDelta layer in a separate, named copy.
--- Reference: chichiRetro/svp2cevio, BakeAIPitch.js. See ../references/sources.md.
+-- Reference: chichiRetro/svp2cevio, BakeAIPitch.js. See ../THIRD_PARTY.md.
 local a = assert(SVMCP.args, "Expected a transfer plan")
 local p = SV:getProject()
 assert(#a.targets > 0, "Select at least one group")

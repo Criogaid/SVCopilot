@@ -9,17 +9,15 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
-sys.path.insert(0, str(ROOT))
-
 from tools import host_session as host
 from tools.phrase_capture import capture as capture_phones
 from tools.phrase_review import read
 
+LUA = Path(__file__).resolve().parent / "lua"
+
 
 def lua(name: str, args: Mapping[str, object]):
-    return host.call_tool("sv_eval", {"source": (HERE / name).read_text("utf-8"), "args": args})
+    return host.call_tool("sv_eval", {"source": (LUA / name).read_text("utf-8"), "args": args})
 
 
 def fresh(path: Path, extension: str) -> Path:
