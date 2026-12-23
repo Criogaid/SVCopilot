@@ -538,13 +538,14 @@ extern const char sv_lua_project_overview[];
 typedef struct {
     const char* source;
     const char* args;     /* JSON text of "args", or NULL */
+    bool include_singers;
     SvLuaResult result;
 } LuaCall;
 
 static void lua_call_on_ui(void* param) {
     LuaCall* call = (LuaCall*)param;
-    /* Read every group's vocalModeInherited in the same UI-thread turn, just before the script runs. */
-    char* inherited = sv_voice_inheritance_snapshot();
+    /* Re-read references on the same UI-thread turn for both preview and commit. */
+    char* inherited = sv_voice_inheritance_snapshot(call->include_singers);
     call->result = sv_lua_run(call->source, call->args, inherited);
     free(inherited);
     if (!call->result.deferred) return;
@@ -735,7 +736,8 @@ static ToolResult tool_eval(yyjson_val* arguments) {
             return tool_error(problem);
         }
     }
-    LuaCall call = { .source = file ? file_text : yyjson_get_str(source), .args = args_text };
+    LuaCall call = { .source = file ? file_text : yyjson_get_str(source), .args = args_text,
+                     .include_singers = args && yyjson_is_obj(yyjson_obj_get(args, "singer")) };
     ToolResult result = run_lua_call(&call);
     free(file_text);
     free(args_text);
@@ -1354,7 +1356,8 @@ static const Tool g_tools[] = {
       "Execute Lua in SV1 and return its result as JSON. Pass source or file (absolute path to a UTF-8 Lua "
       "script) and optional args (available as SVMCP.args). Can edit the project and read or write files. No "
       "async callbacks, host dialogs or rapIntonation parameter. Helpers include track/group/refs/indexOf, "
-      "vocal mode inheritance, JSON and time conversion.",
+      "vocal mode inheritance, JSON and time conversion. Supply args.singer as an object to read the effective "
+      "singer via SVMCP.getSingerBinding(ref).",
       "{\"type\":\"object\",\"properties\":{\"source\":{\"type\":\"string\"},\"file\":{\"type\":\"string\"},"
       "\"args\":{\"type\":\"object\"}},\"if\":{\"required\":[\"source\"]},"
       "\"then\":{\"not\":{\"required\":[\"file\"]}},\"else\":{\"required\":[\"file\"]},\"additionalProperties\":false}",

@@ -393,6 +393,44 @@ def check_expression(folder: Path, base_groups_path: Path, base_phones_path: Pat
     expected = sorted(preview["before"] + preview["insert"])
     assert observed["before"] == expected and not observed["inherited"], observed
     print("checked local vocal mode, outer knots and inheritance after reopen")
+
+    # Mutate a different part of the live project between preview and apply.
+    stale = {**local_mode, "points": [[2 * quarter, 0]], "apply": True, "expected": observed}
+
+    def lane():
+        return call_tool("sv_eval", {"source": """
+local ref = SVMCP.group("Reply", "Answer")
+return ref:getTarget():getParameter(SVMCP.args.field):getAllPoints()
+""", "args": {"field": local_mode["field"]}})
+
+    location = call_tool("sv_eval", {"source": """
+local ti, gi = SVMCP.indexOf(SVMCP.group("Reply", "Answer"))
+return {trackIndex=ti, groupIndex=gi}
+"""})
+    assert observed["binding"]["name"] == singer["name"]
+    call_tool("sv_set_singer", {**location, "singer": "Mai"})
+    wait()
+    before = lane()
+    refusal(lambda: edit(stale), "Effective singer changed")
+    assert lane() == before
+    call_tool("sv_open_project", {"path": saved, "discardChanges": True})
+    wait()
+    stale["expected"] = edit({**local_mode, "points": stale["points"]})
+    call_tool("sv_eval", {"source": """
+SV:getProject():newUndoRecord()
+local other = SV:create("NoteGroupReference")
+other:setTarget(SVMCP.group("Reply", "Answer"):getTarget())
+other:setTimeOffset(16 * SV.QUARTER)
+SVMCP.track("Lead"):addGroupReference(other)
+return true
+"""})
+    wait()
+    refusal(lambda: edit(stale), "Shared vocal mode lane")
+    assert lane() == expected
+    call_tool("sv_open_project", {"path": saved, "discardChanges": True})
+    wait()
+    print("checked stale singer override and newly shared group reject the saved preview")
+
     refusal(lambda: edit({**target, "field": "rapIntonation", "points": [[quarter, 0.6]]}), "Unknown automation lane")
     window = {**target, "points": [[quarter, 3], [2 * quarter, 3]]}
     refusal(lambda: edit({**window, "points": [[quarter, 999]]}), "outside parameter range")

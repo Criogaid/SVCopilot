@@ -36,9 +36,9 @@ SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, 
  */
 SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
 
-/** malloc-allocated "trackIndex groupIndex inherited(0/1)" lines for every group reference of every track,
-    or NULL when the host cannot be read. UI thread only. */
-char* sv_voice_inheritance_snapshot(void);
+/** Caller frees the JSON snapshot of group inheritance and optional effective singer bindings.
+    Returns NULL when the host cannot be read. UI thread only. */
+char* sv_voice_inheritance_snapshot(bool include_singers);
 
 typedef struct {
     int track_index;

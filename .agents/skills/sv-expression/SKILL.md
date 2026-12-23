@@ -16,6 +16,8 @@ description: Use for SynthV vocal modes, group dynamics, tension, breathiness, t
 
 1.11.0b1 的 Lua `ref:getVoice()` 不读写 `vocalModeParams`，声线模式通过组内参数层 `vocalMode_<Mode>`（百分比刻度，范围 `-150..150`，默认 `0`，以 `curve:getDefinition().range` 为准）和继承标志 `SVMCP.getVocalModeInherited(ref)` 控制。先比较同声库、同音区、同歌词。获准更改整组且确认可以脱离继承时，在同一撤销记录中写入 `vocalMode_<Mode>` 参数层并调用 `SVMCP.setVocalModeInherited(ref,false)`，返回后复查继承标志和该参数层的实际取值。读取模式名只能证明该库提供这个选项，实际效果按分轨确认。
 
+声线模式编辑需要从本版源码[构建并加载桥接](../../../README.md)。可先用 `sv_eval` 传 `args.singer={}`，查询目标 `SVMCP.getSingerBinding(ref)`。预览和应用会分别从当前宿主读取实际绑定并检查共享状态。绑定不明、歌手或版本改变时保留原曲线，重新取目录与预览。非声线参数无需歌手条目。
+
 `expression.lua` 支持 `field="vocalMode"` 一次调一个模式。把 `sv_list_singers.installed` 中当前有效声库的完整条目作为 `singer`，其余字段例如 `{"track":"Reply","group":"Answer","field":"vocalMode","mode":"Powerful","value":80}`（支持负值百分比，最小 `-150`）。预览会列明目标参数层、原曲线点和继承状态。写入要求组未被多处引用，并会关闭本组的继承；关闭已设模式传 `0`（清空该模式参数层）。
 
 **只改局部时**用 `field="vocalMode_<Mode>"`，保留组内原曲线点。按前述办法补入当前有效的完整 `singer` 条目。例中的名称、组内整数 blick 和百分比都要换成该句的实值。

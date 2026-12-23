@@ -21,6 +21,9 @@ local function apply()
     if not a.apply then return false end
     assert(a.apply == true and row.path ~= "" and SVMCP.encodeJson(a.expected) == SVMCP.encodeJson(row),
         "The project or expression preview changed")
+    if row.binding then
+        assert(count_uses() == 1, "Shared vocal mode lane. Isolate the target occurrence first.")
+    end
     assert(SV:getPlayback():getStatus() == "stopped", "Stop playback before writing")
     p:newUndoRecord()
     return true
@@ -36,7 +39,14 @@ local function check_mode(mode)
     end
     assert(supported, "Mode absent from the supplied singer catalog")
     assert(count_uses() == 1, "Shared vocal mode lane. Isolate the target occurrence first.")
-    row.singer, row.version = singer.name, singer.version
+    assert(SVMCP.getSingerBinding, "Rebuild the SV1 bridge to verify the live singer before editing vocal modes")
+    local live = SVMCP.getSingerBinding(ref)
+    assert(live.name ~= "" and type(live.version) == "string" and live.version ~= ""
+        and live.name == singer.name and live.version == singer.version
+        and live.language == singer.language and live.backendType == singer.backendType,
+        "Effective singer changed. Refresh sv_list_singers and preview again.")
+    row.binding = live
+    row.singer, row.version = live.name, live.version
 end
 if a.field == "vocalMode" then
     assert(not a.first and not a.last and not a.points, "Use vocalMode_<name> for a local window")
@@ -128,7 +138,7 @@ if a.threshold ~= nil then
     return {secondsAbove=duration, threshold=a.threshold, field=a.field, mode=row.mode, intervals=#values - 1}
 end
 
-assert(count_uses() == 1, "Shared automation. Isolate the target occurrence first.")
+if not mode then assert(count_uses() == 1, "Shared automation. Isolate the target occurrence first.") end
 assert(type(a.points) == "table" and #a.points > 0, "Expected at least one interior point")
 local limits = curve:getDefinition().range
 local previous = first

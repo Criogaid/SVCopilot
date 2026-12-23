@@ -1,6 +1,6 @@
 -- 由 sv_lua.c 拼在 `local SOURCE, OUT, ARGS, INHERITED = ...` 之后执行。
 -- ARGS 是 sv_eval 的 "args" 的 JSON 文本（或 nil），解码后放进 SVMCP.args。
--- INHERITED 是 DLL 在脚本开始前读出的每个组引用的 vocalModeInherited，"轨道 组 0/1" 每行一条（或 nil）。
+-- INHERITED 是脚本开始前各引用的 [轨道, 组, 继承标记, 可选的实际声库] JSON 数组（或 nil）。
 -- 编译并运行 SOURCE，把结果写进 OUT：第一个字节是 "1"（成功，后面是 JSON）或 "0"（失败，后面是错误文本）。
 -- 宿主脚本环境没有可供 DLL 读取返回值的稳定接口，所以结果经由这个文件交回。
 
@@ -354,26 +354,43 @@ end
 
 -- ---- 声线继承：读 ----
 -- 脚本开始前的继承标志，按引用签名记录；同一签名的引用标志不同时记为 "ambiguous"。读不到时为 nil。
-local inherited_at_start
+local inherited_at_start, singers_at_start
 
 local function snapshot_inherited()
-  if not INHERITED then return nil end
   local flags = {}
-  for ti, gi, flag in INHERITED:gmatch("(%d+) (%d+) ([01])") do flags[ti .. " " .. gi] = flag == "1" end
-  local by_signature = {}
+  for _, row in ipairs(decode(INHERITED, "group references")) do
+    flags[row[1] .. " " .. row[2]] = row
+  end
+  local by_signature, singers = {}, {}
   local project = SV:getProject()
   for ti = 1, project:getNumTracks() do
     local track = project:getTrack(ti)
     for gi = 1, track:getNumGroups() do
-      local flag = flags[ti .. " " .. gi]
-      if flag ~= nil then
+      local row = flags[ti .. " " .. gi]
+      if row then
         local key = signature(track:getGroupReference(gi))
         local seen = by_signature[key]
-        if seen == nil then by_signature[key] = flag elseif seen ~= flag then by_signature[key] = "ambiguous" end
+        if seen == nil then
+          by_signature[key], singers[key] = row[3], row[4]
+        else
+          singers[key] = nil
+          if seen ~= row[3] then by_signature[key] = "ambiguous" end
+        end
       end
     end
   end
-  return by_signature
+  return by_signature, singers
+end
+
+-- args.singer 传入声库条目时，由宿主另行解析实际生效的数据库，包含组级覆盖。
+function SVMCP.getSingerBinding(ref)
+  local binding = singers_at_start and singers_at_start[signature(ref)]
+  if not binding then
+    fail("SVMCP.getSingerBinding: supply args.singer and use a unique, readable reference present at script start")
+  end
+  local copy = {}
+  for k, v in pairs(binding) do copy[k] = v end
+  return copy
 end
 
 -- 组是否继承轨道的声线模式（vocalModeInherited）。本脚本里已经用 SVMCP.setVocalModeInherited 请求过的引用，
@@ -569,8 +586,8 @@ local args_ok, args = true, nil
 if ARGS then args_ok, args = pcall(decode, ARGS, "sv_eval args") end
 SVMCP.args = args_ok and args or nil
 if INHERITED then
-  local snapshot_ok, snapshot = pcall(snapshot_inherited)
-  inherited_at_start = snapshot_ok and snapshot or nil
+  local snapshot_ok, snapshot, singers = pcall(snapshot_inherited)
+  if snapshot_ok then inherited_at_start, singers_at_start = snapshot, singers end
 end
 local chunk, compile_error = load(SOURCE, "=source", "t")
 if not args_ok then
