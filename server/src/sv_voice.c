@@ -904,15 +904,17 @@ static SvVoiceResult flat_vocal_mode(int track_index, int group_index, int inher
     return finish_json(doc);
 }
 
-static char* flat_inheritance_snapshot(void) {
+static char* flat_inheritance_snapshot(bool include_singers) {
     if (!flat_inherit_ready()) return NULL;
     void** tracks = NULL;
     int32_t track_count = 0;
     if (!sv_flat_tracks(&tracks, &track_count)) return NULL;
-    size_t capacity = 256, length = 0;
-    char* text = malloc(capacity);
-    if (!text) return NULL;
-    text[0] = '\0';
+    yyjson_mut_doc* doc = yyjson_mut_doc_new(NULL);
+    if (!doc) return NULL;
+    yyjson_mut_val* rows = yyjson_mut_arr(doc);
+    if (!rows) { yyjson_mut_doc_free(doc); return NULL; }
+    yyjson_mut_doc_set_root(doc, rows);
+    bool read_db = include_singers && flat_db_ready();
     for (int32_t t = 0; t < track_count; t++) {
         uint8_t* track = (uint8_t*)tracks[t];
         if (!track || !sv_host_readable(track, FLAT_TRACK_EDIT_DEPTH + sizeof(int32_t))) continue;
@@ -921,17 +923,20 @@ static char* flat_inheritance_snapshot(void) {
         for (int g = 1; g <= extra + 1; g++) {
             uint8_t* ref = flat_group_ref(track, g);
             if (!ref) continue;
-            if (capacity - length < 32) {
-                char* grown = realloc(text, capacity * 2);
-                if (!grown) { free(text); return NULL; }
-                text = grown;
-                capacity *= 2;
+            yyjson_mut_val* row = yyjson_mut_arr_add_arr(doc, rows);
+            if (!row || !yyjson_mut_arr_add_int(doc, row, t + 1)
+                || !yyjson_mut_arr_add_int(doc, row, g)
+                || !yyjson_mut_arr_add_bool(doc, row, ref[FLAT_REF_INHERITED] != 0)) {
+                yyjson_mut_doc_free(doc);
+                return NULL;
             }
-            length += (size_t)snprintf(text + length, capacity - length, "%d %d %d\n", (int)t + 1, g,
-                                       ref[FLAT_REF_INHERITED] != 0);
+            HostDbInfo db;
+            if (read_db && flat_fill_db(ref, &db)) add_db_json(doc, row, NULL, &db);
         }
     }
-    return text;
+    char* json = yyjson_mut_write(doc, 0, NULL);
+    yyjson_mut_doc_free(doc);
+    return json;
 }
 
 SvVoiceResult sv_voice_list_singers(void) {
@@ -953,9 +958,9 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines) {
     return flat_apply_deferred(lines);
 }
 
-char* sv_voice_inheritance_snapshot(void) {
+char* sv_voice_inheritance_snapshot(bool include_singers) {
     if (sv_host_verify()) return NULL;
-    return flat_inheritance_snapshot();
+    return flat_inheritance_snapshot(include_singers);
 }
 
 SvVoiceResult sv_voice_vocal_mode_inheritance(int track_index, int group_index, int inherited) {

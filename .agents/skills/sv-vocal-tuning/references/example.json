@@ -1,0 +1,54 @@
+{
+  "scope": [
+    {"id": "P01", "window": [2, 4]},
+    {"id": "P02", "window": [4.2, 6]},
+    {"id": "P03", "window": [6.5, 9]}
+  ],
+  "arc": "从试探到愿意说出口",
+  "peak": "P03",
+  "reserve": "把最集中的长元音留给末句，回答之前收住",
+  "modes": ["Soft", "Powerful"],
+  "frozen": ["pitch"],
+  "sections": [
+    {
+      "id": "A1", "role": "主歌", "phrases": ["P01"],
+      "backing": "钢琴单音，右手给人声留空", "intent": "像对一个人说话",
+      "entry": "接钢琴的弱起", "exit": "留住尾元音的气息，接下一句",
+      "contrast": "字头比副歌轻", "voice": "试柔和起声，保住元音的清晰度",
+      "modes": ["Soft"], "pilot": "P01"
+    },
+    {
+      "id": "B1", "role": "过渡", "phrases": ["P02"],
+      "backing": "低音进入，和声悬着", "intent": "有些迟疑",
+      "entry": "顺着上句余气进入", "exit": "在鼓点前给辅音留位置",
+      "contrast": "脉搏往前，声音仍收着", "voice": "原声线在这个音区已经清楚",
+      "modes": [], "pilot": null
+    },
+    {
+      "id": "C1", "role": "副歌", "phrases": ["P03"],
+      "backing": "鼓和贝斯一起落拍", "intent": "终于问出口",
+      "entry": "重音元音落在鼓点上", "exit": "在答句之前退开",
+      "contrast": "同一句话这次有了决心", "voice": "只在长元音中段试更集中的音色",
+      "modes": ["Powerful"], "pilot": "P03"
+    }
+  ],
+  "phrases": {
+    "P01": {
+      "intent": "轻轻起声，听清そら", "reference": "首辅音在拍前，元音贴着琴声落下",
+      "decisions": {
+        "entry": "让开钢琴的起音", "stress": "落在そ，轻带ら",
+        "exit": "不挤下一句的吸气", "listen_for": "听清 s，o 仍能落拍",
+        "voice": {"action": "test", "why": "试 Soft 缓解首元音的硬边"},
+        "dur": {"action": "test", "why": "s 占时过多，o 偏晚但尾音对齐"},
+        "strength": {"action": "keep", "why": "s 在琴声中可辨，没有刺耳感"}
+      },
+      "gestures": [
+        {"control": "vocalMode_Soft", "aim": "减轻首元音起声", "baseline": "r00", "candidate": "r01"},
+        {"control": "dur", "aim": "若元音仍晚，缩短 s 的占比"}
+      ]
+    }
+  },
+  "cues": [
+    {"phrase": "P03", "window": [8.5, 10], "listen_for": "另一轨的回答能否接住收尾"}
+  ]
+}

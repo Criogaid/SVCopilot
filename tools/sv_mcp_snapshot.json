@@ -39,7 +39,7 @@
   },
   {
    "name": "sv_eval",
-   "description": "Execute Lua in SV1 and return its result as JSON. Pass source or file (absolute path to a UTF-8 Lua script) and optional args (available as SVMCP.args). Can edit the project and read or write files. No async callbacks, host dialogs or rapIntonation parameter. Helpers include track/group/refs/indexOf, vocal mode inheritance, JSON and time conversion.",
+   "description": "Execute Lua in SV1 and return its result as JSON. Pass source or file (absolute path to a UTF-8 Lua script) and optional args (available as SVMCP.args). Can edit the project and read or write files. No async callbacks, host dialogs or rapIntonation parameter. Helpers include track/group/refs/indexOf, vocal mode inheritance, JSON and time conversion. Supply args.singer as an object to read the effective singer via SVMCP.getSingerBinding(ref).",
    "inputSchema": {
     "type": "object",
     "properties": {
