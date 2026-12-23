@@ -5,13 +5,13 @@ description: Use for Japanese SynthV pronunciation, kana and particle readings, 
 
 # 日语咬字、促音与相邻元音
 
-先拿到一句的原词、读法、轨名、出现位置和问题音。只诊断就交字头／元音／收尾时间与下一项对照。明确要求修改时才做一处可撤销候选，交前后音、分轨与试听证据。
+先拿到一句的原词、读法、轨名、出现位置和问题音。只诊断就交字头／元音／收尾时间与下一项对照。明确要求修改，或[调教流程](../sv-vocal-tuning/SKILL.md)已传入获准的咬字范围时，才做一处可撤销候选，交前后音、分轨与试听证据。
 
 ## 先听哪一段
 
 1. 先按[日语核词](../sv-lyrics/SKILL.md)区分读错、落错、拖长和换人。揃える 是要齐辅音、齐元音还是齐收尾，按该句选择。切同一段干声与带伴奏版本，标前一字最后元音、目标辅音起点、目标元音核、后一字头。录音不清楚时保留不确定性。
 2. 用[分组和音素采集](../sv-project-build/SKILL.md)取同一版数据。从仓库根运行 [boundary.py](scripts/boundary.py)，如 `python -X utf8 .agents/skills/sv-phoneme-edit/scripts/boundary.py groups.json phones.json --track Reply --group Answer --note 2`。重名时补 `--id 组UUID --offset 引用偏移blick`。输出目标和相邻音的模型起止秒、时长、相对合成音符起点的毫秒数和已存 `dur`/`strength`/`alt` 属性。在 1.11.0b1 上，`sv_phoneme_timing` 按工程速度图将音符 blick 加组偏移换算为 `noteStart/noteEnd`（四舍五入至微秒），并按 `attributes.dur` 权重（未设槽默认 `1.0`）划分音素区间；`scoreStart/scoreEnd` 用于与独立的 Lua `TimeAxis` 换算交叉核对。`clockChecked` 表示已用宿主换算的音符工程秒交叉核对。旧采集只有拍位，需重新采集才能排除变速后误用旧表。组首或组末另查隔壁组，不能把表中缺邻音当作休止。
-3. 用下表只选一个变量。量完改动再回到词内、句内、带伴奏的语境。
+3. 时长与力度分别判断，按下表每次试一个变量。单音素没有字内边界可重新分配，仍可核对相应的力度槽。量完改动再回到词内、句内、带伴奏的语境。
 
 | 现象 | 操作与验收 |
 |---|---|
@@ -28,6 +28,12 @@ description: Use for Japanese SynthV pronunciation, kana and particle readings, 
 
 ```json
 {"field":"dur","targets":[{"track":"Reply","group":"Answer","index":2,"slot":1,"symbol":"ts","value":1.3}]}
+```
+
+同一处若时间已经合适、字头仍然过重，另开一轮试力度，先复核音素槽。`strength` 没有固定的 dB 换算关系。
+
+```json
+{"field":"strength","targets":[{"track":"Reply","group":"Answer","index":2,"slot":1,"symbol":"ts","value":0.9}]}
 ```
 
 - 1.11.0b1 使用扁平数组属性 `dur`（时长倍率 `0.2..1.8`）、`strength`（强度倍率 `0.2..1.8`）和 `alt`（整数变体序号），不提供 SV2 的 `leftOffset` 或 `attributes.phonemes` 槽对象。`notes.lua` 会保留已有槽并在前序缺槽处补默认值（`dur`/`strength` 补 `1.0`，`alt` 补 `0`）。

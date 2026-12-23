@@ -133,7 +133,7 @@ Set `SVMCP_CRASH_DIR` to an existing directory to record unhandled exception sum
 | `menu_fix/` | `menu_fix.dll` plugin fixing JUCE 7.0.4 `PopupMenu` auto-click bug (loaded by `dwmapi.dll` from `plugins/`), build script, and offline/live tests. |
 | `audio2score/` | SV1 音符提取插件、原版与新版模型的对照工具及实机测试。 |
 | `tools/` | stdio 代理、实例发现、工具快照、专用宿主生命周期、脚本试验、窗口截图、乐句检查与测试。 |
-| `.agents/skills/` | `sv-*` skills and scripts for Japanese vocal production, cover preparation, lyrics, phoneme timing, expression, pitch editing, project build/edit, render review, and critique. |
+| `.agents/skills/` | [演唱调教](.agents/skills/sv-vocal-tuning/SKILL.md)、[段落与逐句记录](.agents/skills/sv-vocal-tuning/references/performance.md)、[参考人声对照](.agents/skills/sv-vocal-tuning/references/phrasing.md)，以及翻唱准备、核词、发音、表情、音高、工程读写与听审。 |
 
 ## License
 

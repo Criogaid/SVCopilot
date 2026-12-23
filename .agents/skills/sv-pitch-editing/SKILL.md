@@ -1,11 +1,11 @@
 ---
 name: sv-pitch-editing
-description: Diagnose Japanese singing and other SynthV Studio Pro 1.11.0b1 pitch issues from measured frames, distinguish vibrato, drift, transitions and level changes, and make narrowly scoped pitch edits only on explicit request. Use for scoops, hard tuning, legacy curves and stylistic phrasing.
+description: Diagnose Japanese singing and other SynthV Studio Pro 1.11.0b1 pitch issues from measured frames, distinguish vibrato, drift, transitions and level changes, and make narrowly scoped pitch edits within the authorized tuning pass. Use for scoops, hard tuning, legacy curves and stylistic phrasing.
 ---
 
 # SynthV 局部音高
 
-默认只读。先报哪一轨、哪一句、哪一段有证据，哪里还听不准。只有用户明确要求改音高才写工程。
+默认只读。先报哪一轨、哪一句、哪一段有证据，哪里还听不准。用户明确要求改音高或[调教流程](../sv-vocal-tuning/SKILL.md)已传入演唱音高的授权范围时才写工程。谱面音级另行保护。先按[参考对照](../sv-vocal-tuning/references/phrasing.md)区分谱音、计算音高、实唱偏差与有意滑音。
 
 ## 从已保存工程重新采集
 

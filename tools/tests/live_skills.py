@@ -260,6 +260,9 @@ return {defs = defs, voiceBefore = voice_before, voiceAfter = voice_after, attrB
 
 def check_expression(folder: Path, base_groups_path: Path, base_phones_path: Path):
     def edit(request):
+        if request.get("apply"):
+            # Stop a delayed automatic preview in this dedicated test session.
+            call_tool("sv_eval", {"source": "SV:getPlayback():stop(); return true"})
         return run_script("sv-expression", "expression.lua", request)
 
     def render_stereo(tag: str) -> dict[str, str]:
@@ -302,9 +305,15 @@ def check_expression(folder: Path, base_groups_path: Path, base_phones_path: Pat
     refusal(lambda: edit({**request, "value": 151}), "outside parameter range")
     refusal(lambda: edit({**request, "value": -151}), "outside parameter range")
 
+    wait()
+    render_stereo("expr_warmup")
     manifest_a = render_stereo("expr_A")
     manifest_a2 = render_stereo("expr_A2")
     prior_a = edit(request)
+    if prior_a["inherited"]:
+        local = {**voice, "field": "vocalMode_" + mode_a, "singer": singer, "first": 0,
+                 "last": 705600000, "points": [[352800000, 30]]}
+        refusal(lambda: edit(local), "cannot change vocal mode inheritance")
     update_a = edit({**request, "apply": True, "expected": prior_a})
     assert not update_a["inherited"] and abs(update_a["value"] - 80) < 1e-4, update_a
     wait()
@@ -366,6 +375,24 @@ def check_expression(folder: Path, base_groups_path: Path, base_phones_path: Pat
 
     quarter = 705600000
     target = {"track": "Reply", "group": "Answer", "field": "loudness", "first": 0, "last": 3 * quarter}
+    local_mode = {**target, "field": "vocalMode_" + mode_a, "singer": singer,
+                  "first": quarter, "points": [[2 * quarter, 30]]}
+    refusal(lambda: edit({**local_mode, "field": "vocalMode_Bogus"}), "absent from the supplied singer")
+    refusal(lambda: edit({**local_mode, "value": 30}), "interior points")
+    refusal(lambda: edit({**request, "points": local_mode["points"]}), "local window")
+    preview = edit(local_mode)
+    assert preview["insert"] == [[quarter, 80], [2 * quarter, 30], [3 * quarter, 80]], preview
+    assert edit({**local_mode, "apply": True, "expected": preview})["count"] == 5
+    refusal(lambda: edit(local_mode), "unchanged")
+    wait()
+    saved = str(folder / "window.svp")
+    call_tool("sv_save_project", {"path": saved})
+    call_tool("sv_open_project", {"path": saved})
+    wait()
+    observed = edit({**local_mode, "points": [[2 * quarter, 0]]})
+    expected = sorted(preview["before"] + preview["insert"])
+    assert observed["before"] == expected and not observed["inherited"], observed
+    print("checked local vocal mode, outer knots and inheritance after reopen")
     refusal(lambda: edit({**target, "field": "rapIntonation", "points": [[quarter, 0.6]]}), "Unknown automation lane")
     window = {**target, "points": [[quarter, 3], [2 * quarter, 3]]}
     refusal(lambda: edit({**window, "points": [[quarter, 999]]}), "outside parameter range")
@@ -457,14 +484,44 @@ def check_capture(folder: Path, source: Path) -> tuple[Path, Path]:
     return groups, phones
 
 
+def initialize_phrases(destination: Path):
+    # SV1 can populate adjacent tF0 attributes on the first edit of each new group.
+    # Establish a stable, reopened baseline without relaxing the neighbor checks.
+    def score():
+        return call_tool("sv_eval", {"source": """
+local rows = {}
+for _, pair in ipairs({{"Lead", "Window"}, {"Reply", "Answer"}}) do
+    local g = SVMCP.group(pair[1], pair[2]):getTarget()
+    for i = 1, g:getNumNotes() do
+        local n = g:getNote(i)
+        rows[#rows + 1] = {n:getPitch(), n:getOnset(), n:getDuration(), n:getLyrics(), n:getPhonemes()}
+    end
+end
+return rows
+"""})
+
+    before = score()
+    for track, group in (("Lead", "Window"), ("Reply", "Answer")):
+        for pitch in (63, 62):
+            apply_note({"field": "pitch", "targets": [{"track": track, "group": group, "index": 2, "value": pitch}]})
+    assert score() == before
+    call_tool("sv_save_project", {"path": str(destination)})
+    call_tool("sv_open_project", {"path": str(destination)})
+    wait()
+    assert score() == before
+
+
 def main(folder: Path):
     example = project.read(BUILD / "example.json")
-    baseline = folder / "demo.svp"
+    source = folder / "demo.svp"
+    baseline = folder / "baseline.svp"
     with project.session() as pid:
         print("owned host", pid)
-        created = project.build(example, baseline, None)
+        created = project.build(example, source, None)
         assert set(created) == {"path", "groups", "notes", "tracks"}, created
         assert created["tracks"] == ["Lead", "Reply"] and created["notes"] == 7, created
+        original = sha256(source.read_bytes()).digest()
+        initialize_phrases(baseline)
         digest = sha256(baseline.read_bytes()).digest()
         base_groups, base_phones = check_capture(folder, baseline)
         wait()
@@ -484,6 +541,7 @@ def main(folder: Path):
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
         wait()
         check_window_and_offline_skills(folder, baseline)
+        assert sha256(source.read_bytes()).digest() == original
         assert sha256(baseline.read_bytes()).digest() == digest
         print("skill host checks passed, source unchanged")
 
