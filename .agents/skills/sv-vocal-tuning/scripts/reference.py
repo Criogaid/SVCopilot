@@ -45,12 +45,30 @@ def pitch(samples):
     return None
 
 
-def contour(path, times, transpose=0):
+def snapshot(paths, clocks):
+    """Capture all requested PCM windows before estimating the first contour."""
+    def revisions():
+        files = {label: path.stat() for label, path in paths.items()}
+        if len({(s.st_dev, s.st_ino) for s in files.values()}) != len(files):
+            raise ValueError("参考、基线、独立重渲与候选需要独立文件")
+        return {k: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns) for k, s in files.items()}
+
+    before = revisions()
+    samples = {}
+    for label, path in paths.items():
+        times = clocks[label]
+        first = frame(times[0]) - HALF * 8
+        stop = frame(times[-1]) + HALF * 8
+        if first < 0:
+            raise ValueError("参考起点不足，请核对时钟")
+        samples[label] = clip(path, first, stop)
+    if revisions() != before:
+        raise ValueError("读取期间音频已变化，请等待所有导出完成后重试")
+    return samples
+
+
+def contour(raw, times, transpose=0):
     first = frame(times[0]) - HALF * 8
-    stop = frame(times[-1]) + HALF * 8
-    if first < 0:
-        raise ValueError("参考起点不足，请核对时钟")
-    raw = clip(path, first, stop)
     # Average stereo samples in blocks of eight before estimating the period.
     mono = [sum(raw[i:i + 16]) / (16 * SCALE) for i in range(0, len(raw) - 15, 16)]
     values, levels = [], []
@@ -89,8 +107,6 @@ def compare(args):
     paths = {"A": args.baseline}
     for label, path in (("reference", args.reference), ("A2", args.repeat), ("B", args.candidate)):
         if path:
-            if any(path.samefile(other) for other in paths.values()):
-                raise ValueError("参考、基线、独立重渲与候选需要独立文件")
             paths[label] = path
 
     # Only sample windows fully contained in this phrase on both clocks.
@@ -100,13 +116,12 @@ def compare(args):
         raise ValueError("乐句过短，请包含前后文")
     times = [start + margin + i * HOP for i in range(count)]
     ref_times = [args.offset + args.rate * t for t in times]
+    clocks = {k: ref_times if k == "reference" else times for k in paths}
+    samples = snapshot(paths, clocks)
     tracks = {}
     summary = {}
-    for label, path in paths.items():
-        if label == "reference":
-            data = contour(path, ref_times, args.transpose)
-        else:
-            data = contour(path, times)
+    for label, raw in samples.items():
+        data = contour(raw, clocks[label], args.transpose if label == "reference" else 0)
         tracks[label] = data
         valid = [i for i, value in enumerate(data[0]) if value is not None]
         summary[label] = {"voiced_frames": len(valid), "rms_dbfs": data[2]}

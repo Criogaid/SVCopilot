@@ -61,6 +61,8 @@ python -B -X utf8 -c "from tools.host_session import install_dll; print(install_
 
 轨道和组索引从 1 开始。用 `SVMCP.track` 和 `SVMCP.group` 按名称定位，`refs` 和 `indexOf` 对照引用。编辑前调用一次 `SV:getProject():newUndoRecord()`。脚本还可用 `readJson/writeJson`、`encodeJson/decodeJson`、`beats/toBeats/toSeconds/fromSeconds` 和 `getVocalModeInherited/setVocalModeInherited`。本版的声线模式用组内 `vocalMode_<Mode>` 参数层设置。
 
+编辑声线模式前按上文重新构建并加载同版 `dwmapi.dll`。`sv_eval` 的 `args.singer` 为对象时，`SVMCP.getSingerBinding(ref)` 返回本次脚本开始时实际生效的声库信息，包含组覆盖。用 `args.singer={}` 可以只读查询。`expression.lua` 需传 `sv_list_singers.installed` 的完整对应条目，在预览和应用时分别核实。旧桥接缺少此检查时脚本拒绝声线模式写入。
+
 ### 导出和等待
 
 ```json
@@ -133,7 +135,7 @@ Set `SVMCP_CRASH_DIR` to an existing directory to record unhandled exception sum
 | `menu_fix/` | `menu_fix.dll` plugin fixing JUCE 7.0.4 `PopupMenu` auto-click bug (loaded by `dwmapi.dll` from `plugins/`), build script, and offline/live tests. |
 | `audio2score/` | SV1 音符提取插件、原版与新版模型的对照工具及实机测试。 |
 | `tools/` | stdio 代理、实例发现、工具快照、专用宿主生命周期、脚本试验、窗口截图、乐句检查与测试。 |
-| `.agents/skills/` | [演唱调教](.agents/skills/sv-vocal-tuning/SKILL.md)、[段落与逐句记录](.agents/skills/sv-vocal-tuning/references/performance.md)、[参考人声对照](.agents/skills/sv-vocal-tuning/references/phrasing.md)，以及翻唱准备、核词、发音、表情、音高、工程读写与听审。 |
+| `.agents/skills/` | [演唱调教](.agents/skills/sv-vocal-tuning/SKILL.md)、[调教前的工具与参数](.agents/skills/sv-vocal-tuning/references/controls.md)、[段落与逐句记录](.agents/skills/sv-vocal-tuning/references/performance.md)、[参考人声对照](.agents/skills/sv-vocal-tuning/references/phrasing.md)，以及翻唱准备、核词、发音、表情、音高、工程读写与听审。 |
 
 ## License
 

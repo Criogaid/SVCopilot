@@ -43,7 +43,7 @@
         "strength": {"action": "keep", "why": "s 在琴声中可辨，没有刺耳感"}
       },
       "gestures": [
-        {"control": "vocalMode_Soft", "aim": "减轻首元音起声"},
+        {"control": "vocalMode_Soft", "aim": "减轻首元音起声", "baseline": "r00", "candidate": "r01"},
         {"control": "dur", "aim": "若元音仍晚，缩短 s 的占比"}
       ]
     }

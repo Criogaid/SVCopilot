@@ -13,7 +13,7 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/reference.py output/son
 python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/reference.py output/song/A.wav --range 11 17 --reference output/song/solo.wav --offset 0.25 --repeat output/song/A2.wav --candidate output/song/B.wav --frames
 ```
 
-每次选一句，最长 30 秒，过长时分窗重叠。无可靠参考时去掉 `--reference` 和参考时钟参数，仍能对照本次干声。独立重渲必须另导，复制波形不能测量波动。重开后同窗比较本轮开始时的版本和最终分轨。
+先等所有导出写完并保留各自的版本路径。分析前一次读取各自的目标 PCM 窗口，读取时检测到文件变化就终止。不要把仍在导出、可能同名覆盖的文件当作定稿。每次选一句，最长 30 秒，过长时分窗重叠。无可靠参考时去掉 `--reference` 和参考时钟参数，仍能对照本次干声。独立重渲必须另导，复制波形不能测量波动。重开后同窗比较本轮开始时的版本和最终分轨。
 
 ## 怎么读结果
 
