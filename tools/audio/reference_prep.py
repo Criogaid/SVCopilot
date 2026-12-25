@@ -1,7 +1,7 @@
-"""准备参考录音：分离人声、对齐到工程时钟、识别日语音素。只读输入，只写新文件。
+"""准备参考录音：分离人声、拆出主唱与和声、对齐到工程时钟、识别日语音素。只读输入，只写新文件。
 
 用根目录的 .venv 运行：.venv/Scripts/python.exe -X utf8 -m tools.audio.reference_prep separate 原曲.flac 输出目录
-align 求参考录音与工程的时间关系，phonemes 列出听到的音素并与音素表比较。字段说明见 docs/audio-analysis.md。
+split 把人声再拆成主唱与其余声部，align 求参考录音与工程的时间关系，phonemes 列出听到的音素并与音素表比较。字段说明见 docs/audio-analysis.md。
 """
 
 import argparse
@@ -21,51 +21,93 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECKPOINTS = ROOT / "models/torch/hub/checkpoints"
 RECOGNIZER = ROOT / "models/phoneme-ctc"
 SEPARATOR = "955717e8"  # htdemucs
+KARAOKE = ROOT / "models/karaoke/mel_band_roformer_karaoke_becruily.ckpt"
+KARAOKE_SHAPE = {"dim": 384, "depth": 6, "stereo": True, "num_stems": 2, "time_transformer_depth": 1,
+                 "freq_transformer_depth": 1, "num_bands": 60, "dim_head": 64, "heads": 8, "dim_freqs_in": 1025,
+                 "sample_rate": 44100, "stft_n_fft": 2048, "stft_hop_length": 441, "stft_win_length": 2048,
+                 "mask_estimator_depth": 2}
+CHUNK = 485100  # 模型训练时每段 11 秒
 FRAME = 0.01
 LOW, HIGH = 16000, 0.02  # 识别模型的采样率与每帧秒数
 LEAD = 0.0125 - 0.2  # 识别前在两端各补了 0.2 秒静音
 
 
-def separate(source: Path, folder: Path, start: float | None, end: float | None) -> dict[str, object]:
+class Source:
+    """要拆开的录音，44.1 kHz 双声道供模型使用，写出时回到原采样率并与读取的部分等长。"""
+
+    def __init__(self, path: Path, folder: Path, names: tuple[str, str], start: float | None, end: float | None):
+        self.folder = folder
+        self.targets = {k: folder / f"{path.stem}_{k}.wav" for k in names}
+        for target in self.targets.values():
+            if target.exists():
+                raise ValueError(f"{target} 已存在，不会覆盖")
+        with sf.SoundFile(path) as stream:
+            self.rate = stream.samplerate
+            self.first = round((start or 0) * self.rate)
+            last = stream.frames if end is None else min(stream.frames, round(end * self.rate))
+            if last <= self.first:
+                raise ValueError("--range 不在文件范围内")
+            stream.seek(self.first)
+            samples = stream.read(last - self.first, dtype="float32", always_2d=True)
+        if samples.shape[1] > 2:
+            raise ValueError("需要单声道或双声道音频")
+        self.samples = np.repeat(samples, 2, axis=1) if samples.shape[1] == 1 else samples
+        common = gcd(self.rate, 44100)
+        self.up, self.down = 44100 // common, self.rate // common
+        self.signal = resample_poly(self.samples, self.up, self.down, axis=0).T.astype(np.float32)
+        if float(self.signal.std()) < 1e-6:
+            raise ValueError("输入是静音")
+
+    def save(self, part: np.ndarray) -> dict[str, object]:
+        """第一份是模型输出，第二份取原录音减去它，两份相加恰好还原原录音。"""
+        part = resample_poly(part.T, self.down, self.up, axis=0)[:len(self.samples)]
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for target, data in zip(self.targets.values(), (part, self.samples - part), strict=True):
+            with target.open("xb") as stream:
+                sf.write(stream, data, self.rate, format="WAV", subtype="FLOAT")
+        return {"origin": round(self.first / self.rate, 6), "sampleRate": self.rate,
+                "files": {k: str(v) for k, v in self.targets.items()}}
+
+
+def separate(path: Path, folder: Path, start: float | None, end: float | None) -> dict[str, object]:
     """分成人声和伴奏两份 32 位浮点 WAV，与输入等长、同采样率。"""
     import torch
     from demucs.apply import apply_model
     from demucs.pretrained import get_model
 
-    targets = {k: folder / f"{source.stem}_{k}.wav" for k in ("vocals", "backing")}
-    for target in targets.values():
-        if target.exists():
-            raise ValueError(f"{target} 已存在，不会覆盖")
-    with sf.SoundFile(source) as stream:
-        rate = stream.samplerate
-        first = round((start or 0) * rate)
-        last = stream.frames if end is None else min(stream.frames, round(end * rate))
-        if last <= first:
-            raise ValueError("--range 不在文件范围内")
-        stream.seek(first)
-        original = stream.read(last - first, dtype="float32", always_2d=True)
-    if original.shape[1] > 2:
-        raise ValueError("需要单声道或双声道音频")
-    if original.shape[1] == 1:
-        original = np.repeat(original, 2, axis=1)
+    source = Source(path, folder, ("vocals", "backing"), start, end)
     model = get_model(SEPARATOR, repo=CHECKPOINTS)
-    common = gcd(rate, model.samplerate)
-    up, down = model.samplerate // common, rate // common
-    signal = torch.tensor(resample_poly(original, up, down, axis=0).T.copy())
+    signal = torch.tensor(source.signal)
     center, scale = signal.mean(), signal.std()
-    if float(scale) < 1e-6:
-        raise ValueError("输入是静音")
     with torch.inference_mode():
         parts = apply_model(model, ((signal - center) / scale)[None], device="cpu", shifts=0, split=True,
                             overlap=0.25, progress=False)[0]
-    vocals = (parts[model.sources.index("vocals")] * scale + center).T.numpy()
-    vocals = resample_poly(vocals, down, up, axis=0)[:len(original)]
-    folder.mkdir(parents=True, exist_ok=True)
-    # 伴奏取原曲减人声，两份相加恰好还原原曲。
-    for target, data in ((targets["vocals"], vocals), (targets["backing"], original - vocals)):
-        with target.open("xb") as stream:
-            sf.write(stream, data, rate, format="WAV", subtype="FLOAT")
-    return {"origin": round(first / rate, 6), "sampleRate": rate, "files": {k: str(v) for k, v in targets.items()}}
+    return source.save((parts[model.sources.index("vocals")] * scale + center).numpy())
+
+
+def split(path: Path, folder: Path, start: float | None, end: float | None) -> dict[str, object]:
+    """把人声分成主唱和其余声部两份 32 位浮点 WAV。输入用 separate 得到的人声。"""
+    import torch
+    from bs_roformer import MelBandRoformer
+
+    source = Source(path, folder, ("lead", "harmony"), start, end)
+    model = MelBandRoformer(**KARAOKE_SHAPE)
+    model.load_state_dict(torch.load(KARAOKE, map_location="cpu", weights_only=True, mmap=True))
+    model.eval()
+    # 相邻两段重叠两成，线性过渡。
+    signal, step = source.signal, CHUNK * 4 // 5
+    fade = np.linspace(0.01, 1, CHUNK - step, dtype=np.float32)
+    window = np.concatenate([fade, np.ones(2 * step - CHUNK, np.float32), fade[::-1]])
+    total, weights = np.zeros((2, signal.shape[1] + CHUNK), np.float32), np.zeros(signal.shape[1] + CHUNK, np.float32)
+    with torch.inference_mode():
+        for at in range(0, signal.shape[1], step):
+            part = signal[:, at:at + CHUNK]
+            weights[at:at + CHUNK] += window
+            if np.sqrt(np.mean(part ** 2)) < 1e-3:  # 间奏里没有人声，不必计算
+                continue
+            padded = np.pad(part, ((0, 0), (0, CHUNK - part.shape[1])))
+            total[:, at:at + CHUNK] += model(torch.from_numpy(padded)[None])[0, 0].numpy() * window
+    return source.save((total / weights)[:, :signal.shape[1]])
 
 
 def features(path: Path) -> tuple[np.ndarray, float]:
@@ -261,10 +303,11 @@ def phonemes(audio: Path, origin: float, limits: tuple[float, float] | None, lin
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    sub = commands.add_parser("separate", help="用 Demucs 分离人声与伴奏")
-    sub.add_argument("source", type=Path)
-    sub.add_argument("folder", type=Path)
-    sub.add_argument("--range", type=float, nargs=2, metavar=("START", "END"), help="输入文件内的秒数")
+    for name, text in (("separate", "用 Demucs 分离人声与伴奏"), ("split", "把人声分成主唱与和声等其余声部")):
+        sub = commands.add_parser(name, help=text)
+        sub.add_argument("source", type=Path)
+        sub.add_argument("folder", type=Path)
+        sub.add_argument("--range", type=float, nargs=2, metavar=("START", "END"), help="输入文件内的秒数")
     sub = commands.add_parser("align", help="求参考录音与工程音频的时间关系")
     sub.add_argument("reference", type=Path)
     sub.add_argument("project", type=Path, help="工程的总混或伴奏")
@@ -281,11 +324,11 @@ def main() -> None:
         sub.add_argument("-o", "--output", type=Path, help="新 JSON 文件，省略则写到标准输出")
     args = parser.parse_args()
     limits = tuple(args.range) if getattr(args, "range", None) else None
-    if limits and not 0 <= limits[0] < limits[1] and args.command == "separate" or limits and limits[0] >= limits[1]:
+    if limits and not 0 <= limits[0] < limits[1] and args.command in ("separate", "split") or limits and limits[0] >= limits[1]:
         parser.error("--range 的终点必须晚于起点")
     try:
-        if args.command == "separate":
-            result = separate(args.source, args.folder, *(limits or (None, None)))
+        if args.command in ("separate", "split"):
+            result = (separate if args.command == "separate" else split)(args.source, args.folder, *(limits or (None, None)))
         elif args.command == "align":
             if args.window < 2:
                 raise ValueError("--window 至少 2 秒")

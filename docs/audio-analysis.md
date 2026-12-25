@@ -278,21 +278,67 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 
 ```powershell
 .venv/Scripts/python.exe -X utf8 -m tools.audio.reference_prep separate 原曲.flac 输出目录 --range 30 54
+.venv/Scripts/python.exe -X utf8 -m tools.audio.reference_prep split 输出目录/原曲_vocals.wav 输出目录
 .venv/Scripts/python.exe -X utf8 -m tools.audio.reference_prep align 原曲.flac 伴奏.wav
 .venv/Scripts/python.exe -X utf8 -m tools.audio.reference_prep phonemes AVER.wav --groups G.json --phones P.json --track AVER
 ```
 
 - `separate` 用本地 htdemucs 分出 `_vocals.wav` 和 `_backing.wav`（32 位浮点），两份相加等于原曲。`--range` 是原文件内的秒数，返回的 `origin` 是输出开头对应的原文件秒。
+- `split` 把人声再分成 `_lead.wav`（主唱）和 `_harmony.wav`（其余声部），两份相加等于输入。只用 CPU 时约为音频时长的 1.5 倍。主唱叠唱自己的部分可能分到任意一边。
 - `align` 求 `参考秒 = offset + rate × 工程秒`。逐个窗口找最像的位置，再取多数窗口共同支持的一条直线。`used` 是支持它的窗口数，`matches` 列出各窗口的残差。支持的窗口太少或只集中在一段时，结果不可靠。变速或剪辑过的参考只能分段对齐。
 - `phonemes` 用本地模型听出日语音素。有音素表时列出与预期不同之处：`expected` 是预期、`heard` 是听到的，为空表示漏听或多听。整句、两段、三段各听一遍，取差异最少的一遍。
 
 模型会漏听连续重复的词和长音，差异只是候选，不能证明唱错。两版用同一方法比较，才看得出某处是否变清楚。
 
+## song_analysis：从录音取和弦与音符
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis chords 原曲_backing.wav --bpm 126 --downbeat 0.28 --chart chords.txt -o chords.json
+.venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis notes 原曲_vocals_lead.wav --again 原曲_vocals.wav -o lead.json
+.venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis notes 原曲_vocals_harmony.wav --lead 原曲_vocals_lead.wav -o harmony.json
+.venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis compare lead.json 谱.groups.json --track 主旋律
+```
+
+没有现成乐谱时，从录音得到可以改的草稿。有谱就用谱，或用 `compare` 找出录音与谱不同的地方。先用 `reference_prep separate` 取出伴奏和人声，再用 `split` 分出主唱与和声。
+
+`chords` 由五个模型投票，附带每段的调。给出 `--groups`，或 `--bpm` 加 `--downbeat`（按 4/4 拍）时，另列小节和拍，`--chart` 写出可直接交给 `score.py` 和 `backing_features` 的[和弦表](score-analysis.md#和弦表)。
+
+| 字段 | 内容 |
+|---|---|
+| `keys[]` | 每段最贴合的音阶，写成同一组音的大调与小调，不判断是哪一个。`inScale` 为和弦音落在音阶内的比例 |
+| `chords[].agreement` | 五个模型里根音和大小调与结果相同的比例，按时长计 |
+| `chords[].alternative` | 有两成以上的模型时间认成另一个和弦时列出 |
+| `chords[].inChord` | 和弦音占上方音级强度的比例，含义同 `backing_features` |
+
+`notes` 转出 `seconds`、整数 `pitch` 和未取整的 `midi`。`tuningCents` 是整段的音准偏差，取整前已扣除。`doubts` 列出可疑的原因：
+
+| 标记 | 含义 |
+|---|---|
+| `short` | 短于 0.15 秒 |
+| `disagree` | 用 `--again` 再转一次时没有出现同一个音 |
+| `oneSide` | 和声只在两声道的和或差里听到一次 |
+| `unheard` | 能同时听几个声部的 M0TET 在这个音的一半时间里没听到它 |
+
+转和声时给出 `--lead`，漏进和声轨的主唱音会被剔除，`leadNotesDropped` 是剔除的数量，`overLeadDb` 是该音比主唱响多少。
+
+`compare` 自动求 `offsetSeconds`（加到录音秒数上得到谱的秒数）和 `semitones`（加到录音音高上得到谱的音高），再列出音高不同、只在谱上和只在录音里的音。它能发现谱与录音不同调。
+
+准确度只在两首歌上核对过，换一首歌会变：
+
+- **和弦**：《無限灰》全曲 216 秒，与和弦谱相比，根音和大小调对的时长占 80%。`agreement` 低于 0.6 时对 52%，0.97 以上对 88%。
+- **主唱**：《プロポーズ》两段各 45 秒，与网上流传的谱相比，没有标记的音 253 个里对 225 个，有标记的 32 个里对 19 个。谱上的音约八成能找到。
+- **和声**：同样两段，没有标记的音 61 个里对 44 个，有标记的 111 个里对 46 个。谱上的音只找到约四分之一，和声比主唱轻很多时更少。只能当线索，要逐个听过再用。
+
+转音符的模型带随机性，同一段再转一次，个别音会不同。
+
 ## 模型权重
 
-`models/` 不入库，换机器时按下表重新下载。CREPE 的权重随 `torchcrepe` 安装，不用另外下载。
+`models/` 不入库，换机器时按下表重新下载。CREPE 和和弦识别的权重随 `torchcrepe`、`lv-chordia` 安装，不用另外下载。
 
 | 用途 | 放在 | 来源 | SHA-256 |
 |---|---|---|---|
 | 日语音素识别 | `models/phoneme-ctc/` 的 `model_q4.onnx`、`vocab.json`、`preprocessor_config.json` | [air-air/japanese-hubert-base-phoneme-ctc-v4-ONNX](https://huggingface.co/air-air/japanese-hubert-base-phoneme-ctc-v4-ONNX)（Apache-2.0），模型在其 `onnx/` 目录，是 [prj-beatrice 原模型](https://huggingface.co/prj-beatrice/japanese-hubert-base-phoneme-ctc-v4)的量化版 | `0151f5bd899a86aab0d34c06dba74689e60a95e6dce0a6642b6c005b74aef630`（`model_q4.onnx`） |
+| 主唱与和声拆分 | `models/karaoke/mel_band_roformer_karaoke_becruily.ckpt` | [becruily/mel-band-roformer-karaoke](https://huggingface.co/becruily/mel-band-roformer-karaoke)，页面没有写明许可证，只在本机自用，不要分发 | `d3aa262ac01df870b9fc033e9c7b6cad33fe04fc9c148b6c40841326a515a0e0` |
+| 歌声转音符 GAME | `models/game/` 的五个 `.onnx` | [openvpi/GAME](https://github.com/openvpi/GAME) 发布页的 GAME-1.0.3-medium-onnx（MIT） | `encoder` `fb00295a…17e36fe`，`segmenter` `49c20f89…465ffda`，`estimator` `2662a01e…a43642b`，`bd2dur` `6672d56b…6cf27402`，`dur2bd` `49d10d1e…e8dd0996` |
+| 多声部歌声音高 M0TET | `models/m0tet/linear/` 的 `train_config.yaml`、`checkpoint_info.json`、`model.safetensors` | [solbon1212/m0tet](https://huggingface.co/solbon1212/m0tet) 修订 `415bac5b`（CC BY-NC 4.0，仅限非商业用途），代码 MIT，随 `requirements.txt` 安装 | `30e6abd612e2bdf9770be54cc07e080adb8979fe929e14117650387f587246ef`（`model.safetensors`） |
 | 人声分离 htdemucs | `models/torch/hub/checkpoints/` | [955717e8-8726e21a.th](https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th) | 以 `8726e21a` 开头 |

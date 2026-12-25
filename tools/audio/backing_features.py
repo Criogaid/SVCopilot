@@ -71,6 +71,12 @@ class Grid:
         return rows
 
 
+def steady(bpm: float) -> dict[str, object]:
+    """固定速度、4/4 拍的速度图。"""
+    return {"quarter": QUARTER, "tempo": [{"position": 0, "positionSeconds": 0.0, "bpm": bpm}],
+            "meter": [{"position": 0, "positionBlick": 0, "numerator": 4, "denominator": 4}]}
+
+
 def constant_q(signal: np.ndarray, tuning: float) -> np.ndarray:
     """每 20 ms 的幅度谱，每半音三格，从 C1 下方一格开始，让每个半音居中。"""
     import librosa
@@ -354,10 +360,7 @@ def main() -> None:
         onsets = [o for o in strikes(rise, clip.start) if start <= o["seconds"] < end]
         grid = chords = None
         if args.groups or args.bpm:
-            doc = read(args.groups) if args.groups else {
-                "quarter": QUARTER, "tempo": [{"position": 0, "positionSeconds": 0.0, "bpm": args.bpm}],
-                "meter": [{"position": 0, "positionBlick": 0, "numerator": 4, "denominator": 4}]}
-            grid = Grid(doc, args.downbeat)
+            grid = Grid(read(args.groups) if args.groups else steady(args.bpm), args.downbeat)
             chords = chart(args.chords, grid.meter)[0] if args.chords else None
             beats = grid.beats(start, end)
             windows = grid.cut(beats, [at for at, _ in chords or ()])
