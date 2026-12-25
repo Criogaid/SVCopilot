@@ -109,7 +109,9 @@ Open a .svp project file in Synthesizer V in place of the open project, through 
 
 ## `sv_render`
 
-**新增：`wait`。** 只与 `start` 同用。为 `true` 时，导出开始后像 `wait` 一样最多等 300 秒，再把那时的状态以 `status` 键并入 `start` 的结果，一次调用完成导出；读状态失败时 `status` 是说明文字。
+**新增：`wait`。** 只与 `start` 同用。为 `true` 时，导出开始后像 `wait` 一样等待，再把那时的状态以 `status` 键并入 `start` 的结果，一次调用完成导出；读状态失败时 `status` 是说明文字。
+
+**新增：`wait` 的 `timeoutSeconds`，以及等待期间的查询和中止。** `wait` 和 `start` 带 `wait=true` 可传 `timeoutSeconds`（整数 1–300，默认 300）。到时间导出还没结束时照常返回当时的状态（`state` 为 `waiting` 或 `rendering`），不算错误，再调用 `wait` 接着等，不需要反复查 `status`。等待导出或合成时，`status`、`abort` 和 `sv_host_info` 立即返回，其他工具排到等待结束后执行。
 
 原文：
 

@@ -194,22 +194,33 @@ static BOOL CALLBACK ui_find_window_cb(HWND window, LPARAM lparam) {
     return FALSE;
 }
 
-/* 宿主不再调用 DWM 时没有已挂接窗口，改用界面线程上的 WH_CALLWNDPROC 钩子。 */
-static HWND ui_hook_target(void) {
+static HWND ui_main_window(void) {
     FindWindowState state = { GetCurrentProcessId(), NULL };
     EnumWindows(ui_find_window_cb, (LPARAM)&state);
-    if (!state.window) return NULL;
-    DWORD thread = GetWindowThreadProcessId(state.window, NULL);
+    return state.window;
+}
+
+static void ui_unhook(void) {
+    if (g_hook) UnhookWindowsHookEx(g_hook);
+    g_hook = NULL;
+}
+
+/* 宿主不再调用 DWM 时没有已挂接窗口，改用界面线程上的 WH_CALLWNDPROC 钩子。系统在安装钩子的线程退出时
+ * 会把钩子一并移除，而每个 HTTP 请求一个线程，所以钩子只在一次 ui_run 内有效，由它在返回前卸下。 */
+static HWND ui_hook_target(void) {
+    HWND window = ui_main_window();
+    if (!window) return NULL;
+    DWORD thread = GetWindowThreadProcessId(window, NULL);
     if (!g_hook || thread != g_hookThread) {
-        if (g_hook) UnhookWindowsHookEx(g_hook);
+        ui_unhook();
         g_hook = SetWindowsHookExW(WH_CALLWNDPROC, ui_hook_proc, NULL, thread);
         if (!g_hook) return NULL;
         g_hookThread = thread;
     }
-    return state.window;
+    return window;
 }
 
-/* 派发目标：已挂接的窗口，否则界面线程钩子所在的窗口。 */
+/* 派发目标：已挂接的窗口，否则界面线程钩子所在的窗口。只由 ui_run 调用。 */
 static HWND ui_dispatch_target(UINT* message) {
     if (!g_hookMessage) g_hookMessage = RegisterWindowMessageW(L"SvMcpUiDispatch");
     *message = WM_SV_UI_DISPATCH;
@@ -229,10 +240,16 @@ static HWND ui_dispatch_target(UINT* message) {
 static bool ui_run(UiCallback callback, void* param) {
     UINT message = 0;
     HWND window = ui_dispatch_target(&message);
-    if (!window) return false;
+    if (!window) {
+        ui_unhook();
+        return false;
+    }
 
     HANDLE completed = CreateEventW(NULL, TRUE, FALSE, NULL);
-    if (!completed) return false;
+    if (!completed) {
+        ui_unhook();
+        return false;
+    }
     UiDispatch entry = { callback, param, completed,
         (UINT_PTR)InterlockedIncrement64(&g_dispatchToken), false, NULL };
     AcquireSRWLockExclusive(&g_dispatchLock);
@@ -266,6 +283,7 @@ static bool ui_run(UiCallback callback, void* param) {
     *link = entry.next;
     ReleaseSRWLockExclusive(&g_dispatchLock);
     CloseHandle(completed);
+    ui_unhook();
     return wait == WAIT_OBJECT_0;
 }
 
@@ -295,6 +313,21 @@ typedef struct {
     ToolHandler handler;
     const char* annotations_json;   /* MCP ToolAnnotations */
 } Tool;
+
+/*
+ * 每个 HTTP 请求一个线程，工具调用用两把锁排队：
+ * - g_toolMutex：除 tool_is_peek 之外的工具整个调用期间持有，彼此按到达顺序执行。用内核互斥体，等待者先到先得。
+ * - g_hostLock：任何工具接触宿主时持有，所以界面线程上同一时刻最多一次派发。
+ * 等导出或合成时用 wait_released 睡眠，期间放开 g_hostLock，让查询和中止插进来；工程的修改仍在 g_toolMutex 上排队。
+ */
+static HANDLE g_toolMutex;
+static SRWLOCK g_hostLock = SRWLOCK_INIT;
+
+static void wait_released(DWORD milliseconds) {
+    ReleaseSRWLockExclusive(&g_hostLock);
+    Sleep(milliseconds);
+    AcquireSRWLockExclusive(&g_hostLock);
+}
 
 /* 工具注解（MCP ToolAnnotations）。所有工具只作用于本机这一个宿主，openWorldHint 均为 false。
  * readOnlyHint 让客户端可以把只读调用并行执行；idempotentHint 允许客户端在连接中断后重发一次，
@@ -918,8 +951,9 @@ static ToolResult tool_extract_notes(yyjson_val* arguments) {
            in time is retried while the host window exists. */
         bool polled = ui_run(extract_on_ui, &call);
         if (!polled) {
-            UINT message = 0;
-            if (!ui_dispatch_target(&message)) return tool_error("The host window went away while the conversion ran.");
+            if (!ui_latched_window() && !ui_main_window()) {
+                return tool_error("The host window went away while the conversion ran.");
+            }
         } else if (call.result.text) {
             break;
         }
@@ -953,7 +987,7 @@ static void synth_pending_on_ui(void* param) {
     poll->error = sv_render_synth_pending(&poll->jobs);
 }
 
-/* Each dispatch just samples the host. Only the HTTP worker sleeps. */
+/* Each dispatch just samples the host. Only the HTTP worker sleeps, and lets status queries in meanwhile. */
 static ToolResult wait_for_synthesis(int seconds, ULONGLONG* elapsed) {
     ULONGLONG started = GetTickCount64();
     SvSynthWindow window = { 0 };
@@ -974,8 +1008,17 @@ static ToolResult wait_for_synthesis(int seconds, ULONGLONG* elapsed) {
             return tool_error(message);
         }
         DWORD remaining = (DWORD)(limit - *elapsed);
-        Sleep(remaining < SYNTH_POLL_MS ? remaining : SYNTH_POLL_MS);
+        wait_released(remaining < SYNTH_POLL_MS ? remaining : SYNTH_POLL_MS);
     }
+}
+
+/* How long sv_render waits at most: the "timeoutSeconds" limit, and the default when waiting for an export. */
+#define RENDER_WAIT_SECONDS_MAX 300
+#define RENDER_TIMEOUT_ERROR "Invalid arguments: timeoutSeconds must be an integer from 1 to 300 and only goes with " \
+                             "\"waitSynthesis\", \"wait\", or \"start\" with wait=true."
+
+static bool valid_render_timeout(yyjson_val* value) {
+    return yyjson_is_int(value) && yyjson_get_sint(value) >= 1 && yyjson_get_sint(value) <= RENDER_WAIT_SECONDS_MAX;
 }
 
 static ToolResult tool_wait_synthesis(yyjson_val* arguments) {
@@ -983,9 +1026,7 @@ static ToolResult tool_wait_synthesis(yyjson_val* arguments) {
     if (yyjson_obj_size(arguments) != (timeout ? 2u : 1u)) {
         return tool_error("Invalid arguments: waitSynthesis accepts only action and optional timeoutSeconds.");
     }
-    if (timeout && (!yyjson_is_int(timeout) || yyjson_get_sint(timeout) < 1 || yyjson_get_sint(timeout) > 300)) {
-        return tool_error("Invalid arguments: timeoutSeconds must be an integer from 1 to 300.");
-    }
+    if (timeout && !valid_render_timeout(timeout)) return tool_error(RENDER_TIMEOUT_ERROR);
     ULONGLONG elapsed;
     ToolResult result = wait_for_synthesis(timeout ? (int)yyjson_get_sint(timeout) : SYNTH_WAIT_SECONDS, &elapsed);
     if (result.is_error) return result;
@@ -1057,11 +1098,9 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
     return result;
 }
 
-/* How long action "wait" of sv_render waits for an export to finish. */
-#define RENDER_WAIT_MS 300000
 #define RENDER_DESTINATION_MAX 1024
 #define RENDER_FILENAME_MAX 200
-#define RENDER_POLL_MS 500
+#define RENDER_POLL_MS 100
 #define RENDER_TRACKS_MAX 256
 
 typedef enum { RENDER_START, RENDER_STATUS, RENDER_ABORT, RENDER_BUSY } RenderAction;
@@ -1094,14 +1133,19 @@ static void render_call_on_ui(void* param) {
     }
 }
 
-/* start 带 wait=true：像 action "wait" 一样等导出结束（最多 RENDER_WAIT_MS），再把那时的状态并入
- * start 的结果，键为 "status"。读状态失败时仍返回 start 的结果，并在 "status" 里给出错误文本。 */
-static ToolResult render_wait_after_start(ToolResult started) {
-    ULONGLONG begun = GetTickCount64();
+/* 等导出结束或到时间为止；期间查询和中止可以插进来。 */
+static void render_wait(int seconds) {
+    ULONGLONG begun = GetTickCount64(), limit = (ULONGLONG)seconds * 1000;
     RenderCall probe = { .action = RENDER_BUSY };
-    while (ui_run(render_call_on_ui, &probe) && probe.busy && GetTickCount64() - begun < RENDER_WAIT_MS) {
-        Sleep(RENDER_POLL_MS);
+    while (ui_run(render_call_on_ui, &probe) && probe.busy && GetTickCount64() - begun < limit) {
+        wait_released(RENDER_POLL_MS);
     }
+}
+
+/* start 带 wait=true：像 action "wait" 一样等导出结束，再把那时的状态并入 start 的结果，键为 "status"。
+ * 读状态失败时仍返回 start 的结果，并在 "status" 里给出错误文本。 */
+static ToolResult render_wait_after_start(ToolResult started, int seconds) {
+    render_wait(seconds);
     RenderCall status = { .action = RENDER_STATUS, .mixdown = -1, .track_count = -1 };
     bool have_status = ui_run(render_call_on_ui, &status);
     yyjson_doc* start_doc = yyjson_read(started.text, strlen(started.text), 0);
@@ -1142,13 +1186,15 @@ static ToolResult tool_render(yyjson_val* arguments) {
     yyjson_val* rate_val = yyjson_obj_get(arguments, "sampleRate");
     yyjson_val* depth_val = yyjson_obj_get(arguments, "bitDepth");
     yyjson_val* wait_val = yyjson_obj_get(arguments, "wait");
-    size_t known = 1u + (wait_val ? 1u : 0u) + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
+    yyjson_val* timeout_val = yyjson_obj_get(arguments, "timeoutSeconds");
+    size_t known = 1u + (wait_val ? 1u : 0u) + (timeout_val ? 1u : 0u) + (overwrite_val ? 1u : 0u) + (destination_val ? 1u : 0u) + (filename_val ? 1u : 0u)
                    + (mixdown_val ? 1u : 0u) + (tracks_val ? 1u : 0u) + (range_val ? 1u : 0u)
                    + (channels_val ? 1u : 0u) + (rate_val ? 1u : 0u) + (depth_val ? 1u : 0u);
     if (!action_val || yyjson_obj_size(arguments) != known) {
         return tool_error("Invalid arguments: expected an object with \"action\" and, for \"start\", optional "
                           "\"wait\", \"overwrite\", \"destination\", \"filename\", \"mixdown\", \"tracks\", \"range\", "
-                          "\"channels\", \"sampleRate\" and \"bitDepth\".");
+                          "\"channels\", \"sampleRate\" and \"bitDepth\". \"wait\", \"waitSynthesis\" and \"start\" with "
+                          "wait=true also take \"timeoutSeconds\"; \"status\" and \"abort\" take nothing else.");
     }
     const char* action = valid_json_cstr(action_val) ? yyjson_get_str(action_val) : NULL;
     bool wait = action && strcmp(action, "wait") == 0;
@@ -1187,6 +1233,10 @@ static ToolResult tool_render(yyjson_val* arguments) {
         return tool_error("Invalid arguments: \"wait\" is a boolean and only goes with action \"start\".");
     }
     bool wait_after_start = wait_val && yyjson_get_bool(wait_val);
+    if (timeout_val && (!(wait || wait_after_start) || !valid_render_timeout(timeout_val))) {
+        return tool_error(RENDER_TIMEOUT_ERROR);
+    }
+    int wait_seconds = timeout_val ? (int)yyjson_get_sint(timeout_val) : RENDER_WAIT_SECONDS_MAX;
     if (overwrite_val && (call.action != RENDER_START || !yyjson_is_bool(overwrite_val))) {
         return tool_error("Invalid arguments: \"overwrite\" is a boolean and only goes with action \"start\".");
     }
@@ -1257,18 +1307,12 @@ static ToolResult tool_render(yyjson_val* arguments) {
         call.has_range = true;
     }
 
-    if (wait) {
-        ULONGLONG started = GetTickCount64();
-        RenderCall probe = { .action = RENDER_BUSY };
-        while (ui_run(render_call_on_ui, &probe) && probe.busy && GetTickCount64() - started < RENDER_WAIT_MS) {
-            Sleep(RENDER_POLL_MS);
-        }
-    }
+    if (wait) render_wait(wait_seconds);
     if (!ui_run(render_call_on_ui, &call)) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
     ToolResult result = { call.result.text, !call.result.ok, false };
-    if (wait_after_start && call.result.ok) return render_wait_after_start(result);
+    if (wait_after_start && call.result.ok) return render_wait_after_start(result, wait_seconds);
     return result;
 }
 
@@ -1394,10 +1438,12 @@ static const Tool g_tools[] = {
       tool_open_project, ANNOT("Open project", "false", "true", "false") },
     { "sv_render",
       "Export audio as the Render panel's \"Export to Files\" does, with the project's render settings. action: "
-      "\"start\" begins an export and returns {files, overwriting}; with wait=true it also waits up to 300 s and adds "
-      "the final status. \"wait\" blocks until the export ends. \"status\" returns {state, progress, synthesisJobs, "
-      "lastExport}. \"waitSynthesis\" waits for 500 ms of zero pending synthesis jobs after edits (timeoutSeconds "
-      "1-300, default 180) without exporting. \"abort\" stops an export. start options: overwrite; destination "
+      "\"start\" begins an export and returns {files, overwriting}; with wait=true it also waits for the end and adds "
+      "the status. \"wait\" blocks until the export ends. Both wait up to timeoutSeconds (1-300, default 300), then "
+      "return the state reached, so call \"wait\" again instead of polling. \"status\" returns {state, progress, "
+      "synthesisJobs, lastExport}. \"waitSynthesis\" waits for 500 ms of zero pending synthesis jobs after edits "
+      "(timeoutSeconds default 180) without exporting. \"abort\" stops an export, also while another call waits for "
+      "it. start options: overwrite; destination "
       "(existing absolute folder) and filename (no extension), which stay in the project; mixdown, tracks (track "
       "names, one <filename>_<track>.wav each), range [startSeconds, endSeconds] for a quick partial export, "
       "channels, sampleRate and bitDepth, for this export only. Wait for idle before saving. Details: "
@@ -1473,6 +1519,23 @@ static void rpc_tools_list(yyjson_mut_doc* doc, yyjson_mut_val* root) {
     }
 }
 
+/* 等待导出或合成期间可以插进来的调用：只读一次宿主状态，或中止正在等的导出。 */
+static bool tool_is_peek(const Tool* tool, yyjson_val* arguments) {
+    if (tool->handler == tool_host_info) return true;
+    yyjson_val* action = yyjson_obj_get(arguments, "action");
+    return tool->handler == tool_render && (yyjson_equals_str(action, "status") || yyjson_equals_str(action, "abort"));
+}
+
+static ToolResult tool_call(const Tool* tool, yyjson_val* arguments) {
+    bool peek = tool_is_peek(tool, arguments);
+    if (!peek) WaitForSingleObject(g_toolMutex, INFINITE);
+    AcquireSRWLockExclusive(&g_hostLock);
+    ToolResult result = tool->handler(arguments);
+    ReleaseSRWLockExclusive(&g_hostLock);
+    if (!peek) ReleaseMutex(g_toolMutex);
+    return result;
+}
+
 static void rpc_tools_call(yyjson_mut_doc* doc, yyjson_mut_val* root, yyjson_val* params) {
     const char* name = yyjson_get_str(yyjson_obj_get(params, "name"));
     const Tool* tool = NULL;
@@ -1483,7 +1546,7 @@ static void rpc_tools_call(yyjson_mut_doc* doc, yyjson_mut_val* root, yyjson_val
         rpc_set_error(doc, root, JSONRPC_INVALID_PARAMS, "Unknown tool name.");
         return;
     }
-    ToolResult outcome = tool->handler(yyjson_obj_get(params, "arguments"));
+    ToolResult outcome = tool_call(tool, yyjson_obj_get(params, "arguments"));
     yyjson_mut_val* result = yyjson_mut_obj_add_obj(doc, root, "result");
     yyjson_mut_val* content = yyjson_mut_obj_add_arr(doc, result, "content");
     yyjson_mut_val* item = yyjson_mut_arr_add_obj(doc, content);
@@ -1603,6 +1666,9 @@ static void http_serve(SOCKET client) {
     } else if (!http_origin_allowed(request)) {
         http_send(client, "403 Forbidden", NULL);
     } else {
+        /* 排队的请求可能等很久，不留着整块接收缓冲。 */
+        char* fitted = realloc(request, total + 1);
+        if (fitted) request = fitted;
         char* response = rpc_handle(request + body_offset, content_length);
         if (response) http_send(client, "200 OK", response);
         else http_send(client, "202 Accepted", NULL);
@@ -1812,9 +1878,18 @@ static SOCKET listen_on_free_port(void) {
     return INVALID_SOCKET;
 }
 
+static DWORD WINAPI http_client_thread(LPVOID parameter) {
+    SOCKET client = (SOCKET)(uintptr_t)parameter;
+    http_serve(client);
+    closesocket(client);
+    return 0;
+}
+
 static DWORD WINAPI http_thread(LPVOID unused) {
     (void)unused;
     crash_guard_start();
+    g_toolMutex = CreateMutexW(NULL, FALSE, NULL);
+    if (!g_toolMutex) return 1;
     WSADATA wsa;
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return 1;
     char owner[16];
@@ -1831,8 +1906,9 @@ static DWORD WINAPI http_thread(LPVOID unused) {
     while (g_serverRunning) {
         SOCKET client = accept(listener, NULL, NULL);
         if (client == INVALID_SOCKET) continue;
-        http_serve(client);
-        closesocket(client);
+        HANDLE worker = CreateThread(NULL, 0, http_client_thread, (LPVOID)(uintptr_t)client, 0, NULL);
+        if (worker) CloseHandle(worker);
+        else http_client_thread((LPVOID)(uintptr_t)client);
     }
     WSACleanup();
     return 0;
