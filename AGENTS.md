@@ -28,7 +28,7 @@
 | `.pi/extensions/` | Pi 项目扩展：`sv-audio.ts` 让当前模型直接听本地音频片段，`sv-curve.ts` 收集手绘唱法草图。都不写工程。用法见 [docs/phrase-review.md](docs/phrase-review.md)。 |
 | `docs/sv-lua-api.md` | 面向 `sv_eval` 的官方 `SV.*` API 与坐标系速查；遇到新的宿主 API 实测约束时同步补充。 |
 | `docs/mcp-tools.md` | 接入方式（stdio 代理）、工具注解与各工具的完整行为说明；工具描述只保留要点，细节写在这里。 |
-| `.agents/` | `plugins/sv2/`（Antigravity 工作区 MCP 配置）。本地 `.pi/mcp.json` 不入库。 |
+| `.agents/`、`.codex/` | `.agents/plugins/sv2/`（Antigravity 工作区 MCP 配置）；`.agents/skills/` 为调音技能，只写方法，共用脚本放 `tools/`，不在技能里另存一份；`.codex/` 为 Codex 项目配置与调音提示词。本地 `.pi/mcp.json` 不入库。 |
 
 ## 3. 原生 C 与宿主互操作规范
 

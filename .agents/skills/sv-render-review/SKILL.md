@@ -75,8 +75,10 @@ python -B -X utf8 -m tools.phrase_review E:/Github/SV2/output/song/job.json
 - 有 A2 时先看 `repeatDifference`（A/A2），再看 `difference`（A/B）和 `fromRepeat`（A2/B），另列 `rms`。没有 A2 时引用本会话的验证结果。`active` 只表示该版音素是否覆盖窗口，未采可能为 null。结果只有测量，没有“通过/拒绝”的听感判定。
 - `timing` 只配对工程起点、歌词和首音素相同的音，`deltaMs` 为 part 减 lead 的**首音素**时间。`unmatchedOnsets` 要逐一查；答唱错拍、不同文字或需要齐元音时，用[音素表](../sv-phoneme-edit/SKILL.md)和音频分开核，不按首辅音把整轨拉齐。无声化和闭塞缺 F0 不能单独判漏唱。
 
+- **先定要量什么**　[音频分析脚本](../../../docs/audio-analysis.md)用根目录 `.venv` 运行。`voice_features` 量干声的频段、齿音、颤音、粗糙度、气声和元音中的断声，加 `--compare` 直接给出 B 减 A。`mix_features` 量响度、真峰值和每句人声减伴奏。只看与本次意图有关的字段，同时核对伴随变化，不逐项追求“更好”的数。
+- **粗糙声与强唱**　除起伏的速度和深度外，必查目标元音的 `dip` 和 `peakDb`。改动后元音中间新出现明显塌陷，或峰值越过满刻度，先当作断声或过载处理，再谈音色。
 - **电平与音色**　在同一句首末音素间量各轨 RMS dBFS，比较主唱减伴奏、主唱减同期最响其他人声的 dB 差。静音窗不算比值。查平衡保留原增益；查音色另做试听副本，把较响人声按固定增益衰减到较弱者的同窗 RMS，混音对照保持伴奏一致。记录增益，RMS 匹配只是等响近似。
-- **声道与削波**　在相同有效帧内逐声道记录 A、B 峰值、`B RMS dBFS − A RMS dBFS`、触及 PCM 正负极值（浮点为超过 ±1）的样本占比与连续触顶的工程秒。先排查新增触顶，再做等响副本，事后降音量无法修复已削平的波形。发现削波要报告位置与电平，不擅自降低人声力度。对比双声道 RMS 与 `(L+R)/2` 的 RMS，折叠后骤降就查反相、延迟和声像。需要宿主单声道成品时另用 `channels: 1` 导出并实测。采样峰值不能证明真峰值合格；有 LUFS 或真峰值要求时用对应仪表复测最终文件，缺仪表就注明。
+- **声道与削波**　在相同有效帧内逐声道记录 A、B 峰值、`B RMS dBFS − A RMS dBFS`、触及 PCM 正负极值（浮点为超过 ±1）的样本占比与连续触顶的工程秒。先排查新增触顶，再做等响副本，事后降音量无法修复已削平的波形。发现削波要报告位置与电平，不擅自降低人声力度。对比双声道 RMS 与 `(L+R)/2` 的 RMS，折叠后骤降就查反相、延迟和声像。需要宿主单声道成品时另用 `channels: 1` 导出并实测。采样峰值不能证明真峰值合格；有 LUFS 或真峰值要求时用 `mix_features` 复测最终文件。
 - **残差**　用前中后多个有声窗口核对伴奏偏移。仅在分轨齐全、同增益、路由可相加时，按声道用浮点计算 `总混 − Σ分轨`，记录残差 RMS、峰值和最强窗口。异常先查漏轨、错位、总线处理和削波。只有混音时，须先在无人声段验证伴奏对齐与增益，减去伴奏所得只作估计。
 
 ## 盲听包
@@ -84,9 +86,9 @@ python -B -X utf8 -m tools.phrase_review E:/Github/SV2/output/song/job.json
 同一句分别打包原电平干声、匹配电平干声和原电平混音。把促音两侧、无声化的拍和晚入回应都留在窗内。分别记录字音辨识、干声亮度和伴奏中的突出程度，不能用其中一项替代另两项。若干声需旁路效果，改用另导的干声文件。两份输入须同起点、同格式，支持单或双声道 16/24 位 PCM WAV，扩展 WAV 头用 Python 3.12+。每次指定新目录。
 
 ```powershell
-python -B -X utf8 .agents/skills/sv-render-review/scripts/blind_pack.py E:/Github/SV2/output/song/A_主旋律.wav E:/Github/SV2/output/song/B_主旋律.wav E:/Github/SV2/output/song/dry --origin 10 --range 11 17
-python -B -X utf8 .agents/skills/sv-render-review/scripts/blind_pack.py E:/Github/SV2/output/song/A_主旋律.wav E:/Github/SV2/output/song/B_主旋律.wav E:/Github/SV2/output/song/matched --origin 10 --range 11 17 --match-rms --repeat
-python -B -X utf8 .agents/skills/sv-render-review/scripts/blind_pack.py E:/Github/SV2/output/song/A_MixDown.wav E:/Github/SV2/output/song/B_MixDown.wav E:/Github/SV2/output/song/mix --origin 10 --range 11 17
+python -B -X utf8 -m tools.blind_pack E:/Github/SV2/output/song/A_主旋律.wav E:/Github/SV2/output/song/B_主旋律.wav E:/Github/SV2/output/song/dry --origin 10 --range 11 17
+python -B -X utf8 -m tools.blind_pack E:/Github/SV2/output/song/A_主旋律.wav E:/Github/SV2/output/song/B_主旋律.wav E:/Github/SV2/output/song/matched --origin 10 --range 11 17 --match-rms --repeat
+python -B -X utf8 -m tools.blind_pack E:/Github/SV2/output/song/A_MixDown.wav E:/Github/SV2/output/song/B_MixDown.wav E:/Github/SV2/output/song/mix --origin 10 --range 11 17
 ```
 
 默认逐采样保留原电平。`--match-rms` 按整窗所有声道计算 RMS，只衰减较响副本，各声道共用同一增益，静音窗或衰减后量化成全静音的副本拒绝匹配。源文件不改，`key.json` 的 `gain_db` 记录两版施加的增益。匹配整段混音会同时改变伴奏，不能据此声称人声已等响。

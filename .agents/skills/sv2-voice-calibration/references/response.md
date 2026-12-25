@@ -21,7 +21,7 @@
 | 咬字、拍点 | `sv_phoneme_timing` 和独轨 STFT 各自的辅音、元音起点、闭塞时长、瞬态能量、下字偏差 | `leftOffset` 设置不等于实际位移；`strength` 不是 dB |
 | 动态与伴奏 | 原增益 RMS、峰值、目标频带的人声/伴奏差、不同乐句的包络 | 削波单报；不靠降低人声掩盖，混音差异不直接归于声库 |
 
-优先用已有 [frame_features.py](../../../../tools/audio/frame_features.py) 和 [crepe_pitch.py](../../../../tools/audio/crepe_pitch.py)（根目录 `.venv`）、[音高对照](../../sv-pitch-editing/SKILL.md)、[音素边界](../../sv-phoneme-edit/SKILL.md) 与 [phrase_review.py](../../../../tools/phrase_review.py)。前者中的亮度是 2.5–8 kHz 对 0.1–2.5 kHz 能量比的 dB 值。没有工具或可靠信号的量留空。伴奏 CQT/Chroma 用于核和声，不能代替声库独轨测量。
+优先用已有 [voice_features](../../../../docs/audio-analysis.md)、[frame_features.py](../../../../tools/audio/frame_features.py) 和 [crepe_pitch.py](../../../../tools/audio/crepe_pitch.py)（根目录 `.venv`）、[音高对照](../../sv-pitch-editing/SKILL.md)、[音素边界](../../sv-phoneme-edit/SKILL.md) 与 [phrase_review.py](../../../../tools/phrase_review.py)。前者中的亮度是 2.5–8 kHz 对 0.1–2.5 kHz 能量比的 dB 值。没有工具或可靠信号的量留空。伴奏 CQT/Chroma 用于核和声，不能代替声库独轨测量。
 
 ## 把初听和数字对在同一个字上
 
