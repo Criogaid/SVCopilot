@@ -119,7 +119,8 @@ class VoiceEstimateTests(VocalCase):
     def test_invalid_settings_and_pitches_raise_value_error_and_exit_with_code_two(self):
         cases: list[tuple[list[str], list[float]]] = [
             (["loudness"], [60]), (["loudness=bad"], [60]), (["loudness=nan"], [60]),
-            (["Soft=inf"], [60]), (["voicing=-inf"], [60]), (["Unknown=1"], [60]), (["Soft.volume=30"], [60]),
+            (["Soft=inf"], [60]), (["voicing=-inf"], [60]), (["Unknown=1"], [60]),
+            (["Soft.volume=30"], [60]), (["Soft.=30"], [60]),
             (["loudness=6.1"], [60]), (["voicing=0.79"], [60]), (["voicing=1.01"], [60]), (["Soft=51"], [60]),
             (["loudness=2"], [59.9]), (["loudness=2"], [60, 72.1]),
             (["loudness=2"], [float("nan")]), (["loudness=2"], [float("inf")]),
