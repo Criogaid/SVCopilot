@@ -8,7 +8,7 @@ import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import call, patch
+from unittest.mock import ANY, Mock, call, patch
 
 from tools import host_session as host
 
@@ -90,6 +90,51 @@ class HostSessionTests(unittest.TestCase):
                 host.start_host(extra_env={"SVMCP_CRASH_DIR": ""})
         stop_host.assert_called_once()
         self.call.assert_called_once_with("sv_host_info", timeout=40)
+
+    def test_stop_host_waits_for_the_project_before_saving_and_requesting_exit(self):
+        pending = {"pid": 42, "project": None}
+        ready = {"pid": 42, "project": {"modified": False}}
+        self.call.side_effect = [pending, pending, ready, {}]
+        self.windows.return_value = [123]
+        self.process.wait.return_value = 7
+        with patch("time.sleep") as sleep, patch("ctypes.windll", create=True) as libraries:
+            events = Mock()
+            events.attach_mock(self.call, "tool")
+            events.attach_mock(sleep, "sleep")
+            events.attach_mock(libraries.user32.SendMessageTimeoutW, "send")
+            self.assertEqual(host.stop_host(self.process), 7)
+        self.assertEqual(events.mock_calls, [
+            call.tool("sv_host_info", timeout=10),
+            call.sleep(0.5),
+            call.tool("sv_host_info", timeout=10),
+            call.sleep(0.5),
+            call.tool("sv_host_info", timeout=10),
+            call.tool("sv_save_project", ANY, timeout=30),
+            call.send(123, 0x0011, ANY, ANY, ANY, ANY, ANY),  # WM_QUERYENDSESSION
+        ])
+
+    def test_stop_host_attempts_to_save_when_the_project_wait_expires(self):
+        pending = {"pid": 42, "project": None}
+        self.call.side_effect = [pending, pending, pending, {}]
+
+        def advance(seconds: float) -> None:
+            clock.monotonic.return_value += seconds
+
+        with patch.object(host, "time") as clock, redirect_stderr(io.StringIO()):
+            clock.monotonic.return_value = 10
+            clock.sleep.side_effect = advance
+            self.assertIsNone(host.stop_host(self.process, close_seconds=1))
+        self.assertEqual(clock.sleep.call_args_list, [call(0.5), call(0.5)])
+        self.assertEqual(self.call.call_args_list, [call("sv_host_info", timeout=10)] * 3 + [
+            call("sv_save_project", ANY, timeout=30),
+        ])
+
+    def test_stop_host_skips_save_if_the_pid_changes_while_waiting_for_the_project(self):
+        self.call.side_effect = [{"pid": 42, "project": None}, {"pid": 41, "project": None}]
+        with patch("time.sleep") as sleep, redirect_stderr(io.StringIO()):
+            self.assertIsNone(host.stop_host(self.process))
+        sleep.assert_called_once_with(0.5)
+        self.assertEqual(self.call.call_args_list, [call("sv_host_info", timeout=10)] * 2)
 
     def test_stop_host_leaves_a_timed_out_process_running(self):
         self.windows.return_value = [123]
