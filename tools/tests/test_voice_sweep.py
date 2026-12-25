@@ -7,6 +7,7 @@ import unittest
 from contextlib import redirect_stderr
 from functools import cached_property
 from importlib.util import find_spec
+from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, call, patch
@@ -17,7 +18,13 @@ from tools.tests.audio_fixtures import cli
 NAME = "歌手"
 MODES = ["Soft", "强声"]
 SINGER: dict[str, object] = {"name": NAME, "backendType": "AI", "version": "2", "vocalModes": MODES}
-TRACKS = ["sweep", "holdout"]
+TRACKS = ["sweep", "holdout", "combined"]
+
+
+def plan_tracks(modes: list[str], registers: tuple[int, ...] = (60,)):
+    tracks = sweep.make_plan({**SINGER, "vocalModes": modes}, "japanese", registers)["tracks"]
+    assert isinstance(tracks, list)
+    return tracks
 
 
 class SettingsTests(unittest.TestCase):
@@ -65,8 +72,8 @@ class SettingsTests(unittest.TestCase):
                             self.assertEqual(row["curves"], {})
 
     def test_unique_group_names_and_unmodified_baselines_across_each_track(self):
-        for holdout in (False, True):
-            rows = sweep.settings(MODES, holdout)
+        for track in plan_tracks(MODES) + plan_tracks([]):
+            rows = track["settings"]
             self.assertEqual(len({r["id"] for r in rows}), len(rows))
             bases = [i for i, row in enumerate(rows) if row["control"] is None]
             self.assertEqual(bases[0], 0)
@@ -74,7 +81,60 @@ class SettingsTests(unittest.TestCase):
             self.assertGreater(bases[-1], len(rows) // 2)
             for i in bases:
                 self.assertFalse(any(rows[i][key] for key in ("voice", "modes", "curves")))
+                self.assertNotIn("parts", rows[i])
+                self.assertNotIn("same", rows[i])
                 self.assertIsNotNone(rows[i + 1]["control"])
+
+    def test_combined_prediction_sources_exist_in_the_sweep(self):
+        for modes in ([], MODES):
+            with self.subTest(modes=modes):
+                scan, _, combined = plan_tracks(modes)
+                ids = {r["id"] for r in scan["settings"] if r["control"] is not None}
+                rows = [r for r in combined["settings"] if r["control"] is not None]
+                parts = {part for r in rows if r["same"] is None for part in r["parts"]}
+                equivalents = {r["same"] for r in rows if r["same"] is not None}
+                self.assertEqual((parts | equivalents) - ids, set())
+
+    def test_combined_includes_each_pair_and_the_full_group_with_and_without_modes(self):
+        for modes in ([], MODES):
+            with self.subTest(modes=modes):
+                tracks = plan_tracks(modes)
+                self.assertEqual([t["name"] for t in tracks], TRACKS)
+                controls = [sweep.setting(c, sweep.STACK[c], "group")["id"] for c in sweep.VOICE]
+                voices = [sweep.setting("vocalMode", 50, "group", m)["id"] for m in modes]
+                rows = [r for r in tracks[2]["settings"] if r["control"] is not None]
+                pairs = [list(pair) for pair in combinations(controls + voices, 2)]
+                self.assertEqual([r["parts"] for r in rows if r["same"] is None],
+                                 [*pairs, controls, *([*controls, mode] for mode in voices)])
+                self.assertEqual([r["parts"][0] for r in rows if r["same"] is not None], controls + voices)
+
+    def test_combined_merges_each_part_and_matches_the_equivalent_group_value(self):
+        scan, _, combined = plan_tracks(MODES)
+        singles = {r["id"]: r for r in scan["settings"]}
+        for row in combined["settings"]:
+            if row["control"] is None:
+                continue
+            with self.subTest(setting=row["id"]):
+                self.assertEqual(row["control"], "combined")
+                self.assertEqual(row["id"], " + ".join(row["parts"]))
+                if row["same"] is None:
+                    parts = [singles[name] for name in row["parts"]]
+                else:
+                    group_id, curve_id = row["parts"]
+                    group = singles[group_id]
+                    curve = sweep.setting(group["control"], group["value"], "curve", group["mode"])
+                    self.assertEqual(curve_id, curve["id"])
+                    curve_value, = row["curves"].values()
+                    total = group["value"] + curve_value
+                    self.assertEqual(singles[row["same"]], sweep.setting(group["control"], total, "group", group["mode"]))
+                    parts = [group, curve]
+                for field in ("voice", "modes", "curves"):
+                    merged = {}
+                    for part in parts:
+                        values = part[field]
+                        assert isinstance(values, dict)
+                        merged.update(values)
+                    self.assertEqual(row[field], merged)
 
     def test_phrase_repeats_the_contour_with_a_long_final_note_and_a_rest(self):
         notes = sweep.phrase(["そ", "ら"], [57, 66], [0, 2])
@@ -83,9 +143,9 @@ class SettingsTests(unittest.TestCase):
 
     def test_holdout_uses_adjacent_midpoints_or_the_only_register(self):
         for registers, expected in [((57, 66, 75), [62, 70]), ((52, 58, 72, 76), [55, 65, 74]), ((63,), [63])]:
-            tracks = sweep.make_plan(SINGER, "japanese", registers)["tracks"]
-            assert isinstance(tracks, list)
-            scan, hold = tracks
+            scan, hold, combined = plan_tracks(MODES, registers)
+            self.assertEqual(combined["phrase"], scan["phrase"])
+            self.assertEqual(combined["length"], scan["length"])
             for track, places, words in ((scan, registers, "かみすての"), (hold, expected, "そらにゆめを")):
                 self.assertEqual([n["register"] for n in track["phrase"]], [p for p in places for _ in words])
                 self.assertEqual("".join(n["lyrics"] for n in track["phrase"]), words * len(places))
@@ -94,7 +154,7 @@ class SettingsTests(unittest.TestCase):
 
 
 class SweepTests(unittest.TestCase):
-    inherit_modes = False
+    inherit_on: str | None = None
 
     @cached_property
     def folder(self) -> Path:
@@ -124,7 +184,7 @@ class SweepTests(unittest.TestCase):
         if "names" in args:
             self.assertEqual(args["names"], TRACKS)
             return len(TRACKS)
-        groups = [{"track": t["name"], "name": r["id"], "vocalModeInherited": self.inherit_modes or not r["modes"]}
+        groups = [{"track": t["name"], "name": r["id"], "vocalModeInherited": t["name"] == self.inherit_on or not r["modes"]}
                   for t in args["tracks"] for r in t["settings"]]
         capture = self.folder / "take.groups.json"
         capture.write_text(json.dumps({"groups": groups}), encoding="utf-8")
@@ -145,8 +205,11 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(plan["audio"], {t: f"干声 {t}.wav" for t in TRACKS})
         self.assertEqual([t["name"] for t in plan["tracks"]], TRACKS)
         self.assertEqual(self.session.lua.call_args_list[0], call(sweep.SCRIPT, {"names": TRACKS}))
-        self.assertEqual(self.session.set_singer.call_args_list, [call(i, "歌手", "japanese") for i in (1, 2)])
+        singers = [call(i, NAME, "japanese") for i in range(1, len(TRACKS) + 1)]
+        self.assertEqual(self.session.set_singer.call_args_list, singers)
         self.session.save_as.assert_called_once_with(self.folder / "sweep.svp")
+        self.session.assert_has_calls([call.wait_synthesis(300),
+                                       call.capture(TRACKS, self.folder / "take", params=(), step_seconds=0.05)])
         self.session.render.assert_called_once_with(self.folder, "take", tracks=TRACKS, mixdown=False,
                                                     bit_depth=32, channels=1, sample_rate=48000)
         for track in plan["tracks"]:
@@ -177,11 +240,14 @@ class SweepTests(unittest.TestCase):
         self.session.lua.assert_not_called()
 
     def test_inherited_group_mode_stops_before_rendering(self):
-        self.inherit_modes = True
-        with self.assertRaisesRegex(RuntimeError, "继承"):
-            self.scan()
-        self.session.render.assert_not_called()
-        self.assertFalse((self.folder / "plan.json").exists())
+        for name in TRACKS:
+            with self.subTest(track=name):
+                self.session.reset_mock()
+                self.inherit_on = name
+                with self.assertRaisesRegex(RuntimeError, "继承"):
+                    _ = sweep.run(self.pid, self.folder / name, NAME, "japanese", (60,))
+                self.session.render.assert_not_called()
+                self.assertFalse((self.folder / name / "plan.json").exists())
 
     def test_registers_must_be_increasing_and_unique(self):
         for registers in (["66", "57"], ["57", "57"]):
@@ -206,7 +272,7 @@ class LuaSweepTests(unittest.TestCase):
         with TemporaryDirectory() as root:
             lua = LuaRuntime(unpack_returned_tuples=True)
             lua.execute(script.read_text(encoding="utf-8"), str(wrapper), sweep.SCRIPT.read_text(encoding="utf-8"),
-                        json.dumps(plan, ensure_ascii=False), str(Path(root) / "result"))
+                        json.dumps({"names": TRACKS}), json.dumps(plan, ensure_ascii=False), str(Path(root) / "result"))
 
 
 if __name__ == "__main__":

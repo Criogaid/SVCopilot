@@ -1,15 +1,17 @@
-"""用人工逐音测量值检查声库响应、留出句预测和判分，不启动测量进程。"""
+"""用人工逐音测量值检查声库响应、留出句预测和叠加判分，不启动测量进程。"""
 
 from __future__ import annotations
 
 import json
 import unittest
 from concurrent.futures import Future
+from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from tools.tests.audio_fixtures import RATE, VOCAL, VocalCase
-from tools.voice_sweep import setting
+from tools.voice_sweep import setting, stack
 
 if TYPE_CHECKING or VOCAL:
     import numpy as np
@@ -23,7 +25,7 @@ def measured(registers, *settings, noise=None):
     track.phrase = [{"register": r, "pitch": r} for r in registers]
     track.settings, track.work = [], []
     noise = noise or [0.0] * len(registers)
-    bases = [({"control": None}, noise), ({"control": None}, [-n for n in noise])]
+    bases = [({"control": None, "id": "base 1"}, noise), ({"control": None, "id": "base 2"}, [-n for n in noise])]
     for row, levels in [*bases, *settings]:
         track.settings.append(row)
         result = Future()
@@ -164,6 +166,103 @@ class VoiceResponseTests(VocalCase):
         self.assertEqual(quiet["metrics"], {})
         self.assertEqual(audible["metrics"], {
             "levelDb": {"predicted": 3, "actual": 0, "tolerance": 0.9, "passed": False}})
+
+    def test_stacked_sums_each_note_before_taking_the_register_median(self):
+        places = [60, 60, 60, 72, 72, 72]
+        loud, tense = setting("loudness", 3, "group"), setting("tension", 0.3, "group")
+        sweep = measured(places, (loud, [1, 1, 6, -1, -2, -3]), (tense, [1, 6, 1, -2, -3, -4]))
+        pair = stack([loud, tense])
+        combined = measured(places, (pair, [2, 7, 7, -3, -5, -7]))
+        result = response.stacked(combined, sweep)
+        # 低音区逐音相加的中位数为 7，两个单项的中位数相加只有 2。
+        self.assertEqual(result["rows"], [
+            {"kind": "pair", "parts": pair["parts"], "register": 60, "metrics": {
+                "levelDb": {"predicted": 7, "actual": 7, "tolerance": 2.1, "passed": True}}},
+            {"kind": "pair", "parts": pair["parts"], "register": 72, "metrics": {
+                "levelDb": {"predicted": -5, "actual": -5, "tolerance": 1.5, "passed": True}}},
+        ])
+        self.assertEqual(result["score"], {"pair": {"levelDb": [2, 2, 2]}, "all": {}, "same": {}})
+
+    def test_stacked_scores_pairs_full_stacks_and_equivalent_settings_separately(self):
+        loud, tense = setting("loudness", 3, "group"), setting("tension", 0.3, "group")
+        breath, gender = setting("breathiness", 0.3, "group"), setting("gender", -0.3, "group")
+        tone, mode = setting("toneShift", -150, "group"), setting("vocalMode", 50, "group", "Soft")
+        curve, double = setting("loudness", 3, "curve"), setting("loudness", 6, "group")
+        sweep = measured([60], (loud, [2]), (tense, [3]), (breath, [1]), (gender, [-1]), (tone, [-2]),
+                         (mode, [-7]), (curve, [2]), (double, [9]))
+        controls = [loud, tense, breath, gender, tone]
+        pair, full, with_mode = stack([loud, tense]), stack(controls), stack([*controls, mode])
+        assert isinstance(double["id"], str)
+        same = stack([loud, curve], double["id"])
+        combined = measured([60], (pair, [8]), (full, [3]), (with_mode, [-4]), (same, [9]))
+        result = json.loads(json.dumps(response.stacked(combined, sweep)))
+        self.assertEqual([(r["kind"], r["parts"]) for r in result["rows"]],
+                         [("pair", pair["parts"]), ("all", full["parts"]), ("all", with_mode["parts"]), ("same", same["parts"])])
+        self.assertEqual([r["metrics"]["levelDb"] for r in result["rows"]], [
+            {"predicted": 5, "actual": 8, "tolerance": 1.5, "passed": False},
+            {"predicted": 3, "actual": 3, "tolerance": 0.9, "passed": True},
+            {"predicted": -4, "actual": -4, "tolerance": 1.2, "passed": True},
+            {"predicted": 9, "actual": 9, "tolerance": 2.7, "passed": True},
+        ])
+        self.assertEqual(result["score"], {
+            "pair": {"levelDb": [0, 1, 1]}, "all": {"levelDb": [2, 2, 2]}, "same": {"levelDb": [1, 1, 1]},
+        })
+
+    def test_stacked_ignores_incomplete_notes_and_skips_metrics_without_a_complete_note(self):
+        places = [60, 60, 60, 60, 72, 72]
+        loud, tense = setting("loudness", 3, "group"), setting("tension", 0.3, "group")
+        sweep = measured(places, (loud, [1, None, 100, 3, None, 50]), (tense, [2, 100, None, 4, 50, None]))
+        combined = measured(places, (stack([loud, tense]), [5, 5, 5, 5, 50, 50]))
+        result = json.loads(json.dumps(response.stacked(combined, sweep)))
+        low, high = result["rows"]
+        self.assertEqual(low["metrics"], {"levelDb": {"predicted": 5, "actual": 5, "tolerance": 1.5, "passed": True}})
+        self.assertEqual(high["metrics"], {})
+        self.assertEqual(result["score"]["pair"], {"levelDb": [1, 1, 1]})
+
+    def test_analyze_checks_only_planned_tracks_and_reports_mishearings_for_each(self):
+        full, half = setting("loudness", 6, "group"), setting("loudness", 3, "group")
+        assert isinstance(full["id"], str)
+        same = stack([half, setting("loudness", 3, "curve")], full["id"])
+        settings = {"sweep": full, "holdout": setting("loudness", 4.5, "group"), "combined": same}
+        base = {"id": "base 1", "control": None}
+        levels = {"sweep": 6, "holdout": 4.5, "combined": 6}
+
+        def submit(function: object, audio: str, _items: object, notes: list[dict[str, int]] | None = None):
+            name = Path(audio).stem
+            future = Future[object]()
+            if notes is None:
+                self.assertIs(function, response.heard)
+                future.set_result([[], [{"heard": name}]])
+            else:
+                self.assertIs(function, response.measure)
+                level = levels[name] if notes[0]["onset"] else 0
+                future.set_result([{**dict.fromkeys(response.METRICS), "levelDb": level, "shape": None}])
+            return future
+
+        _ = (self.root / "vocab.json").write_text("{}", encoding="utf-8")
+        for names in (["sweep", "holdout"], ["sweep", "holdout", "combined"]):
+            with self.subTest(tracks=names):
+                tracks, groups = [], []
+                for name in names:
+                    rows = [base, settings[name]]
+                    tracks.append({"name": name, "settings": rows, "phrase": [{"register": 60, "pitch": 60}]})
+                    groups.extend({"track": name, "name": row["id"], "notes": [{"onset": i}]} for i, row in enumerate(rows))
+                plan = {"schema": "sv2-voice-sweep/v1", "singer": {"name": "歌手"}, "language": "japanese",
+                        "host": "2.3.1.0", "registers": [60], "tracks": tracks, "audio": {n: f"{n}.wav" for n in names}}
+                _ = (self.root / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+                _ = (self.root / "take.groups.json").write_text(json.dumps({"groups": groups}), encoding="utf-8")
+                with (patch.object(response, "ProcessPoolExecutor") as pool,
+                      patch.object(response, "RECOGNIZER", self.root),
+                      patch.object(response, "syllables", return_value=[SimpleNamespace(onset=i) for i in (0, 1)]),
+                      patch.object(response, "moved", return_value=0.0)):
+                    pool.return_value.__enter__.return_value.submit.side_effect = submit
+                    result = json.loads(json.dumps(response.analyze(self.root)))
+                self.assertEqual(result["misheard"], {n: {settings[n]["id"]: [{"heard": n}]} for n in names})
+                self.assertEqual(result["responses"][0]["holdout"], {"levelDb": [1, 1, 1]})
+                if "combined" in names:
+                    self.assertEqual(result["combined"]["score"]["same"], {"levelDb": [1, 1, 1]})
+                else:
+                    self.assertNotIn("combined", result)
 
     def test_wrong_plan_schema_is_rejected_before_starting_workers(self):
         (self.root / "plan.json").write_text('{"schema":"sv2-voice-sweep/v2"}', encoding="utf-8")

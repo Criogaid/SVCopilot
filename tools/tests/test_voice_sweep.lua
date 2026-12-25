@@ -1,5 +1,5 @@
 -- 用 test_voice_sweep.py 传入 Python 生成的计划，真实包装器负责参数解码、回读编码和继承请求。
-local wrapper_path, source, plan_json, out = ...
+local wrapper_path, source, names, plan_json, out = ...
 local wrapper = assert(loadfile(wrapper_path))
 local project = {tracks={}, groups={}, undo=0}
 local Track, Group, Ref, Note, Curve = {}, {}, {}, {}, {}
@@ -75,12 +75,12 @@ local function same(got, expected)
     assert(encode(got) == encode(expected), encode(got) .. " ~= " .. encode(expected))
 end
 
-local names = '{"names":["sweep","holdout"]}'
 project:addTrack(SV:create("Track"))
-assert(evaluate(names) == 2)
-assert(project.tracks[1].name == "sweep" and project.tracks[2].name == "holdout")
+local created = evaluate(names)
 assert(project.undo == 1 and #project.groups == 0)
 local plan = SVMCP.decodeJson(plan_json)
+assert(created == #plan.tracks and #project.tracks == #plan.tracks)
+for t, line in ipairs(plan.tracks) do assert(project.tracks[t].name == line.name) end
 local back = evaluate(plan_json)
 assert(project.bpm == plan.bpm and project.undo == 2)
 local count, actions = 0, {}
@@ -119,4 +119,4 @@ local function reject(json)
 end
 reject(plan_json)  -- 库里已有组。
 project.groups = {}
-reject(names)      -- 库为空但已有两条轨。
+reject(names)      -- 库为空但已有多条轨。
