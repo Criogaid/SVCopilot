@@ -54,6 +54,7 @@
 - `rows` 照抄工具的 `responses`，每行加一个 `id`，如 `tension`、`Powerful.timbre`，引用时写 `档案相对路径#R01/tension`。曲线与组级字段的变化一致时只留组级一行，在 `limitsOfUse` 说明。
 - 可信度按指标给。`holdout` 为 `[幅度在容差内, 方向一致, 检查次数]`：全部在容差内的指标才算 `validated`，写进该行的 `validated`；其余只是 `observed`，方向一致也只能当方向用。没有留出句的行（单独的轴、曲线）全部按 `observed`。
 - `combined` 照抄工具的 `combined.score`，另把没通过的叠加列成 `combined.misses`，每条写 `parts`、`register` 和这些指标的预测与实测。通过的不逐条登记，按各项之和估计。
+- 换音区或补测后重登一条新 `id`。旧条目只留 `id`、`supersededBy`、`see`（旧修订里的完整数据，如 `profile-000002.json#R01`）和原因，不重复抄整张表。
 
 | 状态 | 可复用范围 |
 |---|---|
