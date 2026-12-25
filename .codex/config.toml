@@ -1,0 +1,63 @@
+# SV2 项目级 Codex 配置，仅在项目受信任时生效。
+model_context_window = 400000
+
+# 整段替换 Codex 内置的编程向初始提示词；路径相对 .codex/
+model_instructions_file = "tuning.md"
+
+[features]
+remote_plugin = false
+apps = false
+computer_use = false
+
+# 不使用子代理
+[agents]
+enabled = false
+
+# 关闭混合了用户级和仓库级技能的自动目录，不禁用本仓库的技能。
+# Codex 0.180 的 [[skills.config]] 不读取项目层。改由 tuning.md
+# 提供本地入口，按需从本仓库 .agents/skills/ 发现新增技能。
+[skills]
+include_instructions = false
+
+# Codex 自带的系统 skills
+[skills.bundled]
+enabled = false
+
+# 未在下方列出的插件默认关闭
+[plugins._default]
+enabled = false
+
+[plugins."documents@openai-primary-runtime"]
+enabled = false
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = false
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = false
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = false
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = false
+
+[plugins."visualize@openai-bundled"]
+enabled = false
+
+[plugins."plan@openai-bundled"]
+enabled = false
+
+[plugins."computer-use@openai-bundled"]
+enabled = false
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = false
+
+# Synthesizer V Studio 2 Pro 的 stdio 代理；宿主关闭时仍会列出工具
+[mcp_servers.sv2]
+command = "uv"
+args = ["run", "--script", "E:/Github/SV2/tools/sv_mcp_proxy.py"]
+startup_timeout_sec = 30
+# 默认 60 秒不够导出和长时间的 sv_eval
+tool_timeout_sec = 1860
