@@ -166,6 +166,7 @@ def check_protocol(host, owner="user"):
     instructions = initialized["instructions"]
     assert isinstance(instructions, str) and instructions.strip() and len(instructions) < 4096, instructions
     assert "sv_synth_changes" in instructions, instructions
+    assert "gain" in instructions and "only imported audio" in instructions, instructions
 
     assert post({"jsonrpc": "2.0", "method": "notifications/initialized"}) == (202, None)
     assert post({"jsonrpc": "2.0", "id": "p", "method": "ping"})[1] == {"jsonrpc": "2.0", "id": "p", "result": {}}
@@ -648,7 +649,8 @@ def main():
         check_snapshot(initialized, tools)
         check_annotations(tools)
         eval_description = next(tool["description"] for tool in tools if tool["name"] == "sv_eval")
-        assert "limited to tuning" in eval_description, eval_description
+        for term in ("limited to tuning", "getGainDecibel", "setGainDecibel", "only imported audio"):
+            assert term in eval_description, (term, eval_description)
         schemas = {tool["name"]: tool["inputSchema"] for tool in tools}
         assert schemas["sv_project_overview"] == {
             "type": "object",

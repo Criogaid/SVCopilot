@@ -931,15 +931,88 @@ return data
     assert json.loads(path.read_text(encoding="utf-8")) == data
 
 
+MIXER_FILTER_CHECKS = """
+local mixer = track:getMixer()
+assert(type(mixer:isMuted()) == "boolean" and type(mixer:isSolo()) == "boolean", "mixer state")
+for _, name in ipairs({"getPan", "setPan", "setMuted", "setSolo", "getFxParams", "setFxParams"}) do
+    assert(mixer[name] == nil, name .. " exposed")
+end
+"""
+
+
+def check_hidden_gain(track_source: str):
+    eval_lua(track_source + MIXER_FILTER_CHECKS + """
+assert(mixer.getGainDecibel == nil and mixer.setGainDecibel == nil, "gain exposed")
+""")
+    for method, argument in (("getGainDecibel", ""), ("setGainDecibel", "-6")):
+        error = expect_tool_error(track_source + f"\nreturn track:getMixer():{method}({argument})")
+        hint = f"({method} is only available on the mixer of a track that holds nothing but imported audio)"
+        assert error.endswith(hint), (track_source, error)
+
+
+def check_backing_gain(folder: Path):
+    track_source = 'local track = SVMCP.track("SaveAs BGM")\n'
+    gain_db = -6.5
+    eval_lua(track_source + MIXER_FILTER_CHECKS + f"""
+assert(track:getNumGroups() == 1 and track:getGroupReference(1):isInstrumental(), "expected imported audio")
+for key in pairs(mixer) do
+    assert(key ~= "getGainDecibel" and key ~= "setGainDecibel", key .. " exposed by pairs")
+end
+local before = mixer:getGainDecibel()
+assert(type(before) == "number" and before ~= {gain_db}, "unexpected initial gain: " .. tostring(before))
+""")
+    assert call_tool("sv_host_info")["project"]["modified"] is False
+    eval_lua(track_source + f"""
+SV:getProject():newUndoRecord()
+track:getMixer():setGainDecibel({gain_db})
+""")
+    assert call_tool("sv_host_info")["project"]["modified"] is True
+    check_gain = track_source + f"""
+local db = track:getMixer():getGainDecibel()
+assert(db == {gain_db}, "expected {gain_db} dB, got " .. tostring(db))
+"""
+    eval_lua(check_gain)
+    path = str(folder / "gain.svp")
+    assert call_tool("sv_save_project", {"path": path})["savedAs"] is True, path
+
+    # Leave a different gain in memory so reopening must restore the saved value.
+    eval_lua(track_source + """
+local project = SV:getProject()
+local mixer = track:getMixer()
+project:newUndoRecord()
+mixer:setGainDecibel(-30)
+assert(mixer:getGainDecibel() == -24, "lower gain limit")
+mixer:setGainDecibel(30)
+assert(mixer:getGainDecibel() == 24, "upper gain limit")
+
+local group = SV:create("NoteGroup")
+project:addNoteGroup(group)
+local ref = SV:create("NoteGroupReference")
+ref:setTarget(group)
+track:addGroupReference(ref)
+""")
+    check_hidden_gain(track_source + """
+assert(track:getNumGroups() == 2 and track:getGroupReference(1):isInstrumental()
+       and not track:getGroupReference(2):isInstrumental(), "expected imported audio and a vocal group")
+""")
+    assert call_tool("sv_open_project", {"path": path, "discardChanges": True})["discardedChanges"] is True, path
+    eval_lua(check_gain)
+    print("  backing gain, mixer filter and reopen checks passed")
+
+
 def check_eval_filter(group_name):
+    check_hidden_gain("local track = SV:getProject():getTrack(1)")
+    check_hidden_gain("""
+local track = SV:create("Track")
+-- Even a detached track has a non-removable main group.
+local main = track:getGroupReference(1)
+assert(track:getNumGroups() == 1 and main:isMain() and main:getTarget():getNumNotes() == 0, "expected an empty track")
+""")
     keys = eval_lua(f"""
 local track = SV:getProject():getTrack(1)
 local keys = {{}}
 for key in pairs(track) do keys[#keys + 1] = key end
 assert(track.setDisplayColor == nil, "track.setDisplayColor exposed")
-local mixer = track:getMixer()
-assert(type(mixer:isMuted()) == "boolean" and type(mixer:isSolo()) == "boolean", "mixer state")
-assert(mixer.setGainDecibel == nil and mixer.setFxParams == nil, "mixer writes exposed")
 local playback = SV:getPlayback()
 assert(SV.getArrangement == nil and playback.play == nil, "arrangement or playback control exposed")
 assert(playback:getStatus() == "stopped", "playback status")
@@ -1886,6 +1959,7 @@ def main():
             check_render(temp_dir, singer)
             check_phoneme_timing(singer)
             check_relocated_audio(temp_dir)
+            check_backing_gain(temp_dir)
             check_initial_tempo()
             check_mp3_import(temp_dir)
         with live_host(temp_dir, SVMCP_KEEP_HOST_CODE="1") as (host, base):
