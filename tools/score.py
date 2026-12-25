@@ -429,5 +429,7 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (KeyError, OSError, ValueError) as error:
+    except KeyError as error:
+        sys.exit(f"谱面分析失败：快照缺少字段 {error}，请用当前的 tools/lua/capture.lua 重新采集")
+    except (OSError, ValueError) as error:
         sys.exit(f"谱面分析失败：{error}")

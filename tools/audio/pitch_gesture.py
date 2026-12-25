@@ -38,6 +38,8 @@ def gather(groups: Path, phones: Path, track: str) -> list[Note]:
         if group["track"] != track or group["muted"]:
             continue
         for note in group["notes"]:
+            if "startSeconds" not in note:
+                raise ValueError(f"缺少谱面工程秒，请重新采集：{group['name']} / {note['onset']}")
             pitch = note["pitch"] + note["detune"] / 100
             first, last, item = note["startSeconds"], note["endSeconds"], sung.get(note["onset"])
             if item is not None:
