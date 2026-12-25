@@ -1,0 +1,95 @@
+---
+name: sv-render-review
+description: 对照 SV2 已有工程与渲染，按请求导出分轨、混音和盲听包，或验收已选版本的同窗 A/A2/B 与重开结果。不自行修复或选版。
+---
+
+# SV2 导出与验收
+
+先分清任务。只有需要宿主时才按[共用流程](../sv-vocal-tuning/references/sv2.md)核实实例和范围。命令从仓库根运行，示例路径与轨名按实际替换。
+
+- **只检查、验收现有文件**：只读比较已有证据，缺哪一版就说明，不另存、重开、改设置或补导。用户明确要求重开核验时，只做相应的安全重开和核对。
+- **只导出**：仅导用户指定版本和范围，不创建候选、不另存工程、不变更混音。输出路径和前缀会留在工程；如要求宿主完全不变，应使用获准的隔离副本，否则报告限制。
+- **调声对照与交付**：由 [sv-vocal-tuning](../sv-vocal-tuning/SKILL.md) 提供 A、候选或选定版。按阶段先导 A/A2，再导 B，最后重开验收选定版。结果只返回执行者，不能因验收失败自行修复。
+
+## 先定哪些可以变
+
+按[声库校准](../sv2-voice-calibration/SKILL.md)核对已固定的档案修订、预测和保护条件。档案不能替代本次 A/A2；实际响应与预测不符就报告差异。校准后模型只做本地测量，以下盲听和实听由用户完成，导出文件不代表已听过。
+
+1. 对照时记录 A 的工程路径、`sv_project_overview` 返回的轨道信息和允许改动的轨、区间、字段。B 由执行者另存，保留 A。比较速度与拍号、轨名和显示顺序、伴奏文件与偏移、声库和语言、静音、独奏、增益、声像与效果。
+2. 比较两版快照。主引用另查，逐个核对共用组的每次引用。按轨和绝对起点、实际音高、时长、歌词配对，移动音符再核对组 ID 和前后音符。已是工程位置的字段不要重复加偏移。重名或多解时停下列出冲突。检查增删、换轨、音素、属性、声线三轴、预设、继承、`detune`、自动模式、Retake、音高控件、插值和实际曲线值；点数相同也要比内容。
+3. 按轨、工程位置、字段列出原值和新值。快照没覆盖的字段用宿主读回或只读核对已保存工程，缺证据注明未核验。发现计划外差异就撤回单变量结论，排除差异后重做对照。不要离线改写 `.svp`。
+
+需要采集的调声对照按[同版采集](../sv-vocal-tuning/references/sv2.md)保存 A、B 的组和音素表。`capture.lua` 中音符已含引用的时间与音高偏移，曲线点仍是组内坐标。逐引用核对 `first/last/muted`，主组、控件细节及未采字段另核。A/A2/B 在同一宿主、同一声库版本做，不要为每次采集都另起宿主。
+
+## 取同窗样本
+
+先核对 [Render 面板](https://sv2.docs.dreamtonics.com/en/render) 的增益/声像旁路、效果旁路、Aspiration Output 和声道布局。附加通道或文件可能含完整人声加非周期分量，也可能是周期与非周期分离。先辨明流的含义，不能把分量当左右声道、完整干声或直接叠加。当前 `sv_render` 没有这些旁路和分离方式的设置参数；不猜字段。无法确认时注明限制，停止依赖它的对照。
+
+调声对照先后导出未改的 A、A2，再由执行者生成 B 后同窗导出；每次用新前缀，原增益与设置一致。**每一份**都执行以下三步：等 `ready=true`、启动、轮询至结束。只导出一次时用同一套三步。
+
+```json
+{"action":"waitSynthesis","timeoutSeconds":45}
+```
+
+```json
+{"action":"start","destination":"E:/Github/SV2/output/song","filename":"A","tracks":["主旋律","返し","伴奏"],"mixdown":true,"channels":2,"sampleRate":48000,"bitDepth":24,"range":[10,18]}
+```
+
+```json
+{"action":"status"}
+```
+
+- `range` 输入是工程秒数组。返回 `range.start/end` 是实际采用的起止，终点会裁至工程内容；末端写出可能多一个处理块。以真实起点为 `origin`、以可用音频交集选窗。例如导出 10–18 秒，分析 11–17 秒，保留前后文供换气及效果建立。三版起点必须相同，不能假定文件第 0 秒是工程零点。省略 `range` 导整曲，`origin=0`。局部和整曲不可混比，含长尾效果再做整曲复核。
+- `tracks` 只选单独写出的轨，**不限制总混**。只混音传 `tracks:[]`，只分轨传 `mixdown:false`。核静音、独奏、引用静音及实际能量。分轨不自动等于干声；当前 Lua 混音台只开放静音和独奏的读取。不能确认已旁路效果或排除串音就称“人声分轨”，不擅改混音。
+- `start.files` 为路径列表。先防重名和覆盖；超时先查 `status`，不重复启动。短查询轮询，每次不超过 60 秒。只接收 `state=="idle"`、`lastExport.aborted==false`、`lastExport.files[]` 每项 `written==true` 且路径集合与本次 `start.files` 一致的文件。检查非空、可解码、帧数、样率、位深和实际声道；中止残片不可用。
+- 空闲前不保存、不开工程、不改面板。选轨、混音、声道、样率、位深是本次导出选项；`destination`、`filename` 会留在工程，另存时核对。32 位实测为浮点 WAV，不能直接用于下面的整数 PCM 分析。
+- **重复导出不等于重新合成。** SV2 可以缓存音素、音高和渲染音频，重开也可能复用。记录缓存状态或“未知”，A/A2 只能证明此次导出差异；不能把波形相同当作独立合成无波动。不要为对照清缓存、更改全局设置或重新抽取 Retake。
+
+## 看差异落在哪里
+
+每版存一份 UTF-8 清单，如 `E:/Github/SV2/output/song/A.files.json` 内容为 `{"主旋律":"A_主旋律.wav","返し":"A_返し.wav","伴奏":"A_伴奏.wav","mix":"A_MixDown.wav"}`。按返回文件名映射，勿按请求顺序猜轨。按同样方式建 A2、B。将下例存为同目录 `job.json`。
+
+```json
+{
+  "range":[11,17],
+  "groups":"B.groups.json","phones":"B.phones.json",
+  "audio":{"origin":10,"before":"A.files.json","repeat":"A2.files.json","after":"B.files.json",
+           "tracks":["主旋律","返し","伴奏","mix"]},
+  "timing":[{"lead":"主旋律","part":"返し"}]
+}
+```
+
+```powershell
+python -B -X utf8 -m tools.phrase_review E:/Github/SV2/output/song/job.json
+```
+
+[phrase_review.py](../../../tools/phrase_review.py) 使用原始 48 kHz、24 位双声道 PCM。`audio.tracks` 是不重复的轨名数组，不是目标变化字典。意图和取舍写进[演唱记录](../sv-vocal-tuning/references/performance.md)，不塞入 job。`groups`、`phones` 同时提供且来自同版；这里是 B。A 的边界应另用 A 的表核。只测音频时可省略两表和 `timing`。
+
+- 先看 `repeatDifference`（A/A2），再看 `difference`（A/B）和 `fromRepeat`（A2/B），另列 `rms`。`active` 只表示该版音素是否覆盖窗口，未采可能为 null。结果只有测量，没有“通过/拒绝”的听感判定。
+- `timing` 只配对工程起点、歌词和首音素相同的音，`deltaMs` 为 part 减 lead 的**首音素**时间。`unmatchedOnsets` 要逐一查；答唱错拍、不同文字或需要齐元音时，用[音素表](../sv-phoneme-edit/SKILL.md)和音频分开核，不按首辅音把整轨拉齐。无声化和闭塞缺 F0 不能单独判漏唱。
+
+- **电平与音色**　在同一句首末音素间量各轨 RMS dBFS，比较主唱减伴奏、主唱减同期最响其他人声的 dB 差。静音窗不算比值。查平衡保留原增益；查音色另做试听副本，把较响人声按固定增益衰减到较弱者的同窗 RMS，混音对照保持伴奏一致。记录增益，RMS 匹配只是等响近似。
+- **声道与削波**　在相同有效帧内逐声道记录 A、B 峰值、`B RMS dBFS − A RMS dBFS`、触及 PCM 正负极值的样本占比与连续触顶的工程秒。先排查新增触顶，再做等响副本，事后降音量无法修复已削平的波形。发现削波要报告位置与电平，不擅自降低人声力度。对比双声道 RMS 与 `(L+R)/2` 的 RMS，折叠后骤降就查反相、延迟和声像。需要宿主单声道成品时另用 `channels: 1` 导出并实测。采样峰值不能证明真峰值合格；有 LUFS 或真峰值要求时用对应仪表复测最终文件，缺仪表就注明。
+- **残差**　用前中后多个有声窗口核对伴奏偏移。仅在分轨齐全、同增益、路由可相加时，按声道用浮点计算 `总混 − Σ分轨`，记录残差 RMS、峰值和最强窗口。异常先查漏轨、错位、总线处理和削波。只有混音时，须先在无人声段验证伴奏对齐与增益，减去伴奏所得只作估计。
+
+## 盲听包
+
+同一句分别打包原电平干声、匹配电平干声和原电平混音。把促音两侧、无声化的拍和晚入回应都留在窗内。分别记录字音辨识、干声亮度和伴奏中的突出程度，不能用其中一项替代另两项。若干声需旁路效果，改用另导的干声文件。两份输入须同起点、同格式，支持单或双声道 16/24 位 PCM WAV，扩展 WAV 头用 Python 3.12+。每次指定新目录。
+
+```powershell
+python -B -X utf8 .agents/skills/sv-render-review/scripts/blind_pack.py E:/Github/SV2/output/song/A_主旋律.wav E:/Github/SV2/output/song/B_主旋律.wav E:/Github/SV2/output/song/dry --origin 10 --range 11 17
+python -B -X utf8 .agents/skills/sv-render-review/scripts/blind_pack.py E:/Github/SV2/output/song/A_主旋律.wav E:/Github/SV2/output/song/B_主旋律.wav E:/Github/SV2/output/song/matched --origin 10 --range 11 17 --match-rms --repeat
+python -B -X utf8 .agents/skills/sv-render-review/scripts/blind_pack.py E:/Github/SV2/output/song/A_MixDown.wav E:/Github/SV2/output/song/B_MixDown.wav E:/Github/SV2/output/song/mix --origin 10 --range 11 17
+```
+
+默认逐采样保留原电平。`--match-rms` 按整窗所有声道计算 RMS，只衰减较响副本，各声道共用同一增益，静音窗或衰减后量化成全静音的副本拒绝匹配。源文件不改，`key.json` 的 `gain_db` 记录两版施加的增益。匹配整段混音会同时改变伴奏，不能据此声称人声已等响。
+
+只给听者各包的 `public/`。每包独立洗牌，编号跨包不对应。`--repeat` 随机多放一份相同 PCM 检查听辨一致性，不能代替独立渲染的 A2。先实际试听，写下片内秒数、听辨差别与把握，再看各自的 `key.json`。盲听片段的第 0 秒对应分析窗起点，不是导出起点。重复样本结论冲突标为未确认。没有可用的试听渠道就只交技术结果与待听样本。
+
+## 重开与交付
+
+承接[调教流程](../sv-vocal-tuning/SKILL.md)时，用原增益混音检查每句和每个交界。需要分窗时让同一个片段包含上一句的收音和下一句的起声，长间奏分别查两端。核对同词不同遍及其他轨的回答。按[演唱记录](../sv-vocal-tuning/references/performance.md)分别登记实测窗、实听窗和待听部分，初听片段不能充当重开版的验收。
+
+只重开执行者已另存且与 `current_version` 相符的交付文件，或用户指定重开的文件。空闲且确认可切换后用 `sv_open_project` 配 `noteCleanup:"keep"`，不丢弃未保存编辑，不额外另存。核对实际路径、警告、媒体可读性、声部覆盖与工程差异。调声验收等合成后重采组和音素，同设置换前缀重导，把重开前后差异和同版波动一起报告。
+
+整曲另查首尾、尾响截断、静音段、误入的节拍器或参考轨和最终编码文件。列出文件路径、大小、版本、实际范围、格式、异常与未验项。区分记录覆盖、实测结论与用户听感；答案和工作快照留在交付包外。

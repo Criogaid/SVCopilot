@@ -1,0 +1,52 @@
+{
+  "schema": "sv2-voice-calibration/v2",
+  "example": true,
+  "bankId": "B0001",
+  "revision": 3,
+  "previous": "profile-000002.json",
+  "bank": {"name": "Fictional voice", "version": "demo", "backendType": "demo"},
+  "listening": {
+    "state": "locked",
+    "batch": "output/example/work/voice-calibration/listening-01.json",
+    "usedMs": 8000,
+    "clips": [
+      {"id": "C1", "source": "output/example/work/voice-calibration/a.json", "frames": 192000, "sampleRate": 48000},
+      {"id": "C2", "source": "output/example/work/voice-calibration/b.json", "frames": 192000, "sampleRate": 48000}
+    ],
+    "anchors": [
+      {"id": "H01", "clips": ["C1", "C2"], "source": "model", "observation": "虚构听感：相比 C1，C2 的元音中段更集中。", "confidence": "tentative"}
+    ]
+  },
+  "responses": [
+    {
+      "id": "R01",
+      "status": "validated",
+      "anchors": ["H01"],
+      "interpretation": "C1、C2 对应试验 A、B。元音中段的频带比同向变化；对集中感的解释暂定，未排除邻近谐波分布的影响。",
+      "conditions": {
+        "host": "2.3.1.0", "language": "japanese", "modes": ["Demo"],
+        "preset": null, "inherited": false, "pitchAuto": true,
+        "voiceGeneration": "v2", "musicalType": "sing", "expressionPad": "default",
+        "unison": "off", "tuning": "no shift", "retake": "original",
+        "midiRange": [63, 65], "vowel": "a", "context": "无辅音、级进进入的长元音稳定段",
+        "background": "其他轴和组基准为零，无局部编辑，干声，原电平"
+      },
+      "control": {"field": "vocalModeParams", "scope": "group", "mode": "Demo", "axis": "timbre", "unit": "mode", "readback": [0, 30]},
+      "metric": {"name": "brightness", "unit": "dB", "method": "frame_features.py mid, stable vowel median", "resolution": 0.05},
+      "trial": {
+        "window": [12.2, 12.5], "validFrames": 28, "totalFrames": 30,
+        "A": -13.1, "A2": -12.9, "B": -11.8, "noise": 0.2, "delta": 1.2, "slope": 0.04,
+        "sideEffects": {"pitchDeltaCents": 3, "nextVowelDeltaMs": 3},
+        "report": "output/example/work/voice-calibration/contrast.json"
+      },
+      "limits": {"maxAbsPitchDeltaCents": 8, "maxAbsNextVowelDeltaMs": 5},
+      "holdout": {
+        "window": [31.1, 31.5], "readback": [0, 15],
+        "predictedDelta": 0.6, "tolerance": 0.15, "actualDelta": 0.55, "noise": 0.1,
+        "sideEffects": {"pitchDeltaCents": 2, "nextVowelDeltaMs": 1},
+        "report": "output/example/work/voice-calibration/holdout.json"
+      },
+      "limitsOfUse": "只作同条件初值；高音、短音、其他元音及组合模式未知。"
+    }
+  ]
+}
