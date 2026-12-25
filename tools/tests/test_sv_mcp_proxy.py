@@ -78,6 +78,17 @@ class ProxyTests(unittest.TestCase):
         self.assertEqual(malformed["error"]["code"], -32700)
         self.assertEqual(pong["result"], {})
 
+    def test_synth_changes_timeout_allows_for_synthesis_and_readback(self):
+        message = {**CALL, "params": {"name": "sv_synth_changes", "arguments": {"action": "compare"}}}
+        url = self.closed_url()
+        with patch.object(proxy, "FIXED_URL", url), patch.object(proxy, "post", side_effect=TimeoutError) as post:
+            reply = proxy.handle(message)
+        post.assert_called_once_with(message, 300, url)
+        assert reply is not None
+        result = reply["result"]
+        assert isinstance(result, dict), reply
+        self.assertIs(result["isError"], True)
+
     def test_forward_call_and_reuse_cached_listing_offline(self):
         listing = {"serverInfo": {"name": "test-host", "version": "42"}, "instructions": "本地测试",
                    "tools": [{"name": "sv_eval", "inputSchema": {"type": "object"}}]}

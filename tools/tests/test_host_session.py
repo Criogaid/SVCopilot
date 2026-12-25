@@ -16,6 +16,14 @@ USER = {"pid": 41, "port": 28766, "owner": "user", "url": "http://127.0.0.1:2876
 AGENT = {"pid": 42, "port": 28769, "owner": "agent", "url": "http://127.0.0.1:28769/mcp"}
 
 
+class ToolCallTests(unittest.TestCase):
+    def test_synth_changes_timeout_allows_for_synthesis_and_readback(self):
+        reply = {"result": {"isError": False, "content": [{"text": "{}"}]}}
+        with patch.object(host, "rpc", return_value=reply) as rpc:
+            host.call_tool("sv_synth_changes", {"action": "mark"})
+        rpc.assert_called_once_with("tools/call", {"name": "sv_synth_changes", "arguments": {"action": "mark"}}, 280)
+
+
 class HostSessionTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))

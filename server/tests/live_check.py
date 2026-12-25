@@ -1216,6 +1216,103 @@ def check_wait_and_abort(project: Path):
         print(f"  status + sv_host_info during wait: {elapsed:.3f} s, abort released queued tools")
 
 
+def check_synth_changes(move_to):
+    """Exercise the two singing tracks of the stem fixture. Leave the last mark for the range export."""
+    tool = "sv_synth_changes"
+
+    def mark(count):
+        result = call_tool(tool, {"action": "mark"})
+        assert result["marked"] is True and result["groupsWithSound"] == count, result
+        assert result["soundSeconds"] > 0 and result["notReady"] == [], result
+
+    def compare():
+        result = call_tool(tool, {"action": "compare"})
+        assert result["notReady"] == [], result
+        assert result["changed"] is bool(result["groups"]), result
+        assert (result["changedSeconds"] > 0) == result["changed"], result
+        return result
+
+    def only_group(result, index, status):
+        assert len(result["groups"]) == 1, result
+        group = result["groups"][0]
+        assert (group["trackIndex"], group["trackName"], group["groupIndex"], group["status"]) == (
+            1, "A", index, status), group
+        segments = group["segments"]
+        assert segments, group
+        for segment in segments:
+            spectrum = segment["spectrumDeltaDb"]
+            assert segment["start"] <= spectrum["at"] < segment["end"], segment
+            for start, end in spectrum["over3Db"]:
+                assert spectrum["max"] >= 3 and segment["start"] <= start < end <= segment["end"], segment
+            levels = segment["levelDb"]
+            if levels["before"] is None or levels["after"] is None:
+                assert "bandsDeltaDb" not in segment, segment
+            else:
+                assert set(segment["bandsDeltaDb"]) == {"80-500", "500-2k", "2k-5k", "5k-12k"}, segment
+        return segments
+
+    def transpose_note(semitones):
+        return call_tool("sv_eval", {"args": {"semitones": semitones}, "source": """
+local ref = SVMCP.group("A", "mcp live render")
+local note, offset = ref:getTarget():getNote(5), ref:getTimeOffset()
+SV:getProject():newUndoRecord()
+note:setPitch(note:getPitch() + SVMCP.args.semitones)
+return {SVMCP.toSeconds(offset + note:getOnset()), SVMCP.toSeconds(offset + note:getEnd())}
+"""})
+
+    mark(2)
+    unchanged = compare()
+    assert unchanged["changed"] is False and unchanged["groups"] == [] and unchanged["changedSeconds"] == 0, unchanged
+    onset, end = transpose_note(2)
+    pitched = only_group(compare(), 2, "changed")
+    assert any("bandsDeltaDb" in segment and left < end and right > onset
+               for segment in pitched for left, right in segment["spectrumDeltaDb"]["over3Db"]), (onset, end, pitched)
+
+    # The same mark must survive both comparisons. Re-synthesis can renew samples across the whole phrase.
+    transpose_note(-2)
+    restored = compare()
+    assert all(segment["spectrumDeltaDb"]["over3Db"] == []
+               for group in restored["groups"] for segment in group["segments"]), restored
+
+    mark(2)
+    call_tool("sv_eval", {"file": str(ROOT / "tools/lua/add_group.lua"), "args": {
+        "track": "A", "name": "later", "notes": [{"start": 8, "end": 9, "pitch": 64, "lyrics": "la"}],
+    }})
+    added = only_group(compare(), 3, "added")
+    for segment in added:
+        assert segment["levelDb"]["before"] is None and segment["levelDb"]["after"] is not None, segment
+
+    mark(3)
+    indices = eval_lua("""
+local track = SVMCP.track("A")
+local _, first = SVMCP.group(track, "mcp live render")
+local _, before = SVMCP.group(track, "later")
+SV:getProject():newUndoRecord()
+track:removeGroupReference(first)
+local _, after = SVMCP.group(track, "later")
+return {before, after}
+""")
+    assert indices == [3, 2], indices
+    removed = only_group(compare(), 2, "removed")
+    for segment in removed:
+        assert segment["levelDb"]["before"] is not None and segment["levelDb"]["after"] is None, segment
+
+    mark(2)
+    call_tool("sv_eval", {"args": {"start": move_to}, "source": """
+local ref = SVMCP.group("A", "later")
+local offset, duration = SVMCP.fromSeconds(SVMCP.args.start), ref:getDuration()
+SV:getProject():newUndoRecord()
+ref:setTimeOffset(offset)
+ref:setTimeRange(offset, duration)
+"""})
+    moved = compare()
+    segments = only_group(moved, 2, "changed")
+    for middle, silent in ((8.5, "after"), (move_to + 0.5, "before")):
+        assert any(s["start"] <= middle < s["end"] and s["levelDb"][silent] is None for s in segments), moved
+    print(f"  synthesis: pitch change at {onset}–{end} s, restored, added, removed and moved groups checked")
+    return moved
+
+
 def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
@@ -1489,6 +1586,27 @@ curve:add(2 * SV.QUARTER, 0)
     assert list(map(Path, solo["files"])) == [render_folder / "solo_B.wav"], solo
     wait_for_export(*solo["files"])
     assert saved_render_flags("after-solo") == before
+
+    # 留出足够长的局部导出，确认比较返回时仍在写文件，比较范围也未被导出范围截断。
+    start, end = 0.5, 180
+    moved = check_synth_changes(move_to=end)
+    partial = start_export("during-compare", range=[start, end], channels=1, sampleRate=44100, bitDepth=16)
+    try:
+        during = call_tool("sv_synth_changes", {"action": "compare"})
+        running = render_status()
+    finally:
+        wait_for_export(partial)
+    assert running["state"] in ("waiting", "rendering") and during == moved, (running, during, moved)
+    with wave.open(partial, "rb") as audio:
+        frames = round((end - start) * audio.getframerate())
+        assert frames <= audio.getnframes() <= frames + 8192, audio.getparams()
+        assert any(audio.readframes(audio.getframerate())), "Missing track B at the start of the range"
+
+    call_tool("sv_open_project", {"path": str(folder / "after-solo.svp"), "discardChanges": True})
+    no_mark = 'There is no mark to compare with. Call this with action "mark" before editing.'
+    assert expect_refusal("sv_synth_changes", {"action": "compare"}, no_mark) == no_mark
+    print("  synthesis: compared during range export, mark cleared on open")
+
     check_extract_notes(expected[1])
     expect_refusal("sv_render", {"action": "start", "tracks": ["missing"]}, 'No track is named "missing"')
     expect_refusal("sv_render", {"action": "start", "mixdown": False, "tracks": []},
@@ -1508,7 +1626,7 @@ def check(host, folder):
     assert names == [
         "sv_host_info", "sv_project_overview", "sv_eval",
         "sv_list_singers", "sv_set_singer", "sv_vocal_mode_inheritance",
-        "sv_extract_notes", "sv_phoneme_timing",
+        "sv_extract_notes", "sv_phoneme_timing", "sv_synth_changes",
         "sv_save_project", "sv_add_audio_track", "sv_open_project", "sv_render",
     ], names
     overview = wait_for_project(host)

@@ -163,6 +163,7 @@ def check_protocol(host, owner="user"):
     assert "tools" in initialized["capabilities"]
     instructions = initialized["instructions"]
     assert isinstance(instructions, str) and instructions.strip() and len(instructions) < 4096, instructions
+    assert "sv_synth_changes" in instructions, instructions
 
     assert post({"jsonrpc": "2.0", "method": "notifications/initialized"}) == (202, None)
     assert post({"jsonrpc": "2.0", "id": "p", "method": "ping"})[1] == {"jsonrpc": "2.0", "id": "p", "result": {}}
@@ -219,6 +220,7 @@ def check_annotations(tools):
         "sv_vocal_mode_inheritance": ("Vocal mode inheritance", assign),
         "sv_extract_notes": ("Extract notes from audio", add_track),
         "sv_phoneme_timing": ("Phoneme timing", read_only),
+        "sv_synth_changes": ("Synthesized audio changes", read_only),
         "sv_save_project": ("Save project", edit),
         "sv_add_audio_track": ("Add audio track", add_track),
         "sv_open_project": ("Open project", edit),
@@ -398,6 +400,26 @@ def check_phoneme_timing():
         result = call("sv_phoneme_timing", arguments)["result"]
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
         assert result["content"][0]["text"].startswith(reason), (arguments, result)
+
+
+def check_synth_changes():
+    def rejected(arguments):
+        result = call("sv_synth_changes", arguments)["result"]
+        assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
+        return result["content"][0]["text"]
+
+    invalid = 'Invalid arguments: expected only "action", either "mark" or "compare".'
+    for arguments in ([], {}, {"extra": "mark"}, {"action": "mark", "extra": 1},
+                      {"action": "compare", "timeoutSeconds": 1}):
+        assert rejected(arguments) == invalid, arguments
+    for action in (None, True, 1, [], {}, "", "reset", "mark\0other"):
+        assert rejected({"action": action}) == invalid, action
+
+    no_mark = 'There is no mark to compare with. Call this with action "mark" before editing.'
+    assert rejected({"action": "compare"}) == no_mark
+    assert rejected({"action": "mark"}).startswith("This host build is not the verified")
+    assert rejected({"action": "compare"}) == no_mark
+    assert call("sv_host_info")["result"]["isError"] is False
 
 
 def check_save_project():
@@ -642,6 +664,12 @@ def main():
             "else": {"required": ["trackIndex"]},
             "additionalProperties": False,
         }
+        assert schemas["sv_synth_changes"] == {
+            "type": "object",
+            "properties": {"action": {"type": "string", "enum": ["mark", "compare"]}},
+            "required": ["action"],
+            "additionalProperties": False,
+        }
         assert schemas["sv_save_project"] == {
             "type": "object",
             "properties": {
@@ -698,6 +726,7 @@ def main():
         check_vocal_mode_inheritance()
         check_extract_notes()
         check_phoneme_timing()
+        check_synth_changes()
         check_save_project()
         check_add_audio_track()
         check_open_project()
