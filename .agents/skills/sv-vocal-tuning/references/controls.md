@@ -45,6 +45,7 @@
 | 一个音素的字内位置 | `note:getAttributes().phonemes[j].leftOffset` 为秒 | 用真实 `symbol/language` 查目标，复核左右音素和元音落点。不是倍率、时长或实际移动保证 |
 | 一个音素的力度 | 同槽 `strength` 是有正负的设置，中性 0 | 与字内时间分开试听，没有固定 dB 换算。保留已有槽，空前槽用 `{strength=0}` 防止收缩 |
 | 读法 | 显式 `phonemes`、`languageOverride` 和 `phoneset` 与实际计算读法分开查 | 换音素前先解决旧槽映射；不套旧版变体下标 |
+| 伴奏音量，只在用户要求时改 | 只装导入音频的轨道：`track:getMixer()` 的 `getGainDecibel()`、`setGainDecibel(dB)`，−24…24，超出会被静默截断。不要另做一份改过音量的音频换上去。人声轨的音量不开放 | 读回数值，同窗重导伴奏分轨核对电平差，人声分轨应不变 |
 | 获准的谱音与边界 | 局部 MIDI `pitch`、音分 `detune`；`timing` 是计划类别，不是脚本字段 | 按组内 `setTimeRange` 改音符时值须另核权限和相邻音。检查引用移调、停顿、总时值和和声解决 |
 
 [Voice Panel](https://sv2.docs.dreamtonics.com/en/voice-panel) 的调音、Unison 和整组辅音设置，以及 [Mouth Opening](https://sv2.docs.dreamtonics.com/en/parameters) 等参数都可能影响判断。与目标相关时只核实已有值和实际声波；本清单没有验证其写入路径，不能把界面名称拼成 `sv_eval` 参数。需要改变而无法可靠操作时，说明具体缺口。

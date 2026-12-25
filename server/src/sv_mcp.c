@@ -48,7 +48,8 @@
     "to a track's main group: create a NoteGroup, addNoteGroup it and attach a NoteGroupReference.\n" \
     "- Find tracks and groups by name or UUID (SVMCP.track, SVMCP.group, SVMCP.refs); do not reuse indices across " \
     "edits.\n" \
-    "- sv_eval exposes only the tuning API; mixer settings, playback control, views and dialogs are absent.\n" \
+    "- sv_eval exposes only the tuning API; playback control, views, dialogs and mixer settings are absent, except " \
+    "the gain of a track that holds only imported audio (the backing).\n" \
     "- The host queues synthesis about 90 ms after an edit, so computed pitch and sv_phoneme_timing read sooner " \
     "can be stale. sv_render waitSynthesis returns after 500 ms with no synthesis jobs.\n" \
     "- To learn whether and where an edit changed the synthesized audio, call sv_synth_changes with \"mark\" before " \
@@ -1429,7 +1430,8 @@ static const Tool g_tools[] = {
       "text) or file (absolute path of a UTF-8 .lua file), and optionally args, an object the script reads as "
       "SVMCP.args. The SV API is limited to tuning: notes, lyrics, phonemes, pitch controls, parameter curves, group "
       "voice settings, tracks, groups, tempo, selection and computed pitch/phonemes; the mixer only reports "
-      "isMuted/isSolo and playback only getStatus/getPlayhead. The script can modify the project and read or write "
+      "isMuted/isSolo, plus getGainDecibel/setGainDecibel on a track that holds only imported audio, and playback "
+      "only getStatus/getPlayhead. The script can modify the project and read or write "
       "files. Do not use SV:setTimeout or *Async callbacks. SVMCP helpers: readJson/writeJson, "
       "track/group/refs/indexOf, setVocalModeInherited/getVocalModeInherited, pitchFrames, "
       "beats/toBeats/toSeconds/fromSeconds. See docs/sv-lua-api.md.",

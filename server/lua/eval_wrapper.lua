@@ -522,7 +522,9 @@ for name in ([[
   getStatus getPlayhead
 ]]):gmatch("%S+") do ALLOWED[name] = true end
 -- Track:getMixer 只为读静音/独奏（判断哪些轨道出声）保留；混音台上的其余方法不在 ALLOWED 里，
--- 增益、声像、效果器与静音/独奏的写入都不可见。PlaybackControl 同理只剩 getStatus/getPlayhead。
+-- 声像、效果器、静音/独奏的写入与人声轨的增益都不可见。PlaybackControl 同理只剩 getStatus/getPlayhead。
+-- 例外：只装导入音频的轨道（伴奏）可以读写增益，这两个方法由 backing_mixer 单独加上。
+local BACKING_GAIN = { "getGainDecibel", "setGainDecibel" }
 
 local CREATABLE = { Note = true, Automation = true, PitchControlPoint = true, PitchControlCurve = true,
   NoteGroup = true, NoteGroupReference = true, Track = true, TimeAxis = true }
@@ -551,10 +553,36 @@ local function install_filter()
     return w
   end
 
+  -- 每个引用都是导入音频、没有人声组的轨道。
+  local function is_backing(track)
+    local methods = hidden[track]
+    if not methods or not methods.getNumGroups then return false end
+    local count = methods.getNumGroups(track)
+    for i = 1, count do
+      if not methods.getGroupReference(track, i):isInstrumental() then return false end
+    end
+    return count > 0
+  end
+
+  local function backing_mixer(get_mixer)
+    return function(track, ...)
+      local backing = is_backing(track)
+      local mixer = get_mixer(track, ...)
+      local gain = {}
+      if backing then
+        for _, name in ipairs(BACKING_GAIN) do gain[name] = rawget(mixer, name) end
+      end
+      mixer = shade(mixer, 0)
+      for name, f in pairs(gain) do hidden[mixer][name] = f end
+      return mixer
+    end
+  end
+
   local META = {
     __index = function(object, key)
       local methods = hidden[object]
       local f = methods and methods[key]
+      if f ~= nil and key == "getMixer" then return backing_mixer(f) end
       if f ~= nil then return wrap(f) end
     end,
     __metatable = false,
@@ -622,6 +650,11 @@ local function with_method_hint(message)
   local name = text:match("attempt to call a nil value %(method '([%w_]+)'%)")
     or text:match("attempt to call a nil value %(field '([%w_]+)'%)")
   if not name then return text end
+  for _, gain in ipairs(BACKING_GAIN) do
+    if name == gain then
+      return text .. " (" .. name .. " is only available on the mixer of a track that holds nothing but imported audio)"
+    end
+  end
   local wanted, limit = name:lower(), math.max(2, #name // 4)
   local scored = {}
   for candidate in pairs(ALLOWED) do
