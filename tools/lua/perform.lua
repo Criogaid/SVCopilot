@@ -17,7 +17,10 @@ local p = SV:getProject()
 
 local function keys(t, allowed, where)
     assert(type(t) == "table", where .. ": expected an object")
-    for k in pairs(t) do assert(allowed[k], where .. ": unknown key " .. tostring(k)) end
+    for k, v in pairs(t) do
+        assert(allowed[k], where .. ": unknown key " .. tostring(k))
+        assert(v ~= false or k == "apply", where .. ": " .. k .. " is false, leave it out instead")
+    end
 end
 local function set(...)
     local s = {}
@@ -39,7 +42,12 @@ local function nearest(seconds)
     return b
 end
 
-keys(plan, set("plan", "modes", "groups", "apply", "expected"), "plan")
+if a.plan then
+    keys(a, set("plan", "apply", "expected"), "args")
+    keys(plan, set("modes", "groups"), "plan")
+else
+    keys(plan, set("modes", "groups", "apply", "expected"), "args")
+end
 assert(type(plan.groups) == "table" and #plan.groups > 0, "Expected a non-empty list of groups")
 local supported = {}
 for _, name in ipairs(plan.modes or {}) do supported[name] = true end
