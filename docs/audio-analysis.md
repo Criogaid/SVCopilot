@@ -4,6 +4,8 @@
 
 输入为单声道或双声道，采样率不限。`frame_features` 和 `crepe_pitch` 输出逐帧数据，用法见各自的 `--help`。
 
+`voice_features`、`voice_timbre`、`pitch_gesture`、`blend` 和 `crepe_pitch` 都用 CREPE 测音高，网络输出按帧缓存在 `.cache/crepe.sqlite`。同一段声音换脚本、换区间，或新版里没改到的部分，都不再重算。首次测量仍然慢，约与音频等长。几个脚本可以同时启动，相同的部分只算一遍。缓存最多约 1 GB，超出时先删最早的，随时可以整个删掉 `.cache/`。
+
 ## voice_features：干声
 
 ```powershell

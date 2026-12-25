@@ -25,6 +25,7 @@
 | `tools/lua/` | 供 `sv_eval` 的 `file` 与 `args` 使用的脚本，参数写在各文件开头或由断言给出。`build.lua` 和 `capture.lua` 由 `project.py` 调用；其余为 `add_group.lua`（加分组）、`notes.lua`（批量改音符）、`write_curve.lua`（整条替换参数曲线）、`expression.lua`（改一段曲线或组声线）、`bake.lua`（转档用音高）。 |
 | `tools/audio/` | 逐帧响度与亮度、CREPE 音高，干声特征（`voice_features`）、音色与共振峰（`voice_timbre`）、音高动作（`pitch_gesture`）、咬字与听感起点（`diction`）、总混响度与人声伴奏比较（`mix_features`）、人声被伴奏盖住的程度（`masking`）、音高与伴奏合不合（`blend`）、瑕疵与换气的位置（`voice_events`）、伴奏的音级热图、起音与速度（`backing_features`）、参考分离、对齐与音素识别（`reference_prep`），见 [docs/audio-analysis.md](docs/audio-analysis.md)。用根目录 `.venv` 运行，依赖见 `requirements.txt`。 |
 | `.venv/`、`models/` | 本地分析共用的 Python 环境与模型权重（`models/torch` 作 `TORCH_HOME`，`models/phoneme-ctc` 为日语音素识别），不入库，权重来源见 [docs/audio-analysis.md](docs/audio-analysis.md#模型权重)。歌曲目录不另建环境。 |
+| `.cache/` | CREPE 网络输出的缓存，由 `tools/audio/crepe_cache.py` 读写，不入库，可随时删除。 |
 | `.pi/extensions/` | Pi 项目扩展：`sv-audio.ts` 让当前模型直接听本地音频片段，`sv-curve.ts` 收集手绘唱法草图。都不写工程。用法见 [docs/phrase-review.md](docs/phrase-review.md)。 |
 | `docs/sv-lua-api.md` | 面向 `sv_eval` 的官方 `SV.*` API 与坐标系速查；遇到新的宿主 API 实测约束时同步补充。 |
 | `docs/mcp-tools.md` | 接入方式（stdio 代理）、工具注解与各工具的完整行为说明；工具描述只保留要点，细节写在这里。 |
