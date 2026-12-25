@@ -354,10 +354,14 @@ def check_phoneme_timing():
     bad_args = ('Invalid arguments: expected "trackIndex" (1-based integer) and optional '
                 '"groupIndex" (1-based integer).')
     bad_index = "Invalid arguments: trackIndex and groupIndex must be positive 1-based integers."
+    bad_groups = "Invalid arguments: pass groups alone (or with range) as an array of 1 to 256 targets."
+    bad_range = ('Invalid arguments: "range" must be [startSeconds, endSeconds] on the project timeline '
+                 "with start < end.")
     wrong_host = "This host build is not the verified"
     cases = [
         ([], 'Invalid arguments: expected an object with "trackIndex".'),
         ({}, bad_args),
+        ({"range": [0, 1]}, bad_args),
         ({"groupIndex": 1}, bad_args),
         ({"trackIndex": 1.5}, bad_args),
         ({"trackIndex": 1, "groupIndex": "2"}, bad_args),
@@ -367,20 +371,27 @@ def check_phoneme_timing():
         ({"trackIndex": 1, "groupIndex": 0}, bad_index),
         ({"trackIndex": 1, "groupIndex": 65537}, bad_index),
         ({"trackIndex": 1}, wrong_host),
+        ({"trackIndex": 1, "range": [-2.5, -1]}, wrong_host),
         ({"trackIndex": 4096, "groupIndex": 65536}, wrong_host),
     ]
-    bad_groups = "Invalid arguments: pass groups alone"
+    target = {"trackIndex": 2, "groupIndex": 3}
+    for value in (None, "0,1", [], [0], [0, 1, 2], ["0", 1], [-1, "1"], [None, 1], [-1, None],
+                  [False, 1], [-1, True], [1, 1], [2, 1]):
+        cases.append(({**target, "range": value}, bad_range))
+        cases.append(({"groups": [target], "range": value}, bad_range))
     for groups in (None, {}, "A", [], [{"trackIndex": 1}] * 257):
         cases.append(({"groups": groups}, bad_groups))
-    target = {"trackIndex": 2, "groupIndex": 3}
     for bad in ([], {}, {"trackIndex": 1.1}, {"trackIndex": True}, {"trackIndex": 0},
+                {**target, "range": [0, 1]},
                 {**target, "extra": 1}, {**target, "groupIndex": 65537}, {**target, "groupIndex": None}):
         cases.append(({"groups": [target, bad]}, "Invalid arguments: groups entry 2:"))
     cases.extend([
         ({"groups": [target], "trackIndex": 1}, bad_groups),
+        ({"groups": [target], "range": [0, 1], "trackIndex": 1}, bad_groups),
         ({"groups": [target], "groupIndex": 3}, bad_groups),
         ({"groups": [target], "extra": 0}, bad_groups),
         ({"groups": [target]}, wrong_host),
+        ({"groups": [target], "range": [-0.5, 1]}, wrong_host),
         ({"groups": [{"trackIndex": i} for i in range(1, 257)]}, wrong_host),
     ])
     for arguments, reason in cases:
@@ -624,9 +635,10 @@ def main():
                     "type": "object", "properties": timing_fields, "required": ["trackIndex"],
                     "additionalProperties": False,
                 }},
+                "range": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
             },
             "if": {"required": ["groups"]},
-            "then": {"maxProperties": 1},
+            "then": {"propertyNames": {"enum": ["groups", "range"]}},
             "else": {"required": ["trackIndex"]},
             "additionalProperties": False,
         }

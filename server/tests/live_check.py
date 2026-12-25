@@ -159,7 +159,18 @@ return {trackIndex=trackIndex, groupIndex=groupIndex}
 
     unbound = wait_for_notes()
     assert all(note["phonemes"] == [] for note in unbound), unbound
+    # Without a singer, no leading phoneme can reach across either note boundary.
+    middle = [unbound[0]["end"], unbound[3]["start"]]
+    ranged = call_tool(tool, {**group, "range": middle})
+    assert ranged == {
+        **group, "computed": True, "noteCount": note_count, "pending": 0,
+        "notes": [{**unbound[1], "index": 2}, {**unbound[2], "index": 3}],
+    }, (middle, ranged)
+
     call_tool("sv_set_singer", {**track, "singer": singer})
+    # Synthesis can finish between calls. Check pending against the notes in the same response.
+    partial = call_tool(tool, {**group, "range": middle})
+    assert partial["pending"] == sum(note["phonemes"] is None for note in partial["notes"]), partial
     notes = wait_for_notes()
     assert all(note["phonemes"] for note in notes), notes
 
@@ -222,10 +233,47 @@ return targets
     assert first["notes"] == notes and len(later["notes"]) == len(notes), batch
     assert math.isclose(later["notes"][0]["start"] - notes[0]["start"], 8.0), batch
     assert call_tool(tool, {"groups": [group]}) == {"groups": [first]}
+    for full in batch["groups"]:
+        assert "noteCount" not in full and all("index" not in note for note in full["notes"]), full
+
+    def filtered(full, bounds):
+        start, end = bounds
+        selected = []
+        for index, note in enumerate(full["notes"], 1):
+            spans = [note, *(note["phonemes"] or [])]
+            if any(span["start"] < end and span["end"] > start for span in spans):
+                selected.append({**note, "index": index})
+        return {**full, "notes": selected, "noteCount": len(full["notes"]),
+                "pending": sum(note["phonemes"] is None for note in selected)}
+
+    # The rest before "sa" lets us isolate its leading consonant from both note bodies.
+    lead = notes[2]["phonemes"][0]
+    lead_end = min(lead["end"], notes[2]["start"])
+    assert notes[1]["end"] < lead["start"] < lead_end, notes
+    for bounds in (
+        [lead["start"], (lead["start"] + lead_end) / 2],
+        [notes[1]["end"], lead["start"]],  # Empty up to the first phoneme.
+        middle,
+        [notes[-1]["start"], later["notes"][1]["end"]],  # Hit both references at different indices.
+        [notes[-1]["end"], later["notes"][0]["phonemes"][0]["start"]],
+        [-1, notes[0]["phonemes"][0]["start"]],
+    ):
+        single = call_tool(tool, {**group, "range": bounds})
+        wanted = filtered(first, bounds)
+        assert single == wanted, (bounds, single, wanted)
+        for note in single["notes"]:
+            index = note["index"]
+            assert type(index) is int and 1 <= index <= len(expected), note
+            target = expected[index - 1]  # group:getNote(index) above
+            assert (note["onset"], note["duration"]) == (target["onset"], target["duration"]), (note, target)
+        ranged_batch = call_tool(tool, {"groups": ordered, "range": bounds})
+        wanted_batch = {"groups": [filtered(full, bounds) for full in batch["groups"]]}
+        assert ranged_batch == wanted_batch, (bounds, ranged_batch, wanted_batch)
+
     bad = {"groups": [group, {"trackIndex": 4096}]}
     result = rpc("tools/call", {"name": tool, "arguments": bad})["result"]
     assert result["isError"] and "groups entry 2" in result["content"][0]["text"], result
-    print("  phoneme timing checked for individual and repeated group references")
+    print("  full and ranged phoneme timing checked for individual and repeated group references")
 
 
 def check_vocal_mode_inheritance(track_index, fixture, mode):
