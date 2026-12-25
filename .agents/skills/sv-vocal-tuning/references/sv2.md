@@ -39,7 +39,7 @@ d = Path("output/song")
 s = Session(d / "host.pid", d / "calls.jsonl")
 s.open_project(d / "A.svp")
 s.render(d, "A", tracks=["Lead"], mixdown=True, range_seconds=(10, 20), bit_depth=32)
-s.edit(Path("tools/lua/notes.lua"), edit_args)
+s.edit(Path("tools/lua/perform.lua"), {"plan": (d / "plan.json").resolve().as_posix()})
 s.save_as(d / "B.svp")
 s.capture(["Lead"], d / "B")
 ```

@@ -52,7 +52,7 @@ The host's Lua has no JSON library. Use these instead of generating Lua source f
 ### Time conversion (pure Lua)
 
 - `SVMCP.beats(b)` converts quarter-note beats to integer blicks (`b * SV.QUARTER`, rounded). `SVMCP.toBeats(blicks)` converts back.
-- `SVMCP.toSeconds(blicks)` and `SVMCP.fromSeconds(seconds)` convert through the project's tempo map.
+- `SVMCP.toSeconds(blicks)` and `SVMCP.fromSeconds(seconds)` convert through the project's tempo map. The host truncates when converting to blicks, so a round trip can come back 1 blick low (240 of 4414 curve points in one project). Compare `toSeconds(b)` and `toSeconds(b + 1)` with the original seconds when the exact position matters, such as at a group's first blick.
 
 ### Computed pitch on a shared grid (pure Lua)
 

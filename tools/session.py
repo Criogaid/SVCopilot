@@ -124,7 +124,7 @@ class Session:
         return self._call("sv_eval", file=str(Path(script).resolve(strict=True)), args=args)
 
     def edit(self, script: Path, args: dict[str, object]) -> dict[str, object]:
-        """用支持 apply 与 expected 的脚本（notes、expression、bake）改一处：预览后立即写入，返回预览和结果。
+        """用支持 apply 与 expected 的脚本（notes、expression、perform、bake）修改：预览后立即写入，返回预览和结果。
 
         需要先看预览再决定时，改用两次 lua。
         """
