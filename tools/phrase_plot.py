@@ -24,7 +24,7 @@ COLORS = ("#c25034", "#006d76")
 LEFT, WIDTH = 150, 1200
 
 
-def spectrum(samples: Sequence[int], start: int) -> list[float]:
+def spectrum(samples: Sequence[float], start: int) -> list[float]:
     # 标准库没有 FFT。一次基二 FFT 同时计算两声道，避免左右反相时的频谱抵消。
     x = [complex(samples[2 * j], samples[2 * j + 1]) * WINDOW[i] if 0 <= j < len(samples) // 2 else 0j
          for i in ORDER for j in (start + i,)]
@@ -52,7 +52,7 @@ def shade(power: float) -> bytes:
     return bytes((*reversed(rgb), 0))
 
 
-def analyze(samples: Sequence[int]) -> tuple[list[float], list[float | None], str]:
+def analyze(samples: Sequence[float]) -> tuple[list[float], list[float | None], str]:
     frames = len(samples) // 2
     size = min(WIDTH, math.ceil(frames / (SR * .006)))
     levels: list[float] = []
@@ -99,7 +99,7 @@ def rasterize(svg: str) -> bytes:
 
 
 def draw(path: Path, name: str, start: float, end: float, words: Sequence[Syllable],
-         clips: tuple[Sequence[int], Sequence[int]]) -> None:
+         clips: tuple[Sequence[float], Sequence[float]]) -> None:
     suffix = path.suffix.lower()
     if suffix not in (".svg", ".png"):
         raise ValueError("乐句图文件名需要以 .svg 或 .png 结尾")

@@ -3,7 +3,6 @@
 import argparse
 import json
 import math
-import wave
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -167,7 +166,7 @@ def timing(rule, notes: dict[str, dict[int, Syllable]], start: float, end: float
     return {**rule, "maxAbsMs": worst, "unmatchedOnsets": unmatched, "attacks": shifts}
 
 
-def measure_track(before: Sequence[int], after: Sequence[int], repeat: Sequence[int] | None, active: bool | None):
+def measure_track(before: Sequence[float], after: Sequence[float], repeat: Sequence[float] | None, active: bool | None):
     """各版电平与两两差异，满刻度为 1。active 为该轨在区间内是否有音素，没有音素表时为空。"""
     return {
         "active": active,
@@ -249,6 +248,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         result = review(args.job, (args.plot[0], Path(args.plot[1])) if args.plot else None)
-    except (KeyError, TypeError, ValueError, OSError, EOFError, wave.Error, OverflowError) as exc:
+    except (KeyError, TypeError, ValueError, OSError, OverflowError) as exc:
         parser.exit(2, f"输入无效：{exc}\n")
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
