@@ -749,19 +749,23 @@ typedef struct {
     SvTimingTarget targets[TIMING_GROUP_LIMIT];
     int count;
     bool batch;
+    bool ranged;
+    SvTimingRange range;
     SvVoiceResult result;
 } TimingCall;
 
 static void timing_on_ui(void* param) {
     TimingCall* call = param;
-    call->result = sv_voice_phoneme_timing(call->targets, call->count, call->batch);
+    call->result = sv_voice_phoneme_timing(call->targets, call->count, call->batch,
+                                           call->ranged ? &call->range : NULL);
 }
 
-static const char* timing_target(yyjson_val* args, SvTimingTarget* target) {
+/* other_keys: keys of args the caller has already checked. */
+static const char* timing_target(yyjson_val* args, size_t other_keys, SvTimingTarget* target) {
     if (!yyjson_is_obj(args)) return "expected an object with \"trackIndex\".";
     yyjson_val* track = yyjson_obj_get(args, "trackIndex");
     yyjson_val* group = yyjson_obj_get(args, "groupIndex");
-    if (!yyjson_is_int(track) || (group && !yyjson_is_int(group)) || yyjson_obj_size(args) != (group ? 2u : 1u)) {
+    if (!yyjson_is_int(track) || (group && !yyjson_is_int(group)) || yyjson_obj_size(args) != other_keys + (group ? 2u : 1u)) {
         return "expected \"trackIndex\" (1-based integer) and optional \"groupIndex\" (1-based integer).";
     }
     int64_t ti = yyjson_get_sint(track), gi = group ? yyjson_get_sint(group) : 1;
@@ -774,12 +778,27 @@ static const char* timing_target(yyjson_val* args, SvTimingTarget* target) {
 
 static ToolResult tool_phoneme_timing(yyjson_val* arguments) {
     yyjson_val* groups = yyjson_obj_get(arguments, "groups");
-    if (groups && (yyjson_obj_size(arguments) != 1 || !yyjson_arr_size(groups) || yyjson_arr_size(groups) > TIMING_GROUP_LIMIT)) {
-        return tool_error("Invalid arguments: pass groups alone as an array of 1 to 256 targets.");
+    yyjson_val* range = yyjson_obj_get(arguments, "range");
+    size_t range_keys = range ? 1 : 0;
+    if (groups && (yyjson_obj_size(arguments) != 1 + range_keys || !yyjson_arr_size(groups)
+                   || yyjson_arr_size(groups) > TIMING_GROUP_LIMIT)) {
+        return tool_error("Invalid arguments: pass groups alone (or with range) as an array of 1 to 256 targets.");
     }
-    TimingCall call = { .count = groups ? (int)yyjson_arr_size(groups) : 1, .batch = groups != NULL };
+    TimingCall call = { .count = groups ? (int)yyjson_arr_size(groups) : 1, .batch = groups != NULL,
+                        .ranged = range != NULL };
+    if (range) {
+        yyjson_val* first = yyjson_arr_get(range, 0);
+        yyjson_val* last = yyjson_arr_get(range, 1);
+        call.range = (SvTimingRange){ yyjson_get_num(first), yyjson_get_num(last) };
+        if (yyjson_arr_size(range) != 2 || !yyjson_is_num(first) || !yyjson_is_num(last) || !isfinite(call.range.start)
+            || !isfinite(call.range.end) || call.range.end <= call.range.start) {
+            return tool_error("Invalid arguments: \"range\" must be [startSeconds, endSeconds] on the project timeline "
+                              "with start < end.");
+        }
+    }
     for (int i = 0; i < call.count; ++i) {
-        const char* problem = timing_target(groups ? yyjson_arr_get(groups, (size_t)i) : arguments, &call.targets[i]);
+        const char* problem = groups ? timing_target(yyjson_arr_get(groups, (size_t)i), 0, &call.targets[i])
+                                     : timing_target(arguments, range_keys, &call.targets[i]);
         if (problem) {
             char message[224];
             if (groups) snprintf(message, sizeof(message), "Invalid arguments: groups entry %d: %s", i + 1, problem);
@@ -1393,7 +1412,9 @@ static const Tool g_tools[] = {
     { "sv_phoneme_timing",
       "Read where each phoneme starts and ends as Synthesizer V synthesized it (the piano roll's phoneme timing "
       "view); Lua gives phonemes without timing. Read-only. Pass trackIndex and optional groupIndex (1-based, default "
-      "1 = main group), or groups alone: 1..256 {trackIndex, groupIndex} targets in one call. Each note has onset and "
+      "1 = main group), or groups instead: 1..256 {trackIndex, groupIndex} targets in one call. With range [startSec, "
+      "endSec] (project seconds) only notes sounding inside it are returned, each with its index in the group, plus "
+      "the group's noteCount; use it when you need a passage, not the whole song. Each note has onset and "
       "duration (group-local blicks), start and end (project seconds) and phonemes [{symbol, start, end}] in seconds. "
       "phonemes is null for a note not computed yet, counted in pending; retry until computed is true and pending is "
       "0. After edits run sv_render waitSynthesis first. Only each note's first syllable is covered. Details: "
@@ -1401,7 +1422,8 @@ static const Tool g_tools[] = {
       "{\"type\":\"object\",\"properties\":{" TIMING_FIELDS ","
       "\"groups\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":256,\"items\":{"
       "\"type\":\"object\",\"properties\":{" TIMING_FIELDS "},\"required\":[\"trackIndex\"],\"additionalProperties\":false}}"
-      "},\"if\":{\"required\":[\"groups\"]},\"then\":{\"maxProperties\":1},\"else\":{\"required\":[\"trackIndex\"]},"
+      ",\"range\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"minItems\":2,\"maxItems\":2}"
+      "},\"if\":{\"required\":[\"groups\"]},\"then\":{\"propertyNames\":{\"enum\":[\"groups\",\"range\"]}},\"else\":{\"required\":[\"trackIndex\"]},"
       "\"additionalProperties\":false}",
       tool_phoneme_timing, ANNOT_READ("Phoneme timing") },
     { "sv_save_project",

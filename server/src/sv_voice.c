@@ -842,8 +842,10 @@ static bool plausible_seconds(double value) { return value == value && value > -
 /* Microsecond precision: the host's sums of float durations otherwise print as 6.000000000000001. */
 static double round_us(double seconds) { return floor(seconds * 1e6 + 0.5) / 1e6; }
 
-/* One note's phonemes, laid end to end from the first syllable's offset. false when the layout looks wrong. */
-static bool add_note_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_obj, const uint8_t* note, double note_start) {
+/* One note's phonemes, laid end to end from the first syllable's offset; widens span to cover them.
+   false when the layout looks wrong. */
+static bool add_note_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_obj, const uint8_t* note, double note_start,
+                              SvTimingRange* span) {
     HostArrayHeader syllables;
     if (!read_array(note, NOTE_RESULT_FIELD_SYLLABLES, 64, &syllables)) return false;
     yyjson_mut_val* phonemes = yyjson_mut_obj_add_arr(doc, note_obj, "phonemes");
@@ -871,13 +873,17 @@ static bool add_note_phonemes(yyjson_mut_doc* doc, yyjson_mut_val* note_obj, con
         yyjson_mut_obj_add_real(doc, item, "end", round_us(at + duration));
         at += duration;
     }
+    if (list.count) {
+        span->start = fmin(span->start, note_start + offset);
+        span->end = fmax(span->end, at);
+    }
     return true;
 }
 
 #define TIMING_NOTE_LIMIT (1 << 20)
 
 static const char* add_group_timing(yyjson_mut_doc* doc, yyjson_mut_val* root, const uint8_t* result,
-                                    int track_index, int group_index, int* remaining) {
+                                    int track_index, int group_index, const SvTimingRange* range, int* remaining) {
     yyjson_mut_obj_add_int(doc, root, "trackIndex", track_index);
     yyjson_mut_obj_add_int(doc, root, "groupIndex", group_index);
     yyjson_mut_val* notes = yyjson_mut_obj_add_arr(doc, root, "notes");
@@ -902,24 +908,32 @@ static const char* add_group_timing(yyjson_mut_doc* doc, yyjson_mut_val* root, c
         if (end < onset || !plausible_seconds(start_sec) || !plausible_seconds(end_sec) || end_sec < start_sec) {
             return "The group's synthesis result does not have the verified layout.";
         }
-        yyjson_mut_val* item = yyjson_mut_arr_add_obj(doc, notes);
+        SvTimingRange span = { start_sec, end_sec };
+        yyjson_mut_val* item = yyjson_mut_obj(doc);
+        if (range) yyjson_mut_obj_add_int(doc, item, "index", i + 1);
         yyjson_mut_obj_add_int(doc, item, "onset", onset);
         yyjson_mut_obj_add_int(doc, item, "duration", end - onset);
         yyjson_mut_obj_add_real(doc, item, "start", round_us(start_sec));
         yyjson_mut_obj_add_real(doc, item, "end", round_us(end_sec));
-        if (*(const int32_t*)(note + NOTE_RESULT_FIELD_STATUS) != NOTE_RESULT_STATUS_READY) {
+        bool ready = *(const int32_t*)(note + NOTE_RESULT_FIELD_STATUS) == NOTE_RESULT_STATUS_READY;
+        if (!ready) {
             yyjson_mut_obj_add_null(doc, item, "phonemes");
-            pending++;
-        } else if (!add_note_phonemes(doc, item, note, start_sec)) {
+        } else if (!add_note_phonemes(doc, item, note, start_sec, &span)) {
             return "The group's phoneme results do not have the verified layout.";
         }
+        /* Compare the times as returned, so float noise does not pull in a note that ends exactly at the boundary. */
+        if (range && (round_us(span.end) <= range->start || round_us(span.start) >= range->end)) continue;
+        yyjson_mut_arr_append(notes, item);
+        pending += !ready;
     }
+    if (range) yyjson_mut_obj_add_int(doc, root, "noteCount", list.count);
     yyjson_mut_obj_add_bool(doc, root, "computed", result != NULL);
     yyjson_mut_obj_add_int(doc, root, "pending", pending);
     return NULL;
 }
 
-SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch) {
+SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch,
+                                      const SvTimingRange* range) {
     const char* problem = verify_timing_host();
     if (problem) return voice_error(problem);
 
@@ -948,7 +962,7 @@ SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, 
             } else {
                 const uint8_t* result = lookup(document + DOCUMENT_FIELD_SYNTH_RESULTS, ref);
                 yyjson_mut_val* item = batch ? yyjson_mut_arr_add_obj(doc, groups) : root;
-                problem = add_group_timing(doc, item, result, track, group, &remaining);
+                problem = add_group_timing(doc, item, result, track, group, range, &remaining);
             }
         }
         if (problem) {

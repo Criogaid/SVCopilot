@@ -55,13 +55,21 @@ typedef struct {
     int group_index;
 } SvTimingTarget;
 
+/** Project seconds; only notes sounding inside are returned. */
+typedef struct {
+    double start;
+    double end;
+} SvTimingRange;
+
 /**
  * Synthesized phoneme timing for one target or an ordered batch (1-based track and group, 1 = main group), read
  * from the host's synthesis results: per note its group-local onset/duration in blicks, its start/end on the
  * project timeline in seconds and each phoneme's start/end in seconds (null while the note is not computed).
- * Read-only. Must run on UI thread.
+ * With range (or NULL for everything), only notes whose span or phonemes overlap it, each with its 1-based index
+ * in the group, plus the group's noteCount; pending then counts the returned notes only. Read-only. Must run on UI thread.
  */
-SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch);
+SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch,
+                                      const SvTimingRange* range);
 
 /** The host's shared empty juce::String text, or NULL when the host string helpers are not verified. */
 const char* sv_host_empty_string(void);

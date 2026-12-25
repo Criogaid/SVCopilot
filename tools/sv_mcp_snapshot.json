@@ -196,7 +196,7 @@
   },
   {
    "name": "sv_phoneme_timing",
-   "description": "Read where each phoneme starts and ends as Synthesizer V synthesized it (the piano roll's phoneme timing view); Lua gives phonemes without timing. Read-only. Pass trackIndex and optional groupIndex (1-based, default 1 = main group), or groups alone: 1..256 {trackIndex, groupIndex} targets in one call. Each note has onset and duration (group-local blicks), start and end (project seconds) and phonemes [{symbol, start, end}] in seconds. phonemes is null for a note not computed yet, counted in pending; retry until computed is true and pending is 0. After edits run sv_render waitSynthesis first. Only each note's first syllable is covered. Details: docs/mcp-tools.md.",
+   "description": "Read where each phoneme starts and ends as Synthesizer V synthesized it (the piano roll's phoneme timing view); Lua gives phonemes without timing. Read-only. Pass trackIndex and optional groupIndex (1-based, default 1 = main group), or groups instead: 1..256 {trackIndex, groupIndex} targets in one call. With range [startSec, endSec] (project seconds) only notes sounding inside it are returned, each with its index in the group, plus the group's noteCount; use it when you need a passage, not the whole song. Each note has onset and duration (group-local blicks), start and end (project seconds) and phonemes [{symbol, start, end}] in seconds. phonemes is null for a note not computed yet, counted in pending; retry until computed is true and pending is 0. After edits run sv_render waitSynthesis first. Only each note's first syllable is covered. Details: docs/mcp-tools.md.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -233,6 +233,14 @@
        ],
        "additionalProperties": false
       }
+     },
+     "range": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
      }
     },
     "if": {
@@ -241,7 +249,12 @@
      ]
     },
     "then": {
-     "maxProperties": 1
+     "propertyNames": {
+      "enum": [
+       "groups",
+       "range"
+      ]
+     }
     },
     "else": {
      "required": [
