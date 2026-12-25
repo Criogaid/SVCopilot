@@ -176,13 +176,14 @@ def chart(path: Path, meter: Meter):
             if not match:
                 raise ValueError("应为“小节:拍 和弦”或“小节:拍 key 调”")
             at = meter.blick(int(match[1]), Fraction(match[2] or 1))
-            (keys if match[3] else chords).append((at, key(match[4]) if match[3] else chord(match[4])))
+            rows = keys if match[3] else chords
+            if any(at == other for other, _ in rows):
+                raise ValueError("同一位置写了两次")
+            rows.append((at, key(match[4]) if match[3] else chord(match[4])))
         except ValueError as error:
             raise ValueError(f"{path.name} 第 {number} 行：{error}") from None
     for rows in (chords, keys):
         rows.sort(key=lambda row: row[0])
-        if len({at for at, _ in rows}) != len(rows):
-            raise ValueError(f"{path.name} 同一位置写了两次")
     return chords, keys
 
 
