@@ -86,7 +86,7 @@ def silent(take: Take) -> list[dict[str, object]]:
         if len(near) < 3:
             continue
         usual = float(np.median(near))
-        missing = np.flatnonzero(inside < usual - DEPTH)
+        missing = np.flatnonzero(inside <= usual - DEPTH)
         spans = [run for run in np.split(missing, np.flatnonzero(np.diff(missing) > 1) + 1) if len(run)]
         fading = len(spans) == 1 and spans[0][-1] == len(inside) - 1 and len(missing) < len(inside) / 4
         if len(missing) * STEP < LOST - 1e-9 or (fading and word in final):
@@ -102,7 +102,7 @@ def brief(take: Take) -> list[dict[str, object]]:
     rows = []
     for word in take.words:
         symbol, start, end = word.phones[core(word)]
-        if symbol.startswith(VOWELS) and end - start < BRIEF - 1e-3:
+        if symbol.startswith(VOWELS) and end - start < BRIEF - 1e-6:
             rows.append({"lyric": word.lyric, "phones": " ".join(p[0] for p in word.phones), "start": round(word.start, 3),
                          "vowelMs": round(1000 * (end - start))})
     return rows
@@ -125,7 +125,7 @@ def versus(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]) -> di
         if [p["symbol"] for p in before] != [p["symbol"] for p in after]:
             before, after = ([min(row, key=lambda p: p["clarity"])] for row in (before, after))
         for x, y in zip(before, after):
-            change = y["clarity"] - x["clarity"]
+            change = round(y["clarity"] - x["clarity"], 3)
             better += change >= CHANGE
             if change <= -CHANGE:
                 worse.append({"lyric": b.lyric, "phone": y["symbol"], "start": round(b.start, 3),
@@ -134,8 +134,8 @@ def versus(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]) -> di
 
 
 def survey(new: Take, old: Take | None) -> dict[str, object]:
-    ranked = sorted((float(np.mean([p["clarity"] for s in line for p in new.clarity[s]])), line)
-                    for line in new.lines if sum(len(new.clarity[s]) for s in line) >= 6)[:5]
+    ranked = sorted(((float(np.mean([p["clarity"] for s in line for p in new.clarity[s]])), line)
+                     for line in new.lines if sum(len(new.clarity[s]) for s in line) >= 6), key=lambda row: row[0])[:5]
     report: dict[str, object] = {
         "words": len(new.words), "silentVowels": silent(new), "briefVowels": brief(new),
         "clarity": {**new.summary(), "lowestLines": [
