@@ -17,14 +17,16 @@ RATE, HOP = 16000, 160
 
 
 def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
-                threshold: float = 0.35) -> list[list[float | None]]:
+                threshold: float = 0.35, leaps: bool = False) -> list[list[float | None]]:
+    """leaps 逐帧取最可能的音高，不限制相邻帧的变化，能跟上翻音那样的突跳，但更容易出现零星错帧。"""
     with sf.SoundFile(path) as stream:
         rate = stream.samplerate
         stream.seek(int(start * rate))
         audio = stream.read(-1 if end is None else int(end * rate) - int(start * rate), always_2d=True)
     signal = torch.tensor(audio.mean(axis=1), dtype=torch.float32)[None]
     signal = torchaudio.functional.resample(signal, rate, RATE)
-    pitch, periodicity = torchcrepe.predict(signal, RATE, HOP, 100, 1400, "full", batch_size=512, device="cpu",
+    decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi
+    pitch, periodicity = torchcrepe.predict(signal, RATE, HOP, 100, 1400, "full", decoder, batch_size=512, device="cpu",
                                             return_periodicity=True)
     periodicity = torchcrepe.filter.median(periodicity, 3)[0].numpy()
     pitch = torchcrepe.filter.mean(pitch, 3)[0].numpy()

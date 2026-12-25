@@ -54,6 +54,28 @@
 - `halfDb` 很高且 `h1h2Db` 也很高时，多半是音高测高了一个八度，先核对 `hz`。
 - 重复导出的 `distanceDb` 为 0。同一元音移高 3 个半音约为 3 dB，共振峰整体移 10% 约为 7 dB。
 
+## pitch_gesture：音高动作
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.pitch_gesture A.wav --groups G.json --phones P.json --track 名 --range 41 46 --compare B.wav
+```
+
+必须给出分组表和音素表。每个音从元音开始量到音尾，没有歌词的转音音符也单独成行。音分都相对这个音自己的中心，中心取中段的中位数。
+
+| 字段 | 内容 |
+|---|---|
+| `scoreOffsetMs` | 元音开始减谱面音头，负数为提前 |
+| `centerCents` | 实际中心减谱面音高 |
+| `startCents`、`settleMs` | 起音离中心多远，多久后稳定。负数为从下方滑入 |
+| `endCents`、`leaveMs` | 音尾离中心多远，提前多久离开中心。负数为滑落 |
+| `joined` | 是否与后一个音相连。相连时，音头和音尾的偏离多半属于音间滑动 |
+| `bends` | 音中间离开又回到中心的短促动作（30–300 ms）：时间、最大偏离和宽度，翻音和转音都在其中 |
+| `transition` | 与前一个音之间的滑动：`fromCents` 为前音减本音，`glideMs` 为走完 10%–90% 的时间，`midpointMs` 为中点相对元音开始，`overshootCents` 为越过本音，`preparationCents` 为离开前先向反方向的偏移 |
+
+- 两音相差不到 80 音分，或中间有清辅音时，`transition` 为 `null`。
+- 规则颤音不计入 `bends`，它在 `voice_features` 的 `vibrato` 里。颤音和测量抖动会给 `overshootCents`、`preparationCents` 带来约 10 音分的底数，有颤音时更大。
+- 浊辅音自带的音高下沉也会算进 `startCents`、`transition` 和 `bends`，不一定是有意的唱法。
+
 ## mix_features：总混
 
 ```powershell
