@@ -19,7 +19,7 @@ description: 检查 SV2 声线模式、继承、力度、张力、气声与音�
 
 ## 预览和写入
 
-把 [expression.lua](scripts/expression.lua) 的绝对路径传给 `sv_eval.file`，一轮一个字段。以下 JSON 均为 `args`。先不传 `apply`；核对路径、轨、UUID、范围、偏移、原值和拟写内容。停播，在**同一请求**增加 `apply:true`、`expected:完整预览对象`。不摘字段、不四舍五入。预览失效重新读，不重放写入。脚本拒绝主组、音频、同轨重名；共享目标不能改局部曲线或模式。
+把 [expression.lua](../../../tools/lua/expression.lua) 的绝对路径传给 `sv_eval.file`，一轮一个字段。以下 JSON 均为 `args`。先不传 `apply`；核对路径、轨、UUID、范围、偏移、原值和拟写内容。停播，在**同一请求**增加 `apply:true`、`expected:完整预览对象`。不摘字段、不四舍五入。预览失效重新读，不重放写入。脚本拒绝主组、音频、同轨重名；共享目标不能改局部曲线或模式。
 
 **两类模式请求都要补两个对象**：`project` 为本次 `sv_host_info.project`（已保存且 `modified=false`），`singer` 为本次 `sv_list_singers.installed[]` 中已核对的完整条目。预览及应用各查一次。脚本比对已保存引用的数据库，**不能在 Lua 内获知实时组绑定或未保存标志**。不能以调用 `getParameter` 成功证明模式存在，虚构名也可能返回定义。未保存、文件不可读、绑定不符、预设未解析或模式目录缺失就停；需要时另存可读的工作副本。
 

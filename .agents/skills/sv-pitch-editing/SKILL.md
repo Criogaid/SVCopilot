@@ -31,9 +31,9 @@ description: 测量 SV2 演唱音高、滑音、颤音和换声，区分谱音�
 仓库根目录运行，样例全为合成数据。
 
 ```sh
-python -B -X utf8 .agents/skills/sv-pitch-editing/scripts/pitch.py compare .agents/skills/sv-pitch-editing/fixtures/normal.json .agents/skills/sv-pitch-editing/fixtures/retake.json
-python -B -X utf8 .agents/skills/sv-pitch-editing/scripts/pitch.py vibrato .agents/skills/sv-pitch-editing/fixtures/vowel.json --track Lead --first 0 --last 1072512000
-python -B -X utf8 .agents/skills/sv-pitch-editing/scripts/pitch.py transition .agents/skills/sv-pitch-editing/fixtures/transition.json --track Lead --first 0 --last 479808000
+python -B -X utf8 -m tools.pitch compare .agents/skills/sv-pitch-editing/fixtures/normal.json .agents/skills/sv-pitch-editing/fixtures/retake.json
+python -B -X utf8 -m tools.pitch vibrato .agents/skills/sv-pitch-editing/fixtures/vowel.json --track Lead --first 0 --last 1072512000
+python -B -X utf8 -m tools.pitch transition .agents/skills/sv-pitch-editing/fixtures/transition.json --track Lead --first 0 --last 479808000
 ```
 
 实测时换成新采集的文件、轨名和工程 blick 半开区间。示例依次为首音中段 +10 音分、5 Hz 尾颤、同一「あ」跨两音的 10–90% 过渡 64 ms（过冲 30 音分，过 90% 后 68 ms 落稳）。缺声、时间不明或平台不稳时重选窗，不补帧。见[输入、算法和只读 Lua](references/measurement.md)。

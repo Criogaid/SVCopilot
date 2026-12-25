@@ -1,7 +1,8 @@
-"""按工程引用取日语字头及相邻元音的模型时间，只读两份同版采集结果。"""
+"""核对 SV2 的合成音素、逐槽属性和相邻元音。只读同版 groups / phones。"""
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from tools.phrase_review import Group, TimedNote, captions, group_keys, read
@@ -34,11 +35,27 @@ def window(
     rows = []
     for i in range(max(1, index - 1), min(len(g["notes"]), index + 1) + 1):
         note, timing = g["notes"][i - 1], phones[key][i - 1]
-        slots = note.get("attr", {}).get("phonemes", [])
-        if not isinstance(slots, list) or "start" not in timing or "end" not in timing or timing["phonemes"] is None:
-            raise ValueError("需要完整的音符起止秒、合成音素和音素槽数组")
+        attr = note.get("attr") or {}
+        if not isinstance(attr, dict) or "start" not in timing or "end" not in timing or timing["phonemes"] is None:
+            raise ValueError("需要完整的音符起止秒、合成音素和音素属性对象")
+        if {"dur", "strength", "alt"} & attr.keys():
+            raise ValueError("检测到旧版音素数组，请从 SV2 重新采集；倍率不能换算为 leftOffset")
+        slots = attr.get("phonemes", [])
+        if not isinstance(slots, list) or len(slots) > len(timing["phonemes"]):
+            raise ValueError("逐槽属性与合成音素不符，请确认语言、延音与音节后重新采集")
+        for slot in slots:
+            if slot == []:  # The host may serialize an empty Lua table as [].
+                continue
+            if not isinstance(slot, dict) or any(
+                type(slot[k]) not in (int, float) or not math.isfinite(slot[k])
+                for k in ("strength", "leftOffset") if k in slot
+            ):
+                raise ValueError("phonemes 槽应为对象，strength 和 leftOffset 应为有限数")
+        if not all(type(timing[k]) in (int, float) and math.isfinite(timing[k]) for k in ("start", "end")):
+            raise ValueError("合成音符起止应为有限工程秒")
         symbols = []
         for j, ph in enumerate(timing["phonemes"], 1):
+            slot_edit = slots[j - 1] if j <= len(slots) else None
             symbols.append(
                 {
                     "slot": j,
@@ -47,7 +64,9 @@ def window(
                     "end": ph["end"],
                     "durationMs": round(1000 * (ph["end"] - ph["start"]), 3),
                     "relativeStartMs": round(1000 * (ph["start"] - timing["start"]), 3),
-                    "edited": slots[j - 1] if j <= len(slots) else None,
+                    "relativeScoreMs": (round(1000 * (ph["start"] - note["startSeconds"]), 3)
+                                        if "startSeconds" in note else None),
+                    "edited": slot_edit or None,
                 }
             )
         rows.append(
@@ -87,7 +106,7 @@ def main():
     try:
         report = window(read(args.groups), read(args.phones), args.track, args.group, args.note, args.offset, args.id)
         print(json.dumps(report, ensure_ascii=False, allow_nan=False))
-    except (KeyError, OSError, ValueError, TypeError) as error:
+    except (KeyError, OSError, ValueError, TypeError, IndexError, OverflowError) as error:
         parser.exit(2, f"音素核对失败。{error}\n")
 
 

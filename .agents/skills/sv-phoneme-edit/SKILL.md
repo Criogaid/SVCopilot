@@ -18,10 +18,10 @@ description: 核对 SV2 实际合成音素、元音落拍、促音、拨音与�
 
 先排除[读音来源和音符间隙](https://sv2.docs.dreamtonics.com/en/phonemes)：对照组语言、已用词典、单音 `languageOverride`、音素集和显式覆盖；多音节另查 `evenSyllableDuration` 与后续音节的声波，不能用首音节推整音。若整组爆破或摩擦音都异常，先核组级辅音设置和兼容性。不要为单字改全局词典，也不要靠挖小休止给辅音让位。
 
-从仓库根运行 [boundary.py](scripts/boundary.py) 检查目标和相邻音，例如：
+从仓库根运行 [boundary.py](../../../tools/boundary.py) 检查目标和相邻音，例如：
 
 ```powershell
-python -B -X utf8 .agents/skills/sv-phoneme-edit/scripts/boundary.py output/song/A.groups.json output/song/A.phones.json --track Reply --group Answer --note 2
+python -B -X utf8 -m tools.boundary output/song/A.groups.json output/song/A.phones.json --track Reply --group Answer --note 2
 ```
 
 重名补 `--id` 和 `--offset`（UUID、引用偏移 blick）。结果列本组前中后三个音中的可用部分；组边另查隔壁组。`noteStart/noteEnd` 和 `relativeStartMs` 以合成音符为准，`scoreStart/scoreEnd` 和 `relativeScoreMs` 以谱面为准。`clockChecked` 表示有两次谱面换算可核对，不表示波形已对拍。`edited` 返回保存的 `attr.phonemes[slot]`，不是模型估计。空白占位的 `strength:0` 不等于强调。

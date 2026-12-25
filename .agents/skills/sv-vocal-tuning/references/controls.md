@@ -51,6 +51,6 @@
 ## 从选择到执行
 
 - [notes.lua](../../../../tools/lua/notes.lua) 一批收 `pitch`、`lyrics`、`phonemes`、`xsampa`、`glide`、`leftOffset`、`strength` 之一。`pitch` 是组内 MIDI；`xsampa/glide` 只按[特殊发音](../../sv-phoneme-edit/references/special.md)的适用范围。音素覆盖或语种变化后重合成、重定槽。
-- 本技能组的 [expression.lua](../../sv-expression/scripts/expression.lua) 处理表中局部曲线、五项基准、整组 `vocalModeParams`。名字与大小写来自 `sv_list_singers`。按[模式协议](../../sv-expression/SKILL.md)补入最新 `project` 及 `singer`，不要用同名的其他脚本代替。局部模式不解除继承，现有非线性曲线不全局改插值。
+- 本技能组的 [expression.lua](../../../../tools/lua/expression.lua) 处理表中局部曲线、五项基准、整组 `vocalModeParams`。名字与大小写来自 `sv_list_singers`。按[模式协议](../../sv-expression/SKILL.md)补入最新 `project` 及 `singer`，不要用同名的其他脚本代替。局部模式不解除继承，现有非线性曲线不全局改插值。
 - 两脚本均用 `sv_eval.file` 和 `args`，先只读预览，再加 `apply:true` 与完整 `expected`。其他已核能力用专项 Lua，在核身份、原值、范围和邻音后只开一步撤销。禁止异步回调。对照[音高写入](../../sv-pitch-editing/references/editing.md)和[音素写入](../../sv-phoneme-edit/SKILL.md)。[review.py](../scripts/review.py) 只查记录，不是工程写入器。
 - 读回值只代表宿主接收，不证明达到了演唱目标。按执行者提供的同窗 A 和本会话的 A2 验证结果另存并复核 B。用原电平混音查整句和接缝，匹配电平的干声查音色。把结果和限制交回执行者，由它选版、重开和交付。

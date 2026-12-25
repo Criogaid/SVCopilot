@@ -50,6 +50,7 @@ def index(doc):
                 type(start) is int and type(length) is int and length > 0 and finite(n["pitch"]),
                 "expected integer onset, positive integer duration and finite pitch",
             )
+            require(finite(n.get("detune", 0)), "expected a finite SV2 detune in cents")
             key = g["track"], start, n["pitch"]
             require(key not in notes, f"ambiguous note {key}")
             first, stop = -(-start // step), -(-(start + length) // step)
@@ -77,7 +78,7 @@ def stats(pairs):
 
 def compare(base, candidate):
     a, b = index(base), index(candidate)
-    for field in ("tempo", "quarter"):
+    for field in ("tempo", "quarter", "meter"):
         require(base.get(field) == candidate.get(field), f"different {field}")
     step = base["step"]
     require(step == candidate["step"], "different step")
@@ -88,6 +89,9 @@ def compare(base, candidate):
         other, right, _ = b[key]
         duration = note["duration"]
         require(duration == other["duration"], f"different duration {key}")
+        # The same integer MIDI key can have a different score centre in SV2.
+        for field in ("detune", "lyrics", "type"):
+            require(note.get(field) == other.get(field), f"different note {field} {key}")
         for field in ("id", "offset", "first", "last", "pitchOffset"):
             require(left.get(field) == right.get(field), f"different reference {field} {key}")
         require(("seconds" in left) == ("seconds" in right), f"one-sided seconds for {key}")
@@ -103,6 +107,7 @@ def compare(base, candidate):
                 "track": track,
                 "onset": start,
                 "pitch": pitch,
+                "detune": note.get("detune"),
                 "duration": duration,
                 "all": stats(pairs),
                 "central": stats(middle),

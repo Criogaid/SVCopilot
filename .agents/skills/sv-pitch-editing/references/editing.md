@@ -13,7 +13,7 @@
 
 ## 一轮只动一种来源
 
-1. **局部偏差。** 预备、落点、持音、退出各找听觉锚点。大跳可以前一元音先提气、落点从下方靠拢；叹息可以先高后落；快速经过音少做弯折。动作要在原速可辨，并在下一音前归回所需中心。按[局部窗口协议](../../sv-expression/SKILL.md)使用 [expression.lua](../../sv-expression/scripts/expression.lua)，`first/last` 为组内整数 blick，`points` 为曲线**目标值**，不是增量。下例只示意空曲线中的短下探，不是固定模板。
+1. **局部偏差。** 预备、落点、持音、退出各找听觉锚点。大跳可以前一元音先提气、落点从下方靠拢；叹息可以先高后落；快速经过音少做弯折。动作要在原速可辨，并在下一音前归回所需中心。按[局部窗口协议](../../sv-expression/SKILL.md)使用 [expression.lua](../../../../tools/lua/expression.lua)，`first/last` 为组内整数 blick，`points` 为曲线**目标值**，不是增量。下例只示意空曲线中的短下探，不是固定模板。
 
 ```json
 {"track":"Lead","group":"Verse01","field":"pitchDelta","first":0,"last":705600000,"points":[[70560000,-85],[282240000,0]],"newLinear":true}
