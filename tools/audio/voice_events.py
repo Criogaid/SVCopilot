@@ -117,6 +117,10 @@ def breaths(clip: Clip) -> list[dict[str, float]]:
     level = np.concatenate(level)
     loud = float(np.percentile(level[level > 1e-7], 75)) if np.any(level > 1e-7) else 1.0
     flags = np.concatenate(flags) & (level > max(loud * 1e-4, 1e-7))
+    # 分析窗长 43 ms，会把短促的声音拉长，所以每帧正中的 10 ms 里也要有声音。
+    middle = mono[(SIZE - HOP) // 2:][:len(level) * HOP]
+    middle = np.pad(middle, (0, len(level) * HOP - len(middle))).reshape(-1, HOP)
+    flags &= (middle ** 2).mean(axis=1) > 0.1 * level
     rows = []
     for first, last in runs(flags, 9):
         own_db = db(float(level[first:last].mean()))
