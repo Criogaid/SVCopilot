@@ -56,7 +56,7 @@ description: 对照 SV2 已有工程与渲染，按请求导出分轨、混音�
 
 ## 看差异落在哪里
 
-先用 [changes](../../../docs/audio-analysis.md#changes两版哪里变了) 比较 A、B 的总混和改动轨，列出所有变化段，不要只看改过的那一句：
+还没导出、只想知道改动有没有生效时，用 `sv_synth_changes`（见[控制与边界](../sv-vocal-tuning/references/controls.md)）。导出后先用 [changes](../../../docs/audio-analysis.md#changes两版哪里变了) 比较 A、B 的总混和改动轨，列出所有变化段，不要只看改过的那一句：
 
 ```powershell
 E:/Github/SV2/.venv/Scripts/python.exe -B -X utf8 -m tools.audio.changes A_MixDown.wav B_MixDown.wav

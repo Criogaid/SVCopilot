@@ -778,6 +778,16 @@ const char* sv_render_synth_pending(int* jobs) {
     return *jobs < 0 ? "Could not read the open project's synthesis job count." : NULL;
 }
 
+void* sv_render_synthesizer(void) {
+    const uint8_t* engine = verify_render_host() ? NULL : render_engine(NULL);
+    return engine ? engine_synth(engine) : NULL;
+}
+
+void* sv_render_project(void) {
+    uint8_t* project = NULL;
+    return !verify_render_host() && render_engine(&project) ? project : NULL;
+}
+
 SvRenderResult sv_render_status(void) {
     const char* problem = verify_render_host();
     if (problem) return render_error(problem);

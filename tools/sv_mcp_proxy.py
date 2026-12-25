@@ -44,7 +44,7 @@ CACHE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "sv2-mcp" / "tools.j
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26")
 PROBE_SECONDS = 3
 # 各工具等待宿主回复的上限（秒），比服务端自己的最长等待多留余量。
-CALL_SECONDS = {"sv_open_project": 300, "sv_render": 360, "sv_eval": 1800, "sv_add_audio_track": 180}
+CALL_SECONDS = {"sv_open_project": 300, "sv_synth_changes": 300, "sv_render": 360, "sv_eval": 1800, "sv_add_audio_track": 180}
 DEFAULT_CALL_SECONDS = 180
 NOT_RUNNING = ("Synthesizer V Studio 2 Pro with the SV2 MCP DLL is not running ({reason}). Ask the user to open it; "
                "the tools work again as soon as the host is up, without reconnecting.")

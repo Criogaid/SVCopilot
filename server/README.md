@@ -1,6 +1,6 @@
 # SynthV 宿主 MCP 服务
 
-`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
+`server/` 是 Synthesizer V Studio 2 Pro（已核对 `2.3.1.0`）的进程内 Streamable HTTP MCP 服务，监听 `http://127.0.0.1:28765/mcp`，提供 `sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_synth_changes`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
 
 所有宿主读写都派发到界面线程执行：服务端子类化宿主经 `dwmapi.dll` 转发入口最先传入的顶层窗口，向它发送带 token 的消息；没有可用窗口时改用界面线程上的 `WH_CALLWNDPROC` 钩子。启动画面销毁或宿主一时忙于别的工作时，发给界面线程的消息可能在接收前失效。单次发送超时且回调还没启动时，`ui_run` 用同一个 token 重试。锁内的 `running` 标记保证同一请求至多执行一次。回调 30 秒内仍未开始时返回 “The host UI thread is not available yet”。
 
@@ -29,6 +29,12 @@
 `sv_phoneme_timing` 可传单组 `{"trackIndex":1,"groupIndex":2}`，也可只传 `{"groups":[{"trackIndex":2,"groupIndex":3},{"trackIndex":1}]}`（1–256 项，整批合计最多 1,048,576 个音符）。省略 `groupIndex` 取主组 1。批量模式在一次 UI 线程调用中按请求顺序读取，返回 `{"groups":[...]}`，每项与单组返回一致，含两项索引、`computed`、`pending` 和 `notes`。一个索引无效会整批报错，指出第几项。相同组在不同时间的引用要分别请求。两种写法都可加 `range: [起, 止]`（工程秒），先照常读完并核对每个音符的布局，再只写出音符或音素与范围重叠的那些，因此只减少返回量，不减少读取量；此时 `pending` 只计返回的音符，另有 `index` 和 `noteCount`。编辑后先用 `sv_render` 的 `waitSynthesis`，再逐项核对合成状态和音符数。
 
 `sv_phoneme_timing` 读宿主的合成结果：文档 +0x2cb0 处是各轨各组的合成结果表，服务端调用 Lua `SV:getPhonemesForGroup` 绑定所用的同一个查找函数取得该组引用的结果对象（只读查找，不触发合成）。结果对象 +0x18 是按组内顺序排列的音符结果数组；音符结果 +0x0/+0x8 为组内 blick 起止，+0x90/+0x98 为工程时间轴上的起止秒数（已含组偏移与变速），+0xf0 为 1 表示该音符的音素已算出，+0xd0 为音节数组（Lua 绑定只用第一个）；音节 +0x0 是第一个音素相对音符起点的偏移秒数（辅音在音符之前开始，为负），+0x18 是音素数组；音素 +0x0 为音素名，+0x10 为时长（秒，时长模型的输出；Lua `getComputedAttributesForGroup` 读的 `position`/`activity` 在同一对象 +0x18/+0x20）。服务端从“音符起点秒数 + 音节偏移”开始依次累加音素时长，得出每个音素的起止，与钢琴窗的音素时长视图一致：元音一直延续到下一个音符第一个音素开始，后面是休止时到音符结尾。查找函数、绑定的调用点与音符/音节字段的读取代码都按前导字节核对；读到的时长、偏移、秒数不在合理范围时报“布局不符”而不是返回猜测的值。就绪判断：组还没有合成结果时 `computed` 为 false、`notes` 为空、`pending` 为 0，所以调用方要同时看 `computed`、`pending` 和音符数。与 Lua 绑定一样只读每个音符的第一个音节；多音节的情况没有实机验证过。
+
+`sv_synth_changes` 比较宿主里已合成的音频，不经过导出。合成器（引擎 +0x10）为每条轨保存一个条目（数组 +0x68，个数 +0x74），条目里每个组引用对应一个单元（数组 +0x30，个数 +0x3c，单元 +0x280 是组引用，主组在前），单元 +0x2b0 的 `shared_ptr` 指向音频块缓存。块长 0.5 秒（缓存 +0x18 为采样数、+0x1c 为采样率），从工程零点起编号。含音符的组把块存在宿主的数据库里，所以重开工程不用重新合成就有音频；主组和伴奏的缓存在内存里。两种缓存都用宿主自己的取块函数读取。
+
+读法与宿主的播放音频源（`sv_synth.c` 的 `RVA_BLOCK_SCAN_SITE` 所在函数）一致：锁合成器、锁轨道条目、问该块是否就绪、把共享指针的引用数加一，放开两把锁后再取块，用完释放。界面线程上只用 `TryEnterCriticalSection`，拿不到锁或该块正在写入就等下一次派发，10 秒没有进展才报错。每次派发最多复制 16 块或 15 ms，哈希和频谱在 HTTP 线程计算。基准只存每 0.1 秒的摘要，不存采样。实测一首约 230 秒、5 轨 70 组的工程，`mark` 或 `compare` 用 1.4–3 秒（含 0.5 秒的合成静默确认；刚打开工程、还在合成时更久），导出进行中也能比较，不影响写出的文件。
+
+工程对象或全部组引用与基准对不上时报错，要求重新 `mark`；`sv_open_project` 成功后丢弃基准。
 
 `sv_eval` 的脚本环境还提供纯 Lua 辅助函数（同在 `lua/eval_wrapper.lua`，不调用原生代码）：`SVMCP.readJson`/`writeJson`/`encodeJson`/`decodeJson` 与外部工具交换 JSON 数据文件（JSON `null` 解码为 `SVMCP.null`），`SVMCP.track`/`group`/`refs`/`indexOf` 按名字定位轨道与组、求引用的当前下标，`SVMCP.beats`/`toBeats`/`toSeconds`/`fromSeconds` 做时间换算，`SVMCP.pitchFrames(ref, step, params)` 在以工程 0 为原点、间隔 `step` blick 的网格上读取引用范围内的宿主计算音高（可同时按同一网格取 `params` 列出的曲线值，内部减去组偏移），宿主返回的帧数不足时报错而不是返回残缺数组。详见 `docs/sv-lua-api.md`。
 

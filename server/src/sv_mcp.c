@@ -26,6 +26,7 @@
 #include "sv_voice.h"
 #include "sv_project.h"
 #include "sv_render.h"
+#include "sv_synth.h"
 #include "sv_synth_wait.h"
 
 /* 多个宿主可同时运行：每个宿主依次试 MCP_PORT_FIRST 起的 MCP_PORT_COUNT 个端口，用第一个空闲的。
@@ -49,6 +50,8 @@
     "- sv_eval exposes only the tuning API; mixer settings, playback control, views and dialogs are absent.\n" \
     "- The host queues synthesis about 90 ms after an edit, so computed pitch and sv_phoneme_timing read sooner " \
     "can be stale. sv_render waitSynthesis returns after 500 ms with no synthesis jobs.\n" \
+    "- To learn whether and where an edit changed the synthesized audio, call sv_synth_changes with \"mark\" before " \
+    "it and \"compare\" after it; no export is needed.\n" \
     "- Save only with sv_save_project. Reference: docs/sv-lua-api.md and docs/mcp-tools.md in the SV2 repository."
 #define HOST_EXE_NAME L"synthv-studio.exe"
 
@@ -1056,6 +1059,61 @@ static ToolResult tool_wait_synthesis(yyjson_val* arguments) {
 }
 
 typedef struct {
+    SvSynthScan* scan;
+    const char* error;
+    int copied;
+} SynthScanStep;
+
+static void synth_scan_on_ui(void* param) {
+    SynthScanStep* step = param;
+    step->error = sv_synth_scan_read(step->scan, &step->copied);
+}
+
+/* How long reading may go without any progress, because the host keeps its locks or is still writing a block. */
+#define SYNTH_READ_STALL_MS 10000
+
+/* Reads the audio of the whole project in short UI dispatches and digests it here in between. */
+static const char* read_synthesized_audio(SvSynthScan* scan) {
+    ULONGLONG progress = GetTickCount64();
+    while (!sv_synth_scan_done(scan)) {
+        SynthScanStep step = { .scan = scan };
+        if (!ui_run(synth_scan_on_ui, &step)) {
+            return "The host UI thread is not available yet; retry after the main window is shown.";
+        }
+        if (!step.error) step.error = sv_synth_scan_digest(scan);
+        if (step.error) return step.error;
+        ULONGLONG now = GetTickCount64();
+        if (step.copied) progress = now;
+        else if (now - progress >= SYNTH_READ_STALL_MS) return "The host is busy with its synthesized audio; retry later.";
+        else wait_released(SYNTH_POLL_MS);
+    }
+    return NULL;
+}
+
+static ToolResult tool_synth_changes(yyjson_val* arguments) {
+    yyjson_val* action = yyjson_is_obj(arguments) ? yyjson_obj_get(arguments, "action") : NULL;
+    bool mark = yyjson_equals_str(action, "mark");
+    if (yyjson_obj_size(arguments) != 1 || (!mark && !yyjson_equals_str(action, "compare"))) {
+        return tool_error("Invalid arguments: expected only \"action\", either \"mark\" or \"compare\".");
+    }
+    if (!mark && !sv_synth_marked()) {
+        return tool_error("There is no mark to compare with. Call this with action \"mark\" before editing.");
+    }
+    ULONGLONG elapsed;
+    ToolResult settled = wait_for_synthesis(SYNTH_WAIT_SECONDS, &elapsed);
+    if (settled.is_error) return settled;
+    SvSynthScan* scan = sv_synth_scan_new();
+    const char* problem = scan ? read_synthesized_audio(scan) : "Out of memory.";
+    if (problem) {
+        sv_synth_scan_free(scan);
+        return tool_error(problem);
+    }
+    SvSynthResult result = mark ? sv_synth_mark(scan) : sv_synth_compare(scan);
+    if (!mark) sv_synth_scan_free(scan);
+    return (ToolResult){ result.text, !result.ok, false };
+}
+
+typedef struct {
     const char* path;
     bool discard_changes;
     SvNoteCleanup note_cleanup;
@@ -1113,6 +1171,7 @@ static ToolResult tool_open_project(yyjson_val* arguments) {
             return tool_error("The host UI thread stopped answering while the project was opening.");
         }
     }
+    if (call.result.ok) sv_synth_forget();
     ToolResult result = { call.result.text, !call.result.ok, false };
     return result;
 }
@@ -1426,6 +1485,19 @@ static const Tool g_tools[] = {
       "},\"if\":{\"required\":[\"groups\"]},\"then\":{\"propertyNames\":{\"enum\":[\"groups\",\"range\"]}},\"else\":{\"required\":[\"trackIndex\"]},"
       "\"additionalProperties\":false}",
       tool_phoneme_timing, ANNOT_READ("Phoneme timing") },
+    { "sv_synth_changes",
+      "Find out whether an edit changed the audio the host has synthesized, and where, without exporting. action "
+      "\"mark\" remembers the current audio of every group; after edits, \"compare\" lists the groups and time ranges "
+      "that differ from the mark (the mark stays, so later compares add up). Both first wait for synthesis to finish. "
+      "compare returns {changed, changedSeconds, groups:[{trackIndex, trackName, groupIndex, status changed|added|"
+      "removed, segments:[{start, end, spectrumDeltaDb:{max, at, over3Db:[[start, end]]}, levelDb:{before, after}, "
+      "bandsDeltaDb}]}], notReady}; times are project seconds in 0.1 s steps. An edit renews a whole phrase, so read "
+      "over3Db for where the sound really differs: a renewed but unedited part stays near 0 dB. Mixer settings "
+      "(fader, pan, mute) are not covered. Opening a project drops the mark. Details: docs/mcp-tools.md.",
+      "{\"type\":\"object\",\"properties\":{"
+      "\"action\":{\"type\":\"string\",\"enum\":[\"mark\",\"compare\"]}"
+      "},\"required\":[\"action\"],\"additionalProperties\":false}",
+      tool_synth_changes, ANNOT_READ("Synthesized audio changes") },
     { "sv_save_project",
       "Save the open project with Synthesizer V's File > Save. Without path it saves to the project's current file. "
       "With path (absolute, ending in .svp, in an existing folder) it saves there like Save As, and replaces another "

@@ -1,13 +1,13 @@
 # SV2 开发规范（AGENTS.md）
 
-本项目是 **Synthesizer V Studio 2 Pro**（当前已核对 `2.3.1.0`）的极简进程内 Streamable HTTP MCP 服务端，监听 `http://127.0.0.1:28765/mcp`，直接暴露 12 个工具：`sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
+本项目是 **Synthesizer V Studio 2 Pro**（当前已核对 `2.3.1.0`）的极简进程内 Streamable HTTP MCP 服务端，监听 `http://127.0.0.1:28765/mcp`，直接暴露 13 个工具：`sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_synth_changes`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
 
 ## 1. 架构边界与反膨胀原则
 
 - **技术栈约束**：仅使用 **C（MinGW x64）+ Lua（宿主内置引擎）+ Python 3（仅标准库）**。不引入 Node/TypeScript 客户端层、构建链或第三方运行时依赖。例外有两个：`.pi/extensions/` 中由 Pi 直接加载的薄适配层只用 Pi 自带的包，处理逻辑放在 `tools/` 的 Python 里；`tools/audio/` 的音频测量脚本用根目录 `.venv` 里的包，其他模块不得导入它们。
 - **能力优先走 `sv_eval`**：凡是官方 `SV.*` Lua API 已支持的能力（音符、歌词、音高控件、自动化曲线、选区、试听、轨道结构等），由 AI 通过 `sv_eval` 自由编写 Lua 脚本完成，**不要**为这些能力堆砌固定工具、planner、facade 或复杂信封。
 - **新增固定工具的准入门槛**：仅当满足以下之一时才允许在 `server/` 中新增 MCP 工具：
-  1. 官方 `SV.*` Lua API 确实未暴露该能力（例如 `sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`）；
+  1. 官方 `SV.*` Lua API 确实未暴露该能力（例如 `sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_synth_changes`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`）；
   2. 高频只读探针需要零脚本构造的稳定接口（例如 `sv_host_info`、`sv_project_overview`）。
 
 ## 2. 模块职责
@@ -19,6 +19,7 @@
 | `server/src/sv_voice.{h,c}` | 2.3.1.0 原生 `VoiceDbManager` 枚举（含各声库的声线模式名列表）、`NoteGroupReference` 5 字段 `DBInfo` 读写与 `vocalModeInherited` 读写（均带撤销），以及从宿主合成结果只读取出各音素的合成起止时间。 |
 | `server/src/sv_project.{h,c}` | 2.3.1.0 原生保存、打开、音频导入与 Voice-to-MIDI。保存：调用宿主自己的 `Document::save`（菜单 File > Save）；另存时先像宿主的 Save As 回调一样替换工程的文件路径。拒绝恢复目录、非 `.svp` 与未授权覆盖，宿主没写出文件时恢复原路径。打开：调用菜单 Open Recent 的加载函数，按宿主自己的已保存标记判断未保存修改；宿主询问短停顿/重叠音符是否清理时，可把调用该询问的 `call` 改指向跳板钩子按 `noteCleanup` 代答，其余询问轮询等待用户在宿主窗口作答，宿主另有窗口未关时拒绝。导入：先用宿主的 `findFormatForFileExtension` 检查格式，经官方 Lua `newUndoRecord()` 开一步撤销，再调用菜单 Import Audio 的导入函数在末尾新建音频轨。Voice-to-MIDI：跳过对话框，用只含目标音频轨主引用的数组和对话框同款设置直接调用其确定按钮所调的转换入口，等宿主新建结果轨后按音频偏移后移新组。 |
 | `server/src/sv_render.{h,c}` | 2.3.1.0 原生音频导出，重现 Render 面板“导出到文件”：按工程的渲染设置列出输出文件并检查已有文件，调用宿主导出准备函数后置引擎的等待/导出中标记，由宿主引擎自己完成写出；按时间范围导出时临时换掉引擎音频源虚表的总长度与 `releaseResources` 槽位并定位读位置，导出结束时由 `releaseResources` 槽位换回；另提供进度查询与中止。导出进行中 `sv_project` 拒绝打开工程。 |
+| `server/src/sv_synth.{h,c}` | 2.3.1.0 宿主内合成音频的变化比较：照宿主播放音频源的做法（合成器锁、轨道条目锁、就绪检查、复制缓存的共享指针、放锁后取块）按 0.5 秒一块只读取出各组已合成的音频，分批在 UI 线程复制，在 HTTP 线程算每 0.1 秒的哈希、电平与频段能量。只留这些摘要作基准，不保存也不返回采样；导出音频仍只走 `sv_render`。 |
 | `server/lua/` | 构建时通过 `.incbin` 嵌入 DLL 的固定 Lua 脚本（修改后必须重新构建）。 |
 | `server/tests/` | `test_mcp.py`（假宿主离线协议与拒访测试）、`live_check.py`（专用宿主实机验收）。 |
 | `tools/` | `host_session.py` 管理专用宿主与 DLL 安装，`sv_instances.py` 列出运行中的宿主，`probe.py` 隔离试验，`host_window.py` 只读截图，`reverify_host.py` 核对升级。`sv_mcp_proxy.py` 是客户端接入用的 stdio 代理（宿主关闭时用 `sv_mcp_snapshot.json` 列出工具；多宿主时用 `sv_instances`/`sv_select_instance` 选定目标），`phrase_capture.py` 采集音素，`phrase_review.py` 离线测量两版乐句的差异并按需出图，见 [docs/phrase-review.md](docs/phrase-review.md)。`score.py` 从采集快照列出谱面事实，见 [docs/score-analysis.md](docs/score-analysis.md)。`host.py` 启停可跨步骤复用的专用宿主，`session.py` 在其中逐步操作工程并记日志。`project.py`（建谱、采集）、`arrange.py`、`cover_prep.py`、`slice_ust.py`、`kana.py`、`boundary.py`、`pitch.py`、`blind_pack.py` 是命令行工具，用 `python -X utf8 -m tools.<名字> --help` 查参数。仅使用 Python 标准库。第三方来源见 [tools/THIRD_PARTY.md](tools/THIRD_PARTY.md)。 |

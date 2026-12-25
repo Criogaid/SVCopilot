@@ -10,11 +10,12 @@
 
 | 何时 | 入口和边界 |
 |---|---|
-| 开始、恢复、多实例 | 代理 `sv_instances` 列实例，`sv_select_instance` 选 PID。本版直连提供以下 12 个宿主工具，前两个是代理能力，不另计。`sv_host_info` 核 PID、版本、窗口、文件及未保存状态。`sv_project_overview` 核工程索引、显示顺序、组数、音符数、伴奏路径和存在性，具体音符另用 Lua。 |
+| 开始、恢复、多实例 | 代理 `sv_instances` 列实例，`sv_select_instance` 选 PID。本版直连提供以下 13 个宿主工具，前两个是代理能力，不另计。`sv_host_info` 核 PID、版本、窗口、文件及未保存状态。`sv_project_overview` 核工程索引、显示顺序、组数、音符数、伴奏路径和存在性，具体音符另用 Lua。 |
 | 开副本、补伴奏、留版本 | `sv_open_project` 先确认没有未保存修改，`noteCleanup:"keep"`。`sv_add_audio_track` 从工程零点导入，偏移另核。空闲后 `sv_save_project` 另存新路径，重开查伴奏、声库和参数。 |
 | 确认谁唱、能用什么声线 | `sv_list_singers` 等目录就绪，对照安装条目、版本、语言、`vocalModes` 和轨道绑定，另核组覆盖。`sv_set_singer` 仅用于获准换歌手，额外组空名会恢复歌手继承。`sv_vocal_mode_inheritance` 查或改模式继承，影响整个引用。两种继承分开查。 |
 | 读写音符、音素、引用、曲线和组默认值 | `sv_eval` 在界面线程运行可信 Lua，`source` 或绝对 UTF-8 `file` 二选一，数据经 `args` 进入 `SVMCP.args`。优先使用下列已有脚本。具体参数无需各自独立的 MCP 工具。 |
 | 字头、元音落点和尾音 | 合成稳定后用 `sv_phoneme_timing` 查 `computed` 和 `pending`。它读取宿主的合成时间，不等于按谱面推算或 WAV 实测；先核目标、数量和符号，再用干声复核。 |
+| 改动有没有进到声音里、有没有带动别处 | 写入前 `sv_synth_changes` 传 `{"action":"mark"}`，写入后传 `"compare"`，不用导出。它列出变化的组和工程秒，`over3Db` 是频谱差 3 dB 以上的位置。没有列出就是没生效；列出整句而 `over3Db` 为空，多半只是重新合成。它不含混音台，也不判断听不听得出。 |
 | 明确要求音频转谱 | `sv_extract_notes` 从音频轨做 Voice-to-MIDI，生成新轨，已处理音频偏移，不改已有音高层。无独立的重置或提取音高 MCP；计算帧用 `SVMCP.pitchFrames`，重唱用已授权的 Retake。 |
 | 试听与验证 | `sv_render` 先 `waitSynthesis`，再 `start` 导出混音和分轨，用 `status` 核空闲、未中止和文件写出。`abort` 仅用于要中止的本次导出。`range:[起,止]` 按工程秒局部导出，核返回的 `range.start/end`，不传则全曲。 |
 

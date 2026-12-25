@@ -695,6 +695,16 @@ int sv_voice_track_count(void) {
     return (int)track_count;
 }
 
+bool sv_voice_track_name(int track_index, char* out, size_t capacity) {
+    void** tracks = NULL;
+    int32_t track_count = 0;
+    if (verify_voice_host() || !get_project_tracks(&tracks, &track_count)) return false;
+    if (track_index < 1 || track_index > track_count) return false;
+    const uint8_t* track = tracks[track_index - 1];
+    return track && sv_host_readable(track, TRACK_FIELD_NAME + sizeof(char*))
+        && copy_host_str(*(const char* const*)(track + TRACK_FIELD_NAME), out, capacity);
+}
+
 void* sv_voice_group_ref(int track_index, int group_index) {
     void** tracks = NULL;
     int32_t track_count = 0;

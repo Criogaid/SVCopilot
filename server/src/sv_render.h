@@ -57,6 +57,10 @@ SvRenderResult sv_render_abort(void);
  */
 const char* sv_render_synth_pending(int* jobs);
 
+/** The open project window's synthesizer and its project, or NULL when the host cannot be read. UI thread only. */
+void* sv_render_synthesizer(void);
+void* sv_render_project(void);
+
 /** Whether an export is running (false when the host cannot be read). Must run on UI thread. */
 bool sv_render_busy(void);
 

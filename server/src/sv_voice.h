@@ -3,6 +3,7 @@
 #define SV_VOICE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 /** Caller frees text with free(). ok=true yields JSON text; otherwise an error message. */
 typedef struct {
@@ -39,6 +40,9 @@ SvVoiceResult sv_voice_apply_deferred_inheritance(const char* lines);
 /** 1-based index of the one track with exactly this name; 0 when none has it, -2 when several do, -1 when the
     host cannot be read. UI thread only. */
 int sv_voice_track_index(const char* name);
+
+/** Copies the name of a 1-based track as UTF-8; false when there is no such track. UI thread only. */
+bool sv_voice_track_name(int track_index, char* out, size_t capacity);
 
 /** Number of tracks in the open project, or -1 when the host is not verified or unreadable. UI thread. */
 int sv_voice_track_count(void);

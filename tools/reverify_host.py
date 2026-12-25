@@ -1,4 +1,5 @@
-"""Locate and verify version-dependent host constants for server/src/sv_lua.c, sv_voice.c, sv_project.c and sv_render.c.
+"""Locate and verify version-dependent host constants for server/src/sv_lua.c, sv_voice.c, sv_project.c, sv_render.c
+and sv_synth.c.
 
 Workflow:
   - By default, launches an owned blank SynthV host via tools/host_session.py (refusing if any
@@ -17,9 +18,12 @@ Workflow:
       * sv_render.c: the Render panel's call sites (export button, start and its failure cleanup, abort,
         progress timer), the engine's wait for synthesis (the synthesizer's pending-job count), with the
         engine, project and synthesizer offsets and every callee they pin, and the host's output-file listers.
+      * sv_synth.c: the playback source's loop over synthesized blocks (locks, unit and cache offsets, ready check,
+        block fetch and release), the cache's block states, and the unit and cache constructors.
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
-  - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c / sv_render.c, rebuilds server/dwmapi.dll,
+  - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c / sv_render.c / sv_synth.c,
+    rebuilds server/dwmapi.dll,
     and runs server/tests/test_mcp.py and (unless --image is set) server/tests/live_check.py.
 
 Usage:
@@ -44,6 +48,7 @@ LUA_SOURCE = ROOT / "server" / "src" / "sv_lua.c"
 VOICE_SOURCE = ROOT / "server" / "src" / "sv_voice.c"
 PROJECT_SOURCE = ROOT / "server" / "src" / "sv_project.c"
 RENDER_SOURCE = ROOT / "server" / "src" / "sv_render.c"
+SYNTH_SOURCE = ROOT / "server" / "src" / "sv_synth.c"
 
 sys.path.insert(0, str(ROOT / "tools"))
 from host_session import start_host, stop_host  # noqa: E402
@@ -1043,6 +1048,78 @@ def locate_render_constants(idx):
     return found, problems
 
 
+def locate_synth_constants(idx):
+    """sv_synth.c: how the playback source reads synthesized blocks, and the constructors that fix the layout."""
+    found, problems = {}, []
+
+    def one_site(label, pattern):
+        hits = list(re.compile(pattern, re.S).finditer(idx.image, idx.text_va, idx.text_end))
+        if len(hits) != 1:
+            problems.append(f"{label} not found (in .text: {len(hits)} matches)")
+            return None
+        found[f"RVA_{label}"] = hits[0].start()
+        found[f"BYTES_{label}"] = hits[0].group(0)
+        return hits[0]
+
+    def expect(label, what, value, expected):
+        if value != expected:
+            problems.append(f"{label}: {what} is {value:#x}, sv_synth.c assumes {expected:#x}")
+
+    # Lock the synthesizer, take and lock the track's entry; per unit: ready check, copy the shared pointer.
+    m = one_site("BLOCK_SCAN_SITE",
+                 rb"\x4c\x8b\x26\x49\x83\xc4(.)\x49\x8b\xcc\xff\x15....\x48\x8b\x06\x44\x39\x78(.)\x0f\x8e....\x76."
+                 rb"\x48\x8b\x40(.)\x4a\x8b\x34\xf8\xeb\x03\x48\x8b\xf3\x48\x8b\xce\xff\x15....\x8b\xfb\x83\x7e(.)\x00"
+                 rb"\x0f\x8e....\x4c\x8b\xf3\x90\x3b\x7e\4\x73\x08\x48\x8b\x46(.)\x49\x8b\x1c\x06\x8b\x95...."
+                 rb"\x48\x8b\xcb\xe8(....)\x84\xc0\x0f\x84....\x48\x8b\x83(....)\x48\x85\xc0\x74\x04\xf0\xff\x40(.)"
+                 rb"\x48\x8b\x83(....)\x48\x89\x44\x24.\x48\x8b\x83\7")
+    if m:
+        found["SYNTH_FIELD_LOCK"] = m.group(1)[0]
+        found["SYNTH_FIELD_TRACK_COUNT"] = m.group(2)[0]
+        found["SYNTH_FIELD_TRACKS"] = m.group(3)[0]
+        found["ENTRY_FIELD_UNIT_COUNT"] = m.group(4)[0]
+        found["ENTRY_FIELD_UNITS"] = m.group(5)[0]
+        found["RVA_BLOCK_READY"] = m.end(6) + i32(m.group(6))
+        found["UNIT_FIELD_CACHE_COUNTS"] = i32(m.group(7))
+        found["CONTROL_FIELD_USES"] = m.group(8)[0]
+        found["UNIT_FIELD_CACHE"] = i32(m.group(9))
+    # Fetch the block, move it into a local buffer (channels, samples, data pointers, clear flag), free it.
+    m = one_site("BLOCK_FETCH_SITE",
+                 rb"\x44\x8b\xc7\x48\x8d\x54\x24(.)\x48\x8b\x0e\xe8(....)\x90\x4c\x8b\x4c\x24\1\x41\x8b\x01\x89\x45."
+                 rb"\x41\x8b\x41(.)\x89\x45..{0,40}?\x41\x0f\xb6\x81(....).{0,80}?\x49\x8b\x41(.)\x48\x89\x45."
+                 rb"\x49\xc7\x01\x00\x00\x00\x00.{0,40}?\x48\x8b\x4c\x24\1\x48\x85\xc9\x74\x06\xe8(....)")
+    if m:
+        found["RVA_BLOCK_FETCH"] = m.end(2) + i32(m.group(2))
+        found["BLOCK_FIELD_SAMPLES"] = m.group(3)[0]
+        found["BLOCK_FIELD_CLEAR"] = i32(m.group(4))
+        found["BLOCK_FIELD_DATA"] = m.group(5)[0]
+        found["RVA_BLOCK_FREE"] = m.end(6) + i32(m.group(6))
+    # Wait while the block is being written. Everything is relative to a member object of the cache.
+    m = one_site("BLOCK_STATE_SITE",
+                 rb"\x49\x8d\x5f(.)\x48\x89\x5c\x24.\x89\x7c\x24.\x48\x8d\x4b(.)\xff\x15....\x3b\xbb(....)\x7d."
+                 rb"\x0f\x1f\x00\x44\x8b\x83\3\x48\x8b\xcf\x41\x3b\xf8\x73.\x48\x8b\x83(....)\x48\x8b\x14\xf8\xeb\x03"
+                 rb"\x48\x8b\xd6\x80\x7a(.)\x00\x74.\x48\x8d\x4b\2\xff\x15....\x48\x8d\x6b.")
+    if m:
+        member = m.group(1)[0]
+        found["CACHE_FIELD_LOCK"] = member + m.group(2)[0]
+        found["CACHE_FIELD_STATE_COUNT"] = member + i32(m.group(3))
+        found["CACHE_FIELD_STATES"] = member + i32(m.group(4))
+        found["STATE_FIELD_WRITING"] = m.group(5)[0]
+        if "RVA_BLOCK_FETCH" in found:
+            expect("BLOCK_STATE_SITE", "its function", (idx.fn_bounds(m.start()) or (0, 0))[0], found["RVA_BLOCK_FETCH"])
+    # Cache constructor (samples per block, samples per second), unit constructor (cache pointer, reference).
+    m = one_site("CACHE_FORMAT_SITE", rb"\x48\x89\x01\x45\x33\xf6\x4c\x89\x71.\x4c\x89\x71.\x89\x51(\x18)\x44\x89\x41(\x1c)")
+    if m:
+        found["CACHE_FIELD_LENGTH"] = m.group(1)[0]
+        found["CACHE_FIELD_RATE"] = m.group(2)[0]
+    m = one_site("UNIT_REF_SITE", rb"\x4c\x89\xbe(....)\x4c\x89\xbe(....)(?:\x4c\x89\xbe....){4}\x48\x89\x9e(....)")
+    if m:
+        found["UNIT_FIELD_REF"] = i32(m.group(3))
+        if "UNIT_FIELD_CACHE" in found:
+            expect("UNIT_REF_SITE", "the cache pointer", i32(m.group(1)), found["UNIT_FIELD_CACHE"])
+            expect("UNIT_REF_SITE", "its control block", i32(m.group(2)), found["UNIT_FIELD_CACHE_COUNTS"])
+    return found, problems
+
+
 def parse_source_constants(text):
     values = {name: int(val, 16) for name, val in re.findall(r"#define\s+(\w+)\s+(0x[0-9a-fA-F]+)u?\b", text)}
     for name, body in re.findall(r"static const uint8_t\s+(BYTES_\w+)\[\]\s*=\s*\{(.*?)\};", text, re.S):
@@ -1083,7 +1160,7 @@ def report_diff(label, current, found):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Locate and verify SynthV host constants for sv_lua.c, sv_voice.c, sv_project.c and sv_render.c.")
+    parser = argparse.ArgumentParser(description="Locate and verify SynthV host constants for sv_lua.c, sv_voice.c, sv_project.c, sv_render.c and sv_synth.c.")
     parser.add_argument("--image", type=Path, help="Offline RVA-aligned memory dump to analyze instead of launching SynthV.")
     parser.add_argument("--save-image", type=Path, help="Save the dumped in-memory image to this path when launching SynthV.")
     parser.add_argument("--write", action="store_true", help="Write changed constants, rebuild dwmapi.dll, and run tests.")
@@ -1093,10 +1170,12 @@ def main():
     voice_text = VOICE_SOURCE.read_text(encoding="utf-8")
     project_text = PROJECT_SOURCE.read_text(encoding="utf-8")
     render_text = RENDER_SOURCE.read_text(encoding="utf-8")
+    synth_text = SYNTH_SOURCE.read_text(encoding="utf-8")
     lua_cur = parse_source_constants(lua_text)
     voice_cur = parse_source_constants(voice_text)
     project_cur = parse_source_constants(project_text)
     render_cur = parse_source_constants(render_text)
+    synth_cur = parse_source_constants(synth_text)
 
     app_found = {}
     app_problem = None
@@ -1134,20 +1213,23 @@ def main():
     voice_found, voice_problems = locate_voice_constants(idx)
     project_found, project_problems = locate_project_constants(idx)
     render_found, render_problems = locate_render_constants(idx)
+    synth_found, synth_problems = locate_synth_constants(idx)
 
     lua_changed = report_diff("server/src/sv_lua.c", lua_cur, lua_found)
     voice_changed = report_diff("server/src/sv_voice.c", voice_cur, voice_found)
     project_changed = report_diff("server/src/sv_project.c", project_cur, project_found)
     render_changed = report_diff("server/src/sv_render.c", render_cur, render_found)
+    synth_changed = report_diff("server/src/sv_synth.c", synth_cur, synth_found)
 
-    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems + project_problems + render_problems
+    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems + project_problems \
+        + render_problems + synth_problems
     if problems:
         print("PROBLEMS:")
         for p in problems:
             print("  -", p)
         return 1
 
-    if not lua_changed and not voice_changed and not project_changed and not render_changed:
+    if not lua_changed and not voice_changed and not project_changed and not render_changed and not synth_changed:
         print("All located constants match current sources.")
         return 0
 
@@ -1163,10 +1245,13 @@ def main():
         project_text = rewrite_constant(project_text, name, val)
     for name, val in render_changed.items():
         render_text = rewrite_constant(render_text, name, val)
+    for name, val in synth_changed.items():
+        synth_text = rewrite_constant(synth_text, name, val)
     LUA_SOURCE.write_text(lua_text, encoding="utf-8", newline="\n")
     VOICE_SOURCE.write_text(voice_text, encoding="utf-8", newline="\n")
     PROJECT_SOURCE.write_text(project_text, encoding="utf-8", newline="\n")
     RENDER_SOURCE.write_text(render_text, encoding="utf-8", newline="\n")
+    SYNTH_SOURCE.write_text(synth_text, encoding="utf-8", newline="\n")
 
     subprocess.run(["cmd.exe", "/c", "build.bat"], cwd=ROOT / "server", check=True)
     subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "server" / "tests" / "test_mcp.py")], check=True)

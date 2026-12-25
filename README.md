@@ -12,6 +12,7 @@
 | `sv_list_singers` | 只读，列出本机已安装的歌手声库（含每个声库支持的声线模式名 `vocalModes`）以及当前工程各轨道绑定的声库。`catalog` 为 `ready` 表示列表可读且至少有一个声库就绪：宿主刚启动的几秒内可能是 `scanning`/`busy`/`empty`，此时重试；`notReady` 为因数据库未就绪而暂未列出的声库数，大于 0 时要找的歌手可能稍后才出现 |
 | `sv_set_singer` | 切换指定轨道或分组的歌手声库（1-based，支持撤销与 `languageOverride`） |
 | `sv_phoneme_timing` | 只读，单组或按 `groups` 批量读取 1–256 个组引用（合计最多 1,048,576 个音符），按请求顺序返回每个音符的音素在合成后的实际起止时间（秒，工程时间轴；即钢琴窗音素时长视图显示的边界，Lua 只给音素名不给时间）。还没算完的音符 `phonemes` 为 `null`，`pending` 计数；等到 `computed` 为 true、`pending` 为 0 再用，改动后重读。可带 `range: [起, 止]`（工程秒）只取这段里出声的音符，并附组内序号 `index` 和整组音符数 `noteCount` |
+| `sv_synth_changes` | 只读，不用导出就能知道编辑后宿主里的合成音频变没变、变在哪。改之前 `mark` 记下各组现有音频，改之后 `compare` 列出变化的组和时间段（工程秒），附电平、频段变化和每 0.1 秒频谱差的最大值；`over3Db` 是差 3 dB 以上的位置，用来区分真正改到的字和只是重新合成的整句。两者都先等合成完成。不含混音台的音量、声像、静音；换工程后要重新 `mark` |
 | `sv_vocal_mode_inheritance` | 读取或设置分组是否继承轨道声线模式（`vocalModeInherited`，Lua 无法读写；支持撤销）。`sv_eval` 脚本内可直接调用 `SVMCP.setVocalModeInherited(ref, inherited)`，并入脚本的撤销记录；`SVMCP.getVocalModeInherited(ref)` 读取 |
 | `sv_save_project` | 用宿主自己的“保存”保存当前工程（Lua 无法保存）。不带 `path` 存回当前文件；带绝对 `.svp` 路径则另存并切换到新文件，覆盖其他已有文件需 `overwrite=true`。跨目录另存时重算相对音频路径，仍引用原素材，不复制音频。临时更改声道数导出时请先等 `sv_render` 返回 `idle` |
 | `sv_open_project` | 用宿主自己的“打开最近文件”打开另一个 `.svp` 工程替换当前工程（Lua 无法打开工程）。打开前先等宿主把当前工程合成完（最多 180 秒，超时报错）：合成中途换工程，改过的组可能在新工程的导出里留着旧音频。当前工程有未保存修改时拒绝，除非 `discardChanges=true`；宿主询问“短暂停顿间隙或重叠音符过多，是否清理”时由 `noteCleanup` 代答：默认 `keep`（不动，等同“我会手动处理”），`clean` 交给宿主自动清理（工程随后算未保存），`ask` 照旧弹框；其他询问（如 SV1 格式转换）最多等 60 秒由用户在宿主窗口作答，宿主另有窗口未关时拒绝调用；SV1 转换丢掉的轨道声线设置以 `lostTrackVoices` 返回 |

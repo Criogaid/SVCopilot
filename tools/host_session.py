@@ -40,7 +40,7 @@ def rpc(method, params=None, timeout=60):
 
 # 各工具的客户端默认超时（秒），比服务端自己的最长等待多留余量，免得服务端仍在正常工作时客户端先放弃：
 # sv_open_project 先等合成最多 180 秒、再等打开最多 60 秒；sv_render 的 wait 最多 300 秒；sv_eval 运行时间由脚本决定。
-DEFAULT_TIMEOUTS = {"sv_open_project": 280, "sv_render": 330, "sv_eval": 300, "sv_add_audio_track": 120}
+DEFAULT_TIMEOUTS = {"sv_open_project": 280, "sv_synth_changes": 280, "sv_render": 330, "sv_eval": 300, "sv_add_audio_track": 120}
 
 
 def call_tool(name, arguments=None, timeout=None):

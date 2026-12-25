@@ -8,7 +8,7 @@
 
 - 宿主没开或重启时，代理仍是在线的 MCP 服务器。`initialize` 与 `tools/list` 先问宿主，宿主不在时用本机缓存（`%LOCALAPPDATA%\sv2-mcp\tools.json`，每次连上宿主时刷新），再不行用仓库里的 `tools/sv_mcp_snapshot.json`。工具调用在宿主不在时返回 `isError`，说明要先打开 Synthesizer V；宿主起来后不必重连。
 - 直连 HTTP 时，Claude Code 在启动时连不上就把服务器标为失败；HTTP 调用在既无回复也无进度时 5 分钟即超时，而 `sv_extract_notes` 最长等 600 秒。stdio 的空闲超时是 30 分钟。
-- 每个工具调用等宿主回复的上限：`sv_eval` 1800 秒，`sv_render` 360 秒，`sv_open_project` 300 秒，`sv_add_audio_track` 180 秒，`sv_extract_notes` 为 `timeoutSeconds`（默认 600）+ 60 秒，其余 180 秒。超时只说明代理不再等，宿主可能仍在执行；先用 `sv_host_info` 或 `sv_render` 的 `status` 核对再重试。
+- 每个工具调用等宿主回复的上限：`sv_eval` 1800 秒，`sv_render` 360 秒，`sv_open_project` 和 `sv_synth_changes` 300 秒，`sv_add_audio_track` 180 秒，`sv_extract_notes` 为 `timeoutSeconds`（默认 600）+ 60 秒，其余 180 秒。超时只说明代理不再等，宿主可能仍在执行；先用 `sv_host_info` 或 `sv_render` 的 `status` 核对再重试。
 - 工具或描述有变化时，用 `python -X utf8 tools/sv_mcp_proxy.py --write-snapshot [--url URL]` 从运行中的服务端重新生成快照；离线测试核对快照与服务端一致。
 
 ### 多个宿主
@@ -26,7 +26,7 @@ Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/p
 
 ## `initialize` 的 `instructions`
 
-服务端在 `initialize` 结果里给出几行使用约定：坐标系、撤销、按名字或 UUID 定位、`sv_eval` 只开放调音 API、编辑后的合成延迟、只用 `sv_save_project` 保存。客户端可以把它放进模型的系统提示；Claude Code 会截断超过 4,096 字符的部分，所以保持简短。原文见 `server/src/sv_mcp.c` 的 `MCP_INSTRUCTIONS`。
+服务端在 `initialize` 结果里给出几行使用约定：坐标系、撤销、按名字或 UUID 定位、`sv_eval` 只开放调音 API、编辑后的合成延迟、用 `sv_synth_changes` 查音频变化、只用 `sv_save_project` 保存。客户端可以把它放进模型的系统提示；Claude Code 会截断超过 4,096 字符的部分，所以保持简短。原文见 `server/src/sv_mcp.c` 的 `MCP_INSTRUCTIONS`。
 
 ## 工具注解
 
@@ -34,7 +34,7 @@ Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/p
 
 | 工具 | 只读 | 破坏性 | 幂等 |
 |---|---|---|---|
-| `sv_host_info`、`sv_project_overview`、`sv_list_singers`、`sv_phoneme_timing`、代理的 `sv_instances` | 是 | 否 | 是 |
+| `sv_host_info`、`sv_project_overview`、`sv_list_singers`、`sv_phoneme_timing`、`sv_synth_changes`（基准只在服务端内存里）、代理的 `sv_instances` | 是 | 否 | 是 |
 | 代理的 `sv_select_instance`（只改代理里的选择） | 否 | 否 | 是 |
 | `sv_set_singer`、`sv_vocal_mode_inheritance` | 否 | 是 | 是 |
 | `sv_eval`、`sv_save_project`、`sv_open_project`、`sv_render` | 否 | 是 | 否 |
@@ -93,6 +93,35 @@ Read where each phoneme of a group starts and ends as Synthesizer V synthesized 
 
 **新增：`range`。** `[起, 止]`，工程时间轴秒数，单组和 `groups` 都能带。只返回这段时间内出声的音符：音符本身或它的任一音素与范围有重叠就算，所以起点落在下一个字的辅音里时，那个字也会返回；整个音符连同全部音素一起返回，不裁切。每个音符多一个 `index`（组内序号，从 1 起，与 `group:getNote(index)` 相同），每组多一个 `noteCount`（组内音符总数）。`pending` 只计返回的音符，不能说明范围外是否算完。
 
+
+## `sv_synth_changes`
+
+Compare the audio the host has synthesized before and after an edit, without exporting. It reads the audio the host itself would play or export for each group, before the mixer.
+
+- `{"action":"mark"}` waits for synthesis to finish (up to 180 s) and remembers the current audio of every group as the baseline. Returns `{marked, groupsWithSound, soundSeconds, notReady}`; `soundSeconds` adds up all groups. A later `mark` replaces the baseline.
+- `{"action":"compare"}` waits the same way and lists what differs from the baseline: `{changed, changedSeconds, groups, notReady}`. The baseline stays, so compares after several edits report their combined effect; call `mark` again to start from the current state.
+
+Each entry of `groups` has `trackIndex`, `trackName`, `groupIndex` (1-based, 1 = main group, as `Track:getGroupReference`), `status` and `segments`. `status` is `changed`, `added` (not in the baseline) or `removed` (indices and name as they were at the mark). Groups are matched by their reference, not by position, so inserting or removing other groups does not confuse them. A moved group is `changed` over both its old and its new place.
+
+Each segment covers adjacent changed 0.1 s slots (gaps up to 0.2 s are bridged):
+
+| Field | Meaning |
+|---|---|
+| `start`, `end` | project seconds, as `TimeAxis:getSecondsFromBlick` |
+| `spectrumDeltaDb.max`, `.at` | the largest spectrum difference of a single slot and the second where that slot starts: root mean square over 21 third-octave bands from 100 Hz to 10 kHz of the level difference in dB; parts more than 40 dB below the louder slot count as equal |
+| `spectrumDeltaDb.over3Db` | `[start, end]` ranges inside the segment where that difference is at least 3 dB |
+| `levelDb.before`, `.after` | mean level of the group over the segment, `null` for silence |
+| `bandsDeltaDb` | level change per band, after minus before; the same bands as `tools.audio.changes`; absent when one side is silent |
+
+How to read it:
+
+- **Nothing listed**: the samples are identical, so the edit did not reach the audio (or synthesis was undone to the same result).
+- **A long segment with a short `over3Db`**: the host synthesizes a whole phrase again after an edit. Checked on 2.3.1.0 with AVER AI 2: raising one note by two semitones renewed 11.5–16.5 s, `max` was 12.11 dB, and `over3Db` was only 12.9–13.3 s, that note.
+- **A segment with an empty `over3Db`**: new samples with nearly the same sound. Undoing that edit left the phrase different in every sample, with `max` 0.92 dB and all levels within 0.01 dB. Small edits can also stay under 3 dB, so compare `max` and the levels with such a renewal before calling an edit ineffective. The numbers do not say whether a difference can be heard.
+
+Not covered: the mixer (fader, pan, mute, effects) and how groups sound together. For those, export and use `tools.audio.changes`. `levelDb` is per group before the mixer's pan law: a centred mono export of that group measured 3.01 dB higher.
+
+`notReady` lists groups with audio the host had not synthesized (`seconds` per group); those parts are left out of the comparison. Opening a project drops the baseline, and `compare` returns an error until `mark` is called again.
 
 ## `sv_save_project`
 
