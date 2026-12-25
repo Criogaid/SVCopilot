@@ -133,6 +133,25 @@
 - 模型为 Moore、Glasberg 与 Baer（1997）的部分响度。它会高估音乐中的遮蔽，因此按 Ma、Reiss 与 Black（2014）的听音实验把阈值降低 10 dB。没有考虑左右声像分开和前后音之间的遮蔽。
 - 音高低于人声基频的频段本来就没有多少人声，`50-250` 损失大是正常的。
 
+## blend：音高与伴奏合不合
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.blend AVER.wav --backing INST.wav --groups G.json --phones P.json --track AVER --range 60 90
+```
+
+逐音比较人声与同时响着的伴奏。必须给出音符，`--compare` 等参数与 `voice_features` 相同，两版共用同一份伴奏。
+
+| 字段 | 内容 |
+|---|---|
+| `backingTuningCents` | 伴奏整体比 A4 = 440 Hz 高多少音分 |
+| `tuningCents` | 音高中心比伴奏调音下最近的半音高多少音分。不看谱面，唱错半音也可能接近 0 |
+| `bestShiftCents` | 这个音整体移动多少音分时，与伴奏泛音的粗糙感最小。半音以内没有最低点时为 `null` |
+| `relief` | 移过去后粗糙感减少的比例。接近 0 表示移不移差别很小，此时 `bestShiftCents` 没有参考价值 |
+
+- 粗糙感按 Sethares 对 Plomp 与 Levelt 实验的拟合曲线计算，只反映泛音之间的拍频，不等于好不好听。倚音、色彩音本来就该有张力，蓝调音和滑音也会偏离。
+- 短于 0.15 秒或音高不稳定的音为 `null`。颤音会让音高中心偏几音分。
+- 伴奏里若有同旋律的导唱或和声，结果会偏向它们。
+
 ## backing_features：伴奏的和声与节奏
 
 ```powershell

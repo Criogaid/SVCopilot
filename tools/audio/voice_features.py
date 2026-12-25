@@ -14,6 +14,7 @@ from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt
 from tools.audio.common import (BANDS, RATE, Clip, band_shares, core, db, delta, load, phrases, power, syllables,
                                 write)
 from tools.audio.crepe_pitch import crepe_pitch
+from tools.audio.mix_features import mixed
 
 CONTEXT = 0.25  # 滤波和音高估计需要的前后文
 HOP = 0.01
@@ -266,16 +267,20 @@ def compare(before: dict, after: dict) -> dict:
     return {"phrases": rows}
 
 
-def command(description: str, analyze, compare, gather=syllables, whole: bool = True, reader=Voice) -> None:
+def command(description: str, analyze, compare, gather=syllables, whole: bool = True, reader=Voice,
+            backing: bool = False) -> None:
     """按音符或按区间测量干声的命令行，同目录的其他干声脚本也用它。
 
     gather 读取音符，reader 读取音频。whole 为假时必须给出音符，不能把区间当成一个音来量。
+    backing 为真时要求给出伴奏，读入后放在 voice.backing。
     """
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("audio", type=Path, help="干声分轨")
     parser.add_argument("--range", type=float, nargs=2, metavar=("START", "END"), help="工程秒")
     parser.add_argument("--origin", type=float, default=0.0, help="音频开头对应的工程秒")
     parser.add_argument("--compare", type=Path, metavar="B", help="同一起点的另一版干声")
+    if backing:
+        parser.add_argument("--backing", type=Path, nargs="+", required=True, help="同一起点的伴奏分轨，多条会相加")
     parser.add_argument("--groups", type=Path, help="capture.lua 的分组表")
     parser.add_argument("--phones", type=Path, help="同版的音素表")
     parser.add_argument("--track", help="分组表里的轨名")
@@ -303,6 +308,12 @@ def command(description: str, analyze, compare, gather=syllables, whole: bool = 
         voices = [reader(p, args.origin, start, end) for p in (args.audio, args.compare) if p]
         if any(v.clip.start > start + 1e-3 or v.clip.end < end - 1e-3 for v in voices):
             raise ValueError("音频没有覆盖指定的工程区间，请核对 --origin 和 --range")
+        if backing:
+            under = mixed(args.backing, args.origin, start, end)
+            if under.start > start + 1e-3 or under.end < end - 1e-3:
+                raise ValueError("伴奏没有覆盖指定的工程区间")
+            for v in voices:
+                v.backing = under
         results = [analyze(v, start, end, lines) for v in voices]
         write(results[0] if len(results) == 1 else compare(*results), args.output)
     except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
