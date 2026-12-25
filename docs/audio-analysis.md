@@ -39,7 +39,7 @@ python -X utf8 -m tools.host start output/song/host.pid
 
 | 字段 | 内容 |
 |---|---|
-| `project`、`media`、`files` | 工程、伴奏和各导出文件的完整路径，`files` 附时长、格式、峰值及其位置、超过满刻度的采样数 |
+| `project`、`media`、`files` | 工程、伴奏和各导出文件的完整路径，`files` 附时长、格式、峰值及其位置、超过满刻度的时刻数（两个声道同时超过只算一次） |
 | `silencedTracks` | 没有导出的轨道：静音、被独奏盖掉或没有内容 |
 | `mixMinusStems` | 总混减去各分轨之和的残差峰值。总线有处理或漏轨时会变大 |
 | `versusOld.projectChanges` | 工程改了什么：`edits` 按轨道和组列出字段与工程秒，`group` 为 `null` 表示整条轨 |
