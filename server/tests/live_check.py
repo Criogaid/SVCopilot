@@ -18,6 +18,8 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from uuid import uuid4
 
+from mp3_fixture import PULSE_FRAME, SAMPLE_RATE, SAMPLES_PER_FRAME, SILENT_FRAME, lame_info_frame, wav_header
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools import host_session  # noqa: E402
@@ -466,6 +468,8 @@ def check_add_audio_track(folder):
     unsupported = folder / "unsupported.xyz"
     no_extension.touch()
     unsupported.touch()
+    mp3_folder = folder / "directory.mp3"
+    mp3_folder.mkdir()
 
     def import_audio(path):
         return rpc("tools/call", {"name": "sv_add_audio_track", "arguments": {"path": str(path)}})["result"]
@@ -474,6 +478,9 @@ def check_add_audio_track(folder):
         ("relative.wav", "must be an absolute path"),
         (folder / "missing.wav", "does not exist"),
         (folder, "is a folder"),
+        ("relative.mp3", "must be an absolute path"),
+        (folder / "missing.mp3", "does not exist"),
+        (mp3_folder, "is a folder"),
         (no_extension, "has no extension"),
         (unsupported, "does not support this audio format"),
     ):
@@ -501,6 +508,7 @@ def check_add_audio_track(folder):
     assert track_index == count_before + 1, imported
     assert isinstance(track_name, str) and track_name, imported
     assert imported["path"].casefold() == os.path.abspath(audio_path).casefold(), imported
+    assert "convertedFrom" not in imported and "note" not in imported, imported
 
     reference_source = f"""
 local project = SV:getProject()
@@ -1113,7 +1121,7 @@ def check_stem_residual(mix_path: Path, a_path: Path, b_path: Path):
     assert dbfs <= max_residual_dbfs, f"Stem residual {dbfs:.2f} dBFS RMS exceeds {max_residual_dbfs} dBFS RMS"
 
 
-def check_range_audio(full_path, excerpt_path, start, end):
+def check_range_audio(full_path: Path, excerpt_path: Path, start: float, end: float):
     with wave.open(str(full_path), "rb") as full, wave.open(str(excerpt_path), "rb") as excerpt:
         assert full.getparams()[:3] == excerpt.getparams()[:3], (full.getparams(), excerpt.getparams())
         rate = full.getframerate()
@@ -1125,6 +1133,64 @@ def check_range_audio(full_path, excerpt_path, start, end):
         assert len(expected) == frames * full.getnchannels() * full.getsampwidth() and any(expected), full_path
         assert excerpt.readframes(frames) == expected, (full_path, excerpt_path)
         print(f"  {excerpt_path.name}: {frames} matching frames, {excerpt.getnframes() - frames} extra")
+
+
+def check_mp3_import(folder: Path):
+    media = folder / "mp3"
+    media.mkdir()
+    source = media / "pulse.Mp3"
+    wav = source.with_suffix(".wav")
+    # 不等间隔的脉冲能区分相邻 MP3 帧，也能排除整段静音。
+    frames = 160
+    pulses = {29, 64, 71, 83, 100, 145}
+    audio = b"".join(PULSE_FRAME if i in pulses else SILENT_FRAME for i in range(frames))
+    source.write_bytes(audio)
+
+    def import_mp3(expected: Path):
+        count = len(call_tool("sv_project_overview")["tracks"])
+        requested = source.as_posix()
+        result = call_tool("sv_add_audio_track", {"path": requested})
+        assert result["convertedFrom"] == requested and Path(result["path"]) == expected, result
+        tracks = call_tool("sv_project_overview")["tracks"]
+        track = tracks[-1]
+        assert result["trackIndex"] == len(tracks) == count + 1 and result["trackName"] == track["name"], result
+        assert track["instrumental"] and track["audioExists"] and Path(track["audioPath"]) == expected, track
+        assert not list(media.glob("*.tmp")), list(media.iterdir())
+        return result
+
+    imported = import_mp3(wav)
+    assert "encoder" in imported["note"], imported
+    original = wav.read_bytes()
+    samples = frames * SAMPLES_PER_FRAME
+    assert len(original) == 58 + samples * 4 and original[:58] == wav_header(samples), original[:58]
+
+    # 只导出新音轨。1.5 秒对应采样偏移 72000，落在 MP3 帧内。
+    options = {"action": "start", "destination": str(folder), "tracks": [imported["trackName"]],
+               "mixdown": False, "sampleRate": SAMPLE_RATE, "bitDepth": 16, "wait": True}
+    start, end = 1.5, 2.5
+    full = call_tool("sv_render", {**options, "filename": "mp3-full"})
+    excerpt = call_tool("sv_render", {**options, "filename": "mp3-range", "range": [start, end]})
+    assert excerpt["range"] == {"start": start, "end": end}, excerpt
+    for export in (full, excerpt):
+        assert len(export["files"]) == 1 and not export["status"]["lastExport"]["aborted"], export
+    check_range_audio(Path(full["files"][0]), Path(excerpt["files"][0]), start, end)
+
+    first = wav.stat()
+    import_mp3(wav)
+    reused = wav.stat()
+    assert os.path.samestat(first, reused) and first.st_mtime_ns == reused.st_mtime_ns, (first, reused)
+    assert list(media.glob("*.wav")) == [wav], list(media.iterdir())
+
+    # 标签让解码器裁掉一帧，末尾补一帧静音。两份 WAV 的长度和头相同，脉冲位置不同。
+    source.write_bytes(lame_info_frame(frames + 1) + audio + SILENT_FRAME)
+    second = media / "pulse (2).wav"
+    tagged = import_mp3(second)
+    assert "note" not in tagged, tagged
+    changed = second.read_bytes()
+    assert len(changed) == len(original) and changed[:58] == original[:58] and changed != original, second
+    assert wav.read_bytes() == original, wav
+    assert set(media.glob("*.wav")) == {wav, second}, list(media.iterdir())
+    print("  MP3 conversion, sample-exact range, reuse and name collision checks passed")
 
 
 def check_extract_notes(stem: Path):
@@ -1821,6 +1887,7 @@ def main():
             check_phoneme_timing(singer)
             check_relocated_audio(temp_dir)
             check_initial_tempo()
+            check_mp3_import(temp_dir)
         with live_host(temp_dir, SVMCP_KEEP_HOST_CODE="1") as (host, base):
             check_import_code(host.pid, base, keep_host_code=True)
     print("mcp live check: passed")

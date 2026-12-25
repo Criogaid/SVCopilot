@@ -17,6 +17,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
+from mp3_fixture import SAMPLES_PER_FRAME, SILENT_FRAME, wav_header
+
 ROOT = Path(__file__).resolve().parents[1]
 host_url = ""  # 假宿主在独立目录登记后才允许发送请求。
 
@@ -453,10 +455,46 @@ def check_add_audio_track():
         ({"path": "C:/test\0.wav"}, bad_path),
         ({"path": "C:/test.wav"}, "This host build is not the verified"),
     ]
-    for arguments, reason in cases:
+
+    def expect_refusal(arguments, reason):
         result = call("sv_add_audio_track", arguments)["result"]
         assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (arguments, result)
         assert reason in result["content"][0]["text"], (arguments, result)
+
+    for arguments, reason in cases:
+        expect_refusal(arguments, reason)
+
+    with TemporaryDirectory() as temp:
+        folder = Path(temp).resolve()
+
+        def reject_file(source, reason):
+            before = {p: p.read_bytes() for p in folder.iterdir()}
+            expect_refusal({"path": str(source)}, reason)
+            assert set(folder.iterdir()) == before.keys(), (source, list(folder.iterdir()))
+            for path, content in before.items():
+                assert path.read_bytes() == content, path
+
+        mp3 = folder / "伴奏.Mp3"
+        wav = mp3.with_suffix(".wav")
+        frames = 8
+        mp3.write_bytes(SILENT_FRAME * frames)
+        unverified = "This host build is not the verified"
+        reject_file(mp3, unverified)
+        wav.write_bytes(b"keep this file")
+        reject_file(mp3, unverified)
+        # 与解码结果逐字节相同，复用后导入失败也必须保留。
+        samples = frames * SAMPLES_PER_FRAME
+        wav.write_bytes(wav_header(samples) + bytes(samples * 4))
+        reject_file(mp3, unverified)
+
+        mp3.write_bytes(b"damaged MP3")
+        reject_file(mp3, "The audio file could not be decoded;")
+        ogg = folder / "voice.ogg"
+        ogg.write_bytes(b"OggS" + bytes(24) + b"OpusHead")
+        reject_file(ogg, "This Ogg file holds Opus audio, which the host imports as silence. "
+                         "Convert it to WAV or FLAC first.")
+        ogg.write_bytes(b"OggS" + bytes(24) + b"\x01vorbis\0")
+        reject_file(ogg, unverified)
 
 
 def check_open_project():
