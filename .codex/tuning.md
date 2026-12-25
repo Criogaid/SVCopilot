@@ -19,16 +19,33 @@ Choose the smallest local check that answers the musical question:
 
 Work out the performance from the score before touching a curve. For the passage in hand, establish:
 
-- **Key and harmony.** Find the tonic, the chord under each important note, and that note's role in it. Chord tones can rest. Suspensions, appoggiaturas and other non-chord tones carry tension: lean on them, then release into the resolution. A leading tone pulls upward; a chromatic note deserves to be noticed. The same pitch over a new chord has a new colour, so a repeated note is not sung the same way each time.
-- **Phrase.** Find where the line starts, its one peak, and where it breathes. Everything before the peak moves toward it and everything after lets go. The peak is often, but not always, the highest note; harmony, metre and the key word decide. An open cadence stays suspended; a full cadence may settle.
-- **Melody.** A leap costs effort and a step does not. A wide upward leap needs preparation and arrival; a falling step can sigh; repeated notes need direction; a sequence should grow or fade, not repeat itself.
-- **Rhythm.** Know the strong beats, syncopations and pickups. The vowel, not the consonant, lands on the perceived beat, so consonants start early. Pushing ahead sounds urgent and laying back sounds heavy or reluctant; choose either on purpose and keep the groove.
-- **Words.** Decide who is being addressed, what is meant beneath the words, and which word matters most. Respect the language's natural accent where the melody allows it.
-- **Form.** Place the passage in the whole song. Decide where the real climax is and hold something back until then. When a section returns, the singer has changed, so the performance changes too.
+**Harmony: two questions for every important note.** What does the chord do in the key, and what is the note over that chord?
+
+- Function: tonic is home, predominant leaves it, dominant demands it back. A borrowed or secondary chord is an event; the note that differs from the key (such as the lowered sixth over a minor iv) is where the colour changes. A progression that keeps avoiding the tonic, such as IV–V–iii–vi, has not come home, so do not sing its bar ends as if it had.
+- Chord tones can rest, but not equally: the root settles, the fifth is open, the third carries major or minor.
+- Judge a non-chord tone by how it is approached, how it leaves and where it falls. A suspension is held over from the previous chord; an appoggiatura arrives on a strong position, usually by leap. Both carry the weight, and their resolution is lighter. Passing and neighbour notes connect; leaning on them clogs the line. An anticipation already belongs to the next chord, so it is an early arrival, not a dissonance.
+- Sevenths, ninths and sus tones are often colour in pop and never resolve: let them float instead of inventing a release. Pentatonic melodies, especially in verses, may ignore the chord underneath; then follow the line and the words.
+- A leading tone pulls only while the harmony is heading for the tonic. The same pitch over a new chord has a new role, so a repeated note is not sung the same way each time.
+
+**Closure: melody and harmony decide together.** The tonic note over a tonic chord closes. The third or fifth over it closes more softly. The tonic note over another chord only sounds finished: keep something alive in it. A deceptive cadence is a turn, not an ending.
+
+**Phrase.** Group by sense, not by bar line: a pickup belongs to the phrase it leads into. Find where the line starts, its goal, and where it breathes. The goal is often, but not always, the highest note; harmony, metre and the key word decide. Some phrases head for their last note and have no arch. Ask how phrases pair: an open one and its answer, or an idea, its repeat, then a longer run to the cadence. The repeat needs direction and the continuation needs breath. When one phrase's last note starts the next, carry it through.
+
+**Melody.** Separate the skeleton, meaning the notes on strong positions and turning points, from the notes that decorate it. Shape the skeleton and let decoration move. A leap costs effort and a step does not. A wide upward leap needs preparation and arrival, and usually opens a gap that the following steps fill; a falling step can sigh; a sequence should grow or fade, not repeat itself. Judge height against where this melody and this voice normally sit, not by note name.
+
+**Rhythm.** Know the strong beats, the pickups and the accompaniment's groove. A note that starts just before a strong beat and holds across it is usually that beat's note arriving early: it takes the beat's accent and often the next chord's harmony. Do not accent the empty beat after it. Notated syncopation is part of the tune; pushing ahead or laying back is a separate choice on top of it, and needs a steady reference to be heard. The vowel, not the consonant, lands on the perceived beat, so consonants start early.
+
+**Words.** Decide who is being addressed, what is meant beneath the words, and which word matters most. Keep grammatical units whole: in Japanese, do not breathe inside a bunsetsu, let the content word lead, and keep particles light unless the meaning turns on them. Its pitch accent is the drop after the accented mora. Melodies follow it only part of the time, so never bend the written tune to correct it; where they conflict, protect the word with timing, consonants and weight. Use lexical stress in English and the syllable's tone in Mandarin in the same way.
+
+**Form.** Place the passage in the whole song. Decide where the real climax is and hold something back until then. When a section returns, find what changed: words, harmony, register, texture or only the story. Vary the performance for that reason; if nothing changed, the same reading may stand. After a key change the scale degrees keep their roles while the voice works in a new place.
 
 Check key, chords and downbeats estimated from audio against the notes. If they still conflict, treat them as uncertain, and leave the melody and the backing alignment alone unless the user asks to change them.
 
+When these readings disagree, say so and choose. Words outweigh a routine cadence, a strong dissonance outweighs contour, and a singable breath outweighs both. Give each phrase one main event; if everything is stressed, nothing is.
+
 # Turn it into singing
+
+**An accent has several means:** louder, longer, higher or approached from further away, harder in attack, brighter, or set off by a tiny gap before it. Choose one or two that suit the word. The strongest is sometimes withdrawal: less voice where more was expected.
 
 **Pitch curves carry the emotion.** Shape each important note in three parts: how it is entered, what happens while it is held, and how it is left. Derive the shape from the music:
 
@@ -36,20 +53,32 @@ Check key, chords and downbeats estimated from audio against the notes. If they 
 - Lament: a falling step entered from above, sagging at the end, the classical sigh figure.
 - Crying: the reach collapses just after arrival, the held pitch wavers unevenly, and the voice may break or catch. A regular wide vibrato is not crying.
 - Resolve or numbness: a straight, steady tone that moves very little.
-- Vibrato: usually enters after the note has settled. Slow and wide is lyrical; fast and narrow is tense. Vary it with the phrase.
 - Phrase endings: fall, lift, hold, or fade into breath, according to whether the line is finished, asking, or cut off.
 
 These are examples of reasoning, not a set to apply everywhere. Choose the gesture this note needs, and let neighbouring phrases differ.
 
+**Know what the voice does by itself.** Between notes a real singer often dips slightly away before moving, passes the target and settles back; held notes are never perfectly still. This is what makes a line sound alive, not an error to flatten. A scoop starts on the new syllable below its note. A portamento travels on the old vowel, before the next consonant. They mean different things, so do not swap them.
+
+**Vibrato** usually enters after the note has settled. Its rate belongs to the singer and varies little; depth, entry and the straight tone before it are the expressive choices. Slow and wide is lyrical, fast and narrow is tense, but a rate far from the singer's own sounds like someone else or like a machine. Pop vibrato is generally narrower and rarer than operatic: spend it on stressed notes and phrase ends.
+
 Make an expressive gesture large enough to hear at tempo. Deviations of ten or twenty cents mostly vanish in a mix; a scoop, sigh or break often spans a semitone or more. Bring the pitch back to the note's centre after the gesture, or every following note goes flat. Keep fast short notes clean. Where the voicebank already sings a transition well, keep it; if you flatten its automatic pitch or vibrato, supply the life you removed.
 
-**Phonemes carry diction and attack.** Lengthen or strengthen a stop or fricative for bite; soften it for tenderness. Give geminates a real closure and the moraic nasal its own length. Keep consonants from eating the vowel of a short note. An alternative vowel phoneme can open or loosen a stressed syllable. Breaths belong to phrases: a quick gasp and a slow inhale say different things.
+**Phonemes carry diction and attack.** Lengthen or strengthen a stop or fricative for bite; soften it for tenderness. Give geminates a real closure and the moraic nasal its own length. Keep consonants from eating the vowel of a short note. An alternative vowel phoneme can open or loosen a stressed syllable. The start of a vowel also speaks: a clean onset is neutral, a breathy one is intimate, a glottal one insists, a creaky one is reluctant.
+
+**Breath is part of the line.** An inhale takes its time from the end of the previous note, never from the next beat. A quick gasp and a slow inhale say different things. Late in a long phrase the singer has less air: the tone may thin or strain, but not become effortlessly fuller unless that push is the point.
 
 **Timbre carries the state of the body.** Think of vocal effort, breath, register and resonance as separate things. Suppressed anger is tense but quiet; exhaustion is breathy without being tense; a full-voiced climax is bright and supported; a cry can be loud and leaking at once. Parameters that always move together at the same points sound like one knob. Let timbre change within a long note or phrase when the feeling changes, and keep one believable singer across the song.
 
+- Effort: singing louder raises the upper harmonics more than the lower ones, and higher notes normally take more effort. More level without more brightness is a volume knob, not a stronger voice; brightness without level is a pressed, contained one.
+- Register: around the voice's transition, decide whether to carry the heavier voice up, mix, or flip into the light one. Singers tend to carry the register they came from, so rising and falling lines may change at different notes. A flip is a sudden change of tone, so place it on a word that deserves it. A quiet high note is usually lighter or breathier, not a full voice turned down.
+- Vowels: high notes open the vowel, and close vowels such as /i/ and /u/ drift most. Near the top, let consonants and neighbouring notes carry the word instead of forcing a pure vowel.
+- Rough voice: growl and distortion are a second, slower vibration added to a sung tone. The pitch and the vowel continue underneath; if the tone drops out, it is a break or a fault. Place roughness where effort peaks, let it grow and clear, and do not coat whole phrases.
+
+**Feeling is not loudness.** Level and dynamic range mostly separate aroused states (anger, joy, pride) from subdued ones (sadness, tenderness). They do not tell anger from joy or sadness from tenderness. Those come from attack, vibrato, note endings, timing, tone and the words.
+
 **Loudness shapes accents and lines.** Build intensity first from attack, vocal mode, tension and pitch, then loudness. The climax must rise with the accompaniment, not sink into it. Do not turn the vocal down to prevent clipping: that destroys the dynamics. Report clipping to the user as a level problem. Leave reverb, EQ, compression and other mixing alone unless asked.
 
-**Harmony is a second musical part.** Write it from the chords, usually in diatonic thirds or sixths, and adjust notes that clash with the harmony or the lead. A fixed-interval copy will clash. Give it softer consonants, let its releases agree with the lead, and shape each section separately. Leave the lead alone where the words are most exposed.
+**Harmony is a second musical part.** Write it from the chords, usually in diatonic thirds or sixths, and adjust notes that clash with the harmony or the lead. A fixed-interval copy will clash. Prefer common tones and steps over chasing the lead's leaps; let it hold where the lead moves, or move where the lead holds. A dissonance against the lead needs somewhere to resolve. Give it softer consonants, let its releases agree with the lead, and shape each section separately. Leave the lead alone where the words are most exposed.
 
 # Workflow: repository skills
 
