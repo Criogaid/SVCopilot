@@ -26,11 +26,12 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
         first = round(start * rate)
         stream.seek(first)
         audio = stream.read(-1 if end is None else round(end * rate) - first, always_2d=True)
-    signal = torch.tensor(audio.mean(axis=1), dtype=torch.float32)[None]
+    signal = torch.tensor(audio.mean(axis=1))[None]
     signal = torchaudio.functional.resample(signal, rate, RATE)
     decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi
-    # 与 torchcrepe.predict 相同的步骤，只把网络计算换成带缓存的版本。
-    batches = [torchcrepe.postprocess(crepe_cache.infer(frames).T[None], 100, 1400, decoder, return_periodicity=True)
+    # 与 torchcrepe.predict 相同的步骤，只把网络计算换成带缓存的版本。先用双精度重采样和归一化，
+    # 否则同一段声音的末位会随读取区间变化，缓存认不出来。
+    batches = [torchcrepe.postprocess(crepe_cache.infer(frames.float()).T[None], 100, 1400, decoder, return_periodicity=True)
                for frames in torchcrepe.preprocess(signal, RATE, HOP, 512, "cpu")]
     pitch, periodicity = (torch.cat(part, 1) for part in zip(*batches, strict=True))
     periodicity = torchcrepe.filter.median(periodicity, 3)[0].numpy()
