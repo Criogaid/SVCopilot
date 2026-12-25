@@ -95,9 +95,10 @@ def band_shares(samples: np.ndarray) -> dict[str, float]:
 
 
 def core(syllable: Syllable) -> int:
-    """音节里承载音高的音素下标：第一个元音或拨音，没有时取最长的音素。"""
-    for i, (symbol, _, _) in enumerate(syllable.phones):
-        if symbol.startswith(VOWELS):
+    """音节里承载音高的音素下标：第一个元音或拨音，没有时取最长的音素。元音前的 y（やゆよ、you）是半元音，不算。"""
+    symbols = [p[0] for p in syllable.phones]
+    for i, symbol in enumerate(symbols):
+        if symbol.startswith(VOWELS) and not (symbol == "y" and "".join(symbols[i + 1:i + 2]).startswith(VOWELS)):
             return i
     return max(range(len(syllable.phones)), key=lambda i: syllable.phones[i][2] - syllable.phones[i][1])
 
