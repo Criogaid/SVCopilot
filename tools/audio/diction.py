@@ -39,43 +39,61 @@ def recognizer() -> tuple[Recognizer, list[str], np.ndarray]:
     return model, names, merge
 
 
-def likelihood(odds: np.ndarray, rows: np.ndarray) -> np.ndarray:
-    """CTC 前向算法。rows 每行是一条等长的音素序列，返回各行的对数概率。"""
-    count, length = rows.shape
-    labels = np.zeros((count, 2 * length + 1), dtype=int)
-    labels[:, 1::2] = rows
-    skip = np.zeros(labels.shape)
-    skip[:, 2:] = (labels[:, 2:] != 0) & (labels[:, 2:] != labels[:, :-2])
-    state = np.zeros(labels.shape)
-    state[:, :2] = odds[0][labels[:, :2]]
-    total = np.zeros(count)
-    for frame in odds[1:]:
-        moved = state.copy()
-        moved[:, 1:] += state[:, :-1]
-        moved[:, 2:] += state[:, :-2] * skip[:, 2:]
-        state = moved * frame[labels]
-        scale = np.maximum(state.sum(axis=1, keepdims=True), 1e-300)
-        state /= scale
-        total += np.log(scale[:, 0])
-    return total + np.log(np.maximum(state[:, -2:].sum(axis=1), 1e-300))
+def forward(odds: np.ndarray, labels: np.ndarray) -> np.ndarray:
+    """CTC 前向算法。odds 是对数概率，labels 是空白与音素相间的序列；返回每帧停在各状态的对数概率。"""
+    skip = np.full(len(labels), -np.inf)
+    skip[2:][(labels[2:] != 0) & (labels[2:] != labels[:-2])] = 0
+    result = np.full((len(odds), len(labels)), -np.inf)
+    result[0, :2] = odds[0, labels[:2]]
+    for i in range(1, len(odds)):
+        moved = result[i - 1].copy()
+        moved[1:] = np.logaddexp(moved[1:], result[i - 1, :-1])
+        moved[2:] = np.logaddexp(moved[2:], result[i - 1, :-2] + skip[2:])
+        result[i] = moved + odds[i, labels]
+    return result
 
 
 def judge(odds: np.ndarray, wanted: list[int], symbols: int) -> list[tuple[float, int]]:
     """各音素换成其他音素或去掉时，原序列所占的对数概率，以及最像的替代（0 为没有这个音）。
 
     做法取自 Cao 等的 GOP-SF（arXiv 2507.16838）：不切分音频，整句的概率对所有可能的切分求和。
+    只换一个音素时，它前面和后面的部分不变，因此各算一遍前向和后向，再接上换掉的那个音素。
     """
-    base = np.array(wanted)
-    rows = np.repeat(base[None], len(base) * symbols, axis=0)
-    places, others = np.divmod(np.arange(len(rows)), symbols)
-    rows[np.arange(len(rows)), places] = others + 1
-    scores = np.empty((len(base), symbols + 1))
-    scores[:, 1:] = likelihood(odds, rows).reshape(len(base), symbols)
-    scores[:, 0] = (likelihood(odds, np.array([np.delete(base, i) for i in range(len(base))])) if len(base) > 1
-                    else np.log(np.maximum(odds[:, 0], 1e-300)).sum())
+    with np.errstate(divide="ignore"):
+        odds = np.log(odds)
+    count, base = len(wanted), np.array(wanted)
+    labels = np.zeros(2 * count + 1, dtype=int)
+    labels[1::2] = base
+    before = forward(odds, labels)
+    after = forward(odds[::-1], labels[::-1])[::-1, ::-1]
+    # 第 i 个音素前后的空白是状态 2i 与 2i + 2，相邻音素是 2i - 1 与 2i + 3；首尾缺的音素补 -inf。
+    edge = np.full((len(odds), 1), -np.inf)
+    blank_in, blank_out = before[:, :-1:2], after[:, 2::2]
+    phone_in, phone_out = np.hstack((edge, before[:, 1:-2:2])), np.hstack((after[:, 3::2], edge))
+
+    others = np.arange(1, symbols + 1)
+    left, right = np.zeros((2, count, symbols))  # 与相邻音素相同时，中间必须有空白
+    left[1:][base[:-1, None] == others] = -np.inf
+    right[:-1][base[1:, None] == others] = -np.inf
+    held = np.full((count, symbols), -np.inf)
+    held[0] = odds[0, others]
+    total = np.full((count, symbols), -np.inf)
+    for i in range(1, len(odds)):
+        leave = np.logaddexp(blank_out[i][:, None], phone_out[i][:, None] + right)
+        total = np.logaddexp(total, held + leave)
+        enter = np.logaddexp(blank_in[i - 1][:, None], phone_in[i - 1][:, None] + left)
+        held = np.logaddexp(held, enter) + odds[i, others]
+    total[-1] = np.logaddexp(total[-1], held[-1])
+
+    apart = np.zeros(count)
+    apart[1:-1][base[:-2] == base[2:]] = -np.inf
+    gone = np.logaddexp.reduce(np.logaddexp(blank_in[:-1], phone_in[:-1] + apart) + phone_out[1:], axis=0)
+    gone[0] = np.logaddexp(gone[0], phone_out[0, 0])
+    gone[-1] = np.logaddexp(blank_in[-1, -1], phone_in[-1, -1])
+
     result = []
-    for own, row in zip(wanted, scores):
-        share = float(row[own] - np.logaddexp.reduce(row))
+    for own, row in zip(wanted, np.column_stack((gone, total))):
+        share = float(row[own] - np.logaddexp.reduce(row)) if row[own] > -np.inf else -math.inf  # 帧数不够放下整句
         row[own] = -np.inf
         result.append((share, int(row.argmax())))
     return result
