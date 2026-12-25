@@ -40,6 +40,8 @@ def capture_window(user: "ct.WinDLL", hwnd: wt.HWND, pid: int) -> bytes:
             raise ct.WinError(ct.get_last_error())
         try:
             # PW_RENDERFULLCONTENT 只请求这个窗口绘制，不激活窗口，也不读取桌面。
+            # 它读取合成后的画面，先等合成器出完一帧，否则刚画的内容可能缺失。
+            ct.OleDLL("dwmapi").DwmFlush()
             if not user.PrintWindow(hwnd, target, 2):
                 raise RuntimeError("目标窗口未能绘制")
         finally:
