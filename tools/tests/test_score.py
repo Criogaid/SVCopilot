@@ -5,6 +5,7 @@ import subprocess
 import sys
 import unittest
 from fractions import Fraction
+from functools import cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,17 +15,17 @@ Q = 480  # Blicks per quarter in these fixtures. One quarter lasts half a second
 COMMON = {"position": 0, "positionBlick": 0, "numerator": 4, "denominator": 4}
 
 
-def note(start, pitch=60, length=1, lyric="あ", *, detune=0):
+def note(start: float, pitch: int = 60, length: float = 1, lyric: str = "あ", *, detune: float = 0):
     return {
         "onset": round(start * Q), "duration": round(length * Q), "pitch": pitch, "detune": detune,
         "startSeconds": start / 2, "endSeconds": (start + length) / 2, "type": "sing", "lyrics": lyric,
     }
 
 
-def capture(*notes):
+def capture(*notes, extra_groups: tuple[dict[str, object], ...] = ()):
     return {
         "quarter": Q, "meter": [COMMON], "tempo": [{"position": 0, "positionSeconds": 0, "bpm": 120}],
-        "groups": [{"track": "主唱", "muted": False, "notes": notes}],
+        "groups": [{"track": "主唱", "muted": False, "notes": notes}, *extra_groups],
     }
 
 
@@ -75,7 +76,7 @@ class MeterTests(unittest.TestCase):
                 self.assertEqual(meter.level(unit // 2), 0)
                 self.assertEqual(meter.place(top * unit)[:2], (2, 1))
                 with self.assertRaises(ValueError):
-                    meter.blick(1, top + 1)
+                    meter.blick(1, Fraction(top + 1))
 
     def test_round_trip_across_change_from_common_time_to_six_eight(self):
         change = {"position": 2, "positionBlick": 8 * Q, "numerator": 6, "denominator": 8}
@@ -84,7 +85,7 @@ class MeterTests(unittest.TestCase):
                               (11 * Q, 4, 1)]:
             with self.subTest(at=at):
                 self.assertEqual(meter.place(at)[:2], (bar, beat))
-                self.assertEqual(meter.blick(bar, beat), at)
+                self.assertEqual(meter.blick(bar, Fraction(beat)), at)
 
     def test_align_moves_the_nearest_bar_line_in_either_direction(self):
         for at, bar in [(Q // 2, 1), (4 * Q - Q // 2, 2)]:
@@ -92,7 +93,7 @@ class MeterTests(unittest.TestCase):
                 meter = score.Meter([COMMON], Q)
                 meter.align(at)
                 self.assertEqual(meter.place(at)[:2], (bar, 1))
-                self.assertEqual(meter.blick(bar + 1, 1), at + 4 * Q)
+                self.assertEqual(meter.blick(bar + 1, Fraction(1)), at + 4 * Q)
 
 
 class AnnotationTests(unittest.TestCase):
@@ -141,11 +142,10 @@ class AnnotationTests(unittest.TestCase):
 
 class ScoreTests(unittest.TestCase):
     def test_load_filters_tracks_and_muted_groups_and_applies_detune_in_cents(self):
-        doc = capture(note(1, 64, detune=-80), note(0, 60, detune=75))
-        doc["groups"].extend([
+        doc = capture(note(1, 64, detune=-80), note(0, 60, detune=75), extra_groups=(
             {"track": "主唱", "muted": True, "notes": [note(2)]},
             {"track": "和声", "muted": False, "notes": [note(0)]},
-        ])
+        ))
         parts = score.load(doc, ["主唱"])
         self.assertEqual(list(parts), ["主唱"])
         self.assertEqual([n.pitch for n in parts["主唱"]], [61, 63])
@@ -172,14 +172,121 @@ class ScoreTests(unittest.TestCase):
         ])
 
 
+def melody(*starts: float, pitches: tuple[int, ...] = (60, 62, 64, 67)):
+    return line(*(note(at, pitch, 0.5) for at, pitch in zip(starts, pitches, strict=True)))
+
+
+class RhythmTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.meter = score.Meter([COMMON], Q)
+        cls.first = melody(0, 1, 2, 3)
+
+    def test_transposed_repeat_starts_one_sixteenth_late(self):
+        repeat = melody(4.25, 5, 6, 7, pitches=(65, 67, 69, 72))
+        self.assertEqual(score.rhythm([self.first, repeat], 1, self.meter), {
+            "phrase": 1, "samePitches": 1, "different": [{"notes": [1, 1], "start": 2.125, "beats": 0.25}],
+        })
+
+    def test_early_downbeat_wraps_and_consecutive_late_notes_merge(self):
+        repeat = melody(3.75, 5.25, 6.25, 7.29)
+        self.assertEqual(score.spans(self.first, repeat, self.meter), [
+            {"notes": [1, 1], "start": 1.875, "beats": -0.25},
+            {"notes": [2, 4], "start": 2.625, "beats": 0.25},
+        ])
+
+    def test_two_beat_shift_leaves_only_the_extra_sixteenth(self):
+        self.assertEqual(score.spans(self.first, melody(6, 7, 8, 9), self.meter), [])
+        self.assertEqual(score.spans(self.first, melody(6.1, 7, 8.25, 9), self.meter), [
+            {"notes": [3, 3], "start": 4.125, "beats": 0.25},
+        ])
+
+    def test_eighty_percent_match_numbers_the_late_note_after_an_insertion(self):
+        repeat = line(note(4, 60), note(5, 62, 0.5), note(5.5, 63, 0.5),
+                      note(6.25, 64, 0.5), note(6.75, 65, 0.25), note(7, 67))
+        self.assertEqual(score.rhythm([self.first, repeat], 1, self.meter), {
+            "phrase": 1, "samePitches": 0.8, "different": [{"notes": [4, 4], "start": 3.125, "beats": 0.25}],
+        })
+
+    def test_short_phrases_different_melodies_and_different_bar_lengths_do_not_match(self):
+        repeat = melody(4, 5, 6, 7)
+        self.assertIsNone(score.rhythm([self.first[:3], repeat], 1, self.meter))
+        self.assertIsNone(score.rhythm([self.first, repeat[:3]], 1, self.meter))
+        changed = melody(4, 5, 6, 7, pitches=(60, 62, 64, 65))
+        self.assertIsNone(score.rhythm([self.first, changed], 1, self.meter))
+        triple = {**COMMON, "position": 1, "positionBlick": 4 * Q, "numerator": 3}
+        self.assertIsNone(score.rhythm([self.first, repeat], 1, score.Meter([COMMON, triple], Q)))
+
+    def test_identical_rhythm_wins_before_recency(self):
+        lines = [self.first, melody(4.25, 5, 6, 7), melody(8, 9, 10, 11), melody(12, 13, 14, 15)]
+        self.assertEqual(score.rhythm(lines, 2, self.meter), {"phrase": 1, "samePitches": 1, "different": []})
+        self.assertEqual(score.rhythm(lines, 3, self.meter), {"phrase": 3, "samePitches": 1, "different": []})
+
+
+def onsets(*positions: float, beats: int = 8, offset: float = 0):
+    return [round((beat + offset + p) * Q) for beat in range(1, beats + 1) for p in positions]
+
+
+def fixed(place: float, count: int):
+    return {"place": place, "middleHalf": [place, place], "count": count}
+
+
+class OffbeatTests(unittest.TestCase):
+    meter = score.Meter([COMMON], Q)
+
+    def test_straight_and_swung_sixteenths_keep_eighths_straight(self):
+        # 62% of an eighth rounds to 149 of the fixture's 240 blicks.
+        for place, expected in [(0.5, 0.5), (0.62, 0.621), (2 / 3, 0.667), (0.75, 0.75)]:
+            with self.subTest(place=place):
+                hits = onsets(0, place / 2, 0.5, 0.5 + place / 2)
+                self.assertEqual(score.offbeats(hits, self.meter), {
+                    "eighth": fixed(0.5, 8), "sixteenth": fixed(expected, 16),
+                })
+
+    def test_swung_eighths_and_triplets_do_not_imply_sixteenth_swing(self):
+        for positions, place in [((0, 0.25, 0.625), 0.625), ((0, 1 / 3, 2 / 3), 0.667)]:
+            with self.subTest(positions=positions):
+                found = score.offbeats(onsets(*positions), self.meter)
+                self.assertEqual(found, {"eighth": fixed(place, 8), "sixteenth": None})
+
+    def test_common_offset_is_removed_in_either_direction(self):
+        for offset in (-0.03, 0.03):
+            with self.subTest(offset=offset):
+                hits = onsets(0, 1 / 3, 0.5, 5 / 6, offset=offset)
+                found = score.offbeats(hits, self.meter)
+                self.assertEqual(found, {"eighth": fixed(0.5, 8), "sixteenth": fixed(0.667, 16)})
+
+    def test_weights_distinguish_a_late_beat_from_the_nearer_weak_sixteenth(self):
+        hits = onsets(0, 0.375, 0.5, 0.875, offset=0.09)
+        found = score.offbeats(hits, self.meter, weights=[1, 0.1, 0.5, 0.1] * 8)
+        self.assertEqual(found, {"eighth": fixed(0.5, 8), "sixteenth": fixed(0.75, 16)})
+
+    def test_mixed_offbeats_keep_the_middle_half_without_a_fixed_place(self):
+        for kind, hits in [("eighth", onsets(0, 0.5, 0.7)), ("sixteenth", onsets(0, 0.25, 0.5, 0.85))]:
+            with self.subTest(kind=kind):
+                self.assertEqual(score.offbeats(hits, self.meter)[kind], {
+                    "place": None, "middleHalf": [0.5, 0.7], "count": 16,
+                })
+
+    def test_each_subdivision_needs_eight_offbeats_in_quarter_note_meter(self):
+        empty = {"eighth": None, "sixteenth": None}
+        self.assertEqual(score.offbeats([], self.meter), empty)
+        self.assertEqual(score.offbeats(onsets(0, 0.25, 0.5, beats=7), self.meter), empty)
+        self.assertEqual(score.offbeats(onsets(0, 0.25, 0.5, beats=8), self.meter), {
+            "eighth": fixed(0.5, 8), "sixteenth": fixed(0.5, 8),
+        })
+        six_eight = score.Meter([{**COMMON, "numerator": 6, "denominator": 8}], Q)
+        self.assertEqual(score.offbeats(onsets(0, 0.125, 0.25, 0.375), six_eight), empty)
+
+
 class ChartTests(unittest.TestCase):
-    def setUp(self):
-        self.path = Path(self.enterContext(TemporaryDirectory())) / "和弦 さび.txt"
-        self.meter = score.Meter([COMMON], Q)
+    @cached_property
+    def path(self) -> Path:
+        return Path(self.enterContext(TemporaryDirectory())) / "和弦 さび.txt"
 
     def chart(self, text):
         self.path.write_text(text, encoding="utf-8")
-        return score.chart(self.path, self.meter)
+        return score.chart(self.path, score.Meter([COMMON], Q))
 
     def test_unordered_changes_comments_sharps_and_default_first_beat(self):
         chords, keys = self.chart("# 前奏\n2:2.5 E7/G# # 转位\n1 key F#m # 调\n1 F#m\n")
@@ -200,10 +307,15 @@ class ChartTests(unittest.TestCase):
 
 
 class ScoreCliTests(unittest.TestCase):
+    @cached_property
+    def groups(self) -> Path:
+        return Path(self.enterContext(TemporaryDirectory())) / "主唱 あ.groups.json"
+
+    @property
+    def chart(self) -> Path:
+        return self.groups.with_name("和弦 サビ.txt")
+
     def setUp(self):
-        root = Path(self.enterContext(TemporaryDirectory()))
-        self.groups = root / "主唱 あ.groups.json"
-        self.chart = root / "和弦 サビ.txt"
         self.chart.write_text("1 key C\n1 C\n2:3 D\n", encoding="utf-8")
 
     def run_cli(self, *args):
@@ -246,6 +358,42 @@ class ScoreCliTests(unittest.TestCase):
         for fact in ("主唱", "夏の海に", "移调 +2", "F#4", "和弦音"):
             self.assertIn(fact, text.stdout)
         self.assertNotIn("春の空に", text.stdout)
+
+    def write_repeated_phrase(self, offset: float = 0):
+        # Eight straight eighth offbeats across both phrases, with mixed sixteenths at 50% and 70%.
+        first = (0, 0.5, 0.75, 1, 1.5, 1.75, 2, 2.25, 2.5, 2.85, 3, 3.5, 3.85)
+        repeat = (0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, *first[8:])
+        self.write_notes(*(note(start + beat + offset, 60 + i, 0.125)
+                           for start, phrase in [(0, first), (8, repeat)] for i, beat in enumerate(phrase)))
+
+    def test_track_offbeats_and_phrase_differences_in_json_and_text(self):
+        self.write_repeated_phrase()
+        report = self.report()
+        self.assertEqual(report["offbeats"]["eighth"], fixed(0.5, 8))
+        self.assertEqual(report["offbeats"]["sixteenth"], {"place": None, "middleHalf": [0.5, 0.7], "count": 11})
+        first, second = report["phrases"]
+        self.assertNotIn("rhythm", first)
+        self.assertEqual(second["rhythm"]["different"], [
+            {"notes": [1, 1], "start": 4.125, "beats": 0.25},
+            {"notes": [5, 8], "start": 4.625, "beats": -0.25},
+        ])
+        text = self.run_cli()
+        self.assertEqual(text.returncode, 0, text.stderr)
+        self.assertIn("八分反拍落在两个正拍之间的 50% 处", text.stdout)
+        self.assertIn("十六分反拍没有固定位置", text.stdout)
+        self.assertIn("与句 1 同旋律但起音位置不同：#1 晚 0.25 拍，#5–#8 早 0.25 拍", text.stdout)
+
+    def test_offgrid_suppresses_offbeats_and_phrase_differences(self):
+        self.write_repeated_phrase(offset=0.1)
+        report = self.report()
+        self.assertFalse(report["gridAligned"])
+        self.assertIsNone(report.get("offbeats"))
+        for row in report["phrases"]:
+            self.assertNotIn("rhythm", row)
+        text = self.run_cli()
+        self.assertEqual(text.returncode, 0, text.stderr)
+        self.assertNotIn("反拍", text.stdout)
+        self.assertNotIn("起音位置不同", text.stdout)
 
     def test_offgrid_suppresses_accents_and_harmony_until_downbeat_is_given(self):
         self.write_notes(note(0.25), note(1.25, 62), note(2.25, 64))

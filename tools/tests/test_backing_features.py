@@ -40,6 +40,15 @@ def cli(*args: str | Path | float) -> str:
     return out.getvalue()
 
 
+def drum_hits():
+    t = np.arange(round(0.07 * RATE)) / RATE
+    noise = np.random.default_rng(42).standard_normal(len(t))
+    kick = 0.5 * np.sin(2 * np.pi * (110 * t - 400 * t**2)) * np.exp(-80 * t)
+    snare = np.exp(-60 * t) * sosfilt(butter(4, [300, 5000], "bandpass", fs=RATE, output="sos"), noise)
+    hat = np.exp(-140 * t) * sosfilt(butter(4, [6000, 10000], "bandpass", fs=RATE, output="sos"), noise)
+    return kick, snare, hat
+
+
 def calibration(shift: float = 0, cents: float = 0):
     """Sweep all roots independently, then test a loud C bass and finally just the pulses."""
     samples = np.zeros(round((START + BEATS * BEAT) * RATE))
@@ -67,11 +76,7 @@ def calibration(shift: float = 0, cents: float = 0):
         add(4 * bar, fade * (0.08 * upper + (0.32 if loud else 0.06) * bass))
 
     # Alternate low and mid probes, with an isolated high-band transient halfway between.
-    t = np.arange(round(0.07 * RATE)) / RATE
-    noise = np.random.default_rng(42).standard_normal(len(t))
-    kick = 0.5 * np.sin(2 * np.pi * (110 * t - 400 * t**2)) * np.exp(-80 * t)
-    snare = np.exp(-60 * t) * sosfilt(butter(4, [300, 5000], "bandpass", fs=RATE, output="sos"), noise)
-    hat = np.exp(-140 * t) * sosfilt(butter(4, [6000, 10000], "bandpass", fs=RATE, output="sos"), noise)
+    kick, snare, hat = drum_hits()
     for beat in range(BEATS):
         add(beat, kick if beat % 2 == 0 else snare)
         add(beat + 0.5, hat)
@@ -143,6 +148,24 @@ class BackingTests(unittest.TestCase):
         # Allow at most 1% misses and 1% false positives, with one detection per pulse.
         self.assertLessEqual(len(missed), 0.01 * 2 * BEATS, missed)
         self.assertLessEqual(len(remaining), 0.01 * 2 * BEATS, remaining)
+
+    def test_swung_sixteenths_follow_the_late_snare_and_ignore_quiet_straight_kicks(self):
+        kick, snare, hat = drum_hits()
+        beats, swing = 8, 0.75
+        # The whole pattern is late, so the weaker hat is closer to the grid than the snare.
+        hits = [(0, snare), (0.5, 0.1 * kick), (swing, hat)]
+        samples = np.zeros(round((START + (beats + 1) * BEAT) * RATE))
+        for eighth in range(2 * beats):
+            for position, burst in hits:
+                first = round((START + (0.09 + (eighth + position) / 2) * BEAT) * RATE)
+                samples[first:first + len(burst)] += burst
+        audio = self.shifted.with_name("摇摆.wav")
+        sf.write(audio, samples / 2, RATE, subtype="FLOAT")
+        grid = json.loads(cli(audio, "--bpm", BPM, "--downbeat", START))["grid"]
+        sixteenths = grid["offbeats"]["sixteenth"]
+        self.assertIsNotNone(sixteenths, grid["offbeats"])
+        self.assertIsNotNone(sixteenths["place"], sixteenths)
+        self.assertAlmostEqual(sixteenths["place"], swing, delta=0.02)
 
     def test_tempo_candidates_include_the_true_rate(self):
         rates = [row["bpm"] for row in self.result["tempo"]]
