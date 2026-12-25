@@ -47,6 +47,32 @@
 
 单声道文件按左右相同的双声道计算。比较人声与伴奏时，分轨须来自同一次导出并带有混音设置。伴奏更响不等于人声被盖住，还要看频段。
 
+## backing_features：伴奏的和声与节奏
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.backing_features INST.wav --groups G.json --chords chords.txt --range 36 54 --plot backing.png -o backing.json
+```
+
+拍线取自分组表的速度图和拍号，小节线没对上歌曲时用 `--downbeat` 给出一个小节首的工程秒。没有分组表时用 `--bpm` 加 `--downbeat`（按 4/4 拍），都不给则按半秒分段。`--chords` 用[谱面分析的和弦表](score-analysis.md#和弦表)，拍中间换和弦处会切开统计。
+
+`--plot` 出一张 PNG：和声部分的常数 Q 谱、每拍的上方音级、每拍的低音音级，以及低、中、高三个频段的起音，竖线为拍，粗线为小节首。一次看 15 到 30 秒最清楚。
+
+| 字段 | 内容 |
+|---|---|
+| `tuningCents` | 相对 A4=440 Hz 的调音偏差 |
+| `tempo` | 起音自相关最强的几个速度。倍速、半速和三连音速度常一起出现，不作取舍 |
+| `grid.phaseShare` | 一拍分成 12 格，起音强度落在各格的比例，第 1 格是拍点 |
+| `grid.peakBeat`、`grid.segments[].offsetMs` | 起音最集中处在拍内的位置，以及每 16 拍相对拍线的偏移。偏移逐段变大或变小说明速度有出入，超过半拍会绕回 |
+| `harmony[].tones`、`bass` | C3 以上和 C3 以下的音级，最强为 100，弱于三成的不列。空表示该拍几乎没有和声 |
+| `harmony[].inChord` | 和弦表里的和弦音占上方音级强度的比例 |
+| `onsets[]` | 起音时间及低（30–150 Hz）、中（150–2500 Hz）、高（5–11 kHz）频段的强度 |
+
+- 它不猜和弦名，也不判断强拍。底鼓落在哪一拍只是线索，小节首以谱面或用户确认为准。
+- 音级按泛音模板拟合，低音的泛音会归还给低音，因此与低音同名的上方音常被漏掉，读和弦要连同 `bass` 一起看。底鼓会在低音区留下相邻几个半音的一片，不是贝斯音。
+- `inChord` 适合比较两份和弦表，或找出和弦表可疑的几拍，不是正确率。伴奏里的旋律和经过音也会拉低它。
+- `peakBeat` 只取最集中的一处，反拍重的伴奏会取到反拍，要与 `phaseShare` 和图一起看。
+- 含人声的混音会把人声音高算进 `tones`，先用 `reference_prep separate` 取伴奏。
+
 ## reference_prep：参考录音
 
 ```powershell

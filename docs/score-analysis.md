@@ -16,7 +16,7 @@ python -X utf8 -m tools.score r06.groups.json --track 主唱 --chords chords.txt
 
 ## 和弦表
 
-和弦来自谱面、和弦谱或用户。每行一个位置，省略拍时为第 1 拍，后一行出现前一直有效：
+和弦来自谱面、和弦谱或用户。每行一个位置，省略拍时为第 1 拍，后一行出现前一直有效。拿到和弦表后，可用 [backing_features](audio-analysis.md#backing_features伴奏的和声与节奏) 对照伴奏里实际响着的音级和低音：
 
 ```text
 1 key F#m      # 小调写 m，按自然小调判断调内外
