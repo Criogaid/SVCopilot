@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from functools import cached_property
 from importlib.util import find_spec
@@ -67,6 +68,34 @@ class ChordTests(AudioCase):
         self.assertEqual([(grid.seconds(at), c.name) for at, c in chords], [(0, "C"), (0.75, "G7"), (2, "Am")])
         comments = [line.split("# ", 1)[1] for line in text.splitlines() if not line.startswith("#")]
         self.assertEqual(comments, ["1.00", "0.85", "0.60，或为 F"])
+
+    def chart_lines(self, grid: backing.Grid, *changes: tuple[float, float, str]) -> list[str]:
+        rows: list[dict[str, object]] = [
+            {"seconds": [a, b], "chord": name, "agreement": 1} for a, b, name in changes]
+        return [" ".join(line.split()[:2]) for line in song.table(rows, grid).splitlines() if not line.startswith("#")]
+
+    def test_chart_rounds_relative_to_the_song_downbeat(self):
+        grid = backing.Grid(backing.steady(120), 0.1)
+        self.assertEqual(self.chart_lines(grid, (0.1, 0.6, "C"), (0.6, 1.1, "G")), ["1 C", "1:2 G"])
+
+    def test_chart_clips_sustained_chords_and_drops_those_ending_before_bar_one(self):
+        grid = backing.Grid(backing.steady(120), 0.6)
+        self.assertEqual(self.chart_lines(grid, (0, 2.1, "C"), (2.1, 2.6, "G")), ["1 C", "1:4 G"])
+        self.assertEqual(self.chart_lines(grid, (0, 0.5, "F"), (0.5, 0.6, "Dm"), (1.1, 1.6, "G")), ["1:2 G"])
+        # 同落在第 1 拍时，只比较小节线之后的时长。
+        self.assertEqual(self.chart_lines(grid, (0, 0.65, "C"), (0.65, 1.1, "G")), ["1 G"])
+
+    def test_chart_uses_the_local_half_beat_after_a_tempo_and_meter_change(self):
+        grid = backing.Grid({
+            "quarter": 480,
+            "tempo": [{"position": 0, "positionSeconds": 0, "bpm": 120},
+                      {"position": 1440, "positionSeconds": 1.5, "bpm": 60}],
+            "meter": [{"position": 0, "positionBlick": 0, "numerator": 3, "denominator": 4},
+                      {"position": 1, "positionBlick": 1440, "numerator": 6, "denominator": 8}],
+        }, None)
+        # 第 2 小节从 1.5 秒开始，八分音符一拍，2.25 秒是第 2 拍半。
+        lines = self.chart_lines(grid, (0, 1.5, "C"), (1.5, 2.25, "F"), (2.25, 4.5, "G"), (4.5, 5, "C"))
+        self.assertEqual(lines, ["1 C", "2 F", "2:2.5 G", "3 C"])
 
     @unittest.skipUnless(find_spec("librosa"), "Requires librosa")
     def test_chord_votes_use_overlapping_time_and_only_report_a_rival_above_twenty_percent(self):
@@ -144,6 +173,15 @@ class NoteTests(AudioCase):
         with patch.object(song, "transcribe", return_value=[]):
             self.reject(song, "notes", source, hint="没有转出音符")
 
+    def test_late_silence_cannot_leave_a_short_final_piece(self):
+        rate = 1000
+        mono = np.ones(29 * rate)
+        mono[26 * rate:27 * rate] = 0
+        (start, cut), (following, end) = song.pieces(mono, rate)
+        self.assertEqual((start, following, end), (0, cut, len(mono)))
+        self.assertGreaterEqual(cut - start, 12 * rate)
+        self.assertGreaterEqual(end - following, 12 * rate)
+
     def test_long_recording_is_cut_at_quiet_spots_without_gaps_or_lost_samples(self):
         rate = 1000
         mono = np.ones(66 * rate + 503)
@@ -201,6 +239,19 @@ class ComparisonTests(AudioCase):
         self.assertEqual(result["onlyInScore"], [])
         self.assertEqual(result["onlyInRecording"], [{"seconds": [2.7, 3], "recording": 67}])
 
+    def test_extra_voice_before_the_correct_pitch_cannot_take_its_match(self):
+        self.found.insert(2, {"seconds": [2, 2.3], "pitch": 68})
+        result = song.compare(self.found, self.wanted, 5)
+        self.assertEqual(result["matched"], len(self.wanted))
+        self.assertEqual(result["otherPitch"], [])
+        self.assertEqual(result["onlyInScore"], [])
+        self.assertEqual(result["onlyInRecording"], [{"seconds": [2.7, 3], "recording": 71}])
+
+    def test_compare_requires_notes_on_both_sides(self):
+        for empty, found, wanted in [("recording", [], self.wanted), ("score", self.found, [])]:
+            with self.subTest(empty=empty), self.assertRaises(ValueError):
+                _ = song.compare(found, wanted, 5)
+
     def test_no_nearby_onsets_reports_the_search_window(self):
         with self.assertRaisesRegex(ValueError, "--window"):
             song.compare(self.found, self.wanted, 0.2)
@@ -220,6 +271,19 @@ class CommandTests(AudioCase):
             with self.subTest(args=args):
                 self.reject(song, "chords", "原曲.wav", *args, hint=hint)
         self.assertFalse(chart.exists())
+
+    def test_compare_rejects_an_empty_recording_or_score(self):
+        notes, groups = self.root / "录音.json", self.root / "谱.json"
+        recorded = {"seconds": [0, 0.5], "pitch": 60}
+        scored = {"type": "sing", "lyrics": "啊", "onset": 0, "duration": 480, "pitch": 60,
+                  "detune": 0, "startSeconds": 0, "endSeconds": 0.5}
+        for empty in ("recording", "score"):
+            with self.subTest(empty=empty):
+                group = {"track": "主唱", "notes": [] if empty == "score" else [scored]}
+                recording = {"notes": [] if empty == "recording" else [recorded]}
+                _ = notes.write_text(json.dumps(recording), encoding="utf-8")
+                _ = groups.write_text(json.dumps({"groups": [group]}), encoding="utf-8")
+                self.reject(song, "compare", notes, groups, hint="没有音符")
 
     def test_existing_json_or_chart_blocks_all_outputs(self):
         existing = self.root / "保留.txt"

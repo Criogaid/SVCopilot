@@ -8,6 +8,7 @@ import math
 import subprocess
 import sys
 import unittest
+import warnings
 from contextlib import redirect_stderr
 from functools import cached_property
 from importlib.util import find_spec
@@ -318,6 +319,16 @@ class SeparationTests(AudioCase):
                             parts.append(samples)
                         np.testing.assert_allclose(parts[0] + parts[1], expected, atol=np.finfo(np.float32).eps, rtol=0)
                         self.assertAlmostEqual(np.std(parts[0]) / np.std(expected), 0.25, delta=0.002)
+
+    def test_split_pads_the_last_chunk_without_warnings_and_clips_the_range_at_eof(self):
+        source = self.wav("短人声.wav", harmonic()[:RATE])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            result = cli(ref, "split", source, self.root / "短分轨", "--range", 0.75, 2)
+        self.karaoke.return_value.assert_called_once()
+        self.assertEqual(result["origin"], 0.75)
+        for stem in self.stems["split"]:
+            self.assertEqual(sf.info(result["files"][stem]).frames, RATE // 4)
 
     def test_split_blends_overlapping_chunks_and_skips_the_silent_tail(self):
         import torch

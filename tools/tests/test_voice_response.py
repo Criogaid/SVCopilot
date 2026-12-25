@@ -114,6 +114,23 @@ class VoiceResponseTests(VocalCase):
         self.assertIsNone(response.predict(table, group, 66, "pitchCents"))
         self.assertIsNone(response.predict(table, setting("loudness", 3, "curve"), 66, "levelDb"))
 
+    def test_single_register_prediction_accepts_any_pitch_but_stays_within_measured_levels(self):
+        control = setting("voicing", 0.5, "curve")
+        sweep = measured([60], (control, [-4]))
+        table = {response.key(row): row for row in response.responses(sweep)}
+        for pitch in (48, 60, 72.5):
+            for value, expected in [(0.5, -4), (0.75, -2), (1, 0), (0.25, None)]:
+                with self.subTest(pitch=pitch, value=value):
+                    self.assertEqual(response.predict(table, {**control, "value": value}, pitch, "levelDb"), expected)
+
+    def test_multi_register_prediction_requires_the_metric_in_more_than_one_register(self):
+        control = setting("loudness", 3, "group")
+        sweep = measured([60, 72], (control, [2, None]))
+        table = {response.key(row): row for row in response.responses(sweep)}
+        for pitch in (60, 66, 72):
+            with self.subTest(pitch=pitch):
+                self.assertIsNone(response.predict(table, control, pitch, "levelDb"))
+
     def test_check_uses_resolution_noise_or_prediction_and_score_is_json_safe(self):
         control = setting("loudness", 3, "group")
         places = [60, 66, 72]
