@@ -5,10 +5,11 @@ from __future__ import annotations
 import io
 import json
 import math
+import os
 import runpy
 import sys
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from importlib.util import find_spec
 from inspect import getfile
 from pathlib import Path
@@ -20,14 +21,29 @@ from unittest.mock import patch
 AUDIO = all(find_spec(name) for name in ("numpy", "scipy", "soundfile"))
 VOCAL = AUDIO and all(find_spec(name) for name in ("torch", "torchaudio", "torchcrepe"))
 if TYPE_CHECKING or AUDIO:
+    # NumPy 和 SciPy 各自的 OpenBLAS 会按线程预留内存，限制离线测试及其子进程的默认用量。
+    _ = os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
     import numpy as np
     import soundfile as sf
     from numpy.typing import NDArray
 
 if TYPE_CHECKING or VOCAL:
-    from tools.audio import crepe_cache, voice_features
+    from tools.audio import pitch_gesture, voice_features
 
 RATE = 48_000
+
+
+@contextmanager
+def phoneme_network(root: Path):
+    """保留真实的重采样、概率换算和 CTC 解码，只替换模型和词表。"""
+    from tools.audio import reference_prep
+
+    (root / "vocab.json").write_text('{"PAD": 0, "k": 1, "a": 2}', encoding="utf-8")
+    labels = [0] * 18 + [1, 1, 0, 2, 2, 2] + [0] * 25
+    with patch.object(reference_prep, "RECOGNIZER", root), patch("onnxruntime.InferenceSession") as session:
+        session.return_value.run.return_value = [4 * np.eye(3, dtype=np.float32)[labels][None]]
+        yield
 
 
 def harmonic(hz: float) -> NDArray[np.float64]:
@@ -91,14 +107,13 @@ class VocalCase(AudioCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.addClassCleanup(np.random.set_state, np.random.get_state())  # Voice seeds the global RNG.
-        # pitch_gesture can request a second decode independently of the Voice stub.
-        _ = cls.enterClassContext(patch.object(crepe_cache, "CACHE", cls.root / "crepe.sqlite"))
         cls.pitches = {}
 
-        def track(path: Path, start: float, end: float):
+        def track(path: Path, start: float, end: float, *, leaps: bool = False):
             return [[i / 100, cls.pitches[path], 1.0] for i in range(round(start * 100), round(end * 100))]
 
         _ = cls.enterClassContext(patch.object(voice_features, "crepe_pitch", track))
+        _ = cls.enterClassContext(patch.object(pitch_gesture, "crepe_pitch", track))
 
     @classmethod
     def pitched_wav(cls, name: str, samples: NDArray[np.float64], hz: float) -> Path:

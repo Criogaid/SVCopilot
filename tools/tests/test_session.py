@@ -127,6 +127,21 @@ class SessionTests(unittest.TestCase):
             call("sv_host_info", {}), call("sv_project_overview", {}),
         ])
 
+    def test_singer_calls_check_the_host_and_forward_the_language_override(self):
+        installed = [{"name": "歌手", "vocalModes": ["Soft"]}]
+        changed = {"trackIndex": 2}
+        self.api.call_tool.side_effect = [INFO, {"installed": installed}, INFO, changed, INFO, changed]
+        self.assertEqual(self.client.singers(), installed)
+        self.assertEqual(self.client.set_singer(2, "歌手"), changed)
+        self.assertEqual(self.client.set_singer(2, "歌手", "japanese"), changed)
+        self.assertEqual(self.api.call_tool.call_args_list, [
+            call("sv_host_info", {}), call("sv_list_singers", {}),
+            call("sv_host_info", {}),
+            call("sv_set_singer", {"trackIndex": 2, "singer": "歌手", "languageOverride": ""}),
+            call("sv_host_info", {}),
+            call("sv_set_singer", {"trackIndex": 2, "singer": "歌手", "languageOverride": "japanese"}),
+        ])
+
     def test_open_project_checks_groups_and_notes_by_track_name(self):
         source = self.root / "demo.svp"
         opened = {"path": str(source)}

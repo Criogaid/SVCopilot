@@ -1,0 +1,213 @@
+"""声库扫描的设置、谱面和导出流程。只用临时目录和假宿主。"""
+
+import io
+import json
+import sys
+import unittest
+from contextlib import redirect_stderr
+from functools import cached_property
+from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, call, patch
+
+from tools import voice_sweep as sweep
+from tools.tests.audio_fixtures import cli
+
+NAME = "歌手"
+MODES = ["Soft", "强声"]
+SINGER: dict[str, object] = {"name": NAME, "backendType": "AI", "version": "2", "vocalModes": MODES}
+TRACKS = ["sweep", "holdout"]
+
+
+class SettingsTests(unittest.TestCase):
+    def test_each_parameter_has_the_requested_steps_and_only_one_write_target(self):
+        fields = {"loudness": "paramLoudness", "tension": "paramTension", "breathiness": "paramBreathiness",
+                  "gender": "paramGender", "toneShift": "paramToneShift"}
+        for holdout, steps in ((False, sweep.SWEEP), (True, sweep.HOLDOUT)):
+            rows = sweep.settings([], holdout)
+            self.assertEqual({r["control"] for r in rows if r["control"]}, {*fields, "mouthOpening", "voicing"})
+            for control, values in steps.items():
+                with self.subTest(holdout=holdout, control=control):
+                    selected = [r for r in rows if r["control"] == control]
+                    groups = [(r["value"], r["voice"]) for r in selected if r["scope"] == "group"]
+                    curves = [(r["value"], r["curves"]) for r in selected if r["scope"] == "curve"]
+                    expected = [(v, {fields[control]: v}) for v in values] if control in fields else []
+                    self.assertCountEqual(groups, expected)
+                    levels = values
+                    if control in fields:
+                        levels = () if holdout else values[-1:]
+                    self.assertCountEqual(curves, [(v, {control: v}) for v in levels])
+                    self.assertEqual(len(selected), len(groups) + len(curves))
+                    for row in selected:
+                        self.assertEqual(sum(bool(row[k]) for k in ("voice", "modes", "curves")), 1)
+
+    def test_modes_scan_all_axes_together_and_separately(self):
+        axes = ("pitch", "timbre", "pronunciation")
+        for holdout in (False, True):
+            rows = sweep.settings(MODES, holdout)
+            for mode in MODES:
+                with self.subTest(holdout=holdout, mode=mode):
+                    selected = [r for r in rows if r["mode"] == mode]
+                    expected = [("group", 75, None)] if holdout else [
+                        ("group", 50, None), ("group", 100, None), ("curve", 100, None),
+                        *(("group", 100, axis) for axis in axes)]
+                    self.assertCountEqual([(r["scope"], r["value"], r["axis"]) for r in selected], expected)
+                    for row in selected:
+                        self.assertEqual(row["control"], "vocalMode")
+                        self.assertEqual(row["voice"], {})
+                        if row["scope"] == "curve":
+                            self.assertEqual(row["curves"], {f"vocalMode_{mode}": 100})
+                            self.assertEqual(row["modes"], {})
+                        else:
+                            values = {axis: row["value"] if row["axis"] in (axis, None) else 0 for axis in axes}
+                            self.assertEqual(row["modes"], {mode: values})
+                            self.assertEqual(row["curves"], {})
+
+    def test_unique_group_names_and_unmodified_baselines_across_each_track(self):
+        for holdout in (False, True):
+            rows = sweep.settings(MODES, holdout)
+            self.assertEqual(len({r["id"] for r in rows}), len(rows))
+            bases = [i for i, row in enumerate(rows) if row["control"] is None]
+            self.assertEqual(bases[0], 0)
+            self.assertGreaterEqual(len(bases), 4)
+            self.assertGreater(bases[-1], len(rows) // 2)
+            for i in bases:
+                self.assertFalse(any(rows[i][key] for key in ("voice", "modes", "curves")))
+                self.assertIsNotNone(rows[i + 1]["control"])
+
+    def test_phrase_repeats_the_contour_with_a_long_final_note_and_a_rest(self):
+        notes = sweep.phrase(["そ", "ら"], [57, 66], [0, 2])
+        self.assertEqual([(n["lyrics"], n["pitch"], n["onset"], n["duration"], n["register"]) for n in notes],
+                         [("そ", 57, 0, 1, 57), ("ら", 59, 1, 2, 57), ("そ", 66, 4, 1, 66), ("ら", 68, 5, 2, 66)])
+
+    def test_holdout_uses_adjacent_midpoints_or_the_only_register(self):
+        for registers, expected in [((57, 66, 75), [62, 70]), ((52, 58, 72, 76), [55, 65, 74]), ((63,), [63])]:
+            tracks = sweep.make_plan(SINGER, "japanese", registers)["tracks"]
+            assert isinstance(tracks, list)
+            scan, hold = tracks
+            for track, places, words in ((scan, registers, "かみすての"), (hold, expected, "そらにゆめを")):
+                self.assertEqual([n["register"] for n in track["phrase"]], [p for p in places for _ in words])
+                self.assertEqual("".join(n["lyrics"] for n in track["phrase"]), words * len(places))
+                self.assertEqual(track["length"], (len(words) + 2) * len(places))
+            self.assertEqual([n["pitch"] - n["register"] for n in hold["phrase"][:6]], [0, 2, 4, 2, 0, -1])
+
+
+class SweepTests(unittest.TestCase):
+    inherit_modes = False
+
+    @cached_property
+    def folder(self) -> Path:
+        return Path(self.enterContext(TemporaryDirectory())).resolve() / "扫描"
+
+    @property
+    def pid(self) -> Path:
+        return self.folder.parent / "host.pid"
+
+    @cached_property
+    def factory(self) -> Mock:
+        return self.enterContext(patch.object(sweep, "Session", autospec=True))
+
+    @property
+    def session(self) -> Mock:
+        return self.factory.return_value
+
+    def setUp(self):
+        self.session.check_host.return_value = {"project": {"fileName": "", "modified": False}, "productVersion": "2.3.1.0"}
+        self.session.singers.return_value = [SINGER, {"name": "备选"}]
+        self.session.render.return_value = {t: self.folder / f"干声 {t}.wav" for t in TRACKS}
+        self.session.lua.side_effect = self.lua
+
+    def lua(self, script, args):
+        self.assertEqual(script, sweep.SCRIPT)
+        self.session.check_host.assert_called_once_with()
+        if "names" in args:
+            self.assertEqual(args["names"], TRACKS)
+            return len(TRACKS)
+        groups = [{"track": t["name"], "name": r["id"], "vocalModeInherited": self.inherit_modes or not r["modes"]}
+                  for t in args["tracks"] for r in t["settings"]]
+        capture = self.folder / "take.groups.json"
+        capture.write_text(json.dumps({"groups": groups}), encoding="utf-8")
+        self.session.capture.return_value = (capture, self.folder / "take.phones.json")
+        return [[{"voice": {"observed": f"{t['name']} {i}"}} for i, _ in enumerate(t["settings"])]
+                for t in args["tracks"]]
+
+    def scan(self):
+        return sweep.run(self.pid, self.folder, NAME, "japanese", (60,))
+
+    def test_default_scan_saves_each_readback_and_dry_filename(self):
+        result = cli(sweep, self.pid, self.folder, NAME)
+        plan = json.loads((self.folder / "plan.json").read_text(encoding="utf-8"))
+        self.assertEqual(plan["schema"], "sv2-voice-sweep/v1")
+        self.assertEqual(plan["registers"], [57, 66, 75])
+        self.assertEqual(plan["host"], "2.3.1.0")
+        self.assertEqual(plan["singer"], {k: SINGER[k] for k in ("name", "version", "backendType")})
+        self.assertEqual(plan["audio"], {t: f"干声 {t}.wav" for t in TRACKS})
+        self.assertEqual([t["name"] for t in plan["tracks"]], TRACKS)
+        self.assertEqual(self.session.lua.call_args_list[0], call(sweep.SCRIPT, {"names": TRACKS}))
+        self.assertEqual(self.session.set_singer.call_args_list, [call(i, "歌手", "japanese") for i in (1, 2)])
+        self.session.save_as.assert_called_once_with(self.folder / "sweep.svp")
+        self.session.render.assert_called_once_with(self.folder, "take", tracks=TRACKS, mixdown=False,
+                                                    bit_depth=32, channels=1, sample_rate=48000)
+        for track in plan["tracks"]:
+            name = track["name"]
+            self.assertEqual(result["groups"][name], len(track["settings"]))
+            for i, row in enumerate(track["settings"]):
+                self.assertEqual(row["readback"], {"voice": {"observed": f"{name} {i}"}})
+
+    def test_existing_folder_is_refused_before_connecting(self):
+        self.folder.mkdir()
+        with self.assertRaises(FileExistsError):
+            self.scan()
+        self.factory.assert_not_called()
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_named_or_modified_projects_are_refused_before_editing(self):
+        for name, modified in [("原曲.svp", False), ("", True)]:
+            with self.subTest(name=name, modified=modified):
+                self.session.check_host.return_value["project"] = {"fileName": name, "modified": modified}
+                with self.assertRaisesRegex(RuntimeError, "空白工程"):
+                    sweep.run(self.pid, self.folder / str(modified), "歌手", "japanese", (60,))
+        self.session.lua.assert_not_called()
+        self.session.set_singer.assert_not_called()
+
+    def test_missing_singer_lists_available_names(self):
+        with self.assertRaisesRegex(ValueError, "未安装.*歌手.*备选"):
+            sweep.run(self.pid, self.folder, "未安装", "japanese", (60,))
+        self.session.lua.assert_not_called()
+
+    def test_inherited_group_mode_stops_before_rendering(self):
+        self.inherit_modes = True
+        with self.assertRaisesRegex(RuntimeError, "继承"):
+            self.scan()
+        self.session.render.assert_not_called()
+        self.assertFalse((self.folder / "plan.json").exists())
+
+    def test_registers_must_be_increasing_and_unique(self):
+        for registers in (["66", "57"], ["57", "57"]):
+            argv = ["voice_sweep", str(self.pid), str(self.folder), "歌手", "--registers", *registers]
+            errors = io.StringIO()
+            with self.subTest(registers=registers), patch.object(sys, "argv", argv), redirect_stderr(errors):
+                with self.assertRaises(SystemExit) as stop:
+                    sweep.main()
+                self.assertEqual(stop.exception.code, 2)
+                self.assertIn("--registers", errors.getvalue().splitlines()[-1])
+        self.factory.assert_not_called()
+
+
+@unittest.skipUnless(find_spec("lupa"), "Requires Lua from the repository's .venv")
+class LuaSweepTests(unittest.TestCase):
+    def test_real_wrapper_with_fake_project(self):
+        from lupa.lua54 import LuaRuntime
+
+        script = Path(__file__).with_suffix(".lua")
+        wrapper = script.parents[2] / "server/lua/eval_wrapper.lua"
+        plan = sweep.make_plan(SINGER, "japanese", (60,))
+        with TemporaryDirectory() as root:
+            lua = LuaRuntime(unpack_returned_tuples=True)
+            lua.execute(script.read_text(encoding="utf-8"), str(wrapper), sweep.SCRIPT.read_text(encoding="utf-8"),
+                        json.dumps(plan, ensure_ascii=False), str(Path(root) / "result"))
+
+
+if __name__ == "__main__":
+    unittest.main()

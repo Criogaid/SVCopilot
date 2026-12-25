@@ -28,8 +28,9 @@ def direct_pitch(signal: torch.Tensor, *, leaps: bool = False) -> list[list[floa
     """Reference path before frame caching, including torchcrepe's pitch dither."""
     np.random.seed(0)
     decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi
-    pitch, periodicity = torchcrepe.predict(signal, 16000, 160, 100, 1400, "full", decoder,
-                                           batch_size=512, device="cpu", return_periodicity=True)
+    with patch.object(torchcrepe.core, "infer", probabilities):
+        pitch, periodicity = torchcrepe.predict(signal, 16000, 160, 100, 1400, "full", decoder,
+                                               device="cpu", return_periodicity=True)
     confidence = torchcrepe.filter.median(periodicity, 3)[0].numpy()
     hz = torchcrepe.filter.mean(pitch, 3)[0].numpy()
     return [[i / 100, round(float(69 + 12 * np.log2(f / 440)), 3) if p > 0.35 else None, round(float(p), 2)]
@@ -40,6 +41,19 @@ def fake_infer(frames: torch.Tensor, model: str) -> torch.Tensor:
     if model != "full":
         raise AssertionError(model)
     return frames[:, :360].clone()
+
+
+def probabilities(frames: torch.Tensor, model: str, device: str = "cpu", embed: bool = False) -> torch.Tensor:
+    """同一假网络供一次性预测和缓存分批调用，逐帧给出不同的概率。"""
+    if device != "cpu" or embed:
+        raise AssertionError((device, embed))
+    return fake_infer(frames.float(), model).sigmoid()
+
+
+def resampled(samples: np.ndarray) -> torch.Tensor:
+    # 与 FLOAT WAV 落盘再读出的精度一致。
+    signal = torch.tensor(samples.astype("float32"), dtype=torch.float64)[None]
+    return torchaudio.functional.resample(signal, RATE, 16000)
 
 
 def hold_inference(cache: Path, entered: Event, release: Event) -> None:
@@ -72,16 +86,23 @@ class CrepeCacheTests(AudioCase):
         # torchcrepe stores the loaded model on infer itself. Replace only the cache's module reference.
         _ = self.enterContext(patch.object(crepe_cache, "torchcrepe", infer=self.network))
 
+    def inferred_frames(self, count: int) -> torch.Tensor:
+        batches = [call.args[0] for call in self.network.call_args_list]
+        self.assertEqual(sum(map(len, batches)), count)
+        for batch in batches:
+            self.assertLessEqual(len(batch), crepe_cache.BATCH)
+        return torch.cat(batches)
+
     def test_cold_and_hot_pitch_match_predict_and_share_frames_between_decoders(self):
         samples = np.random.default_rng(1).normal(0, 0.01, RATE)
         samples[:3 * RATE // 4] += harmonic(220)[:3 * RATE // 4]
         path = self.wav("歌.wav", samples)
-        signal = torchaudio.functional.resample(torch.tensor(samples, dtype=torch.float32)[None], RATE, 16000)
+        signal = resampled(samples)
         expected = direct_pitch(signal)
-        self.network.side_effect = torchcrepe.infer
+        self.network.side_effect = probabilities
         np.random.seed(0)
         self.assertEqual(crepe_pitch(path), expected)
-        self.network.assert_called_once()
+        _ = self.inferred_frames(len(expected))
 
         self.network.reset_mock()
         np.random.seed(0)
@@ -95,7 +116,7 @@ class CrepeCacheTests(AudioCase):
         samples = np.random.default_rng(2).standard_normal(6 * RATE)
         path = self.wav("原版.wav", samples)
         self.assertEqual(len(crepe_pitch(path, leaps=True)), 601)
-        self.assertEqual([len(call.args[0]) for call in self.network.call_args_list], [512, 89])
+        _ = self.inferred_frames(601)
         self.network.reset_mock()
         _ = crepe_pitch(path, leaps=True)
         self.network.assert_not_called()
@@ -103,11 +124,14 @@ class CrepeCacheTests(AudioCase):
         # A 1024-sample frame extends 32 ms either side of its center. Cropping pads four
         # centers per edge (0, 10, 20, 30 ms). A single edit touches seven (-30 to +30 ms).
         _ = crepe_pitch(path, 0.2, 1.2, leaps=True)
-        self.assertEqual(sum(len(call.args[0]) for call in self.network.call_args_list), 8)
+        crop = resampled(samples[RATE // 5:6 * RATE // 5])
+        frames, = torchcrepe.preprocess(crop, 16000, 160)
+        torch.testing.assert_close(self.inferred_frames(8), torch.cat((frames[:4], frames[-4:])).float())
         self.network.reset_mock()
         samples[3 * RATE] += 1
         _ = crepe_pitch(self.wav("修改.wav", samples), leaps=True)
-        self.assertEqual(sum(len(call.args[0]) for call in self.network.call_args_list), 7)
+        frames, = torchcrepe.preprocess(resampled(samples), 16000, 160)
+        torch.testing.assert_close(self.inferred_frames(7), frames[297:304].float())
 
     def test_slice_rounds_both_endpoints_to_the_requested_samples(self):
         samples = np.random.default_rng(3).standard_normal(5 * RATE)

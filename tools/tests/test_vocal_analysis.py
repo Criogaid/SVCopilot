@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
-from tools.tests.audio_fixtures import RATE, VOCAL, VocalCase, cli, harmonic, timing
+from tools.tests.audio_fixtures import RATE, VOCAL, VocalCase, cli, harmonic, phoneme_network, timing
 
 if TYPE_CHECKING or VOCAL:
     import numpy as np
@@ -195,9 +195,8 @@ class DictionAndCommandTests(VocalCase):
         return result["phrases"][0]["notes"][0]
 
     @unittest.skipUnless(find_spec("onnxruntime"), "Requires onnxruntime")
-    def test_local_recognizer_decodes_the_same_probabilities_and_times(self):
-        if not all((ref.RECOGNIZER / name).is_file() for name in ("model_q4.onnx", "vocab.json")):
-            self.skipTest("Local phoneme model or vocabulary unavailable")
+    def test_recognizer_decodes_the_same_probabilities_and_times(self):
+        self.enterContext(phoneme_network(self.root))
         model = ref.Recognizer()
         samples = np.column_stack((self.burst, self.burst))
         odds = model.odds(samples)

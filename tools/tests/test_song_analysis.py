@@ -1,0 +1,240 @@
+"""给录音分析器送入合成波形、和弦投票和逐帧音高，不加载模型。"""
+
+from __future__ import annotations
+
+import unittest
+from functools import cached_property
+from importlib.util import find_spec
+from typing import TYPE_CHECKING
+from unittest.mock import patch
+
+from tools import score
+from tools.tests.audio_fixtures import AUDIO, RATE, AudioCase, cli, harmonic
+
+if TYPE_CHECKING or AUDIO:
+    import numpy as np
+
+    from tools.audio import backing_features as backing, song_analysis as song
+
+
+class ChordTests(AudioCase):
+    def test_model_labels_are_readable_by_score(self):
+        for raw, expected in [
+            ("N", "N.C."), ("Bb:maj/3", "A#/D"), ("C:min7", "Cm7"), ("F:sus4(b7)", "F7sus4"),
+            ("Eb:maj7/5", "D#M7/A#"), ("B:hdim7", "Bm7b5"), ("D:min/b3", "Dm/F"),
+            ("G:7/b7", "G7/F"), ("Db:maj9", "C#M9"), ("A:min9", "Am9"),
+        ]:
+            with self.subTest(raw=raw):
+                label = song.label(raw)
+                self.assertEqual(label, expected)
+                self.assertEqual(score.chord(label).name, expected)
+
+    def test_brief_borrowing_stays_in_key_but_a_sustained_modulation_splits_it(self):
+        rows, at = [], 0
+        for name in "C F G7 F# C F G7 C F# B C#7 F# B C#7 F#".split():
+            end = at + (1 if at == 9 else 3)
+            rows.append({"seconds": [at, end], "chord": name})
+            at = end
+        first, = song.scales(rows[:8])
+        self.assertEqual(first["scale"], "C / Am")
+        self.assertEqual(first["seconds"], [0, 22])
+        self.assertEqual(first["inScale"], round(21 / 22, 3))
+        self.assertEqual(song.scales(rows), [first, {"seconds": [22, 43], "scale": "F# / D#m", "inScale": 1}])
+        self.assertEqual(song.scales([{"chord": "N.C.", "seconds": [0, 2]}]), [])
+
+    def test_steady_grid_tracks_four_quarter_notes_from_the_downbeat(self):
+        doc = backing.steady(96)
+        grid = backing.Grid(doc, 0.25)
+        self.assertEqual(doc["quarter"], 705600000)
+        self.assertEqual(grid.place(0.25), (1, 1))
+        self.assertEqual(grid.place(0.875), (1, 2))
+        self.assertEqual(grid.place(2.75), (2, 1))
+        self.assertEqual(grid.seconds(8 * backing.QUARTER), 5.0)
+
+    def test_chart_rounds_to_half_beats_keeps_longer_chords_and_collapses_repeats(self):
+        grid = backing.Grid(backing.steady(120), 0)
+        # 两次撞在同一拍位，较长的和弦分别排在后面、前面。
+        changes = [(0, 0.69, "C", 1), (0.69, 0.76, "Dm", 0.3), (0.76, 1.19, "G7", 0.85),
+                   (1.19, 1.90, "G7", 0.7), (1.90, 2.05, "Am", 0.6), (2.05, 2.11, "Em", 0.4)]
+        rows: list[dict[str, object]] = [
+            {"seconds": [a, b], "chord": name, "agreement": agreement} for a, b, name, agreement in changes]
+        rows[4]["alternative"] = "F"
+        text = song.table(rows, grid)
+        chart = self.root / "和弦表.txt"
+        chart.write_text(text, encoding="utf-8")
+        chords, keys = score.chart(chart, grid.meter)
+        self.assertEqual(keys, [])
+        self.assertEqual([(grid.seconds(at), c.name) for at, c in chords], [(0, "C"), (0.75, "G7"), (2, "Am")])
+        comments = [line.split("# ", 1)[1] for line in text.splitlines() if not line.startswith("#")]
+        self.assertEqual(comments, ["1.00", "0.85", "0.60，或为 F"])
+
+    @unittest.skipUnless(find_spec("librosa"), "Requires librosa")
+    def test_chord_votes_use_overlapping_time_and_only_report_a_rival_above_twenty_percent(self):
+        path = self.wav("伴奏.wav", np.concatenate((harmonic(261.63), harmonic(196))))
+        whole = [(0, 1, "C"), (1, 2, "G7")]
+        # C 与 CM7 同票，Cm 占 1.5/5。下一秒 Am 恰好占 1/5。
+        votes = [whole, whole, [(0, 1, "CM7"), (1, 2, "G")],
+                 [(0, 0.5, "C"), (0.5, 1, "Cm"), (1, 2, "G7")], [(0, 1, "Cm"), (1, 2, "Am")]]
+        with patch.object(song, "recognize", return_value=(whole, votes)) as recognize:
+            result = cli(song, "chords", path, "--origin", 10.25, "--bpm", 120, "--downbeat", 0.25)
+        recognize.assert_called_once_with(path)
+        first, second = result["chords"]
+        self.assertEqual([row["seconds"] for row in (first, second)], [[10.25, 11.25], [11.25, 12.25]])
+        self.assertEqual([(row["bar"], row["beat"]) for row in (first, second)], [(6, 1), (6, 3)])
+        self.assertEqual(first["agreement"], 0.7)
+        self.assertEqual(first["alternative"], "Cm")
+        self.assertEqual(second["agreement"], 0.8)
+        self.assertNotIn("alternative", second)
+
+
+class NoteTests(AudioCase):
+    def test_notes_subtract_tuning_before_rounding_and_compare_a_second_take(self):
+        source = self.wav("主唱.wav", harmonic(440))
+        again = self.wav("人声.wav", harmonic(330))
+        # 两个等长短音相对 +25 音分各偏 35 音分，整体音准仍为 +25。
+        first = [(0, 0.15, 60.25), (0.25, 0.375, 61.6), (0.5, 0.625, 63.9), (0.625, 1, 68.25)]
+        second = [(0.02, 0.15, 60.25), first[1], (0.6, 0.625, 63.9), (0.625, 1, 69.25)]
+        with patch.object(song, "transcribe", side_effect=[first, second]) as transcribe:
+            result = cli(song, "notes", source, "--again", again, "--origin", 7.5, "--language", "mandarin")
+        self.assertEqual([c.args[1] for c in transcribe.call_args_list], ["mandarin", "mandarin"])
+        self.assertEqual(result["tuningCents"], 25)
+        notes = result["notes"]
+        self.assertEqual([r["pitch"] for r in notes], [60, 61, 64, 68])
+        self.assertEqual([r["midi"] for r in notes], [60.25, 61.6, 63.9, 68.25])
+        self.assertEqual([r["seconds"] for r in notes], [[7.5, 7.65], [7.75, 7.875], [8, 8.125], [8.125, 8.5]])
+        self.assertEqual([set(r.get("doubts", [])) for r in notes],
+                         [set(), {"short"}, {"short", "disagree"}, {"disagree"}])
+
+    def test_harmony_combines_mid_and_side_checks_both_voice_tracks_and_removes_leakage(self):
+        signal = np.tile(harmonic(220), 2)
+        stereo = np.column_stack((0.75 * signal, 0.25 * signal))
+        source = self.wav("和声.wav", stereo)
+        lead = self.wav("漏入的主唱.wav", stereo / 2)
+        leak, a, b, c, d = [(i / 4, i / 4 + 3 / 16, 60 + i * 2) for i in range(5)]
+
+        # 每个音覆盖四帧。a、c 各有一份听到恰好一半，b 两份都只听到一帧。
+        def pitches(groups):
+            hz = np.zeros((2, 20))
+            for start, count, pitch in groups:
+                hz[1, start:start + count] = 440 * 2 ** ((pitch - 69) / 12)
+            return {"times": np.arange(20) / 16, "f0": hz}
+
+        mid = pitches([(4, 2, 62), (8, 1, 64)])
+        side = pitches([(9, 1, 64), (12, 2, 66), (16, 4, 68)])
+        with (
+            patch.object(song, "transcribe", side_effect=[[leak, a, b, c], [leak, b, c, d], [leak]]) as transcribe,
+            patch.object(song, "ensemble") as ensemble,
+        ):
+            ensemble.return_value.transcribe.side_effect = [mid, side]
+            result = cli(song, "notes", source, "--lead", lead, "--origin", 2)
+        for call, gain in zip(transcribe.call_args_list, (0.5, 0.25, 0.25), strict=True):
+            np.testing.assert_allclose(call.args[0], gain * signal, atol=1e-7)
+        for call, gain in zip(ensemble.return_value.transcribe.call_args_list, (0.5, 0.25), strict=True):
+            np.testing.assert_allclose(call.args[0], gain * signal, atol=1e-7)
+            self.assertEqual(call.args[1], RATE)
+        self.assertEqual(result["leadNotesDropped"], 1)
+        notes = result["notes"]
+        self.assertEqual([r["pitch"] for r in notes], [62, 64, 66, 68])
+        self.assertEqual([r.get("doubts", []) for r in notes], [["oneSide"], ["unheard"], [], ["oneSide"]])
+        for row in notes:
+            self.assertAlmostEqual(row["overLeadDb"], 6.02, delta=0.1)
+
+    def test_no_transcribed_notes_is_an_input_error(self):
+        source = self.wav("空白.wav", np.zeros(RATE))
+        with patch.object(song, "transcribe", return_value=[]):
+            self.reject(song, "notes", source, hint="没有转出音符")
+
+    def test_long_recording_is_cut_at_quiet_spots_without_gaps_or_lost_samples(self):
+        rate = 1000
+        mono = np.ones(66 * rate + 503)
+        quiet = [15, 35, 54]
+        for at in quiet:
+            mono[at * rate:(at + 1) * rate] = 0
+        pieces = song.pieces(mono, rate)
+        self.assertEqual(pieces[0][0], 0)
+        self.assertEqual(pieces[-1][1], len(mono))
+        for (start, end), following, at in zip(pieces[:-1], pieces[1:], quiet, strict=True):
+            self.assertEqual(end, following[0])
+            self.assertLessEqual(at, end / rate)
+            self.assertLess(end / rate, at + 1)
+        for start, end in pieces:
+            self.assertTrue(12 <= (end - start) / rate <= 28)
+
+
+class ComparisonTests(AudioCase):
+    pitches = (60, 62, 64, 65, 67, 69, 71)
+
+    @cached_property
+    def found(self) -> list[dict[str, object]]:
+        return [{"seconds": [i, i + 0.3], "pitch": p} for i, p in enumerate(self.pitches)]
+
+    @cached_property
+    def wanted(self) -> list[score.Note]:
+        return [score.Note("主旋律", i * 100, i * 100 + 30, (i + 0.7, i + 1), f"字{i}", p + 3)
+                for i, p in enumerate(self.pitches)]
+
+    def test_offset_and_transposition_are_added_to_the_recording(self):
+        result = song.compare(self.found, self.wanted, 5)
+        self.assertEqual(result["offsetSeconds"], 0.7)
+        self.assertEqual(result["semitones"], 3)
+        self.assertEqual(result["matched"], 7)
+        for field in ("otherPitch", "onlyInScore", "onlyInRecording"):
+            self.assertEqual(result[field], [])
+
+    def test_changed_missing_and_added_notes_are_reported_in_score_coordinates(self):
+        self.found[2]["pitch"] = self.pitches[2] + 1
+        del self.found[3]
+        self.found.insert(4, {"seconds": [4.5, 4.7], "pitch": 63})
+        result = song.compare(self.found, self.wanted, 5)
+        self.assertEqual((result["offsetSeconds"], result["semitones"], result["matched"]), (0.7, 3, 5))
+        self.assertEqual(result["otherPitch"], [
+            {"seconds": [2.7, 3], "lyrics": "字2", "score": 67, "recording": 68}])
+        self.assertEqual(result["onlyInScore"], [{"seconds": [3.7, 4], "lyrics": "字3", "score": 68}])
+        self.assertEqual(result["onlyInRecording"], [{"seconds": [5.2, 5.4], "recording": 66}])
+
+    def test_simultaneous_pitches_match_once_even_in_reverse_order(self):
+        self.wanted.insert(2, score.Note("和声", 200, 230, (2.7, 3), "和", 71))
+        self.found[3:3] = [{"seconds": [2, 2.3], "pitch": 68}, {"seconds": [2, 2.3], "pitch": 64}]
+        result = song.compare(self.found, self.wanted, 5)
+        self.assertEqual((result["notes"], result["scoreNotes"], result["matched"]), (9, 8, 8))
+        self.assertEqual(result["otherPitch"], [])
+        self.assertEqual(result["onlyInScore"], [])
+        self.assertEqual(result["onlyInRecording"], [{"seconds": [2.7, 3], "recording": 67}])
+
+    def test_no_nearby_onsets_reports_the_search_window(self):
+        with self.assertRaisesRegex(ValueError, "--window"):
+            song.compare(self.found, self.wanted, 0.2)
+
+
+class CommandTests(AudioCase):
+    def setUp(self):
+        for name in ("recognize", "transcribe"):
+            _ = self.enterContext(patch.object(song, name, side_effect=AssertionError(f"Unexpected call to {name}")))
+
+    def test_invalid_chart_options_stop_before_recognition(self):
+        chart = self.root / "无拍线.txt"
+        for args, hint in [
+            (("--bpm", 120, "--downbeat", 0, "--groups", "谱.json"), "--groups"),
+            (("--bpm", 120), "--downbeat"), (("--chart", chart), "--chart"),
+        ]:
+            with self.subTest(args=args):
+                self.reject(song, "chords", "原曲.wav", *args, hint=hint)
+        self.assertFalse(chart.exists())
+
+    def test_existing_json_or_chart_blocks_all_outputs(self):
+        existing = self.root / "保留.txt"
+        other = self.root / "不该写出.json"
+        existing.write_bytes(b"preserve")
+        for args in [
+            ("chords", "伴奏.wav", "--bpm", 120, "--downbeat", 0, "--chart", existing, "-o", other),
+            ("chords", "伴奏.wav", "--bpm", 120, "--downbeat", 0, "--chart", other, "-o", existing),
+            ("notes", "人声.wav", "-o", existing), ("compare", "录音.json", "谱.json", "-o", existing),
+        ]:
+            with self.subTest(args=args):
+                self.reject(song, *args, hint=existing.name)
+                self.assertEqual(existing.read_bytes(), b"preserve")
+                self.assertFalse(other.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
