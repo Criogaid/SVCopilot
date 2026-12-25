@@ -86,3 +86,12 @@
 - `phonemes` 用本地模型听出日语音素。有音素表时列出与预期不同之处：`expected` 是预期、`heard` 是听到的，为空表示漏听或多听。整句、两段、三段各听一遍，取差异最少的一遍。
 
 模型会漏听连续重复的词和长音，差异只是候选，不能证明唱错。两版用同一方法比较，才看得出某处是否变清楚。
+
+## 模型权重
+
+`models/` 不入库，换机器时按下表重新下载。CREPE 的权重随 `torchcrepe` 安装，不用另外下载。
+
+| 用途 | 放在 | 来源 | SHA-256 |
+|---|---|---|---|
+| 日语音素识别 | `models/phoneme-ctc/` 的 `model_q4.onnx`、`vocab.json`、`preprocessor_config.json` | [air-air/japanese-hubert-base-phoneme-ctc-v4-ONNX](https://huggingface.co/air-air/japanese-hubert-base-phoneme-ctc-v4-ONNX)（Apache-2.0），模型在其 `onnx/` 目录，是 [prj-beatrice 原模型](https://huggingface.co/prj-beatrice/japanese-hubert-base-phoneme-ctc-v4)的量化版 | `0151f5bd899a86aab0d34c06dba74689e60a95e6dce0a6642b6c005b74aef630`（`model_q4.onnx`） |
+| 人声分离 htdemucs | `models/torch/hub/checkpoints/` | [955717e8-8726e21a.th](https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th) | 以 `8726e21a` 开头 |
