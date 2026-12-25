@@ -187,12 +187,14 @@ def predict(table: dict[tuple, dict], setting: dict, pitch: float, metric: str) 
     if row is None:
         return None
     neutral = 1.0 if setting["control"] == "voicing" else 0.0
-    places = []
-    for register in (k for k in row["points"][0] if k != "value"):
+    places, registers = [], [k for k in row["points"][0] if k != "value"]
+    for register in registers:
         known = [(p["value"], p[register][metric]["range"][0]) for p in row["points"] if metric in p[register]]
         value = interpolate([(neutral, 0.0), *known], setting["value"])
         if value is not None:
             places.append((float(register), value))
+    if len(registers) == 1:  # 只扫一个音区时，留出句也在这个音区
+        return places[0][1] if places else None
     return interpolate(places, pitch)
 
 

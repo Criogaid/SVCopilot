@@ -107,7 +107,8 @@ def split(path: Path, folder: Path, start: float | None, end: float | None) -> d
                 continue
             padded = np.pad(part, ((0, 0), (0, CHUNK - part.shape[1])))
             total[:, at:at + CHUNK] += model(torch.from_numpy(padded)[None])[0, 0].numpy() * window
-    return source.save((total / weights)[:, :signal.shape[1]])
+    size = signal.shape[1]
+    return source.save(total[:, :size] / weights[:size])
 
 
 def features(path: Path) -> tuple[np.ndarray, float]:

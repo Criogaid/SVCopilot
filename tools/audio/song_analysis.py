@@ -139,18 +139,21 @@ def chords(path: Path, origin: float) -> dict[str, object]:
 
 
 def table(rows: list[dict[str, object]], grid: Grid) -> str:
-    """和弦表文本。换和弦处取最近的半拍，同一处只留时间更长的那个。"""
-    half = grid.meter.unit(grid.meter.place(blick_at(grid.doc, rows[0]["seconds"][0]))[2]) / 2
-    places: dict[int, dict[str, object]] = {}
+    """和弦表文本。换和弦处取最近的半拍，同一处只留时间更长的那个。第 1 小节之前就响起的和弦从第 1 小节写起。"""
+    first = grid.meter.blick(1, Fraction(1))
+    places: dict[int, tuple[float, dict[str, object]]] = {}
     for row in rows:
-        at = round(round(blick_at(grid.doc, row["seconds"][0]) / half) * half)
-        length = row["seconds"][1] - row["seconds"][0]
-        if at not in places or length > places[at]["seconds"][1] - places[at]["seconds"][0]:
-            places[at] = row
+        start, end = row["seconds"]
+        at = blick_at(grid.doc, start)
+        _, beat, mark = grid.meter.place(at)
+        at = max(first, round(at - (beat - Fraction(round(beat * 2), 2)) * grid.meter.unit(mark)))
+        length = end - max(start, grid.seconds(first))
+        if length > 0 and (at not in places or length > places[at][0]):
+            places[at] = length, row
     lines, before = ["# 由 song_analysis 从录音识别，是草稿。行尾为五个模型的一致程度，低于 0.8 的先核对"], None
-    for at, row in sorted(places.items()):
+    for at, (_, row) in sorted(places.items()):
         bar, beat, _ = grid.meter.place(at)
-        if bar < 1 or row["chord"] == before:
+        if row["chord"] == before:
             continue
         before = row["chord"]
         place = str(bar) if beat == 1 else f"{bar}:{float(Fraction(beat)):g}"
@@ -166,6 +169,7 @@ def pieces(mono: np.ndarray, rate: int) -> list[tuple[int, int]]:
     cuts = [0]
     while (len(mono) - cuts[-1]) / rate > PIECE[1]:
         first, last = (cuts[-1] // hop + round(s * 100) for s in PIECE)
+        last = min(last, len(loud) - round(PIECE[0] * 100))  # 给最后一段留够长度
         cuts.append((first + int(np.argmin(loud[first:last]))) * hop)
     return list(zip(cuts, cuts[1:] + [len(mono)]))
 
@@ -285,6 +289,8 @@ def notes(path: Path, origin: float, language: str, again: Path | None, lead: Pa
 
 def compare(found: list[dict[str, object]], wanted: list, window: float) -> dict[str, object]:
     """录音转出的音符与谱上音符的关系。偏移加到录音秒数上得到谱的秒数，移调加到录音音高上得到谱的音高。"""
+    if not found or not wanted:
+        raise ValueError("录音或谱里没有音符")
     ours = np.array([(row["seconds"][0], row["pitch"]) for row in found], float)
     theirs = np.array([(n.seconds[0], n.pitch) for n in wanted], float)
     # 起点相距不远的所有音对各投一票，真实的偏移和移调会聚在一起。
@@ -300,19 +306,21 @@ def compare(found: list[dict[str, object]], wanted: list, window: float) -> dict
     middle = places[at + 1]
     chosen = near & (lift == shift) & (np.abs(gap - middle) <= 0.06)
     offset = float(np.median(gap[chosen]))
-    pairs, used = [], set()
-    for i, (start, pitch) in enumerate(ours):
-        close = [(abs(gap[k, i] - offset), k) for k in np.flatnonzero(np.abs(gap[:, i] - offset) <= MATCH) if k not in used]
-        if close:
-            k = min(close, key=lambda c: (theirs[c[1], 1] != pitch + shift, c[0]))[1]
-            used.add(k)
-            pairs.append((i, k))
-    same = [(i, k) for i, k in pairs if theirs[k, 1] == ours[i, 1] + shift]
+    late = np.abs(gap - offset)
+    same, other, used, met = [], [], set(), set()
+    # 音高相同的先配对，免得同时起音的另一个声部占掉谱上的音。
+    for pairs, fits in ((same, lift == shift), (other, lift != shift)):
+        for i in range(len(ours)):
+            close = [k for k in np.flatnonzero((late[:, i] <= MATCH) & fits[:, i]) if k not in used]
+            if i not in met and close:
+                k = min(close, key=lambda k: late[k, i])
+                used.add(k)
+                met.add(i)
+                pairs.append((i, k))
     inside = [k for k in range(len(theirs)) if ours[0, 0] + offset - MATCH <= theirs[k, 0] <= ours[-1, 0] + offset + MATCH]
-    met = {i for i, _ in pairs}
     return {"offsetSeconds": round(offset, 3), "semitones": shift, "notes": len(ours), "scoreNotes": len(inside), "matched": len(same),
             "otherPitch": [{"seconds": [round(v, 3) for v in wanted[k].seconds], "lyrics": wanted[k].lyric, "score": wanted[k].pitch,
-                            "recording": int(ours[i, 1]) + shift} for i, k in pairs if (i, k) not in set(same)],
+                            "recording": int(ours[i, 1]) + shift} for i, k in other],
             "onlyInScore": [{"seconds": [round(v, 3) for v in wanted[k].seconds], "lyrics": wanted[k].lyric, "score": wanted[k].pitch}
                             for k in inside if k not in used],
             "onlyInRecording": [{"seconds": [round(s + offset, 3) for s in found[i]["seconds"]], "recording": int(ours[i, 1]) + shift}
