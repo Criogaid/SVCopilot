@@ -56,6 +56,15 @@ description: 对照 SV2 已有工程与渲染，按请求导出分轨、混音�
 
 ## 看差异落在哪里
 
+先用 [changes](../../../docs/audio-analysis.md#changes两版哪里变了) 比较 A、B 的总混和改动轨，列出所有变化段，不要只看改过的那一句：
+
+```powershell
+E:/Github/SV2/.venv/Scripts/python.exe -B -X utf8 -m tools.audio.changes A_MixDown.wav B_MixDown.wav
+```
+
+- 计划改的地方不在列表里，说明改动没有生效，或导出的不是这一版。先查清再试听。
+- 列表里有计划外的段，先回读工程。工程没改而 `levelDb`、`bandsDeltaDb` 几乎不变，多半是宿主重新合成，记下即可；数值明显变了，就当作误改处理。
+
 每版存一份 UTF-8 清单，如 `E:/Github/SV2/output/song/A.files.json` 内容为 `{"主旋律":"A_主旋律.wav","mix":"A_MixDown.wav"}`。按返回文件名映射，勿按请求顺序猜轨。按同样方式建 B。将下例存为同目录 `job.json`。
 
 ```json

@@ -6,6 +6,28 @@
 
 `voice_features`、`voice_timbre`、`pitch_gesture`、`blend` 和 `crepe_pitch` 都用 CREPE 测音高，网络输出按帧缓存在 `.cache/crepe.sqlite`。同一段声音换脚本、换区间，或新版里没改到的部分，都不再重算。首次测量仍然慢，约与音频等长。几个脚本可以同时启动，相同的部分只算一遍。缓存最多约 1 GB，超出时先删最早的，随时可以整个删掉 `.cache/`。
 
+## changes：两版哪里变了
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.changes A.wav B.wav
+.venv/Scripts/python.exe -X utf8 -m tools.audio.changes A.wav B.wav --groups A.groups.json --phones A.phones.json --track 主旋律
+```
+
+逐采样比较同一条轨或总混的两版，不用事先知道改了哪里。一首四分钟的歌约 2 秒。两份音频须从同一工程秒开始，采样率相同。
+
+| 字段 | 内容 |
+|---|---|
+| `seconds` | 两份音频各自的起止工程秒，长度不同时只比较重叠部分 |
+| `identical` | 长度和每个采样都相同 |
+| `changes` | 各变化段的工程秒 `start`、`end`，给了音素表时附上歌词 |
+| `differencePeakDb` | 两版之差的峰值 |
+| `levelDb`、`bandsDeltaDb` | 该段两版的电平，以及各频段的变化（B 减 A） |
+| `changedSeconds`、`outsidePeakDb` | 变化段的总长，以及其余部分残留差异的峰值 |
+
+- 差异峰值超过 `--threshold`（默认 −80 dBFS）才算变化。没改过的部分重复导出也可能留下 −95 dBFS 左右的差异，所以 `identical` 为假不等于有实质变化。
+- 变化段比改动的范围大：改一个字，宿主常把前后一两秒一起重新合成。
+- **波形变了不等于声音变了。** 实测有一句没改过任何参数，重新合成后差异峰值达 −13.5 dBFS，电平却相同，频段差在 0.25 dB 以内。要连 `levelDb` 和 `bandsDeltaDb` 一起看，听感仍由人判断。
+
 ## voice_features：干声
 
 ```powershell
