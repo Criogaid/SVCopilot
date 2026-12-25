@@ -7,6 +7,19 @@
 
 local function fail(message) error(message, 0) end
 
+-- 宿主的 io.open 按系统 ANSI 代码页解释路径，而脚本里的路径都是 UTF-8，中文和日文目录会打不开。
+-- 所以让脚本的 io.open 只在打开文件的那一刻把字符区域切到 UTF-8，随后立即恢复。
+-- OUT 是 DLL 给出的 ANSI 路径，由 open_ansi 打开。
+local open_ansi, setlocale = io.open, os.setlocale
+function io.open(...)
+  local previous = setlocale(nil, "ctype")
+  local switched = setlocale(".UTF8", "ctype")
+  local result = table.pack(pcall(open_ansi, ...))
+  if switched then setlocale(previous, "ctype") end
+  if not result[1] then error(result[2], 2) end
+  return table.unpack(result, 2, result.n)
+end
+
 -- JSON null 的占位值：数组里的 null 解码成它，数组长度才不会因 nil 出洞；编码时它写回 null。
 local NULL = setmetatable({}, { __tostring = function() return "SVMCP.null" end })
 
@@ -188,7 +201,7 @@ function SVMCP.setVocalModeInherited(ref, inherited)
 end
 
 -- ---- 数据进出：JSON 文件 ----
--- 路径交给宿主 Lua 的 io.open，它按系统 ANSI 代码页解释，所以路径里只用该代码页能表示的字符。
+-- 路径是 UTF-8，经上面替换过的 io.open 打开。
 
 SVMCP.null = NULL
 
@@ -652,7 +665,7 @@ else
       if not resolved then
         ok, text = false, "the script ran and its edits stay in the project, but " .. tostring(act)
       elseif act then
-        local f = assert(io.open(OUT .. ".act", "wb"))
+        local f = assert(open_ansi(OUT .. ".act", "wb"))
         f:write(act)
         f:close()
       end
@@ -662,6 +675,6 @@ else
   end
 end
 
-local file = assert(io.open(OUT, "wb"))
+local file = assert(open_ansi(OUT, "wb"))
 file:write(ok and "1" or "0", tostring(text))
 file:close()

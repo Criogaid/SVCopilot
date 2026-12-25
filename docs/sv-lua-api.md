@@ -40,7 +40,7 @@ The host's Lua has no JSON library. Use these instead of generating Lua source f
 - `SVMCP.readJson(path)` parses a JSON file written by an outside tool, such as notes, pitch points or a split plan. A leading UTF-8 BOM and trailing NUL bytes are ignored, so a host-saved `.svp` reads too.
 - `SVMCP.encodeJson(value)` and `SVMCP.decodeJson(text)` do the same on strings.
 - JSON `null` decodes to the sentinel `SVMCP.null`, not `nil`, so arrays keep their length. Test it with `v == SVMCP.null`. Writing `SVMCP.null` gives `null` again. Both `{}` and `[]` decode to an empty table, which encodes as `[]`.
-- Paths go through the host's `io.open`, which uses the system ANSI code page. Keep paths to characters that code page can represent.
+- Paths are UTF-8 and may contain any characters, such as Chinese or Japanese folder names. `io.open` in `sv_eval` scripts accepts the same paths. `io.lines`, `os.rename` and `os.remove` do not: the host reads their paths in the system ANSI code page.
 
 ### Finding tracks and groups (pure Lua)
 
