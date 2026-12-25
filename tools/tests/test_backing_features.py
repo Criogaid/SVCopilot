@@ -250,6 +250,17 @@ class CliTests(unittest.TestCase):
         self.reject(self.audio, "--range", 5, 6, hint="--range")
         self.reject(self.audio, "--range", 2, 3.5, hint="--range")
 
+    def test_silent_selection_rejects_loud_audio_in_the_analysis_context(self):
+        # The A4 starts at 1.5 s, inside the extra second read after this selection.
+        self.reject(self.audio, "--range", 0.25, 1.25, hint="静音")
+
+    def test_lone_a4_has_no_bass(self):
+        rows = json.loads(cli(self.audio, "--range", 1.5, 3))["harmony"]
+        self.assertEqual(len(rows), 3)
+        for row in rows:
+            self.assertEqual(row["tones"], {"A": 100})
+            self.assertEqual(row["bass"], {})
+
     def test_rejects_incomplete_or_conflicting_grid_options(self):
         self.reject(self.audio, "--bpm", 120, hint="--downbeat")
         self.reject(self.audio, "--groups", self.groups, "--bpm", 120, "--downbeat", 0, hint="--groups 和 --bpm")
