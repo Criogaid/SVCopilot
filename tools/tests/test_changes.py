@@ -2,7 +2,6 @@
 
 import json
 import math
-import unittest
 from collections.abc import Callable
 from functools import cached_property, partial
 from pathlib import Path
@@ -92,11 +91,22 @@ class ChangeTests(AudioCase):
         self.assertEqual(result["changedSeconds"], 0.13)
         self.assertEqual(result["outsidePeakDb"], -100)
 
-    @unittest.expectedFailure  # 0.29 seconds currently converts to just under 29 frames.
     def test_exactly_29_unchanged_frames_fit_a_290_ms_gap(self):
         changed = np.zeros(31, dtype=bool)
         changed[[0, 30]] = True
         self.assertEqual(changes.spans(changed, 0.29), [(0, 31)])
+
+    def test_whole_frame_gaps_up_to_three_seconds_merge_at_the_limit_but_not_one_frame_over(self):
+        frames_per_second = 100
+        for gap_frames in range(3 * frames_per_second + 1):
+            gap = gap_frames / frames_per_second
+            with self.subTest(gap=gap):
+                # Leave gap_frames unchanged frames before the second change and one more before the third.
+                second = gap_frames + 1
+                third = second + gap_frames + 2
+                changed = np.zeros(third + 1, dtype=bool)
+                changed[[0, second, third]] = True
+                self.assertEqual(changes.spans(changed, gap), [(0, second + 1), (third, third + 1)])
 
     def test_only_peaks_strictly_above_threshold_count_and_full_coverage_has_no_residual(self):
         a = self.wav("负电平.wav", np.full(RATE, -0.5))
@@ -198,11 +208,9 @@ class ChangeTests(AudioCase):
         self.assertLessEqual(row["end"], 1.004)
         self.assertAlmostEqual(row["differencePeakDb"], 20 * math.log10(0.25), delta=0.01)
 
-    @unittest.expectedFailure  # Rounding the end to hundredths currently erases the last 4 ms.
     def test_four_ms_tail_contributes_its_duration(self):
         self.assertEqual(self.right_channel_tail(4)["changedSeconds"], 0.004)
 
-    @unittest.expectedFailure  # Rounding 1.006 to 1.01 currently extends the span past EOF.
     def test_six_ms_tail_stops_at_the_file_boundary(self):
         row, = self.right_channel_tail(6)["changes"]
         self.assertEqual((row["start"], row["end"]), (1, 1.006))
