@@ -112,7 +112,26 @@
 | `vocalMinusBacking[].bandsDb` | 各频段的人声减伴奏 |
 | `vocalMinusBacking[].backingLouderShare` | 伴奏比人声响的帧所占比例 |
 
-单声道文件按左右相同的双声道计算。比较人声与伴奏时，分轨须来自同一次导出并带有混音设置。伴奏更响不等于人声被盖住，还要看频段。
+单声道文件按左右相同的双声道计算。比较人声与伴奏时，分轨须来自同一次导出并带有混音设置。伴奏更响不等于人声被盖住，这一点看 `masking`。
+
+## masking：人声被伴奏盖住多少
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.masking --vocal AVER.wav --backing INST.wav Harmony.wav --groups G.json --phones P.json --track AVER
+```
+
+用听觉模型估计人声单独听的响度，以及放进伴奏后还剩的响度。和声也算伴奏时一起列在 `--backing` 后面。不给音素表时按 `--step` 秒分段。
+
+| 字段 | 内容 |
+|---|---|
+| `sones` | 人声单独听的响度（宋） |
+| `lostPhon` | 放进伴奏后少了多少方，每 10 方约等于听感上轻一半，最多记 60。人声本来就几乎听不见时为 `null` |
+| `bandsLostPhon` | 各频段分别少了多少 |
+| `notes[].consonantLostPhon`、`vowelLostPhon` | 每个字的辅音和元音各少了多少 |
+
+- 按整体响度相当于 75 dB SPL 播放估算，可用 `--level` 改。同一首歌比较各句、各字或两版时才有意义。
+- 模型为 Moore、Glasberg 与 Baer（1997）的部分响度。它会高估音乐中的遮蔽，因此按 Ma、Reiss 与 Black（2014）的听音实验把阈值降低 10 dB。没有考虑左右声像分开和前后音之间的遮蔽。
+- 音高低于人声基频的频段本来就没有多少人声，`50-250` 损失大是正常的。
 
 ## backing_features：伴奏的和声与节奏
 
