@@ -6,10 +6,11 @@ import json
 import re
 import sys
 from bisect import bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from fractions import Fraction
 from pathlib import Path
+from statistics import median
 
 from tools.phrase_review import read
 
@@ -19,6 +20,10 @@ DEGREES = ("1", "b2", "2", "b3", "3", "4", "#4", "5", "b6", "6", "b7", "7")
 MAJOR = frozenset((0, 2, 4, 5, 7, 9, 11))
 MINOR = frozenset((0, 2, 3, 5, 7, 8, 10))
 GAP = 0.25
+# 两遍之间起音位置差到这么多拍才列出，小于半个十六分音符的多是有意的松动
+LATE = 0.12
+# 反拍位置的中间一半宽过这个比例时，几种节奏混在一起，中位数没有意义
+MIXED = 0.1
 STEP = 2
 QUALITIES = {
     "": (0, 4, 7), "maj": (0, 4, 7), "M": (0, 4, 7), "m": (0, 3, 7), "min": (0, 3, 7), "-": (0, 3, 7),
@@ -311,6 +316,73 @@ def shape(line: list[Note], quarter: int) -> list[tuple[int, int]]:
     return [(n.pitch - line[0].pitch, round((n.onset - line[0].onset) * 4 / quarter)) for n in line]
 
 
+def spans(before: list[Note], line: list[Note], meter: Meter) -> list[dict]:
+    """与同旋律的另一句相比，小节内起音位置差 LATE 拍以上的音。位置差相同的连续几个音合并。"""
+    matcher = difflib.SequenceMatcher(None, *([n.pitch - x[0].pitch for n in x] for x in (before, line)), False)
+    pairs = [(b.a + k, b.b + k) for b in matcher.get_matching_blocks() for k in range(b.size)]
+    size = meter.place(line[0].onset)[2]["numerator"]
+    late = [float(meter.place(line[i].onset)[1] - meter.place(before[j].onset)[1]) for j, i in pairs]
+    # 整句挪了整数拍是段落写法不同，先扣掉。
+    whole = Counter(round(x) % size for x in late).most_common(1)[0][0]
+    rows = []
+    for (_, i), x in zip(pairs, late):
+        x = round((x - whole + size / 2) % size - size / 2, 2)
+        if rows and rows[-1]["notes"][1] == i and abs(rows[-1]["beats"] - x) < LATE / 2:
+            rows[-1]["notes"][1] = i + 1
+        else:
+            rows.append({"notes": [i + 1, i + 1], "start": line[i].seconds[0], "beats": x})
+    return [row for row in rows if abs(row["beats"]) >= LATE]
+
+
+def rhythm(lines: list[list[Note]], i: int, meter: Meter) -> dict | None:
+    """在前面的句子里找旋律最像的一句，列出起音位置不同的音。"""
+    line = lines[i]
+    if len(line) < 4:
+        return None
+    found = []
+    for j, other in enumerate(lines[:i]):
+        if len(other) < 4 or meter.place(other[0].onset)[2]["numerator"] != meter.place(line[0].onset)[2]["numerator"]:
+            continue
+        alike = difflib.SequenceMatcher(None, *([n.pitch - x[0].pitch for n in x] for x in (other, line)), False).ratio()
+        if alike >= 0.8:
+            rows = spans(other, line, meter)
+            found.append((-round(alike, 2), len(rows), -j, rows))
+    if not found:
+        return None
+    alike, _, j, rows = min(found, key=lambda row: row[:3])
+    return {"phrase": 1 - j, "samePitches": -alike, "different": rows}
+
+
+def offbeats(onsets: list[int], meter: Meter, weights: list[float] | None = None) -> dict[str, dict | None]:
+    """反拍起音落在前后两个正拍之间的位置：0.5 为平直，0.667 为三连音。先扣除正拍整体的偏移，只看以四分音符为拍的部分。
+
+    weights 是各起音的强度，用来认出正拍。
+    """
+    placed = [(float(beat), weight) for (_, beat, mark), weight in zip(map(meter.place, onsets), weights or [1.0] * len(onsets), strict=True)
+              if mark["denominator"] == 4]
+    beats = [beat for beat, _ in placed]
+    result: dict[str, dict | None] = {"eighth": None, "sixteenth": None}
+    near = [(p, weight) for p, weight in (((beat + 0.5) % 1 - 0.5, weight) for beat, weight in placed) if abs(p) <= 0.15]
+    if not near:
+        return result
+    # 音最密、最强的一处当正拍。差不多时取离拍线近的，另一处多半是十六分音。
+    whole = sum(weight for _, weight in near)
+    dense = max((p for p, _ in near), key=lambda p: sum(weight for q, weight in near if abs(p - q) <= 0.03) - abs(p) * whole)
+    late = median(p for p, _ in near if abs(p - dense) <= 0.03)
+    # 十六分摇摆时后一个十六分在 0.75 拍以后，不会混进八分反拍。
+    for kind, parts, highest in (("eighth", 1, 0.72), ("sixteenth", 2, 0.8)):
+        off = sorted(p for p in ((beat - late) * parts % 1 for beat in beats) if 0.42 <= p <= highest)
+        if len(off) < 8:
+            continue
+        place, low, high = median(off), off[len(off) // 4], off[len(off) * 3 // 4]
+        result[kind] = {"place": round(place, 3) if high - low <= MIXED else None,
+                        "middleHalf": [round(low, 3), round(high, 3)], "count": len(off)}
+        # 八分本身是三连音时，三连音的第二个音会被当成摇摆的十六分。
+        if kind == "eighth" and place > 0.58:
+            break
+    return result
+
+
 def summary(lines: list[list[Note]], quarter: int) -> list[dict]:
     rows = []
     shapes = [shape(line, quarter) for line in lines]
@@ -353,10 +425,15 @@ def name(pitch: int) -> str:
     return f"{NAMES[pitch % 12]}{pitch // 12 - 1}"
 
 
-def show(track: str, lines: list[list[Note]], rows: list[dict], fits: list[dict], known: bool, aligned: bool, crowded: int,
-         first: float, last: float) -> None:
+def show(track: str, lines: list[list[Note]], rows: list[dict], fits: list[dict], swing: dict | None, known: bool, aligned: bool,
+         crowded: int, first: float, last: float) -> None:
     marks = ("拍间", "拍", "次强", "强")
     print(f"# {track}\n音阶容纳时长：" + "，".join(f"{f['scale']} {f['share']:.0%}" for f in fits))
+    for label, found in (("八分", swing["eighth"]), ("十六分", swing["sixteenth"])) if swing else ():
+        if found:
+            low, high = found["middleHalf"]
+            where = "没有固定位置" if found["place"] is None else f"落在两个正拍之间的 {found['place']:.0%} 处"
+            print(f"{label}反拍{where}，中间一半的音在 {low:.0%}–{high:.0%}，共 {found['count']} 个")
     if crowded:
         print(f"有 {crowded} 个音符与前一音重叠：这条轨不是单声部，或引用重复，音程与内外音分类不可信。")
     if not known:
@@ -379,6 +456,10 @@ def show(track: str, lines: list[list[Note]], rows: list[dict], fits: list[dict]
             same = {True: "同", False: "不同", None: "未知"}
             print(f"与句 {again['phrase']} 旋律相似 {again['similarity']:.0%}，移调 {again['transposed']:+d}，"
                   f"歌词{same[again['sameText']]}，和弦{same[again['sameChords']]}")
+        if (again := row.get("rhythm")) and again["different"]:
+            print(f"与句 {again['phrase']} 同旋律但起音位置不同：" + "，".join(
+                (f"#{a}" if a == b else f"#{a}–#{b}") + f" {'晚' if d['beats'] > 0 else '早'} {abs(d['beats']):g} 拍"
+                for d in again["different"] for a, b in [d["notes"]]))
         for i, n in enumerate(line, 1):
             cells = [f"#{i}", f"{n.bar}:{n.beat:g}", "" if n.level is None else marks[n.level] + ("→提前" if n.early else ""), n.lyric, name(n.pitch),
                      f"{n.beats:g} 拍", "" if n.leap is None else f"{n.leap:+d}"]
@@ -416,12 +497,16 @@ def main() -> None:
         for line in lines:
             annotate(line, meter, chords, keys, known)
         rows, fits = summary(lines, doc["quarter"]), scales(notes)
+        for i, row in enumerate(rows):
+            if known and (again := rhythm(lines, i, meter)):
+                row["rhythm"] = again
+        swing = offbeats([n.onset for n in notes], meter) if known else None
         if args.json:
-            result[track] = {"gridAligned": aligned, "overlaps": crowded, "scales": fits, "phrases": [
+            result[track] = {"gridAligned": aligned, "overlaps": crowded, "offbeats": swing, "scales": fits, "phrases": [
                 row | {"notes": [asdict(n) for n in line]} for line, row in zip(lines, rows, strict=True)
                 if row["end"] > args.range[0] and row["start"] < args.range[1]]}
         else:
-            show(track, lines, rows, fits, known, aligned, crowded, *args.range)
+            show(track, lines, rows, fits, swing, known, aligned, crowded, *args.range)
     if args.json:
         json.dump(result, sys.stdout, ensure_ascii=False, indent=1, allow_nan=False)
 

@@ -13,7 +13,7 @@ from scipy.signal import resample_poly
 
 from tools.audio.common import FLOOR, RATE, db, load, write
 from tools.phrase_review import read
-from tools.score import NAMES, Meter, blick_at, chart, current
+from tools.score import NAMES, Meter, blick_at, chart, current, offbeats
 
 LOW_RATE = 24000
 HOP = 480  # 和声每帧 20 ms
@@ -372,6 +372,10 @@ def main() -> None:
                   "tempo": tempo(rise[:, first:last], onsets)}
         if grid:
             result["grid"] = drift(grid, onsets, beats)
+            if result["grid"]:
+                # 弱起音里混有装饰音和误检，只取够响的。
+                clear = [o for o in onsets if o["mid"] + o["high"] >= 0.15]
+                result["grid"]["offbeats"] = offbeats([blick_at(grid.doc, o["seconds"]) for o in clear], grid.meter, [weight(o) for o in clear])
             for row in onsets:
                 bar, beat = grid.place(row["seconds"])
                 row.update(bar=bar, beat=round(beat, 2))
