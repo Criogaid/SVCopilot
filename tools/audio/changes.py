@@ -20,7 +20,7 @@ def spans(changed: np.ndarray, gap: float) -> list[tuple[int, int]]:
     frames = np.flatnonzero(changed)
     if not len(frames):
         return []
-    parts = np.split(frames, np.flatnonzero(np.diff(frames) - 1 > gap * RATE / HOP) + 1)
+    parts = np.split(frames, np.flatnonzero(np.diff(frames) - 1 > gap * RATE / HOP + 1e-6) + 1)
     return [(int(part[0]), int(part[-1]) + 1) for part in parts]
 
 
@@ -37,7 +37,7 @@ def compare(before: Clip, after: Clip, threshold: float, gap: float, lyrics: lis
         start, end = before.start + first * HOP / RATE, before.start + min(last * HOP, count) / RATE
         old, new = band_power(x), band_power(y)
         rows.append({
-            "start": round(start, 2), "end": round(end, 2),
+            "start": round(start, 3), "end": round(end, 3),
             **({"text": "".join(s.lyric for s in lyrics if s.start < end and s.end > start)} if lyrics else {}),
             "differencePeakDb": db(float(peaks[first:last].max()) ** 2),
             "levelDb": {"A": db(power(x)), "B": db(power(y))},
@@ -46,7 +46,7 @@ def compare(before: Clip, after: Clip, threshold: float, gap: float, lyrics: lis
     return {
         "seconds": {"A": [round(before.start, 3), round(before.end, 3)], "B": [round(after.start, 3), round(after.end, 3)]},
         "identical": len(before.samples) == len(after.samples) and not difference.any(),
-        "changedSeconds": round(sum(r["end"] - r["start"] for r in rows), 2),
+        "changedSeconds": round(sum(r["end"] - r["start"] for r in rows), 3),
         "outsidePeakDb": db(float(peaks[outside].max()) ** 2) if outside.any() else None,
         "changes": rows,
     }
