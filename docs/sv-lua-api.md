@@ -178,11 +178,16 @@ return {wrote = SVMCP.writeJson([[E:\work\pitch.json]], SV:getComputedPitchForGr
 | `pitchDelta` | `-1200 .. 1200` | cents | `0` |
 | `vibratoEnv` | `0 .. 2` | multiplier | `1` |
 | `loudness` | `-48 .. 24` | dB | `0` |
-| `tension` | `-1.0 .. 1.0` | Tense <-> Relaxed | `0` |
-| `breathiness` | `-1.0 .. 1.0` | Breathy <-> Clean | `0` |
+| `tension` | `-2.0 .. 2.0` | Tense <-> Relaxed | `0` |
+| `breathiness` | `-2.0 .. 2.0` | Breathy <-> Clean | `0` |
 | `voicing` | `0.0 .. 1.0` | Voiced <-> Unvoiced | `1` |
-| `gender` | `-1.0 .. 1.0` | Masculine <-> Feminine | `0` |
+| `gender` | `-2.0 .. 2.0` | Masculine <-> Feminine | `0` |
+| `toneShift` | `-800 .. 800` | cents | `0` |
+| `mouthOpening` | `-1.0 .. 1.0` | Mouth Opening | `0` |
+| `rapIntonation` | `0.0 .. 1.0` | Rap Intonation | `0` |
 | `vocalMode_<Name>` | `0 .. 150` | Vocal mode strength | `0` |
+
+`mouthOpening`, `voicing` and `rapIntonation` exist only as curves: `ref:setVoice` accepts `paramMouthOpening`, `paramVoicing` and `paramRapIntonation` without an error and ignores them. For a constant value over a whole group, add one point at blick 0.
 
 Read `curve:getDefinition().range` from the running host before choosing values. In 2.3.1.0 `setInterpolationMethod("Linear")` read back as `"linear"`. A second `add` at the same blick replaced the point. The [expression script](../tools/lua/expression.lua) preserves boundary values and checks every point after writing.
 

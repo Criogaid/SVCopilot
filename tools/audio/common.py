@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -132,6 +133,8 @@ def delta(before: object, after: object) -> object:
 
 def write(result: object, output: Path | None) -> None:
     text = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=1)
+    # 纯数字的列表写成一行，便于直接阅读。
+    text = re.sub(r"\[\n\s*([-+.\deE,\s]+?)\n\s*\]", lambda m: "[" + " ".join(m[1].split()) + "]", text)
     if output is None:
         sys.stdout.write(text + "\n")
         return

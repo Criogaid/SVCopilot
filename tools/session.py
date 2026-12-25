@@ -119,6 +119,16 @@ class Session:
         self.check_host()
         return self._call("sv_render", action="waitSynthesis", timeoutSeconds=timeout_seconds)
 
+    def singers(self) -> list[dict]:
+        """已安装的声库，含版本与声线模式名。"""
+        self.check_host()
+        return self._call("sv_list_singers")["installed"]
+
+    def set_singer(self, track_index: int, singer: str, language: str = ""):
+        """给一条轨换歌手，序号从 1 开始。"""
+        self.check_host()
+        return self._call("sv_set_singer", trackIndex=track_index, singer=singer, languageOverride=language)
+
     def lua(self, script: Path, args: dict[str, object]):
         self.check_host()
         return self._call("sv_eval", file=str(Path(script).resolve(strict=True)), args=args)

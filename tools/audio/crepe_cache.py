@@ -20,6 +20,7 @@ import torchcrepe
 
 CACHE = Path(__file__).resolve().parents[2] / ".cache" / "crepe.sqlite"
 LIMIT = 500_000  # 帧数上限，约 1 GB、83 分钟声音。超出时先删最早存入的。
+BATCH = 64  # 一次送进网络的帧数。更大不会更快，512 帧要多占 1.3 GB 内存
 MODEL = f"full {version('torchcrepe')}".encode()
 
 
@@ -60,7 +61,8 @@ def infer(frames: torch.Tensor) -> torch.Tensor:
                 missing = [key for key in missing if key not in known]
                 if missing:
                     with torch.no_grad():
-                        fresh = torchcrepe.infer(frames[[where[key] for key in missing]], "full").numpy()
+                        fresh = np.concatenate([torchcrepe.infer(part, "full").numpy()
+                                                for part in frames[[where[key] for key in missing]].split(BATCH)])
                     known |= zip(missing, fresh, strict=True)
                     with db:
                         db.executemany("INSERT OR IGNORE INTO frames VALUES (?, ?)",

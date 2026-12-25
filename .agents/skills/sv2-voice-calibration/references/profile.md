@@ -47,6 +47,13 @@
 
 按[虚构示例](example.json)组织字段，不能把样例放进真实检索目录。每个响应有稳定 `id`，指向一组固定条件与实验。`responses[].anchors` 只能引用同档 `listening.anchors[].id`，没有匹配听感就用空数组。新测点或结论更改要新修订；记录替代或否定原因。缺失数据用 `null` 并说明原因，不写 NaN、无穷或假零。证据路径必须指向真实的本地记录；失去证据的条目降为待复核。
 
+**整套扫描的登记方式。** `tools.voice_sweep` 加 `tools.audio.voice_response`（用法见 [音频分析脚本](../../../../docs/audio-analysis.md#voice_response声库对参数的反应)）一次测完全部参数，在 `responses` 里登记成一条，加 `"form": "sweep"`：
+
+- 共用的 `conditions`、`limitsOfUse` 和 `report` 只写一次，`baseline` 与 `misheard` 照抄工具输出。
+- `userRemarks` 放用户对这位歌手某项设置的原话，写明日期、数值和歌名。没有原话就不写，不要转述。
+- `rows` 照抄工具的 `responses`，每行加一个 `id`，如 `tension`、`Powerful.timbre`，引用时写 `档案相对路径#R01/tension`。曲线与组级字段的变化一致时只留组级一行，在 `limitsOfUse` 说明。
+- 可信度按指标给。`holdout` 为 `[幅度在容差内, 方向一致, 检查次数]`：全部在容差内的指标才算 `validated`，写进该行的 `validated`；其余只是 `observed`，方向一致也只能当方向用。没有留出句的行（单独的轴、曲线）全部按 `observed`。
+
 | 状态 | 可复用范围 |
 |---|---|
 | `observed` | 一句或少数测点，只能提出局部候选 |

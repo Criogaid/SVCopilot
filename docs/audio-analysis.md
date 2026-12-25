@@ -200,6 +200,34 @@ python -X utf8 -m tools.host start output/song/host.pid
 - 短于 0.15 秒或音高不稳定的音为 `null`。颤音会让音高中心偏几音分。
 - 伴奏里若有同旋律的导唱或和声，结果会偏向它们。
 
+## voice_response：声库对参数的反应
+
+```powershell
+python -X utf8 -m tools.host start output/calibration/host.pid
+python -X utf8 -m tools.voice_sweep output/calibration/host.pid output/calibration/AVER "AVER AI 2"
+python -X utf8 -m tools.host stop output/calibration/host.pid
+.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_response output/calibration/AVER -o output/calibration/AVER/response.json
+```
+
+先让这位歌手在空白工程里用几十种设置唱同一句，再逐音测量每种设置比原样变了多少。`voice_sweep` 约 1 分钟，须用刚启动的专用宿主。`voice_response` 首次较慢，之后有音高缓存，约 1.5 分钟，要有约 10 GB 空闲内存。
+
+扫描的内容：组级的响度、张力、气声、性别和 `toneShift`，曲线的 `mouthOpening` 和 `voicing`，以及每个声线模式的 50、100 和单独的三个轴。默认在 MIDI 57、66、75 三个音区各唱「かみすての」，用 `--registers` 换音高。另一条轨换词、换音高、取中间值，用来检查预测。
+
+| 字段 | 内容 |
+|---|---|
+| `baseline` | 原样时各音区的数值，`noise` 是几个原样组之间的最大差别 |
+| `responses[].points[]` | 一档设置在各音区的变化：`[中位数, 最小, 最大]`，对该音区的五个音统计。没列出的指标没有超过波动 |
+| `responses[].holdout` | 每个指标在留出句上的 `[幅度在容差内, 方向一致, 检查次数]` |
+| `holdout[]` | 逐项的预测、实测和容差 |
+| `misheard` | 比原样多出来的音素误认，`at` 是该句音素的下标。只支持日语 |
+
+指标依次为电平、1 kHz 以上与以下之差（`alphaDb`）、1–2、2–5 和 5–12 kHz 占比、谐噪比、倒谱峰、前两次谐波之差、共鸣移动的半音数（正为上移）、稳定段音高、元音起点、辅音相对元音的电平、颤音深度。前几项的定义同 `voice_features` 和 `voice_timbre`。
+
+- 数值只说明声音变了多少，不说明好不好听。鼻音感之类没有对应指标。
+- 最小与最大相差很大时，变化取决于元音，要在实际乐句上再测。
+- 预测按档位和音区插值，只适用于同一声库、版本和语种，且其他参数保持原样。几个参数叠加的结果没有测。
+- 容差在看留出句之前就写死在脚本里：重复波动和分辨率的两倍、预测幅度的三成，取较大者。
+
 ## voice_events：瑕疵与换气的位置
 
 ```powershell
