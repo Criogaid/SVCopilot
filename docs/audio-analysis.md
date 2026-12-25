@@ -152,6 +152,26 @@
 - 短于 0.15 秒或音高不稳定的音为 `null`。颤音会让音高中心偏几音分。
 - 伴奏里若有同旋律的导唱或和声，结果会偏向它们。
 
+## voice_events：瑕疵与换气的位置
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_events AVER.wav
+```
+
+扫描整条干声，不需要音符，一首歌约 5 秒。可用 `--range` 只看一段。
+
+| 字段 | 内容 |
+|---|---|
+| `clicks` | 孤立的尖峰。`aboveDb` 为它比两侧 15 ms 内的声音突出多少，14 dB 以上才列出 |
+| `gaps` | 声音正响着突然变成数字静音。`ms` 为静音长度，`beforeDb`、`afterDb` 为前后 2 ms 的电平 |
+| `flats` | 波峰被削平。`count` 为 50 ms 内的次数 |
+| `breaths` | 换气的起点、时长和电平。`belowNextDb` 为比之后 1 秒内最响处低多少，之后没有更响的声音时为 `null` |
+
+- 列出的只是可疑位置，要听过或看过波形才能算瑕疵。很轻的塞音爆破偶尔会进入 `clicks`；轻的咔嗒声落在齿音里时可能漏掉。
+- `gaps` 常见于一句的尾音被分组或选区边界切断。
+- 句尾元音之后呼出的气也算进 `breaths`。短于 90 ms 的换气不列出。
+- 分离出的参考人声有残留和拼接痕迹，只适合看 `breaths` 的大致位置。
+
 ## backing_features：伴奏的和声与节奏
 
 ```powershell
