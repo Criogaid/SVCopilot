@@ -224,7 +224,9 @@ def harmony(windows: list[dict], level: np.ndarray, shape: np.ndarray, start: fl
         notes = nnls(shape, np.median(level[:, cut], axis=1))[0] if level[:, cut].size else np.zeros(12 * OCTAVES)
         window["high"] = notes[UPPER:].reshape(-1, 12).sum(axis=0)
         window["low"] = notes[:UPPER].reshape(-1, 12).sum(axis=0)
-    quiet = {k: 0.05 * max(float(w[k].max()) for w in windows) + 1e-6 for k in ("high", "low")}
+    top = {k: max(float(w[k].max()) for w in windows) for k in ("high", "low")}
+    # 上方音的泛音模板对不准时，会剩下约百分之二的假低音。
+    quiet = {"high": 0.05 * top["high"] + 1e-6, "low": max(0.05 * top["low"], 0.03 * top["high"]) + 1e-6}
     rows = []
     for window in windows:
         row: dict[str, object] = {k: window[k] for k in ("bar", "beat") if k in window}
@@ -345,7 +347,7 @@ def main() -> None:
         if end - start < 1:
             raise ValueError("区间至少需要 1 秒")
         mono = resample_poly(clip.samples.mean(axis=1), 1, RATE // LOW_RATE)
-        if db(float(np.mean(mono ** 2))) < -90:
+        if db(float(np.mean(clip.cut(start, end) ** 2))) < -90:
             raise ValueError("这段音频近乎静音")
         level, tuning = held(mono)
         rise = flux(mono)
