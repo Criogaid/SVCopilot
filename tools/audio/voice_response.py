@@ -23,23 +23,24 @@ WORKERS = 6  # 每个进程约占 1.3 GB 内存
 TRIM = (0.06, 0.04)
 OCTAVES = np.linspace(math.log2(500), math.log2(6500), 600)
 SEMITONES = 12 * (OCTAVES[1] - OCTAVES[0])
-LIFTER = 650  # Hz，倒谱里去掉快于它的起伏，即各次谐波
+LIFTER = 650  # Hz，倒谱里去掉快于它的起伏，即各次谐波。基频更高时改用略高于基频的值
 # 指标与测量分辨率。变化小于分辨率时不算可分辨。
 METRICS = {"levelDb": 0.2, "alphaDb": 0.3, "band1k2kDb": 0.3, "band2k5kDb": 0.3, "band5k12kDb": 0.5, "hnrDb": 0.5, "cppDb": 0.5,
            "h1h2Db": 0.5, "resonanceSemitones": 0.2, "pitchCents": 5.0, "vowelStartMs": 5.0, "consonantDb": 1.0,
            "vibratoCents": 5.0}
 
 
-def shape(voice: Voice, start: float, end: float) -> np.ndarray:
+def shape(voice: Voice, start: float, end: float, midi: float | None) -> np.ndarray:
     """500–6500 Hz 的平滑频谱形状，按音程等距取点，去掉电平与斜率。"""
     mono, size = voice.clip.samples.mean(axis=1), 4096
+    pitch = 0.0 if midi is None else 440 * 2 ** ((midi - 69) / 12)
+    keep = int(RATE // max(LIFTER, 1.05 * pitch))
     first, last = (round((t - voice.clip.start) * RATE) for t in (start, end))
     starts = range(first, max(first, last - size) + 1, RATE // 50)
     total = np.zeros(size // 2 + 1)
     for at in starts:
         frame = np.pad(mono[at:at + size], (0, max(0, at + size - len(mono))))
         cepstrum = np.fft.irfft(np.log(np.abs(np.fft.rfft(frame * np.hanning(size))) + 1e-7))
-        keep = RATE // LIFTER
         cepstrum[keep:-keep] = 0
         total += np.fft.rfft(cepstrum).real
     curve = np.interp(2 ** OCTAVES, np.fft.rfftfreq(size, 1 / RATE), total / len(starts))
@@ -77,7 +78,7 @@ def measure(path: str, items: list, notes: list[dict]) -> list[dict[str, object]
         rows.append({"levelDb": vowel["rmsDb"], "alphaDb": color["alphaDb"],
                      "band1k2kDb": share(voice, *inner, 1000, 2000), "band2k5kDb": vowel["bandsDb"]["2k-5k"],
                      "band5k12kDb": vowel["bandsDb"]["5k-12k"], "hnrDb": vowel["breath"]["hnrDb"], "cppDb": color["cppDb"],
-                     "h1h2Db": color["h1h2Db"], "shape": shape(voice, *inner),
+                     "h1h2Db": color["h1h2Db"], "shape": shape(voice, *inner, vowel["midi"]),
                      "pitchCents": None if vowel["midi"] is None else 100 * vowel["midi"],
                      "vowelStartMs": 1000 * (start - score["startSeconds"]),
                      "consonantDb": full["consonant"]["relativeToVowelDb"] if "consonant" in full else None,
