@@ -149,6 +149,7 @@ def stop_host(host, close_seconds=60):
     """请 start_host 启动的那个进程正常退出，返回退出码；没有退出时返回 None 并让它继续运行。
 
     先请宿主正常退出，让它有机会写回自己的设置与登录状态：确认 MCP 端点属于该进程后，
+    等它打开工程窗口（start_host 可能在那之前就返回，此时发出的退出请求会丢失），
     把工程存到临时目录下固定的 sv2-host-session-exit.svp（否则退出时宿主会询问是否保存），
     再向该进程的主窗口发送 WM_QUERYENDSESSION（系统注销时发给程序的同一条消息；宿主主窗口忽略
     WM_CLOSE 与 SC_CLOSE，JUCE 对这条消息调用应用自己的退出流程）。
@@ -159,7 +160,13 @@ def stop_host(host, close_seconds=60):
     """
     if host.poll() is None:
         try:
-            if call_tool("sv_host_info", timeout=10)["pid"] == host.pid:
+            deadline = time.monotonic() + close_seconds
+            info = call_tool("sv_host_info", timeout=10)
+            # 旧版 DLL 不返回 project，无从判断，直接往下走。
+            while info["pid"] == host.pid and not info.get("project", True) and time.monotonic() < deadline:
+                time.sleep(0.5)
+                info = call_tool("sv_host_info", timeout=10)
+            if info["pid"] == host.pid:
                 exit_project = os.path.join(os.environ.get("TEMP", os.path.dirname(HOST_EXE)), "sv2-host-session-exit.svp")
                 call_tool("sv_save_project", {"path": exit_project, "overwrite": True}, timeout=30)
         except (OSError, ToolError, KeyError):
