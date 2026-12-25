@@ -58,6 +58,25 @@ class WordTests(VocalCase):
                 take.clip.cut(10.5, 10.9)[:] *= 10 ** (-depth / 20)
                 self.assertEqual([r["lyric"] for r in words.silent(take)], expected)
 
+    def test_silent_includes_exactly_twenty_db_below_nearby_vowels(self):
+        take = vowels("aiue", (0, 0.75, 1.25, 1.75))
+        take.clip.samples[:] = 0
+        pulses = take.clip.cut(0.55, take.clip.end)[::RATE // 2000]
+        pulses[:] = 1
+        # Calibrate the 2 kHz reference after filtering. At +20 dB its power plus
+        # the noise floor is 100 times the floor, so the signal contributes 99.
+        for _ in range(5):
+            levels = np.asarray(words.envelope(take.clip), dtype=np.float64)
+            nearby = [np.percentile(levels[round(w.start / words.STEP):round(w.end / words.STEP)], 80)
+                      for w in take.words[1:]]
+            depth = float(np.median(nearby)) - levels.item(0)
+            if depth == 20:
+                break
+            pulses[:] *= np.sqrt(99 / (10 ** (depth / 10) - 1))
+        else:
+            self.fail("The reference did not reach exactly 20 dB above digital silence")
+        self.assertEqual([r["lyric"] for r in words.silent(take)], ["a"])
+
     def test_missing_vowel_cutoff_and_interior_hole_use_project_seconds(self):
         for start, end in ((10.5, 10.9), (10.7, 10.9), (10.6, 10.8)):
             with self.subTest(start=start, end=end):
@@ -91,6 +110,12 @@ class WordTests(VocalCase):
                           Syllable(1, "か", (("k", 0.1, 0.2), ("a", 0.2, 0.215)))])
         self.assertEqual(words.brief(take), [{"lyric": "か", "phones": "k a", "start": 0.1, "vowelMs": 15}])
 
+    def test_brief_uses_unrounded_durations_below_twenty_ms(self):
+        take = tone_take([Syllable(0, "あ", (("a", 0, 0.019),)),
+                          Syllable(1, "い", (("i", 0.25, 0.2695),)),
+                          Syllable(2, "う", (("u", 0.5, 0.52),))])
+        self.assertEqual([r["lyric"] for r in words.brief(take)], ["あ", "い"])
+
     def test_pairs_skip_an_insertion_and_keep_only_shifts_up_to_half_a_second(self):
         old = vowels("aiu", (0, 0.5, 1))
         new = vowels("aeiu", (0, 0.5, 1, 1.51))
@@ -113,6 +138,26 @@ class WordTests(VocalCase):
         self.assertEqual(result["worse"], [
             {"lyric": "か", "phone": "k", "start": 0, "old": 0.75, "new": 0.25, "heardAs": ""},
             {"lyric": "し", "phone": "i", "start": 0.6, "old": 0.75, "new": 0.1, "heardAs": "e"},
+        ])
+
+    def test_versus_counts_half_point_changes_despite_float_rounding(self):
+        ka = Syllable(0, "か", (("k", 0, 0.1), ("a", 0.1, 0.4)))
+        old, new = tone_take([ka]), tone_take([ka])
+        old.clarity = {ka: [phone("k", 0.7), phone("a", 0.2)]}
+        new.clarity = {ka: [phone("k", 0.2), phone("a", 0.7)]}
+        result = words.versus(old, new, [(ka, ka)])
+        self.assertEqual(result["worse"], [
+            {"lyric": "か", "phone": "k", "start": 0, "old": 0.7, "new": 0.2, "heardAs": ""},
+        ])
+        self.assertEqual(result["better"], 1)
+
+    def test_survey_keeps_both_lines_with_the_same_mean_clarity(self):
+        take = vowels("aiueoNoeuiNa", (0, 0.5, 1, 1.5, 2, 2.5, 3.5, 4, 4.5, 5, 5.5, 6))
+        clarity = words.survey(take, None)["clarity"]
+        assert isinstance(clarity, dict)
+        self.assertEqual(clarity["lowestLines"], [
+            {"text": "aiueoN", "seconds": [0, 2.9], "mean": 0.75},
+            {"text": "oeuiNa", "seconds": [3.5, 6.4], "mean": 0.75},
         ])
 
     def test_survey_distinguishes_a_shifted_old_loss_from_a_new_one(self):
