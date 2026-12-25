@@ -231,6 +231,30 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 - AVER AI 2 的叠加结果（2.3.1.0）：同一参数的组级值与曲线值直接相加。不同参数叠加时，按各项之和估计，落在容差内的指标比例为：两个组级参数 96%，一个参数加一个模式 93%，两个模式 87%，五六项一起 83%。含 Whisper 的两项叠加较差（85%）。五六项一起时，频段占比的变化约为预测的八成，辅音电平的误差最大。换声库要重测。
 - 容差在看留出句之前就写死在脚本里：重复波动和分辨率的两倍、预测幅度的三成，取较大者。
 
+## voice_estimate：一组设置会让声音变多少
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_estimate output/calibration/AVER/response.json --midi 66 72 loudness=2 tension=0.15 Soft=30
+```
+
+读 `voice_response` 的结果，按档位和音区插值后逐项相加，几秒出数，不启动宿主。设置写成 `参数=值`、`模式=百分比` 或 `模式.轴=百分比`。同一参数既有组级值又有曲线值时，先加起来再写。没测过的参数、超出测过的档位或音区都会报错，不外推。
+
+`estimates[].change` 是各音高上的总变化，`parts` 是每一项各占多少，小于分辨率的不列。`holdout` 是这几项设置在留出句上的 `[幅度在容差内, 检查次数]`。
+
+2.3.1.0 用 AVER AI 2 在一首完整的歌上核对过：同一首歌分别按原有曲线、一组轻的和一组重的组级设置导出，与去掉表情的版本逐音比较（471 个音）。
+
+| 指标 | 每个音的误差中位数 |
+|---|---|
+| 电平 | 0.3–0.5 dB，实际变化 2–6 dB |
+| 共鸣 | 约 0.15 个半音，实际变化 0.6–1.1 个 |
+| `alphaDb`、频段占比、`h1h2Db` | 原有曲线 0.4–0.6 dB，组级设置约 1 dB |
+| `cppDb` | 0.5–0.8 dB |
+| `hnrDb`、`consonantDb`、`vibratoCents` | 大体不比猜“没有变化”更准，不要用 |
+
+- 估算的是一段里各音的中间水平，音与音之间的差别估不出来。
+- MIDI 76 以上按 75 估算时，电平仍准，`alphaDb` 的误差与变化本身一样大。常唱更高的音就用 `voice_sweep --registers` 补测。
+- 只用来定起点。写进工程后仍要导出，用 `voice_features` 和 `voice_timbre` 量实际变化。
+
 ## voice_events：瑕疵与换气的位置
 
 ```powershell
