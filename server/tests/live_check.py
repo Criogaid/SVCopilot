@@ -1,6 +1,6 @@
 """实机检查：在本脚本启动的 Synthesizer V 宿主上，通过 MCP 端点核对固定工具和 sv_eval。
 
-会安装 server/dwmapi.dll、启动并结束宿主一次。只操作自己启动的进程；写入只发生在该宿主的空白工程上。
+需要时安装 server/dwmapi.dll，启动并结束宿主一次。只操作自己启动的进程；写入只发生在该宿主的空白工程上。
 可以与用户打开的宿主并存。用法：python -X utf8 server/tests/live_check.py
 """
 import json
@@ -809,6 +809,32 @@ return {{length = #data.arr, nullSlot = data.arr[2] == SVMCP.null,
         assert error.startswith(prefix), (source, error)
 
 
+def check_utf8_paths(folder):
+    directory = folder / "调声テスト"
+    directory.mkdir()
+    path = directory / "歌词かな.json"
+    data = {"lyric": "你好、こんにちは"}
+    source = """
+local path = SVMCP.args.path
+local before = assert(os.setlocale(nil, "ctype"))
+assert(io.open(path, "rb") == nil, "expected a missing file")
+assert(os.setlocale(nil, "ctype") == before, "ctype changed after failed open")
+
+SVMCP.writeJson(path, SVMCP.args.data)
+local data = SVMCP.readJson(path)
+assert(os.setlocale(nil, "ctype") == before, "ctype changed after JSON I/O")
+local file = assert(io.open(path, "rb"))
+assert(os.setlocale(nil, "ctype") == before, "ctype changed after successful open")
+file:close()
+assert(not pcall(io.open, path, "zz"), "invalid mode did not raise")
+assert(os.setlocale(nil, "ctype") == before, "ctype changed after invalid mode")
+return data
+"""
+    observed = call_tool("sv_eval", {"source": source, "args": {"path": str(path), "data": data}})
+    assert observed == data, observed
+    assert json.loads(path.read_text(encoding="utf-8")) == data
+
+
 def check_eval_filter(group_name):
     keys = eval_lua(f"""
 local track = SV:getProject():getTrack(1)
@@ -1409,6 +1435,7 @@ def check(host, folder):
     assert eval_lua("return SV:getProject():getNumTracks()") >= 1
 
     check_svmcp_json(folder)
+    check_utf8_paths(folder)
     check_svmcp_lookup(overview)
     check_svmcp_time()
     print("  SVMCP helpers: passed")
@@ -1507,7 +1534,10 @@ end
 
 
 def main():
-    print("installed dll sha256", install_dll(ROOT / "server" / "dwmapi.dll"))
+    dll = ROOT / "server" / "dwmapi.dll"
+    installed = Path(host_session.HOST_EXE).with_name(dll.name)
+    if not installed.is_file() or installed.read_bytes() != dll.read_bytes():
+        print("installed dll sha256", install_dll(dll))
     temp_dir = Path(mkdtemp(prefix="sv2-live-")).resolve()
     try:
         host, info = start_host()

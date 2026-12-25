@@ -2,6 +2,7 @@
 
 import json
 import math
+import struct
 import subprocess
 import sys
 import tempfile
@@ -11,9 +12,26 @@ from functools import cached_property
 from pathlib import Path
 from xml.etree import ElementTree
 
-from tools.phrase_audio import SCALE
+from tools.phrase_audio import SCALE, clip
 from tools.phrase_plot import N, analyze, spectrum
 from tools.phrase_review import review
+
+
+def chunk(name: bytes, body: bytes) -> bytes:
+    return struct.pack("<4sI", name, len(body)) + body + bytes(len(body) % 2)
+
+
+def wav(*chunks: bytes) -> bytes:
+    return chunk(b"RIFF", b"WAVE" + b"".join(chunks))
+
+
+def fmt_chunk(kind: int, bits: int, *, extensible: bool = False, channels: int = 2, rate: int = 48000) -> bytes:
+    width = channels * bits // 8
+    body = struct.pack("<HHIIHH", 0xFFFE if extensible else kind, channels, rate, rate * width, width, bits)
+    if extensible:
+        # 扩展长度、有效位数、左右声道掩码和子格式 GUID。
+        body += struct.pack("<HHII", 22, bits, 3, kind) + bytes.fromhex("0000 1000 8000 00aa00389b71")
+    return chunk(b"fmt ", body)
 
 
 class PhraseTests(unittest.TestCase):
@@ -69,6 +87,63 @@ class PhraseTests(unittest.TestCase):
         self.save("groups.json", {"groups": groups})
         self.save("phones.json", phones)
         self.job.update(groups="groups.json", phones="phones.json")
+
+    def test_clip_reads_the_same_stereo_frames_from_pcm_and_float(self):
+        samples = (11, -22, -SCALE, SCALE - 1, -257, 1, 33, -44)
+        pcm = chunk(b"data", b"".join(x.to_bytes(3, "little", signed=True) for x in samples))
+        floats = chunk(b"data", struct.pack("<8f", *(x / SCALE for x in samples)))
+        path = self.root / "clip.wav"
+        for layout, contents, code in (
+            ("PCM", wav(fmt_chunk(1, 24), pcm), "i"),
+            ("host float", wav(chunk(b"JUNK", bytes(52)), fmt_chunk(3, 32), floats), "d"),
+            ("extensible PCM", wav(fmt_chunk(1, 24, extensible=True), pcm), "i"),
+            ("extensible float", wav(fmt_chunk(3, 32, extensible=True), chunk(b"odd ", b"abc"), floats), "d"),
+        ):
+            with self.subTest(layout=layout):
+                path.write_bytes(contents)
+                actual = clip(path, 1, 3)
+                self.assertEqual(actual.typecode, code)
+                self.assertEqual(tuple(actual), samples[2:6])
+
+    def test_clip_rejects_invalid_wav(self):
+        path = self.root / "bad.wav"
+        fmt = fmt_chunk(3, 32)
+        extended = fmt_chunk(3, 32, extensible=True)
+        frame = chunk(b"data", bytes(8))
+        valid = wav(fmt, frame)
+        for problem, contents in (
+            ("not RIFF", b"FORM" + valid[4:]),
+            ("not WAVE", valid.replace(b"WAVE", b"AVI ")),
+            ("missing fmt", wav(frame)),
+            ("missing data", wav(fmt)),
+            ("short fmt", wav(chunk(b"fmt ", bytes(14)), frame)),
+            ("short extensible fmt", wav(chunk(b"fmt ", extended[8:-1]), frame)),
+            ("16-bit PCM", wav(fmt_chunk(1, 16), chunk(b"data", bytes(4)))),
+            ("mono", wav(fmt_chunk(3, 32, channels=1), frame)),
+            ("wrong rate", wav(fmt_chunk(3, 32, rate=44100), frame)),
+            ("truncated data", valid[:-1]),
+            ("NaN", wav(fmt, chunk(b"data", struct.pack("<ff", 0, math.nan)))),
+            ("infinity", wav(fmt, chunk(b"data", struct.pack("<ff", math.inf, 0)))),
+        ):
+            with self.subTest(problem=problem):
+                path.write_bytes(contents)
+                with self.assertRaises(ValueError):
+                    clip(path, 0, 1)
+
+    def test_cli_preserves_float_levels_above_full_scale_and_below_one_pcm_step(self):
+        del self.sound["repeat"]
+        self.job["range"] = [0, 1 / 48000]
+        quiet = .5 / SCALE
+        for name, level in [("a", 1.5), ("b", -quiet)]:
+            path = self.root / f"{name}.wav"
+            path.write_bytes(wav(fmt_chunk(3, 32), chunk(b"data", struct.pack("<ff", level, -level))))
+            self.save(f"{name}.json", {"主唱": path.name})
+        track = self.run_job()["audio"]["主唱"]
+        self.assertEqual(track["rms"], {"before": 1.5, "after": quiet, "repeat": None})
+        self.assertEqual(track["difference"], {"peak": 1.5 + quiet, "rms": 1.5 + quiet})
+
+        (self.root / "b.wav").write_bytes(b"not a WAV file")
+        self.invoke(2)
 
     def test_panned_part_and_untouched_lead(self):
         self.sound["tracks"] = ["主唱", "叠唱"]
