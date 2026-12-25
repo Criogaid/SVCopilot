@@ -185,6 +185,9 @@ static void ui_latch_window(HWND window) {
     }
 }
 
+#define HOST_START_POLL_MS 5
+#define HOST_START_WAIT_MS 120000
+
 typedef struct { DWORD pid; HWND window; } FindWindowState;
 
 static BOOL CALLBACK ui_find_window_cb(HWND window, LPARAM lparam) {
@@ -1979,9 +1982,40 @@ static DWORD WINAPI http_client_thread(LPVOID parameter) {
     return 0;
 }
 
+static BOOL CALLBACK host_window_cb(HWND window, LPARAM found) {
+    DWORD pid = 0;
+    wchar_t name[8];
+    GetWindowThreadProcessId(window, &pid);
+    if (pid != GetCurrentProcessId() || !GetClassNameW(window, name, 8) || wcsncmp(name, L"JUCE_", 5) != 0) return TRUE;
+    *(bool*)found = true;
+    return FALSE;
+}
+
+/* 让用户在宿主里打开、导入的文件保持原样，不再弹框询问。宿主可执行文件是加壳的，本 DLL 又先于解包加载，
+ * 所以等宿主建出第一个窗口（它启动时最先建的隐藏消息窗口，早于载入工程）才核对并改写代码。 */
+static DWORD WINAPI import_unchanged_thread(LPVOID unused) {
+    (void)unused;
+    bool running = false;
+    for (int waited = 0; !running && waited < HOST_START_WAIT_MS; waited += HOST_START_POLL_MS) {
+        Sleep(HOST_START_POLL_MS);
+        EnumWindows(host_window_cb, (LPARAM)&running);
+    }
+    const char* problem = running ? sv_project_import_unchanged() : "the host showed no window";
+    if (problem) {
+        OutputDebugStringA("sv-mcp: the host keeps asking its import questions: ");
+        OutputDebugStringA(problem);
+    }
+    return 0;
+}
+
 static DWORD WINAPI http_thread(LPVOID unused) {
     (void)unused;
     crash_guard_start();
+    /* tools/reverify_host.py 要读未改写的宿主代码。 */
+    if (!GetEnvironmentVariableA("SVMCP_KEEP_HOST_CODE", NULL, 0)) {
+        HANDLE import = CreateThread(NULL, 0, import_unchanged_thread, NULL, 0, NULL);
+        if (import) CloseHandle(import);
+    }
     g_toolMutex = CreateMutexW(NULL, FALSE, NULL);
     if (!g_toolMutex) return 1;
     WSADATA wsa;

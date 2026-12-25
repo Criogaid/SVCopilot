@@ -74,6 +74,11 @@
    next note where they overlap it or end at most 1/32 note before it, and removes a note starting together with
    the next one; any other answer keeps the notes. Then (unless 0) it continues loading the project. */
 #define RVA_CLEANUP_ANSWER         0x00886c40u
+/* The two places that ask "MP3 files do not support sample-exact seeking. Convert to WAV format?": the callback of
+   the audio file chooser, and the function importing a file that was opened or dropped. Both run
+   `lea rdx,".mp3"; ...; call <extension check>; test al,al; je importUnchanged` and ask when the check matches. */
+#define RVA_MP3_CHOOSER_SITE       0x00b2e727u
+#define RVA_MP3_OPEN_SITE          0x00887bcdu
 
 /* void extractNotes(Document*, const juce::Array<GroupReference*>* refs, ExtractSettings* settings): what the
    "Voice-to-MIDI Conversion" dialog's OK button runs. The Extract Notes from Audio command (ID 0x3a08) hands the
@@ -164,6 +169,13 @@ static const uint8_t BYTES_CLEANUP_SITE[] = {
     0x18,0x8b,0x45,0xd4,0x89,0x43,0x1c,0x48,0xc7,0x45,0xd0,0x00,0x00,0x00,0x00,0x48,
     0x8d,0x4b,0x20,0x48,0x8d,0x55,0xd8,0xe8,0xd7,0xb2,0x00,0x00,0x48,0x89,0x5d,0xb0,
     0x48,0x8d,0x4c,0x24,0x78,0xe8 };
+/* Both through the opcode of the `je rel8`. */
+static const uint8_t BYTES_MP3_CHOOSER_SITE[] = {
+    0x48,0x8d,0x15,0x7a,0xcf,0x9b,0x00,0x48,0x8d,0x4d,0x40,0xe8,0x79,0x4a,0x32,0x00,
+    0x84,0xc0,0x74 };
+static const uint8_t BYTES_MP3_OPEN_SITE[] = {
+    0x48,0x8d,0x15,0xc8,0x71,0xc4,0x00,0x48,0x8b,0xcb,0xe8,0xf4,0x6f,0x5d,0x00,0x84,
+    0xc0,0x74 };
 static const uint8_t BYTES_CLEANUP_CLOSURE_CALL[] = {
     0x8b,0x12,0x48,0x83,0xc1,0x08,0xe9,0xf5,0x00,0xff,0xff };
 static const uint8_t BYTES_CLEANUP_CLOSURE_DELETE[] = {
@@ -682,7 +694,7 @@ static SvProjectResult add_audio_checked(uint8_t* doc, const char* requested, wc
     yyjson_mut_obj_add_strcpy(out, root, "path", path_utf8);
     if (mp3) {
         yyjson_mut_obj_add_str(out, root, "note",
-            "MP3 has no sample-exact seeking; the host's own import would offer converting it to WAV first. "
+            "MP3 has no sample-exact seeking. "
             "Import a WAV copy if the track must line up to the sample.");
     }
     SvProjectResult r = { yyjson_mut_write(out, 0, NULL), true, ran };
@@ -721,11 +733,11 @@ SvProjectResult sv_project_add_audio_track(const char* path) {
 #define WINDOW_TITLE_UTF8 384
 
 /* ---- Answering the host's note-cleanup question ----
-   The first open that asks for an answer points the loader's call of askNoteCleanup at a trampoline near the
-   image (a rel32 call reaches only +-2 GB) that jumps to cleanup_question_hook, and leaves it there. While no open
-   asks for an answer the hook passes every call on to askNoteCleanup, so the host asks the user as before. While
-   one does, the hook answers instead: it calls the closure with the answer and destroys it, as askNoteCleanup does
-   once the user picks. Everything runs on the UI thread; only cleanup_answer may be cleared from another one. */
+   At startup the loader's call of askNoteCleanup is pointed at a trampoline near the image (a rel32 call reaches
+   only +-2 GB) that jumps to cleanup_question_hook, and stays there. The hook answers instead of asking: it calls the
+   closure with the answer and destroys it, as askNoteCleanup does once the user picks. The answer is KEEP however
+   the project is opened (menu, double-click, drop), except while sv_project_open asks for another one; with ASK the
+   hook passes the call on to askNoteCleanup and the host asks the user. The hook runs on the UI thread. */
 #define TRAMPOLINE_BYTES 12          /* mov rax, imm64; jmp rax */
 #define NEAR_RANGE       0x70000000u
 
@@ -733,7 +745,7 @@ typedef void (*CleanupQuestionFn)(void* answer_fn);
 typedef void (*ClosureCallFn)(void* closure, int* answer);
 typedef void (*ClosureDeleteFn)(void* closure, bool free_it);
 
-static volatile LONG cleanup_answer = SV_NOTE_CLEANUP_ASK;
+static volatile LONG cleanup_answer = SV_NOTE_CLEANUP_KEEP;
 static volatile LONG cleanup_groups;   /* groups listed by the questions the hook answered for the current open */
 static uint8_t* cleanup_trampoline;
 
@@ -791,7 +803,7 @@ static bool cleanup_host_verified(void) {
 }
 
 /* NULL once the loader's call of askNoteCleanup goes to the hook (pointing it there the first time), else why
-   not. UI thread, where the loader runs, so the call is never in flight while it changes. */
+   not. The call's target changes in one atomic write, so a load running meanwhile takes either the old or the new. */
 static const char* cleanup_hook_ready(void) {
     if (!cleanup_host_verified()) {
         return "Host code around its question about short silences and overlapping notes does not match verified "
@@ -831,7 +843,7 @@ static const char* cleanup_hook_ready(void) {
     if (!VirtualProtect(rel, sizeof(patched), PAGE_EXECUTE_READWRITE, &old)) {
         return "Could not redirect the host's note-cleanup question; pass noteCleanup=\"ask\".";
     }
-    memcpy(rel, &patched, sizeof(patched));
+    InterlockedExchange((volatile LONG*)rel, patched);
     VirtualProtect(rel, sizeof(patched), old, &old);
     FlushInstructionCache(GetCurrentProcess(), rel, sizeof(patched));
     return NULL;
@@ -1017,7 +1029,7 @@ static const char* svp_problem(const wchar_t* path, int64_t* version, yyjson_mut
 }
 
 static void open_wait_release(SvProjectOpenWait* wait) {
-    InterlockedExchange(&cleanup_answer, SV_NOTE_CLEANUP_ASK);
+    InterlockedExchange(&cleanup_answer, SV_NOTE_CLEANUP_KEEP);
     free(wait->path_utf8);
     yyjson_mut_doc_free(wait->lost_voices);
     memset(wait, 0, sizeof(*wait));
@@ -1168,6 +1180,30 @@ static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool di
     ((OpenFileFn)(sv_host_base() + RVA_DOCUMENT_OPEN_FILE))(doc, &file, NULL, false);   /* consumes file */
     bool done;
     return open_finish(wait, &done);
+}
+
+/* Turn the `je rel8` whose opcode ends the verified bytes at rva into a `jmp rel8`. */
+static bool always_jump(uint32_t rva, const uint8_t* expected, size_t size) {
+    if (!project_bytes_match(rva, expected, size)) return false;
+    uint8_t* opcode = (uint8_t*)(sv_host_base() + rva + size - 1);
+    DWORD old;
+    if (!VirtualProtect(opcode, 1, PAGE_EXECUTE_READWRITE, &old)) return false;
+    *(volatile uint8_t*)opcode = 0xeb;
+    VirtualProtect(opcode, 1, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), opcode, 1);
+    return true;
+}
+
+const char* sv_project_import_unchanged(void) {
+    const char* problem = verify_project_host();
+    if (problem) return problem;
+    problem = cleanup_hook_ready();
+    bool chooser = always_jump(RVA_MP3_CHOOSER_SITE, BYTES_MP3_CHOOSER_SITE, sizeof(BYTES_MP3_CHOOSER_SITE));
+    bool open = always_jump(RVA_MP3_OPEN_SITE, BYTES_MP3_OPEN_SITE, sizeof(BYTES_MP3_OPEN_SITE));
+    if (!problem && !(chooser && open)) {
+        problem = "Could not redirect the host's question about converting MP3 files, so the host still asks it.";
+    }
+    return problem;
 }
 
 SvProjectResult sv_project_open(const char* path, bool discard_changes, SvNoteCleanup note_cleanup,

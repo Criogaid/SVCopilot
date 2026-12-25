@@ -14,7 +14,7 @@ Workflow:
         and findFormatForFileExtension; the Open Recent file loader, and the saved-mark store in
         Document::save (+ undo history and saved-mark offsets); the loader's question about short
         silences and overlapping notes, its call site, its closure (vtable, call, delete, group count)
-        and the answer handler.
+        and the answer handler; the two .mp3 checks before the question about converting to WAV.
       * sv_render.c: the Render panel's call sites (export button, start and its failure cleanup, abort,
         progress timer), the engine's wait for synthesis (the synthesizer's pending-job count), with the
         engine, project and synthesizer offsets and every callee they pin, and the host's output-file listers.
@@ -595,9 +595,11 @@ def locate_project_constants(idx):
     found.update(open_found)
     cleanup_found, cleanup_problems = locate_cleanup_constants(idx)
     found.update(cleanup_found)
+    mp3_found, mp3_problems = locate_mp3_constants(idx)
+    found.update(mp3_found)
     extract_found, extract_problems = locate_extract_constants(idx)
     found.update(extract_found)
-    return found, problems + audio_problems + open_problems + cleanup_problems + extract_problems
+    return found, problems + audio_problems + open_problems + cleanup_problems + mp3_problems + extract_problems
 
 
 def locate_extract_constants(idx):
@@ -721,6 +723,26 @@ def locate_cleanup_constants(idx):
     found["BYTES_CLEANUP_ANSWER"] = idx.image[answer:m_answer.end()]
     found["CLEANUP_CLOSURE_FIELD_GROUP_COUNT"] = m_call.group(1)[0] + m_answer.group(1)[0]
     return found, []
+
+
+def locate_mp3_constants(idx):
+    """sv_project.c: the two `.mp3` checks that lead to the question about converting the file to WAV."""
+    found, problems = {}, []
+    fns = string_functions(idx, "MP3 files do not support sample-exact seeking. Convert to WAV format?")
+    if len(fns) != 1:
+        return found, [f"MP3 question not found (functions referencing its message: {len(fns)})"]
+    # `lea rdx,".mp3"; mov rcx,rbx | lea rcx,[rbp+d8]; call check; test al,al; je importUnchanged`, then the question.
+    check = {"MP3_OPEN_SITE": rb"\x48\x8d\x15....\x48\x8b\xcb\xe8....\x84\xc0\x74",
+             "MP3_CHOOSER_SITE": rb"\x48\x8d\x15....\x48\x8d\x4d.\xe8....\x84\xc0\x74"}
+    callers = [c[0] for c in idx.find_callers(fns.pop()[0])]
+    for name, pattern in check.items():
+        sites = {m.start(): m.group(0) for call in callers
+                 for m in re.compile(pattern, re.S).finditer(idx.image, idx.fn_bounds(call)[0], call)}
+        if len(sites) == 1:
+            (found["RVA_" + name], found["BYTES_" + name]), = sites.items()
+        else:
+            problems.append(f"RVA_{name} not found (matching .mp3 checks before the question's calls: {len(sites)})")
+    return found, problems
 
 
 def locate_open_constants(idx, save_start, save_end):
@@ -1184,7 +1206,8 @@ def main():
         idx = ImageIndex(image)
         print(f"offline image: {args.image} ({len(image)} bytes)")
     else:
-        host, info = start_host()
+        # Without this the DLL rewrites the import questions' call and branches at startup.
+        host, info = start_host(extra_env={"SVMCP_KEEP_HOST_CODE": "1"})
         try:
             base = int(info["imageBase"], 16)
             proc = kernel32.OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, False, host.pid)

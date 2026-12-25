@@ -75,6 +75,14 @@ typedef enum {
     SV_NOTE_CLEANUP_KEEP = 2     /* "I will process it manually.": the notes stay as in the file */
 } SvNoteCleanup;
 
+/**
+ * From now on, files the user opens or imports in the host stay as they are instead of the host asking: the question
+ * above is answered with SV_NOTE_CLEANUP_KEEP however a project is opened (sv_project_open overrides it for its own
+ * open), and an MP3 is imported without offering to convert it to WAV. Returns NULL, or why the host still asks one
+ * of them. Call it once, from any thread, when the host's own code runs but before it loads a project.
+ */
+const char* sv_project_import_unchanged(void);
+
 /** State of an open the host has not finished yet (owned by the caller, released by poll or abandon). */
 typedef struct {
     void* document;
