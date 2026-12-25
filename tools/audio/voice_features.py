@@ -266,10 +266,10 @@ def compare(before: dict, after: dict) -> dict:
     return {"phrases": rows}
 
 
-def command(description: str, analyze, compare, gather=syllables, whole: bool = True) -> None:
-    """按音符或按区间测量干声的命令行，voice_timbre 和 pitch_gesture 也用它。
+def command(description: str, analyze, compare, gather=syllables, whole: bool = True, reader=Voice) -> None:
+    """按音符或按区间测量干声的命令行，同目录的其他干声脚本也用它。
 
-    gather 读取音符。whole 为假时必须给出音符，不能把区间当成一个音来量。
+    gather 读取音符，reader 读取音频。whole 为假时必须给出音符，不能把区间当成一个音来量。
     """
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("audio", type=Path, help="干声分轨")
@@ -300,7 +300,7 @@ def command(description: str, analyze, compare, gather=syllables, whole: bool = 
                 raise ValueError("区间内没有完整的音符")
             lines = phrases(items)
         start, end = args.range or (lines[0][0].start, max(s.end for s in lines[-1]))
-        voices = [Voice(p, args.origin, start, end) for p in (args.audio, args.compare) if p]
+        voices = [reader(p, args.origin, start, end) for p in (args.audio, args.compare) if p]
         if any(v.clip.start > start + 1e-3 or v.clip.end < end - 1e-3 for v in voices):
             raise ValueError("音频没有覆盖指定的工程区间，请核对 --origin 和 --range")
         results = [analyze(v, start, end, lines) for v in voices]

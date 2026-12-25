@@ -76,6 +76,27 @@
 - 规则颤音不计入 `bends`，它在 `voice_features` 的 `vibrato` 里。颤音和测量抖动会给 `overshootCents`、`preparationCents` 带来约 10 音分的底数，有颤音时更大。
 - 浊辅音自带的音高下沉也会算进 `startCents`、`transition` 和 `bends`，不一定是有意的唱法。
 
+## diction：咬字
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.diction A.wav --groups G.json --phones P.json --track 名 --range 41 46 --compare B.wav
+```
+
+必须给出分组表和音素表，只支持日语音素。
+
+| 字段 | 内容 |
+|---|---|
+| `clarity` | 每个音素听起来是它自己的可信度，0 到 1。与换成其他任何音素、或没有这个音相比得出 |
+| `rivals` | 与 `clarity` 逐个对应，最像的另一种听法。空字符串表示像是没有这个音 |
+| `consonantMs` | 元音前的辅音长度，取自音素表 |
+| `scoreOffsetMs` | 音素表里的元音开始减谱面音头 |
+| `onset.halfMs` | 500–1500 Hz 的幅度升到一半的时刻减谱面音头，比音素表更接近听到的起点 |
+| `onset.riseMs`、`riseDb` | 从一成升到九成所用的时间，以及升幅（最多记 60 dB） |
+
+- 整句一起算概率，不需要先切分音频。故意标错的 56 个音素中有 52 个低于 0.5，46 个指出了实际唱的音；标注正确的 182 个中有 17 个低于 0.5。
+- 误低集中在连唱的同一元音（「をおも」）、长音、清化元音和句尾。先看两版之差，再去听低的地方。
+- 元音直接相连、能量没有明显上升时，`onset` 为 `null`。`halfMs` 是听感起点的估计，不同辅音之间几毫秒的差别没有意义。
+
 ## mix_features：总混
 
 ```powershell

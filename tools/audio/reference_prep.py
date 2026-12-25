@@ -23,6 +23,7 @@ RECOGNIZER = ROOT / "models/phoneme-ctc"
 SEPARATOR = "955717e8"  # htdemucs
 FRAME = 0.01
 LOW, HIGH = 16000, 0.02  # 识别模型的采样率与每帧秒数
+LEAD = 0.0125 - 0.2  # 识别前在两端各补了 0.2 秒静音
 
 
 def separate(source: Path, folder: Path, start: float | None, end: float | None) -> dict[str, object]:
@@ -178,14 +179,18 @@ class Recognizer:
         vocabulary = json.loads((RECOGNIZER / "vocab.json").read_text(encoding="utf-8"))
         self.names = {i: s for s, i in vocabulary.items() if s not in ("PAD", "UNK", "SOS", "EOS", "pau", "sil")}
 
-    def run(self, samples: np.ndarray, start: float) -> list[dict[str, object]]:
+    def odds(self, samples: np.ndarray) -> np.ndarray:
+        """每 20 ms 各符号的概率。第 i 帧的中心在片段开头后 i × HIGH + LEAD 秒。"""
         pad = round(0.2 * LOW)
         signal = np.pad(resample_poly(samples.mean(axis=1), 1, RATE // LOW), pad).astype("float32")
         logits = self.model.run(None, {"input_values": signal[None]})[0][0]
         odds = np.exp(logits - logits.max(axis=1, keepdims=True))
-        odds /= odds.sum(axis=1, keepdims=True)
+        return odds / odds.sum(axis=1, keepdims=True)
+
+    def run(self, samples: np.ndarray, start: float) -> list[dict[str, object]]:
+        odds = self.odds(samples)
         best = odds.argmax(axis=1)
-        return [{"symbol": self.names[int(k)], "seconds": round(start - 0.2 + 0.0125 + i * HIGH, 3),
+        return [{"symbol": self.names[int(k)], "seconds": round(start + LEAD + i * HIGH, 3),
                  "confidence": round(float(odds[i, k]), 3)}
                 for i, k in enumerate(best) if int(k) in self.names and (i == 0 or best[i - 1] != k)]
 
