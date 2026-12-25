@@ -13,7 +13,7 @@ description: 核对 SV2 实际合成音素、元音落拍、促音、拨音与�
 
 1. **谱面**：`note:getOnset()` 加引用偏移，再用 `TimeAxis` 转工程秒。采集结果 `notes[].onset` 已经加过。独立对照鼓点、伴奏及前后元音；不要把辅音起点一律量化到拍上。
 2. **合成**：等待合成后用 `sv_phoneme_timing`，例如 `{"trackIndex":1,"groupIndex":2}`；两者从 1 起，主组占 1。多组用 `groups` 数组，每批至多 256 个引用、合计 1,048,576 个音符。检查返回目标、`computed=true`、`pending=0`、音符数与符号。返回音符的 `onset/duration` 为组内 blick，音符及音素的 `start/end` 为合成帧对应的工程秒，可能不同于谱面换算。这里读的是**合成结果**，不是按倍率平分音符。多音节只返回首音节；`null` 是未就绪，空数组先查歌手、延音、重叠等。开头辅音可在负秒，尾音可接到下一字首辅音。
-3. **实际声波**：在同窗干声和原电平混音查摩擦、爆破、第一段稳定元音、尾辅音和下一字。清化 i/u、擦音和闭塞可没有 F0。字头整体偏先查速度图、参考偏移和伴奏；只在混音含混时先查遮蔽、叠唱和齿音。
+3. **实际声波**：在同窗干声和原电平混音查摩擦、爆破、第一段稳定元音、尾辅音和下一字。清化 i/u、擦音和闭塞可没有 F0。字头整体偏先查速度图、参考偏移和伴奏；只在混音含混时先查遮蔽（`masking`）、叠唱和齿音。`diction` 可列出疑似含混的字和元音能量升起的时刻（[用法](../../../docs/audio-analysis.md)），只当候选。
 4. **读音**：`note:getPhonemes()` 是显式覆盖，`SV:getPhonemesForGroup(ref)[i]` 是计算读法，`SV:getComputedAttributesForGroup(ref)[i].phonemes[j]` 给 `symbol/language`。逐槽按最后一列的原始拼写定位，交叉核对合成符号。`position/activity` 不是边界秒或 `leftOffset`。日语助词按语境核 `は → w a`、`へ → e`、`を → o`，不全曲替换。
 
 先排除[读音来源和音符间隙](https://sv2.docs.dreamtonics.com/en/phonemes)：对照组语言、已用词典、单音 `languageOverride`、音素集和显式覆盖；多音节另查 `evenSyllableDuration` 与后续音节的声波，不能用首音节推整音。若整组爆破或摩擦音都异常，先核组级辅音设置和兼容性。不要为单字改全局词典，也不要靠挖小休止给辅音让位。
