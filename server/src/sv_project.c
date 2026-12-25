@@ -231,7 +231,7 @@ static const uint8_t BYTES_EXTRACT_SENSITIVITY[] = {
     0xf2,0x0f,0x11,0x44 };
 
 #define STRING_HEADER_BYTES 16      /* juce::String text points 16 bytes past {int refCount; size_t capacity} */
-#define PATH_MAX_UTF8       32768
+#define PATH_MAX_UTF8       SV_PATH_CHARS
 
 typedef void (*DocumentSaveFn)(void* document);
 typedef const char** (*RecoveryFolderFn)(const char** out_file);
@@ -315,7 +315,7 @@ static bool has_svp_extension(const wchar_t* path) {
 }
 
 /* Resolve the caller's UTF-8 path, which must be absolute, into full; NULL on success, else the error. */
-static const char* resolve_absolute(const char* requested, wchar_t* full, wchar_t* scratch, const char* not_absolute) {
+const char* sv_path_absolute(const char* requested, wchar_t* full, wchar_t* scratch, const char* not_absolute) {
     const int cap = PATH_MAX_UTF8;
     if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, requested, -1, scratch, cap)) {
         return "Invalid arguments: \"path\" is not valid UTF-8 or is too long.";
@@ -459,7 +459,7 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
         }
         wcscpy(target, current);
     } else {
-        const char* bad = resolve_absolute(requested, target, scratch,
+        const char* bad = sv_path_absolute(requested, target, scratch,
             "Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\song.svp.");
         if (bad) return project_error(bad);
     }
@@ -626,8 +626,9 @@ static yyjson_doc* run_lua_json(const char* source, bool* ran) {
     return parsed;
 }
 
-static SvProjectResult add_audio_checked(uint8_t* doc, const char* requested, wchar_t* full, wchar_t* scratch) {
-    const char* bad = resolve_absolute(requested, full, scratch,
+static SvProjectResult add_audio_checked(uint8_t* doc, const char* requested, const char* converted_from, const char* note,
+                                         wchar_t* full, wchar_t* scratch) {
+    const char* bad = sv_path_absolute(requested, full, scratch,
         "Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\bgm.wav.");
     if (bad) return project_error(bad);
 
@@ -646,7 +647,6 @@ static SvProjectResult add_audio_checked(uint8_t* doc, const char* requested, wc
     if (!readable) {
         return project_error("The host does not support this audio format (the same check as its Import Audio menu).");
     }
-    bool mp3 = CompareStringOrdinal(dot, -1, L".mp3", -1, TRUE) == CSTR_EQUAL;
 
     char* path_utf8 = wide_to_utf8(full);
     if (!path_utf8) return project_error("Out of memory.");
@@ -692,11 +692,8 @@ static SvProjectResult add_audio_checked(uint8_t* doc, const char* requested, wc
     yyjson_mut_obj_add_int(out, root, "trackIndex", count_after);
     yyjson_mut_obj_add_strcpy(out, root, "trackName", name ? name : "");
     yyjson_mut_obj_add_strcpy(out, root, "path", path_utf8);
-    if (mp3) {
-        yyjson_mut_obj_add_str(out, root, "note",
-            "MP3 has no sample-exact seeking. "
-            "Import a WAV copy if the track must line up to the sample.");
-    }
+    if (converted_from) yyjson_mut_obj_add_strcpy(out, root, "convertedFrom", converted_from);
+    if (note) yyjson_mut_obj_add_strcpy(out, root, "note", note);
     SvProjectResult r = { yyjson_mut_write(out, 0, NULL), true, ran };
     yyjson_mut_doc_free(out);
     yyjson_doc_free(after);
@@ -708,7 +705,7 @@ static SvProjectResult add_audio_checked(uint8_t* doc, const char* requested, wc
     return r;
 }
 
-SvProjectResult sv_project_add_audio_track(const char* path) {
+SvProjectResult sv_project_add_audio_track(const char* path, const char* converted_from, const char* note) {
     const char* problem = verify_project_host();
     if (problem) return project_error(problem);
 
@@ -717,7 +714,7 @@ SvProjectResult sv_project_add_audio_track(const char* path) {
 
     wchar_t* buffers = malloc(sizeof(wchar_t) * PATH_MAX_UTF8 * 2);
     if (!buffers) return project_error("Out of memory.");
-    SvProjectResult r = add_audio_checked(doc, path, buffers, buffers + PATH_MAX_UTF8);
+    SvProjectResult r = add_audio_checked(doc, path, converted_from, note, buffers, buffers + PATH_MAX_UTF8);
     free(buffers);
     return r;
 }
@@ -1127,7 +1124,7 @@ static SvProjectResult open_finish(SvProjectOpenWait* wait, bool* done) {
 
 static SvProjectResult open_checked(uint8_t* doc, const char* requested, bool discard_changes,
                                     SvNoteCleanup note_cleanup, wchar_t* full, wchar_t* scratch, SvProjectOpenWait* wait) {
-    const char* bad = resolve_absolute(requested, full, scratch,
+    const char* bad = sv_path_absolute(requested, full, scratch,
         "Invalid arguments: \"path\" must be an absolute path such as C:\\songs\\song.svp.");
     if (bad) return project_error(bad);
     if (!has_svp_extension(full)) return project_error("Invalid arguments: \"path\" must end in .svp.");

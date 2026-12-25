@@ -25,6 +25,7 @@
 #include "sv_lua.h"
 #include "sv_voice.h"
 #include "sv_project.h"
+#include "sv_audio.h"
 #include "sv_render.h"
 #include "sv_synth.h"
 #include "sv_synth_wait.h"
@@ -863,12 +864,14 @@ static ToolResult tool_save_project(yyjson_val* arguments) {
 
 typedef struct {
     const char* path;
+    const char* converted_from;
+    const char* note;
     SvProjectResult result;
 } AudioImportCall;
 
 static void audio_import_on_ui(void* param) {
     AudioImportCall* call = (AudioImportCall*)param;
-    call->result = sv_project_add_audio_track(call->path);
+    call->result = sv_project_add_audio_track(call->path, call->converted_from, call->note);
 }
 
 static ToolResult tool_add_audio_track(yyjson_val* arguments) {
@@ -880,8 +883,15 @@ static ToolResult tool_add_audio_track(yyjson_val* arguments) {
         return tool_error("Invalid arguments: \"path\" must be a non-empty string without NUL characters.");
     }
 
-    AudioImportCall call = { .path = yyjson_get_str(path_val) };
-    if (!ui_run(audio_import_on_ui, &call)) {
+    /* 解码要花时间，留在本线程做，不占用界面线程。 */
+    const char* path = yyjson_get_str(path_val);
+    SvAudioCopy copy = sv_audio_copy(path);
+    if (copy.error) return tool_error(copy.error);
+    AudioImportCall call = { .path = copy.path ? copy.path : path, .converted_from = copy.path ? path : NULL,
+                             .note = copy.note };
+    bool ran = ui_run(audio_import_on_ui, &call);
+    sv_audio_release(&copy, !ran || !call.result.ok);
+    if (!ran) {
         return tool_error("The host UI thread is not available yet; retry after the main window is shown.");
     }
     ToolResult result = { call.result.text, !call.result.ok, call.result.lua_executed };
@@ -1512,9 +1522,11 @@ static const Tool g_tools[] = {
       "},\"additionalProperties\":false}",
       tool_save_project, ANNOT("Save project", "false", "true", "false") },
     { "sv_add_audio_track",
-      "Import an audio file (WAV, FLAC, OGG, AIFF, MP3, ...) as a new audio track at the end of the project through "
-      "File > Import Audio, as one undo step. path is absolute. The audio starts at the project start; move it with "
-      "sv_eval (the new track's getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path}.",
+      "Import an audio file (WAV, FLAC, OGG, AIFF, MP3, M4A, ...) as a new audio track at the end of the project "
+      "through File > Import Audio, as one undo step. path is absolute. MP3, M4A, AAC and WMA are first decoded to a "
+      "float WAV beside the file, which the track then uses. The audio starts at the project start; move it with "
+      "sv_eval (the new track's getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path, "
+      "convertedFrom?, note?}.",
       "{\"type\":\"object\",\"properties\":{"
       "\"path\":{\"type\":\"string\",\"minLength\":1}"
       "},\"required\":[\"path\"],\"additionalProperties\":false}",

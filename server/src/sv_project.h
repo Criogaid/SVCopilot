@@ -3,6 +3,7 @@
 #define SV_PROJECT_H
 
 #include <stdbool.h>
+#include <wchar.h>
 
 /** Caller frees text with free(). ok=true yields JSON text; otherwise an error message. */
 typedef struct {
@@ -10,6 +11,11 @@ typedef struct {
     bool ok;
     bool lua_executed;   /* true when host Lua ran (the audio import opens its undo record through Lua) */
 } SvProjectResult;
+
+/** Resolve an absolute UTF-8 path into full. NULL on success, else an error message (not_absolute for a relative
+    path). full and scratch hold SV_PATH_CHARS each. */
+#define SV_PATH_CHARS 32768
+const char* sv_path_absolute(const char* requested, wchar_t* full, wchar_t* scratch, const char* not_absolute);
 
 /** Snapshot on the UI thread. other_windows=-1 when no main window was found.
     file_name=NULL when the project cannot be verified or read. Caller frees file_name. */
@@ -40,10 +46,11 @@ SvProjectResult sv_project_save(const char* path, bool overwrite);
 /**
  * Import an audio file as a new audio track appended to the open project, through the host's own
  * File > Import Audio routine, as one undo step. path must be an absolute path to an existing file in a
- * format the host can read. MP3 files are imported as they are; the host's own menu would first offer to
- * convert them to WAV. ok=true yields {"trackIndex":n,"trackName":...,"path":...}. Must run on UI thread.
+ * format the host can read; formats it handles badly go through sv_audio_copy() first. ok=true yields
+ * {"trackIndex":n,"trackName":...,"path":...}, plus "convertedFrom" and "note" when those are not NULL.
+ * Must run on UI thread.
  */
-SvProjectResult sv_project_add_audio_track(const char* path);
+SvProjectResult sv_project_add_audio_track(const char* path, const char* converted_from, const char* note);
 
 /**
  * Start the host's own Voice-to-MIDI conversion (Extract Notes from Audio) on the audio of one audio track, with the

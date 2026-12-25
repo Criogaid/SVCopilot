@@ -130,7 +130,20 @@ Save the open project through Synthesizer V's own File > Save. Without path it s
 
 ## `sv_add_audio_track`
 
-Import an audio file (for example a backing track) as a new audio track at the end of the open project, through Synthesizer V's own File > Import Audio, as one undo step. path is an absolute path to an existing file in a format the host reads (WAV, FLAC, OGG, AIFF, MP3, ...). The audio starts at the project start; move it afterwards with sv_eval (the track's main group reference, getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path}, plus a note for MP3, which has no sample-exact seeking. Do not use an MP3 as a backing track that must line up with the vocal: in 2.3.1.0, exports starting mid-song (`range`) placed two test MP3s 1 to 221 ms away from where the full export has them, by a different amount for each start, while WAV tracks stayed exact. The host also keeps the encoder delay that an MP3's LAME tag tells players to skip (39 ms late in the tagged test file), and its own "Convert to WAV" keeps the same delay, writes 16-bit and pads the end with silence. Convert with ffmpeg or libsndfile to a 24-bit or float WAV instead, and import that.
+Import an audio file (for example a backing track) as a new audio track at the end of the open project, through Synthesizer V's own File > Import Audio, as one undo step. path is an absolute path to an existing file in a format the host reads (WAV, FLAC, OGG, AIFF, MP3, ...). The audio starts at the project start; move it afterwards with sv_eval (the track's main group reference, getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path}, plus convertedFrom and a note where they apply.
+
+Files the host handles badly are decoded to a 32-bit float WAV first, and the track uses that WAV (`path`; `convertedFrom` is the requested file). WAV, FLAC, AIFF and Ogg Vorbis are imported as they are: exports of them matched the original from the start and from mid-song.
+
+| Source | What 2.3.1.0 does with it | What the tool does |
+| --- | --- | --- |
+| `.mp3` | Keeps the encoder delay that the file's LAME tag says to skip (39 ms late in the test file); an export starting mid-song (`range`) lands 1 to 221 ms off, by a different amount for each start | Decodes it and skips the tagged delay |
+| `.wma` `.wmv` `.asf` `.wm` | A WMA test file crashed the host | Decodes it with Windows Media Foundation |
+| `.m4a` `.mp4` `.aac` `.webm` | Has no reader for them | Decodes them with Windows Media Foundation and skips the delay named in the MP4 edit list. Opus in `.webm` needs a decoder that Windows may not have |
+| `.ogg` `.opus` holding Opus | Imports `.ogg` as a silent track and refuses `.opus` | Refuses both and says why; convert to WAV or FLAC first |
+
+- The WAV keeps the source's sample rate and channel count and is written beside the source as NAME.wav. An existing file is never replaced: an identical one is reused, otherwise the copy is named NAME (2).wav and so on. When the import fails, a WAV created by that call is deleted. Keep the WAV, because the project refers to it.
+- `note` appears when the source does not state its encoder delay (an MP3 without a LAME tag, raw AAC, some M4A, WMA, WebM). The start may then be some tens of ms off; compare it with the vocal and correct it with setTimeOffset.
+- This applies only to this tool. Files that the user imports in the host's own window stay as they are, and the host's own "Convert to WAV" is not used: it keeps the encoder delay, writes 16-bit and pads the end with silence.
 
 
 ## `sv_open_project`

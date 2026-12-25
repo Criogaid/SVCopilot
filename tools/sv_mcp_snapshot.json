@@ -324,7 +324,7 @@
   },
   {
    "name": "sv_add_audio_track",
-   "description": "Import an audio file (WAV, FLAC, OGG, AIFF, MP3, ...) as a new audio track at the end of the project through File > Import Audio, as one undo step. path is absolute. The audio starts at the project start; move it with sv_eval (the new track's getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path}.",
+   "description": "Import an audio file (WAV, FLAC, OGG, AIFF, MP3, M4A, ...) as a new audio track at the end of the project through File > Import Audio, as one undo step. path is absolute. MP3, M4A, AAC and WMA are first decoded to a float WAV beside the file, which the track then uses. The audio starts at the project start; move it with sv_eval (the new track's getGroupReference(1):setTimeOffset). Returns {trackIndex, trackName, path, convertedFrom?, note?}.",
    "inputSchema": {
     "type": "object",
     "properties": {

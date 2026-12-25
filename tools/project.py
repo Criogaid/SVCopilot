@@ -91,14 +91,15 @@ def build(plan: dict[str, object], destination: Path, backing: Path | None) -> d
         if bound["database"]["name"] != t["singer"]:
             raise RuntimeError(f"声库绑定未生效，请检查 {t['name']}")
     if backing:
-        host.call_tool("sv_add_audio_track", {"path": str(backing.resolve())})
+        # 宿主处理不好的格式（MP3 等）会转成旁边的 WAV 再导入，以返回的路径为准。
+        imported = Path(host.call_tool("sv_add_audio_track", {"path": str(backing.resolve())})["path"])
     host.call_tool("sv_render", {"action": "waitSynthesis"})
 
     def checked_overview():
         current = host.call_tool("sv_project_overview")
         if backing:
             audio = [t for t in current["tracks"] if t["instrumental"]]
-            if len(audio) != 1 or not audio[0]["audioExists"] or Path(audio[0]["audioPath"]) != backing.resolve():
+            if len(audio) != 1 or not audio[0]["audioExists"] or Path(audio[0]["audioPath"]) != imported:
                 raise RuntimeError("伴奏路径复核失败")
         return current
 
