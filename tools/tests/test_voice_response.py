@@ -44,6 +44,29 @@ class VoiceResponseTests(VocalCase):
             moved = np.interp(x - semitones, x, envelope)
             self.assertAlmostEqual(response.moved(envelope, moved), semitones, delta=response.SEMITONES)
 
+    def test_resonance_smoothing_tracks_high_pitch_and_preserves_ordinary_pitch(self):
+        start, end = 0.05, 0.45
+
+        def tone(midi: float, shift: float):
+            hz = 440 * 2 ** ((midi - 69) / 12)
+            partials = hz * np.arange(1, 13)[:, None]
+            phase = np.random.default_rng(0).uniform(0, 2 * np.pi, partials.shape)
+            # 谐波频率和相位保持不变，只平移三个共振峰的包络。
+            x = partials / 2 ** (shift / 12)
+            gains = sum(np.exp(-0.5 * ((x - center) / 200) ** 2) for center in (1000, 3000, 5000))
+            time = np.arange(RATE // 2) / RATE
+            samples = 0.2 * (gains * np.sin(2 * np.pi * partials * time + phase)).sum(axis=0)
+            path = self.pitched_wav(f"共鸣 {midi} {shift}.wav", samples, hz)
+            return response.Voice(path, 0, start, end)
+
+        high, shift = 80.0, 2.0
+        before = response.shape(tone(high, 0), start, end, high)
+        after = response.shape(tone(high, shift), start, end, high)
+        self.assertAlmostEqual(response.moved(before, after), shift, delta=0.2)
+
+        ordinary = tone(69, 0)
+        np.testing.assert_array_equal(response.shape(ordinary, start, end, 69), response.shape(ordinary, start, end, None))
+
     def test_tone_energy_is_confined_to_the_band_containing_it(self):
         tone = np.sin(2 * np.pi * 1500 * np.arange(RATE) / RATE)
         path = self.pitched_wav("频段.wav", tone, 1500)
