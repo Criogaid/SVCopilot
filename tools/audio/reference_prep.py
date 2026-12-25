@@ -7,6 +7,7 @@ align 求参考录音与工程的时间关系，phonemes 列出听到的音素�
 import argparse
 import difflib
 import json
+from itertools import zip_longest
 from math import gcd
 from pathlib import Path
 
@@ -162,7 +163,7 @@ PALATAL = {"ky", "ny", "hy", "my", "gy", "by", "ry", "py"}
 def plain(symbols: list[str]) -> list[str]:
     symbols = [VOICELESS.get(s, s) for s in symbols]
     return [s[0] if s in PALATAL and following == "i" else s
-            for s, following in zip(symbols, [*symbols[1:], ""], strict=True)]
+            for s, following in zip_longest(symbols, symbols[1:])]
 
 
 class Recognizer:
