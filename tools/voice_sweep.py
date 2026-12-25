@@ -10,7 +10,7 @@ combined 唱与 sweep 相同的句子，把几项设置叠在一起，用来检�
 
 import argparse
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from itertools import combinations
 from pathlib import Path
 
@@ -67,7 +67,7 @@ def settings(modes: Iterable[str], holdout: bool) -> list[dict[str, object]]:
     return spread(rows)
 
 
-def stack(parts: Iterable[dict[str, object]], same: str | None = None) -> dict[str, object]:
+def stack(parts: Sequence[dict[str, object]], same: str | None = None) -> dict[str, object]:
     """几项设置叠在一起。same 是理应等效的单项设置：同一参数的组级值与曲线值相加。"""
     row: dict[str, object] = {"control": "combined", "scope": None, "mode": None, "axis": None, "value": None,
                               "voice": {}, "modes": {}, "curves": {}, "parts": [p["id"] for p in parts], "same": same}
