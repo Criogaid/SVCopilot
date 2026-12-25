@@ -27,6 +27,25 @@
 2. 组内 blick 加 `ref:getTimeOffset()` 才是工程 blick；用 `TimeAxis` 换工程秒。音高先核引用移调、音符 `detune` 和 Voice Panel 的调音，已计入的偏移不重复加。不要对主组 `addNote`。修改前停播，确认已保存的 A 未变。所有前置核对通过后只调一次 `p:newUndoRecord()`，写入、回读并另存新 B。脚本报错不等于自动回滚，先核对已发生的修改。未知 API 或效果参数只能用 `python -B -X utf8 -m tools.probe FILE.lua` 在空白宿主试验。
 3. 打开或修改后调用 `sv_render`，参数 `{"action":"waitSynthesis","timeoutSeconds":45}`。冷启动再看 `status.synthesisJobs` 持续为零及帧数；空结果有限重读，不能当成无声。分清合成完成与文件写完。重开前后用同样的目标和时间窗复核。
 
+## 用 Session 串起一轮
+
+独立 Python 进程操作专用宿主时用 [session.py](../../../../tools/session.py)，不要为每首歌重写连接、另存、导出和采集。它每步核对 PID 与实际写出的文件，并把调用记进日志：
+
+```python
+from pathlib import Path
+from tools.session import Session
+
+d = Path("output/song")
+s = Session(d / "host.pid", d / "calls.jsonl")
+s.open_project(d / "A.svp")
+s.render(d, "A", tracks=["Lead"], mixdown=True, range_seconds=(10, 20), bit_depth=32)
+s.edit(Path("tools/lua/notes.lua"), edit_args)
+s.save_as(d / "B.svp")
+s.capture(["Lead"], d / "B")
+```
+
+`edit` 预览后立即写入，要先看预览就用两次 `lua`。它不替你核对改动是否合理、共享范围或歌手绑定。用户自己的宿主仍走 MCP。
+
 ## 同版采集
 
 把 [capture.lua](../../../../tools/lua/capture.lua) 的绝对路径传给 `sv_eval.file`。下面只示意 `args` 格式，`path` 必须逐字复制 `p:getFileName()`，不要替换分隔符、盘符大小写或规范化；反斜杠在 JSON 中要转义。`output` 必须是新文件。按需追加已核的模式曲线名。

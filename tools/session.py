@@ -3,9 +3,11 @@
   session = Session(Path("host.pid"), Path("calls.jsonl"))
   session.open_project(工程)
   session.lua(Path("tools/lua/write_curve.lua"), {...})
+  session.edit(Path("tools/lua/notes.lua"), {...})  # 先预览，再以完整预览为条件写入
   session.wait_synthesis()
   files = session.render(目录, "take1", tracks=["主唱"], mixdown=False)
   session.save_as(新工程)
+  session.capture(["主唱"], 目录 / "B")  # B.groups.json 与 B.phones.json
 """
 
 import json
@@ -15,8 +17,12 @@ from pathlib import Path
 from urllib.error import URLError
 
 from tools import host_session as host
+from tools.phrase_capture import capture as capture_phones
 from tools.sv_instances import host_alive
 
+CAPTURE = Path(__file__).resolve().parent / "lua/capture.lua"
+
+PARAMS = ("pitchDelta", "loudness", "tension", "breathiness", "voicing", "gender", "vibratoEnv", "toneShift")
 SUMMARY_CHARS = 1200
 
 
@@ -113,9 +119,35 @@ class Session:
         self.check_host()
         return self._call("sv_eval", file=str(Path(script).resolve(strict=True)), args=args)
 
+    def edit(self, script: Path, args: dict[str, object]) -> dict[str, object]:
+        """用支持 apply 与 expected 的脚本（notes、expression、bake）改一处：预览后立即写入，返回预览和结果。
+
+        需要先看预览再决定时，改用两次 lua。
+        """
+        if {"apply", "expected"} & args.keys():
+            raise ValueError("edit 自己填写 apply 和 expected")
+        preview = self.lua(script, args)
+        return {"preview": preview, "result": self.lua(script, {**args, "apply": True, "expected": preview})}
+
+    def capture(self, tracks: Iterable[str], prefix: Path, *, params: Iterable[str] = PARAMS,
+                step_seconds: float = 0.005) -> tuple[Path, Path]:
+        """等合成完成后，把当前工程的分组和实测音素写到 <prefix>.groups.json 与 <prefix>.phones.json。"""
+        prefix = Path(prefix).resolve()
+        groups, phones = (prefix.with_name(f"{prefix.name}.{kind}.json") for kind in ("groups", "phones"))
+        for path in (groups, phones):
+            if path.exists():
+                raise FileExistsError(f"拒绝覆盖已有文件：{path}")
+        self.wait_synthesis()
+        project = self.check_host()["project"]["fileName"]
+        self.lua(CAPTURE, {"path": project, "tracks": list(tracks), "params": list(params),
+                           "stepSeconds": step_seconds, "output": groups.as_posix()})
+        capture_phones(groups, phones)
+        return groups, phones
+
     def render(self, destination: Path, filename: str, *, tracks: list[str] | tuple[str, ...] | None = None,
-               mixdown: bool | None = None, range_seconds: tuple[float, float] | None = None) -> dict[str, Path]:
-        """导出并返回 {轨名或 "mix": 文件}。已有同名文件时宿主会拒绝。"""
+               mixdown: bool | None = None, range_seconds: tuple[float, float] | None = None,
+               bit_depth: int | None = None) -> dict[str, Path]:
+        """导出并返回 {轨名或 "mix": 文件}。已有同名文件时宿主会拒绝。省略的设置沿用工程。"""
         destination = Path(destination).resolve()
         options: dict[str, object] = {}
         labels = None
@@ -126,6 +158,8 @@ class Session:
             options["mixdown"] = mixdown
         if range_seconds is not None:
             options["range"] = list(range_seconds)
+        if bit_depth is not None:
+            options["bitDepth"] = bit_depth
         self.check_host()
         started = self._call("sv_render", action="start", destination=str(destination), filename=filename, **options)
         done = self._call("sv_render", action="wait")
