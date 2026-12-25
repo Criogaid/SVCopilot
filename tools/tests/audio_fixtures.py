@@ -25,7 +25,7 @@ if TYPE_CHECKING or AUDIO:
     from numpy.typing import NDArray
 
 if TYPE_CHECKING or VOCAL:
-    from tools.audio import voice_features
+    from tools.audio import crepe_cache, voice_features
 
 RATE = 48_000
 
@@ -91,6 +91,8 @@ class VocalCase(AudioCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.addClassCleanup(np.random.set_state, np.random.get_state())  # Voice seeds the global RNG.
+        # pitch_gesture can request a second decode independently of the Voice stub.
+        _ = cls.enterClassContext(patch.object(crepe_cache, "CACHE", cls.root / "crepe.sqlite"))
         cls.pitches = {}
 
         def track(path: Path, start: float, end: float):

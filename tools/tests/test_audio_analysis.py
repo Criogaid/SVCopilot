@@ -48,6 +48,8 @@ def syllable(start, end, symbol="a"):
 class AudioTestCase(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
+        if CREPE:
+            _ = self.enterContext(patch("tools.audio.crepe_cache.CACHE", self.root / "crepe.sqlite"))
 
     def wav(self, name, samples, rate=RATE):
         path = self.root / name
