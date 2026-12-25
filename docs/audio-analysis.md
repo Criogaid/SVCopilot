@@ -234,10 +234,10 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 ## voice_estimate：一组设置会让声音变多少
 
 ```powershell
-.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_estimate output/calibration/AVER/response.json --midi 66 72 loudness=2 tension=0.15 Soft=30
+.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_estimate output/calibration/AVER/response.json loudness=2 tension=0.15 Soft=30 --midi 66 72
 ```
 
-读 `voice_response` 的结果，按档位和音区插值后逐项相加，几秒出数，不启动宿主。设置写成 `参数=值`、`模式=百分比` 或 `模式.轴=百分比`。同一参数既有组级值又有曲线值时，先加起来再写。没测过的参数、超出测过的档位或音区都会报错，不外推。
+读 `voice_response` 的结果，按档位和音区插值后逐项相加，几秒出数，不启动宿主。设置要放在 `--midi` 前面，写成 `参数=值`、`模式=百分比` 或 `模式.轴=百分比`。同一参数既有组级值又有曲线值时，先加起来再写。没测过的参数、超出测过的档位或音区都会报错，不外推。
 
 `estimates[].change` 是各音高上的总变化，`parts` 是每一项各占多少，小于分辨率的不列。`holdout` 是这几项设置在留出句上的 `[幅度在容差内, 检查次数]`。
 

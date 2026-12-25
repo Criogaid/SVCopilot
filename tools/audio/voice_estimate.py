@@ -1,7 +1,7 @@
 """估算一组设置会让声音变多少：读 tools.audio.voice_response 的结果，插值后逐项相加。不启动宿主，不读音频。
 
 用根目录的 .venv 运行：
-.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_estimate output/calibration/AVER/response.json --midi 66 72 loudness=2 tension=0.15 Soft=30
+.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_estimate output/calibration/AVER/response.json loudness=2 tension=0.15 Soft=30 --midi 66 72
 设置写成 参数=值、模式=百分比 或 模式.轴=百分比。同一参数的组级值与曲线值先自行相加。
 只估算测过的档位和音区之内，不外推。字段说明见 docs/audio-analysis.md。
 """
@@ -28,8 +28,8 @@ def find(table: dict[tuple, dict], text: str) -> tuple[dict, dict]:
     name, equals, value = text.partition("=")
     if not equals:
         raise ValueError(f"设置要写成 名字=值：{text}")
-    mode, _, axis = name.partition(".")
-    if axis and axis not in AXES:
+    mode, dot, axis = name.partition(".")
+    if dot and axis not in AXES:
         raise ValueError(f"{name}：轴只能是 {'、'.join(AXES)}")
     for control, which, scope in ((name, None, "group"), (name, None, "curve"), ("vocalMode", mode, "group")):
         setting = {"control": control, "mode": which, "axis": axis or None, "scope": scope, "value": float(value)}
@@ -69,7 +69,8 @@ def estimate(report: dict, settings: list[str], pitches: list[float]) -> dict[st
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(usage="%(prog)s [-h] [-o OUTPUT] report settings [settings ...] --midi MIDI [MIDI ...]",
+                                     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("report", type=Path, help="tools.audio.voice_response 写出的 JSON")
     parser.add_argument("settings", nargs="+", help="例如 loudness=2 gender=-0.15 Soft=30 Powerful.timbre=40")
     parser.add_argument("--midi", type=float, nargs="+", required=True, help="要估算的音高")
