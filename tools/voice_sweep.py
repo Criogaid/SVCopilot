@@ -3,13 +3,15 @@
   python -X utf8 -m tools.host start output/calibration/host.pid
   python -X utf8 -m tools.voice_sweep output/calibration/host.pid output/calibration/AVER "AVER AI 2"
 
-宿主里须是新建的空白工程。工程里有两条轨：sweep 逐项扫描，holdout 换一句词、换音高、取中间值，用来检查预测。
-新目录里写出 plan.json（每组的设置与回读值）、sweep.svp、两条干声和采集结果。
+宿主里须是新建的空白工程。工程里有三条轨：sweep 逐项扫描；holdout 换一句词、换音高、取中间值，用来检查预测；
+combined 唱与 sweep 相同的句子，把几项设置叠在一起，用来检查各项的变化能不能相加。
+新目录里写出 plan.json（每组的设置与回读值）、sweep.svp、各轨干声和采集结果。
 """
 
 import argparse
 import json
 from collections.abc import Iterable
+from itertools import combinations
 from pathlib import Path
 
 from tools.phrase_review import read
@@ -26,6 +28,9 @@ SWEEP = {"loudness": (-6, -3, 3, 6), "tension": (-0.6, -0.3, 0.3, 0.6, 0.9), "br
          "voicing": (0.6, 0.8, 0.9)}
 HOLDOUT = {"loudness": (-4.5, 4.5), "tension": (-0.45, 0.45, 0.75), "breathiness": (-0.45, 0.45, 0.75),
            "gender": (-0.45, 0.45), "toneShift": (-225, 225), "mouthOpening": (-0.45, 0.45), "voicing": (0.7, 0.85)}
+# 叠加时各项取的值，都是 sweep 里测过的一档，方向取实际调音中常见的。声线模式取 MODE。
+STACK = {"loudness": 3, "tension": 0.3, "breathiness": 0.3, "gender": -0.3, "toneShift": -150}
+MODE = 50
 SWEEP_WORDS = ("か", "み", "す", "て", "の")
 HOLDOUT_WORDS = ("そ", "ら", "に", "ゆ", "め", "を")
 HOLDOUT_SHAPE = (0, 2, 4, 2, 0, -1)
@@ -59,7 +64,34 @@ def settings(modes: Iterable[str], holdout: bool) -> list[dict[str, object]]:
             rows += [setting("vocalMode", v, "group", mode) for v in (50, 100)]
             rows += [setting("vocalMode", 100, "group", mode, axis) for axis in AXES]
             rows.append(setting("vocalMode", 100, "curve", mode))
-    # 原样的基准组均匀穿插在各处，用来估计重复波动。
+    return spread(rows)
+
+
+def stack(parts: Iterable[dict[str, object]], same: str | None = None) -> dict[str, object]:
+    """几项设置叠在一起。same 是理应等效的单项设置：同一参数的组级值与曲线值相加。"""
+    row: dict[str, object] = {"control": "combined", "scope": None, "mode": None, "axis": None, "value": None,
+                              "voice": {}, "modes": {}, "curves": {}, "parts": [p["id"] for p in parts], "same": same}
+    for part in parts:
+        for name in ("voice", "modes", "curves"):
+            row[name] |= part[name]
+    row["id"] = " + ".join(row["parts"])
+    return row
+
+
+def stacks(modes: Iterable[str]) -> list[dict[str, object]]:
+    """两两叠加、全部叠加，以及同一参数的组级值与曲线值叠加。"""
+    controls = [setting(c, v, "group") for c, v in STACK.items()]
+    voices = [setting("vocalMode", MODE, "group", m) for m in modes]
+    rows = [stack(pair) for pair in combinations(controls + voices, 2)]
+    rows += [stack(controls)] + [stack([*controls, v]) for v in voices]
+    rows += [stack([setting(c, v, "group"), setting(c, v, "curve")], setting(c, 2 * v, "group")["id"]) for c, v in STACK.items()]
+    rows += [stack([v, setting("vocalMode", MODE, "curve", v["mode"])], setting("vocalMode", 2 * MODE, "group", v["mode"])["id"])
+             for v in voices]
+    return spread(rows)
+
+
+def spread(rows: list[dict[str, object]]) -> list[dict[str, object]]:
+    """原样的基准组均匀穿插在各处，用来估计重复波动。"""
     base = {"control": None, "scope": None, "mode": None, "axis": None, "value": None, "voice": {}, "modes": {}, "curves": {}}
     step = max(1, len(rows) // 4)
     result: list[dict[str, object]] = []
@@ -86,12 +118,13 @@ def phrase(words: Iterable[str], registers: Iterable[int], shape: Iterable[int])
 def make_plan(singer: dict[str, object], language: str, registers: tuple[int, ...]) -> dict[str, object]:
     middle = [round((a + b) / 2) for a, b in zip(registers, registers[1:])] or list(registers)
     tracks = []
-    for name, words, places, shape in (("sweep", SWEEP_WORDS, registers, (0,) * len(SWEEP_WORDS)),
-                                       ("holdout", HOLDOUT_WORDS, middle, HOLDOUT_SHAPE)):
+    flat, modes = (0,) * len(SWEEP_WORDS), singer["vocalModes"]
+    for name, words, places, shape, rows in (("sweep", SWEEP_WORDS, registers, flat, settings(modes, False)),
+                                             ("holdout", HOLDOUT_WORDS, middle, HOLDOUT_SHAPE, settings(modes, True)),
+                                             ("combined", SWEEP_WORDS, registers, flat, stacks(modes))):
         notes = phrase(words, places, shape)
         length = notes[-1]["onset"] + notes[-1]["duration"] + REST
-        tracks.append({"name": name, "length": length, "phrase": notes,
-                       "settings": settings(singer["vocalModes"], name == "holdout")})
+        tracks.append({"name": name, "length": length, "phrase": notes, "settings": rows})
     return {"schema": "sv2-voice-sweep/v1", "singer": {k: singer[k] for k in ("name", "version", "backendType")},
             "language": language, "bpm": BPM, "lead": LEAD, "registers": list(registers), "tracks": tracks}
 
@@ -116,6 +149,7 @@ def run(pid_file: Path, folder: Path, name: str, language: str, registers: tuple
         for row, back in zip(track["settings"], rows, strict=True):
             row["readback"] = back
     session.save_as(folder / "sweep.svp")
+    session.wait_synthesis(300)  # 约 27 分钟的歌声，机器忙时超过默认的等待时间
     groups = read(session.capture(names, folder / "take", params=(), step_seconds=0.05)[0])["groups"]
     inherited = {(g["track"], g["name"]): g["vocalModeInherited"] for g in groups}
     if any(row["modes"] and inherited[track["name"], row["id"]] for track in plan["tracks"] for row in track["settings"]):

@@ -1,4 +1,5 @@
-"""测量声库对参数的反应：读 tools.voice_sweep 的导出目录，逐音与原样基准比较，并用留出句检查插值预测。只输出数值。
+"""测量声库对参数的反应：读 tools.voice_sweep 的导出目录，逐音与原样基准比较，用留出句检查插值预测，
+并检查几项设置叠加后的变化是否等于各项之和。只输出数值。
 
 用根目录的 .venv 运行：.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_response output/calibration/AVER -o response.json
 字段说明见 docs/audio-analysis.md。
@@ -198,30 +199,53 @@ def predict(table: dict[tuple, dict], setting: dict, pitch: float, metric: str) 
     return interpolate(places, pitch)
 
 
-def check(holdout: Track, table: dict[tuple, dict]) -> list[dict[str, object]]:
-    """留出句的实测变化与预测，只列实测或预测超过波动的指标。
+def judged(track: Track, index: int, register: int, wanted: dict[str, float | None]) -> dict[str, dict[str, object]]:
+    """实测变化与预测，只列实测或预测超过波动的指标。
 
     容差在看实测前就定好：重复波动与分辨率的两倍、预测幅度的三成，取较大者。
     """
+    actual, cells = track.point(index, register), {}
+    for metric, value in wanted.items():
+        if value is None or metric not in actual:
+            continue
+        tolerance = max(2 * track.level(register, metric), 0.3 * abs(value))
+        got = actual[metric]["range"][0]
+        if actual[metric]["distinct"] or abs(value) > tolerance:
+            cells[metric] = {"predicted": round(value, 2), "actual": got, "tolerance": round(tolerance, 2),
+                             "passed": bool(abs(got - value) <= tolerance)}
+    return cells
+
+
+def check(holdout: Track, table: dict[tuple, dict]) -> list[dict[str, object]]:
+    """留出句的实测变化与插值预测。"""
     rows = []
     for index, s in enumerate(holdout.settings):
         if s["control"] is None:
             continue
         for register in holdout.registers():
             middle = float(np.mean([holdout.phrase[i]["pitch"] for i in holdout.at(register)]))
-            actual, cells = holdout.point(index, register), {}
-            for metric in METRICS:
-                wanted = predict(table, s, middle, metric)
-                if wanted is None or metric not in actual:
-                    continue
-                tolerance = max(2 * holdout.level(register, metric), 0.3 * abs(wanted))
-                got = actual[metric]["range"][0]
-                if actual[metric]["distinct"] or abs(wanted) > tolerance:
-                    cells[metric] = {"predicted": round(wanted, 2), "actual": got, "tolerance": round(tolerance, 2),
-                                     "passed": bool(abs(got - wanted) <= tolerance)}
             rows.append({**{k: s[k] for k in ("control", "mode", "axis", "scope", "value")}, "register": register,
-                         "metrics": cells})
+                         "metrics": judged(holdout, index, register, {m: predict(table, s, middle, m) for m in METRICS})})
     return rows
+
+
+def stacked(combined: Track, sweep: Track) -> dict[str, object]:
+    """叠加后的实测变化与预测。两条轨唱同一句，预测是逐音把各项单独的变化相加；same 则取等效的单项设置。"""
+    alone = {s["id"]: change for s, change in zip(sweep.settings, sweep.change, strict=True)}
+    rows = []
+    for index, s in enumerate(combined.settings):
+        if s["control"] is None:
+            continue
+        kind = "same" if s["same"] else "pair" if len(s["parts"]) == 2 else "all"
+        sources = [alone[name] for name in ([s["same"]] if s["same"] else s["parts"])]
+        for register in combined.registers():
+            wanted: dict[str, float | None] = {}
+            for metric in METRICS:
+                notes = [[source[i][metric] for source in sources] for i in combined.at(register)]
+                sums = [sum(values) for values in notes if None not in values]
+                wanted[metric] = float(np.median(sums)) if sums else None
+            rows.append({"kind": kind, "parts": s["parts"], "register": register, "metrics": judged(combined, index, register, wanted)})
+    return {"score": {kind: score([r for r in rows if r["kind"] == kind]) for kind in ("pair", "all", "same")}, "rows": rows}
 
 
 def score(checks: list[dict[str, object]]) -> dict[str, list[int]]:
@@ -244,11 +268,12 @@ def analyze(folder: Path) -> dict[str, object]:
     if plan.get("schema") != "sv2-voice-sweep/v1":
         raise ValueError("目录里的 plan.json 不是 tools.voice_sweep 写出的扫描计划")
     with ProcessPoolExecutor(WORKERS) as pool:
-        sweep, holdout = (Track(folder, plan, name, pool) for name in ("sweep", "holdout"))
+        tracks = {t["name"]: Track(folder, plan, t["name"], pool) for t in plan["tracks"]}
+        sweep, holdout, combined = tracks["sweep"], tracks["holdout"], tracks.get("combined")
         listen = plan["language"] == "japanese" and (RECOGNIZER / "vocab.json").is_file()
-        sounds = [pool.submit(heard, t.audio, lines(t)) for t in (sweep, holdout)] if listen else None
-        sweep.finish()
-        holdout.finish()
+        sounds = [pool.submit(heard, t.audio, lines(t)) for t in tracks.values()] if listen else None
+        for track in tracks.values():
+            track.finish()
         differences = [s.result() for s in sounds] if sounds else None
     rows = responses(sweep)
     checks = check(holdout, {key(r): r for r in rows})
@@ -263,9 +288,11 @@ def analyze(folder: Path) -> dict[str, object]:
                 for r in sweep.registers()}
     result = {"schema": "sv2-voice-response/v1", **{k: plan[k] for k in ("singer", "language", "host", "registers")},
               "resolution": METRICS, "baseline": baseline, "responses": rows, "holdout": checks}
+    if combined:
+        result["combined"] = stacked(combined, sweep)
     if differences:
         result["misheard"] = {t.plan["name"]: worsened(t.settings, found)
-                              for t, found in zip((sweep, holdout), differences, strict=True)}
+                              for t, found in zip(tracks.values(), differences, strict=True)}
     return result
 
 
