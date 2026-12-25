@@ -30,6 +30,7 @@ class Voice:
     """一份干声及其音高。times、midi 按 10 ms 排列，midi 无音高处为 NaN。"""
 
     def __init__(self, path: Path, origin: float, start: float, end: float):
+        self.path, self.origin = path, origin
         self.clip = load(path, origin, max(origin, start - CONTEXT), end + CONTEXT)
         np.random.seed(0)
         rows = crepe_pitch(path, self.clip.start - origin, self.clip.end - origin)
@@ -255,8 +256,9 @@ def compare(before: dict, after: dict) -> dict:
         return {"A": before, "B": after, "delta": delta(before, after)}
     rows = []
     for a, b in zip(before["phrases"], after["phrases"], strict=True):
-        notes = [{"lyric": x["lyric"], "phones": x["phones"], "A": {k: x[k] for k in ("vowel", "consonant") if k in x},
-                  "B": {k: y[k] for k in ("vowel", "consonant") if k in y}, "delta": delta(x, y)}
+        notes = [{"lyric": x["lyric"], "phones": x["phones"],
+                  **{name: {k: v for k, v in row.items() if k not in ("lyric", "phones")} for name, row in (("A", x), ("B", y))},
+                  "delta": delta(x, y)}
                  for x, y in zip(a["notes"], b["notes"], strict=True)]
         a, b = ({k: v for k, v in row.items() if k not in ("text", "notes")} for row in (a, b))
         text = before["phrases"][len(rows)]["text"]
@@ -264,8 +266,12 @@ def compare(before: dict, after: dict) -> dict:
     return {"phrases": rows}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def command(description: str, analyze, compare, gather=syllables, whole: bool = True) -> None:
+    """按音符或按区间测量干声的命令行，voice_timbre 和 pitch_gesture 也用它。
+
+    gather 读取音符。whole 为假时必须给出音符，不能把区间当成一个音来量。
+    """
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("audio", type=Path, help="干声分轨")
     parser.add_argument("--range", type=float, nargs=2, metavar=("START", "END"), help="工程秒")
     parser.add_argument("--origin", type=float, default=0.0, help="音频开头对应的工程秒")
@@ -278,6 +284,8 @@ def main() -> None:
     timed = (args.groups, args.phones, args.track)
     if any(timed) and not all(timed):
         parser.error("--groups、--phones 和 --track 需要一起给出")
+    if not whole and not all(timed):
+        parser.error("需要 --groups、--phones 和 --track")
     if not any(timed) and not args.range:
         parser.error("没有音素表时需要 --range")
     if args.range and not args.range[0] < args.range[1]:
@@ -285,7 +293,7 @@ def main() -> None:
     try:
         lines = None
         if all(timed):
-            items = syllables(args.groups, args.phones, args.track)
+            items = gather(args.groups, args.phones, args.track)
             if args.range:
                 items = [s for s in items if s.start >= args.range[0] and s.end <= args.range[1]]
             if not items:
@@ -299,6 +307,10 @@ def main() -> None:
         write(results[0] if len(results) == 1 else compare(*results), args.output)
     except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         parser.exit(2, f"输入无效：{exc}\n")
+
+
+def main() -> None:
+    command(__doc__, analyze, compare)
 
 
 if __name__ == "__main__":

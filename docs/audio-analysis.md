@@ -30,6 +30,30 @@
 - `vibrato.fit` 低时，`rateHz` 和 `depthCents` 没有意义。元音不足 0.5 秒时 `vibrato` 为 `null`。
 - 分离出的人声带残留，和声也会混进来，粗糙度与 `breath` 只宜在宿主导出的干声上比较。
 
+## voice_timbre：音色
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_timbre A.wav --groups G.json --phones P.json --track 名 --range 41 46 --compare B.wav
+```
+
+参数与 `voice_features` 相同，只量元音。
+
+| 字段 | 内容 |
+|---|---|
+| `alphaDb` | 1–5 kHz 相对 50 Hz–1 kHz 的能量，越高越亮 |
+| `h1h2Db` | 第一谐波减第二谐波。未去除共振峰的影响，只适合比较同一元音、同一音高的两版 |
+| `sprDb` | 2–4 kHz 最强谐波相对 2 kHz 以下最强谐波，即歌手共振峰一带的强弱 |
+| `cppDb` | 倒谱峰突出度，噪声越多越低 |
+| `subharmonic` | 二分之一、三分之一基频处的分量相对整数谐波的电平（`halfDb`、`thirdDb`），以及高出邻近底噪多少（`…AboveFloorDb`）。明显高出底噪才说明有周期成倍的粗声 |
+| `resonances` | 频谱包络的峰，元音的共振峰在其中。`gapHz` 为该处谐波采样点的间距，真实位置可在其中任意处 |
+| `envelopeDb` | 1/3 倍频程的频谱包络，已去掉音高的影响 |
+| `distanceDb` | 只在对比时给出：两版包络去掉总电平差后的均方根差，0 为音色相同 |
+
+- 谐波间距超过 250 Hz 的峰不列出。音高在 250 Hz 以上又没有颤音或滑动时，`resonances` 常为空，这是测不出，不是没有共振峰。
+- 合成元音上，列出的峰误差通常在 50 Hz 以内；相距 400 Hz 左右的两个共振峰可能并成一个。
+- `halfDb` 很高且 `h1h2Db` 也很高时，多半是音高测高了一个八度，先核对 `hz`。
+- 重复导出的 `distanceDb` 为 0。同一元音移高 3 个半音约为 3 dB，共振峰整体移 10% 约为 7 dB。
+
 ## mix_features：总混
 
 ```powershell
