@@ -119,6 +119,14 @@ class SessionTests(unittest.TestCase):
         status = self.refused_connection(ConnectionRefusedError("refused"))
         self.assertIn("没有崩溃记录", status)
 
+    def test_overview_checks_the_host_before_returning_the_project_summary(self):
+        summary = {"tracks": [{"name": "伴奏", "instrumental": True, "audioExists": False}]}
+        self.api.call_tool.side_effect = [INFO, summary]
+        self.assertEqual(self.client.overview(), summary)
+        self.assertEqual(self.api.call_tool.call_args_list, [
+            call("sv_host_info", {}), call("sv_project_overview", {}),
+        ])
+
     def test_open_project_checks_groups_and_notes_by_track_name(self):
         source = self.root / "demo.svp"
         opened = {"path": str(source)}
@@ -142,7 +150,9 @@ class SessionTests(unittest.TestCase):
                     self.client.open_project(source, expected={"Lead": (2, 7)})
 
     def test_edit_previews_then_writes_against_the_entire_preview(self):
-        args = {"field": "lyrics", "targets": [{"track": "主唱", "group": "歌", "index": 1, "value": "あ"}]}
+        args: dict[str, object] = {
+            "field": "lyrics", "targets": [{"track": "主唱", "group": "歌", "index": 1, "value": "あ"}],
+        }
         preview = {"path": "demo.svp", "edits": [{"before": {"lyrics": "い"}, "value": "あ"}]}
         result = {"field": "lyrics", "changed": 1}
         self.api.call_tool.side_effect = [INFO, preview, INFO, result]
@@ -156,7 +166,8 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(set(args), {"field", "targets"})
 
     def test_edit_rejects_caller_supplied_write_controls_before_connecting(self):
-        for args in ({"apply": False}, {"expected": {}}):
+        cases: tuple[dict[str, object], ...] = ({"apply": False}, {"expected": {}})
+        for args in cases:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 self.client.edit(NOTES, args)
         self.api.use_instance.assert_not_called()
@@ -237,6 +248,22 @@ class SessionTests(unittest.TestCase):
             "action": "start", "destination": str(self.root), "filename": "take", "bitDepth": 32,
         })
         self.api.call_tool.assert_called_with("sv_project_overview", {})
+
+    def test_render_forwards_only_the_requested_channel_and_sample_rate_overrides(self):
+        mix = self.root / "take_MixDown.wav"
+        _ = mix.write_bytes(b"audio")
+        for channels, rate, expected in (
+            (1, None, {"channels": 1}),
+            (None, 44100, {"sampleRate": 44100}),
+            (2, 48000, {"channels": 2, "sampleRate": 48000}),
+        ):
+            with self.subTest(channels=channels, rate=rate):
+                self.api.call_tool.reset_mock()
+                self.api.call_tool.side_effect = [INFO, started(mix), finished(mix)]
+                _ = self.client.render(self.root, "take", channels=channels, sample_rate=rate)
+                self.api.call_tool.assert_any_call("sv_render", {
+                    "action": "start", "destination": str(self.root), "filename": "take", **expected,
+                })
 
     def test_render_rejects_ambiguous_track_names_before_starting(self):
         for tracks in (["Lead A", "Lead_A"], ["mix"], ["MixDown"]):

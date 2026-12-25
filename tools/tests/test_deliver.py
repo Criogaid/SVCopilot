@@ -1,0 +1,237 @@
+"""Offline delivery checks with small float WAVs and a fake SynthV session."""
+
+from functools import cached_property, partial
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
+from unittest.mock import Mock, call, patch
+
+from tools.tests.audio_fixtures import AUDIO, RATE, AudioCase
+from tools.tests.project_fixtures import note, project, track, write_project
+
+if TYPE_CHECKING or AUDIO:
+    import numpy as np
+    import soundfile as sf
+
+    from tools.audio import deliver
+    from tools.session import Session
+
+
+class SurveyTests(AudioCase):
+    def test_stereo_peaks_silence_and_residual_after_summing_all_stems(self):
+        lead = np.zeros((RATE // 2, 2))
+        lead[0] = [1, -1]
+        lead[RATE // 8, 0] = 1.25
+        lead[RATE // 4, 1] = -1.5
+        backing = np.full_like(lead, 0.25)
+        mix = lead + backing
+        mix[3 * RATE // 8, 1] -= 0.125
+        vocal = self.wav("主唱.wav", lead)
+        report = deliver.survey({
+            "mix": self.wav("总混.wav", mix), "主唱": vocal, "伴奏": self.wav("伴奏.wav", backing),
+            "静音": self.wav("静音.wav", np.zeros_like(lead)),
+        })
+        files = report["files"]
+        assert isinstance(files, dict)
+        self.assertEqual(files["主唱"], {
+            "path": str(vocal), "bytes": vocal.stat().st_size, "seconds": 0.5, "sampleRate": 48000,
+            "channels": 2, "format": "FLOAT", "peakDb": 3.52, "peakAt": 0.25, "overFullScale": 2,
+        })
+        self.assertIsNone(files["静音"]["peakDb"])
+        self.assertIsNone(files["静音"]["peakAt"])
+        self.assertEqual(files["静音"]["overFullScale"], 0)
+        self.assertEqual(report["mixMinusStems"], {"peakDb": -18.06, "at": 0.375})
+
+    def test_length_or_channel_mismatch_is_rejected_for_stems_and_mix(self):
+        samples = np.zeros((RATE // 4, 2))
+        stereo = self.wav("双声道.wav", samples)
+        for kind, bad in (("短一帧", samples[:-1]), ("单声道", samples[:, 0])):
+            other = self.wav(f"{kind}.wav", bad)
+            for name, hint in (("和声", "和声"), ("mix", "总混")):
+                with self.subTest(kind=kind, name=name), self.assertRaisesRegex(ValueError, hint):
+                    files = {"主唱": stereo, "和声": stereo, "mix": stereo}
+                    files[name] = other
+                    _ = deliver.survey(files)
+
+    def test_nonfinite_samples_are_rejected_in_either_file(self):
+        samples = np.zeros((RATE // 4, 2))
+        clean = self.wav("正常.wav", samples)
+        for name, value in (("主唱", np.nan), ("mix", np.inf), ("主唱", -np.inf)):
+            with self.subTest(name=name, value=value):
+                samples[-1, 1] = value
+                files = {"主唱": clean, "mix": clean}
+                files[name] = self.wav("异常.wav", samples)
+                with self.assertRaisesRegex(ValueError, "非有限"):
+                    _ = deliver.survey(files)
+
+
+class ExplainTests(AudioCase):
+    def test_two_second_margin_on_both_sides_is_track_specific_except_for_mix(self):
+        edits = [
+            {"track": "主唱", "group": "歌", "fields": {
+                "notes.lyrics": [[7, 8.01]], "pitchDelta": [[12.99, 14]],
+                "tension": [[7, 7.99]], "loudness": [[13.01, 14]],
+            }},
+            {"track": "和声", "group": None, "fields": {"mixer.gain": [[10, 11]]}},
+        ]
+        sound = {name: {"changes": [{"start": 10, "end": 11}, {"start": 20, "end": 21}]}
+                 for name in ("主唱", "和声", "mix")}
+        _ = deliver.explain(edits, sound)
+        lead, harmony = "歌: notes.lyrics, pitchDelta", "和声: mixer.gain"
+        for name, expected in (("主唱", [lead]), ("和声", [harmony]), ("mix", [lead, harmony])):
+            with self.subTest(name=name):
+                self.assertEqual(sound[name]["changes"], [
+                    {"start": 10, "end": 11, "edits": expected}, {"start": 20, "end": 21, "edits": []},
+                ])
+
+    def test_silent_edits_require_actual_overlap_on_the_compared_stem_for_each_span(self):
+        edits = [
+            {"track": "主唱", "group": "歌", "fields": {
+                "tension": [[1, 1.5], [3, 3.5], [8, 9]], "pitchDelta": [[1, 1.25]],
+            }},
+            {"track": "和声", "group": None, "fields": {"mixer.pan": [[1, 2]]}},
+            {"track": "未对照", "group": None, "fields": {"database": [[4, 5]]}},
+        ]
+        sound = {"主唱": {"changes": [{"start": 1.1, "end": 1.3}]}, "和声": {"changes": []},
+                 "mix": {"changes": [{"start": 0, "end": 10}]}}
+        self.assertEqual(deliver.explain(edits, sound), [
+            {"track": "主唱", "group": "歌", "field": "tension", "spans": [[3, 3.5], [8, 9]]},
+            {"track": "和声", "group": None, "field": "mixer.pan", "spans": [[1, 2]]},
+        ])
+
+
+def song(pitch: int = 60):
+    return project(track("Lead Vocal", note("n", pitch=pitch)), track("伴奏", audio="backing.wav"),
+                   track("静音", note("m"), mute=True), track("空轨"))
+
+
+class DeliveryTests(AudioCase):
+    @cached_property
+    def work(self) -> Path:
+        return Path(self.enterContext(TemporaryDirectory(dir=self.root))).resolve()
+
+    @property
+    def target(self) -> Path:
+        return self.work / "新版.svp"
+
+    @property
+    def folder(self) -> Path:
+        return self.work / "renders"
+
+    @cached_property
+    def session(self) -> Mock:
+        client = Mock(spec=Session)
+        client.save_as.side_effect = partial(write_project, data=song())
+        client.open_project.return_value = {"path": str(self.target), "tracks": 4}
+        client.overview.return_value = {"tracks": [
+            {"name": "Lead Vocal", "instrumental": False},
+            {"name": "伴奏", "instrumental": True, "audioPath": str(self.work / "backing.wav"), "audioExists": True},
+            {"name": "静音", "instrumental": False}, {"name": "空轨", "instrumental": False},
+        ]}
+        client.render.side_effect = self.render
+        return client
+
+    def render(self, folder: Path, _name: str, **_options: object):
+        self.assertEqual(folder, self.folder)
+        self.assertTrue(folder.is_dir())
+        lead = np.zeros((RATE // 2, 2))
+        lead[RATE // 10:3 * RATE // 10] = 0.25
+        backing = np.full_like(lead, 0.125)
+        return {
+            "Lead Vocal": self.wav(str(folder / "take_2_Lead_Vocal.wav"), lead),
+            "伴奏": self.wav(str(folder / "take_2_伴奏.wav"), backing),
+            "mix": self.wav(str(folder / "take_2_MixDown.wav"), lead + backing),
+        }
+
+    def run_delivery(self, *, save: bool = False, old: Path | None = None):
+        return deliver.deliver(self.session, self.target, self.folder, "take 2", save=save, old=old,
+                               old_audio=(self.work, "take 1") if old else None)
+
+    def test_save_as_precedes_open_overview_and_render_of_only_audible_tracks_and_mix(self):
+        report = self.run_delivery(save=True)
+        self.assertEqual(self.session.method_calls, [
+            call.save_as(self.target), call.open_project(self.target), call.overview(),
+            call.render(self.folder, "take 2", tracks=["Lead Vocal", "伴奏"], mixdown=True,
+                        bit_depth=32, channels=2, sample_rate=48000),
+        ])
+        self.assertEqual(report["project"], str(self.target))
+        self.assertEqual(report["opened"], {"tracks": 4})
+        self.assertEqual(report["media"], [str(self.work / "backing.wav")])
+        self.assertEqual(report["silencedTracks"], ["静音", "空轨"])
+        self.assertEqual(report["mixMinusStems"], {"peakDb": -120, "at": 0})
+        self.assertNotIn("versusOld", report)
+
+    def test_existing_export_blocks_save_and_render_for_spaces_and_underscores(self):
+        self.folder.mkdir()
+        for name in ("take 2_Lead Vocal.wav", "take_2_MixDown.wav"):
+            with self.subTest(name=name):
+                path = self.folder / name
+                _ = path.write_bytes(b"preserve")
+                with self.assertRaises(FileExistsError):
+                    _ = self.run_delivery(save=True)
+                self.assertEqual(self.session.method_calls, [])
+                self.assertFalse(self.target.exists())
+                self.assertEqual(path.read_bytes(), b"preserve")
+                path.unlink()
+
+    def test_missing_old_exports_stop_before_save_even_if_a_similar_prefix_exists(self):
+        old = write_project(self.work / "旧版.svp", song())
+        (self.work / "take_10_MixDown.wav").touch()
+        with self.assertRaisesRegex(ValueError, "take 1"):
+            _ = self.run_delivery(save=True, old=old)
+        self.assertEqual(self.session.method_calls, [])
+
+    def test_missing_backing_is_reported_by_track_name_before_render(self):
+        _ = write_project(self.target, song())
+        self.session.overview.return_value["tracks"][1]["audioExists"] = False
+        with self.assertRaisesRegex(FileNotFoundError, "伴奏"):
+            _ = self.run_delivery()
+        self.assertEqual(self.session.method_calls, [call.open_project(self.target), call.overview()])
+
+    def test_no_audible_tracks_prevents_render(self):
+        _ = write_project(self.target, project(track("静音", note("n"), mute=True), track("空轨")))
+        self.session.overview.return_value = {"tracks": [{"instrumental": False}, {"instrumental": False}]}
+        with self.assertRaisesRegex(ValueError, "出声"):
+            _ = self.run_delivery()
+        self.session.render.assert_not_called()
+
+    def test_old_stems_and_mix_are_matched_and_changes_link_back_to_the_project(self):
+        old = write_project(self.work / "旧版.svp", song())
+        _ = write_project(self.target, song(pitch=62))
+        silent = np.zeros((RATE // 2, 2))
+        _ = self.wav(str(self.work / "take_1_Lead Vocal.wav"), silent)
+        _ = self.wav(str(self.work / "take 1_MixDown.wav"), silent + 0.125)
+        report = self.run_delivery(old=old)
+        self.session.save_as.assert_not_called()
+        result = report["versusOld"]
+        assert isinstance(result, dict)
+        self.assertEqual(result["project"], str(old))
+        self.assertEqual(result["notCompared"], ["伴奏"])
+        self.assertEqual(result["projectChanges"]["edits"], [
+            {"track": "Lead Vocal", "group": None, "fields": {"notes.pitch": [[0, 0.5]]}},
+        ])
+        self.assertEqual(result["editsWithoutSoundChange"], [])
+        self.assertEqual(set(result["soundChanges"]), {"Lead Vocal", "mix"})
+        for name in ("Lead Vocal", "mix"):
+            row, = result["soundChanges"][name]["changes"]
+            self.assertEqual((row["start"], row["end"]), (0.1, 0.3))
+            self.assertEqual(row["edits"], ["Lead Vocal: notes.pitch"])
+            self.assertGreater(row["levelDb"]["B"], row["levelDb"]["A"])
+
+    def test_old_export_at_a_different_sample_rate_cannot_be_compared(self):
+        old = write_project(self.work / "旧版.svp", song())
+        _ = write_project(self.target, song())
+        sf.write(self.work / "take_1_Lead_Vocal.wav", np.zeros((22050, 2)), 44100, subtype="FLOAT")
+        with self.assertRaisesRegex(ValueError, "采样率"):
+            _ = self.run_delivery(old=old)
+
+    def test_cli_rejects_unpaired_old_inputs_and_existing_output_before_creating_session(self):
+        output = self.work / "报告.json"
+        _ = output.write_bytes(b"preserve")
+        args = (self.work / "host.pid", self.target, self.folder, "take 2")
+        with patch.object(deliver, "Session") as create:
+            self.reject(deliver, *args, "--old", self.work / "旧版.svp", hint="--old-audio")
+            self.reject(deliver, *args, "--old-audio", self.work, "take 1", hint="--old")
+            self.reject(deliver, *args, "-o", output, hint=output.name)
+            create.assert_not_called()
+        self.assertEqual(output.read_bytes(), b"preserve")
