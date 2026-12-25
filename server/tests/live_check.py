@@ -11,6 +11,7 @@ import struct
 import sys
 import time
 import wave
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 from urllib.parse import urlsplit
@@ -1123,6 +1124,50 @@ def check_saved_format(path: Path, original):
         assert config[key] == original[key], (path, config, original)
 
 
+def check_render_timeout(action: str, **options: object):
+    before = time.monotonic()
+    result = call_tool("sv_render", {"action": action, "timeoutSeconds": 1, **options}, timeout=8)
+    elapsed = time.monotonic() - before
+    status = result["status"] if action == "start" else result
+    assert 0.9 <= elapsed < 8 and status["state"] in ("waiting", "rendering"), (action, elapsed, result)
+    print(f"  {action} timeout: {status['state']} after {elapsed:.2f} s")
+    return result
+
+
+def check_wait_and_abort(project: Path):
+    # 先让 wait 进入轮询，再让两个会访问工程的工具排队。用同一个 30 秒等待验证查询和中止。
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        waiting = pool.submit(call_tool, "sv_render", {"action": "wait", "timeoutSeconds": 30}, timeout=40)
+        try:
+            assert not wait([waiting], timeout=0.3).done, waiting.result()
+            script = {"source": "return SV:getProject():getFileName()"}
+            evaluation = pool.submit(call_tool, "sv_eval", script, timeout=40)
+            overview = pool.submit(call_tool, "sv_project_overview", timeout=40)
+            calls = {waiting: "wait", evaluation: "sv_eval", overview: "sv_project_overview"}
+            done, _ = wait(calls, timeout=0.5, return_when=FIRST_COMPLETED)
+            assert not done, {calls[f]: f.result() for f in done}
+
+            before = time.monotonic()
+            status = call_tool("sv_render", {"action": "status"}, timeout=5)
+            info = call_tool("sv_host_info", timeout=5)
+            elapsed = time.monotonic() - before
+            assert status["state"] in ("waiting", "rendering"), status
+            assert info["owner"] == "agent" and Path(info["project"]["fileName"]) == project, info
+            assert elapsed < 5, elapsed
+            # 中止前必须仍在排队。锁释放后，HTTP 回包可能以不同顺序到达客户端。
+            for future, name in calls.items():
+                assert not future.done(), (name, future.result())
+        finally:
+            abort = call_tool("sv_render", {"action": "abort"}, timeout=5)
+        assert abort == {"aborted": True}, abort
+        aborted = waiting.result(timeout=5)
+        assert aborted["state"] == "idle" and aborted["lastExport"]["aborted"] is True, aborted
+        assert type(aborted["synthesisJobs"]) is int and aborted["synthesisJobs"] >= 0, aborted
+        assert Path(evaluation.result(timeout=5)) == project
+        assert Path(overview.result(timeout=5)["fileName"]) == project
+        print(f"  status + sv_host_info during wait: {elapsed:.3f} s, abort released queued tools")
+
+
 def check_render(folder: Path, singer: str):
     render_folder = folder / "rendered"
     render_folder.mkdir()
@@ -1160,8 +1205,11 @@ def check_render(folder: Path, singer: str):
         assert 500 <= result["waitedMs"] <= (time.monotonic() - before) * 1000 + 30, result
         assert render_status()["synthesisJobs"] == 0, result
 
-    def start_export(filename, **arguments):
-        started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
+    def start_export(filename, *, wait_one_second=False, **arguments):
+        if wait_one_second:
+            started = check_render_timeout("start", filename=filename, wait=True, **arguments)
+        else:
+            started = call_tool("sv_render", {"action": "start", "filename": filename, **arguments})
         assert [Path(path) for path in started["files"]] == [render_folder / f"{filename}_MixDown.wav"], started
         assert started["overwriting"] == [], started
         return started["files"][0]
@@ -1200,7 +1248,7 @@ def check_render(folder: Path, singer: str):
     config = json.loads(short_project.read_bytes().rstrip(b"\0"))["renderConfig"]
     assert config["destination"] == str(render_folder) and config["filename"] == short_name, config
 
-    def add_render_group(pitches: list[int], track_index: int = 1):
+    def add_render_group(pitches: list[int], track_index: int = 1, offset_beats: int = 0):
         source = """
 local project = SV:getProject()
 local track = project:getTrack(SVMCP.args.track)
@@ -1219,18 +1267,21 @@ project:addNoteGroup(group)
 local ref = SV:create("NoteGroupReference")
 ref:setTarget(group)
 track:addGroupReference(ref)
-ref:setTimeRange(0, #pitches * SV.QUARTER)
+local offset = SVMCP.beats(SVMCP.args.offsetBeats)
+ref:setTimeOffset(offset)
+ref:setTimeRange(offset, #pitches * SV.QUARTER)
 """
-        call_tool("sv_eval", {"source": source, "args": {"track": track_index, "pitches": pitches}})
+        args = {"track": track_index, "pitches": pitches, "offsetBeats": offset_beats}
+        call_tool("sv_eval", {"source": source, "args": args})
 
-    # 加入长音符组，给忙碌状态的检查留出时间。
-    add_render_group([60] * 1200)
+    # 默认 120 BPM 下把一个音符放到两小时处。即使没有歌手、无需合成，也有足够长的音频可导出。
+    add_render_group([60], offset_beats=2 * 60 * 120)
     long_project = folder / "render-long.svp"
     save_fixture(long_project)
     open_fixture(long_project)
 
     override = {"channels": 3 - config["numChannels"], "sampleRate": 44100, "bitDepth": 16}
-    long_output = start_export("live render long", **override)
+    long_output = start_export("live render long", wait_one_second=True, **override)
     blocked = folder / "during-export.svp"
     expect_refusal("sv_save_project", {"path": str(blocked)}, "The current export uses a temporary channel count")
     assert not blocked.exists()
@@ -1248,9 +1299,9 @@ ref:setTimeRange(0, #pitches * SV.QUARTER)
     busy_reason = "The host is exporting audio; wait for sv_render to finish or abort it first."
     assert expect_refusal("sv_open_project", {"path": str(short_project)}, busy_reason) == busy_reason
     assert Path(eval_lua(file_name_source)) == long_project
-    assert call_tool("sv_render", {"action": "abort"}) == {"aborted": True}
-    aborted = render_status("wait")
-    assert aborted["state"] == "idle" and aborted["lastExport"]["aborted"] is True, aborted
+    timed_out = check_render_timeout("wait")
+    assert timed_out["lastExport"] == running["lastExport"], timed_out
+    check_wait_and_abort(long_project)
     after_abort = folder / "after-abort.svp"
     save_fixture(after_abort)
     check_saved_format(after_abort, config)

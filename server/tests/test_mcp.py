@@ -3,25 +3,27 @@
 import ctypes
 import json
 import os
+import select
 import socket
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from ctypes import wintypes
+from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = ""  # 假宿主在独立目录登记后才允许发送请求。
+host_url = ""  # 假宿主在独立目录登记后才允许发送请求。
 
 
 def post(payload, headers=None):
     request = urllib.request.Request(
-        URL, data=json.dumps(payload).encode(), method="POST",
+        host_url, data=json.dumps(payload).encode(), method="POST",
         headers={"Content-Type": "application/json", **(headers or {})})
     with urllib.request.urlopen(request, timeout=5) as response:
         body = response.read()
@@ -68,8 +70,8 @@ def request_fake_exit(pid):
 
 
 @contextmanager
-def fake_host(owner="user"):
-    global URL
+def fake_host(owner: str = "user", *, hook_dir: str | None = None):
+    global host_url
     with TemporaryDirectory() as local:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -78,7 +80,11 @@ def fake_host(owner="user"):
         env.pop("SVMCP_OWNER", None)  # 默认值也要测，不继承调用者的设置。
         if owner == "agent":
             env["SVMCP_OWNER"] = owner
-        process = subprocess.Popen([str(ROOT / "build" / "synthv-studio.exe"), str(ROOT / "dwmapi.dll")], env=env)
+        command = [str(ROOT / "build" / "synthv-studio.exe"), str(ROOT / "dwmapi.dll")]
+        if hook_dir is not None:
+            command.append("--hook")
+        process = subprocess.Popen(command, env=env, cwd=hook_dir,
+                                   stdin=subprocess.PIPE if hook_dir is not None else None)
         registration = Path(local) / "sv2-mcp" / "instances" / f"{process.pid}.json"
         try:
             for _ in range(50):
@@ -91,15 +97,61 @@ def fake_host(owner="user"):
             entry = json.loads(registration.read_text(encoding="utf-8"))
             assert entry["pid"] == process.pid and entry["port"] == port and entry["owner"] == owner, entry
             assert isinstance(entry["startedAt"], int) and entry["startedAt"] > 0, entry
-            URL = f"http://127.0.0.1:{port}/mcp"
+            host_url = f"http://127.0.0.1:{port}/mcp"
             yield process
         finally:
-            URL = ""
+            host_url = ""
+            if process.stdin is not None:
+                process.stdin.close()
             if process.poll() is None:
                 request_fake_exit(process.pid)
             code = process.wait(timeout=5)
             assert code == 0, f"fake host exited with {code}"
             assert not registration.exists(), registration
+
+
+def check_concurrent_tools(host: subprocess.Popen[bytes], folder: Path):
+    # 假宿主还没开始泵消息。每次 sv_eval 派发后才会出现下一个文件，不能靠回包顺序判断执行顺序。
+    (folder / "first.lua").write_text("return 7", encoding="utf-8")
+    url = urlsplit(host_url)
+    with ExitStack() as stack:
+        pending: dict[str, HTTPConnection] = {}
+        for name in ("first", "second", "third"):
+            connection = HTTPConnection(url.netloc, timeout=5)
+            stack.callback(connection.close)
+            arguments = {"file": str(folder / f"{name}.lua")}
+            payload = {"jsonrpc": "2.0", "id": name, "method": "tools/call",
+                       "params": {"name": "sv_eval", "arguments": arguments}}
+            connection.request("POST", url.path, json.dumps(payload), {"Content-Type": "application/json"})
+            pending[name] = connection
+            # 错开发送，给前一个请求进入工具队列的时间。放行前不应有任何工具返回。
+            assert connection.sock is not None
+            ready, _, _ = select.select([connection.sock], [], [], 0.1)
+            assert not ready, f"tool returned before UI dispatch after sending {name}"
+        assert host.stdin is not None
+        host.stdin.close()
+        for name, connection in pending.items():
+            with connection.getresponse() as response:
+                reply = json.load(response)
+                assert response.status == 200 and reply["id"] == name, reply
+                result = reply["result"]
+                assert result["isError"] is True and result["_meta"]["sv-mcp/luaExecuted"] is False, (name, result)
+                assert result["content"][0]["text"].startswith("This host build is not the verified"), (name, result)
+
+
+def check_connections(host: subprocess.Popen[bytes]):
+    # 连上后不发数据，保持空连接直到三个独立的 HTTP 请求都完成。
+    url = urlsplit(host_url)
+    assert url.hostname and url.port
+    with socket.create_connection((url.hostname, url.port), timeout=5):
+        threads: set[int] = set()
+        for _ in range(3):
+            result = call("sv_host_info")["result"]
+            assert result["isError"] is False, result
+            info = json.loads(result["content"][0]["text"])
+            assert info["pid"] == host.pid and info["uiThreadId"] > 0, info
+            threads.add(info["uiThreadId"])
+        assert len(threads) == 1, threads
 
 
 def check_protocol(host, owner="user"):
@@ -119,7 +171,7 @@ def check_protocol(host, owner="user"):
     assert result["isError"] is False
     info = json.loads(result["content"][0]["text"])
     assert info["pid"] == host.pid
-    assert info["port"] == urlsplit(URL).port, info
+    assert info["port"] == urlsplit(host_url).port, info
     assert info["owner"] == owner, info
     assert info["uiThreadId"] > 0
     assert info["project"] is None, info
@@ -135,13 +187,13 @@ def check_protocol(host, owner="user"):
     assert reply is not None and reply["error"]["code"] == -32601
     assert status_of(lambda: post({"jsonrpc": "2.0", "id": 6, "method": "ping"},
                                   {"Origin": "http://evil.example"})) == 403
-    assert status_of(lambda: urllib.request.urlopen(URL, timeout=5).status) == 405
+    assert status_of(lambda: urllib.request.urlopen(host_url, timeout=5).status) == 405
     return initialized
 
 
 def check_snapshot(initialized, tools):
     path = ROOT.parent / "tools" / "sv_mcp_snapshot.json"
-    regenerate = f"Regenerate the snapshot with python -X utf8 tools/sv_mcp_proxy.py --write-snapshot --url {URL}"
+    regenerate = f"Regenerate the snapshot with python -X utf8 tools/sv_mcp_proxy.py --write-snapshot --url {host_url}"
     try:
         snapshot = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -413,6 +465,8 @@ def check_render():
     bad_object = ('Invalid arguments: expected an object with "action" and, for "start", optional '
                   '"wait", "overwrite", "destination", "filename", "mixdown", "tracks", "range", '
                   '"channels", "sampleRate" and "bitDepth".')
+    bad_timeout = ('Invalid arguments: timeoutSeconds must be an integer from 1 to 300 and only goes with '
+                   '"waitSynthesis", "wait", or "start" with wait=true.')
     bad_action = 'Invalid arguments: "action" must be "start", "status", "wait", "waitSynthesis" or "abort".'
     bad_wait = 'Invalid arguments: "wait" is a boolean and only goes with action "start".'
     bad_overwrite = 'Invalid arguments: "overwrite" is a boolean and only goes with action "start".'
@@ -434,6 +488,8 @@ def check_render():
         ({}, bad_object),
         ({"overwrite": False}, bad_object),
         ({"action": "start", "extra": 1}, bad_object),
+        ({"action": "wait", "timeoutSeconds": 1, "extra": 1}, bad_object),
+        ({"action": "start", "wait": True, "timeoutSeconds": 1, "extra": 1}, bad_object),
         ({"action": 7}, bad_action),
         ({"action": "stop"}, bad_action),
         ({"action": "start", "overwrite": 1}, bad_overwrite),
@@ -487,13 +543,15 @@ def check_render():
             cases.append(({"action": action, field: valid[0]}, reason))
         cases.append(({"action": "waitSynthesis", field: valid[0]}, "Invalid arguments: waitSynthesis accepts only"))
         cases.extend(({"action": "start", field: value}, wrong_host) for value in valid)
-    for value in (None, 0, -1, 301, True, "3", 1.5):
-        cases.append(({"action": "waitSynthesis", "timeoutSeconds": value}, "Invalid arguments: timeoutSeconds must be an integer"))
+    for options in ({"action": "waitSynthesis"}, {"action": "wait"}, {"action": "start", "wait": True}):
+        for value in (None, 0, -1, 301, True, False, "3", 1.5, 1.0):
+            cases.append(({**options, "timeoutSeconds": value}, bad_timeout))
+        cases.extend(({**options, "timeoutSeconds": n}, wrong_host) for n in (1, 15, 300))
     for option in ("wait", "overwrite", "range", "filename", "extra"):
         cases.append(({"action": "waitSynthesis", option: False}, "Invalid arguments: waitSynthesis accepts only"))
-    for action in ("start", "status", "abort", "wait"):
-        cases.append(({"action": action, "timeoutSeconds": 15}, bad_object))
-    cases.extend(({"action": "waitSynthesis", "timeoutSeconds": n}, wrong_host) for n in (1, 300))
+    for action in ("start", "status", "abort"):
+        cases.append(({"action": action, "timeoutSeconds": 15}, bad_timeout))
+    cases.append(({"action": "start", "wait": False, "timeoutSeconds": 15}, bad_timeout))
     cases.append(({"action": "start", "overwrite": True}, wrong_host))
     cases.extend([
         ({"action": "start", "wait": False}, wrong_host),
@@ -633,7 +691,9 @@ def main():
         check_open_project()
         check_render()
         assert host.poll() is None
-    with fake_host(owner="agent") as host:
+    with TemporaryDirectory() as folder, fake_host(owner="agent", hook_dir=folder) as host:
+        check_concurrent_tools(host, Path(folder))
+        check_connections(host)
         check_protocol(host, owner="agent")
     print("mcp offline check: passed")
 
