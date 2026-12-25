@@ -28,6 +28,30 @@
 - 变化段比改动的范围大：改一个字，宿主常把前后一两秒一起重新合成。
 - **波形变了不等于声音变了。** 实测有一句没改过任何参数，重新合成后差异峰值达 −13.5 dBFS，电平却相同，频段差在 0.25 dB 以内。要连 `levelDb` 和 `bandsDeltaDb` 一起看，听感仍由人判断。
 
+## deliver：交付前核对
+
+```powershell
+python -X utf8 -m tools.host start output/song/host.pid
+.venv/Scripts/python.exe -X utf8 -m tools.audio.deliver output/song/host.pid output/song/新版.svp output/song/renders/新版 新版 --old output/song/旧版.svp --old-audio output/song/renders/旧版 旧版 -o output/song/新版.deliver.json
+```
+
+一次做完：在专用宿主里重开工程，把出声的轨和总混导成 48 kHz 双声道 32 位浮点 WAV，再读回这些文件，并与旧版对照。四分钟、五条轨的歌实测约 25 秒，合成较多时更久。加 `--save` 会先把宿主里正打开的工程另存为给出的新路径。宿主有未保存的改动又没加 `--save`、导出目录已有同名文件、伴奏文件丢失时，报错退出，不覆盖任何文件。
+
+| 字段 | 内容 |
+|---|---|
+| `project`、`media`、`files` | 工程、伴奏和各导出文件的完整路径，`files` 附时长、格式、峰值及其位置、超过满刻度的采样数 |
+| `silencedTracks` | 没有导出的轨道：静音、被独奏盖掉或没有内容 |
+| `mixMinusStems` | 总混减去各分轨之和的残差峰值。总线有处理或漏轨时会变大 |
+| `versusOld.projectChanges` | 工程改了什么：`edits` 按轨道和组列出字段与工程秒，`group` 为 `null` 表示整条轨 |
+| `versusOld.soundChanges` | 各文件的变化段，含义同 `changes`，另有 `edits`：前后 2 秒内的工程改动 |
+| `versusOld.editsWithoutSoundChange` | 改了工程，但那条轨在该处的声音没有变 |
+| `versusOld.notCompared` | 旧导出里没有的轨 |
+
+- 变化段的 `edits` 为空，说明附近没有工程改动。实测宿主重开后会自己重新合成个别句子，电平差多在 0.3 dB 以内；数值明显变了就当误改查。
+- 旧导出须与 `--old` 是同一版工程，否则两边对不上。
+- 只看工程差异时不需要宿主：`python -X utf8 -m tools.project_diff 旧.svp 新.svp`。它按轨名和组对应，轨道改名会列成一删一增。
+- 不替代试听，也不检查咬字、断声等瑕疵。
+
 ## voice_features：干声
 
 ```powershell

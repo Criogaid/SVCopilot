@@ -111,6 +111,10 @@ class Session:
                 raise RuntimeError(f"轨道结构不符：预期 {expected}，实际 {actual}")
         return opened
 
+    def overview(self) -> dict:
+        self.check_host()
+        return self._call("sv_project_overview")
+
     def wait_synthesis(self, timeout_seconds: int = 180):
         self.check_host()
         return self._call("sv_render", action="waitSynthesis", timeoutSeconds=timeout_seconds)
@@ -146,7 +150,8 @@ class Session:
 
     def render(self, destination: Path, filename: str, *, tracks: list[str] | tuple[str, ...] | None = None,
                mixdown: bool | None = None, range_seconds: tuple[float, float] | None = None,
-               bit_depth: int | None = None) -> dict[str, Path]:
+               bit_depth: int | None = None, channels: int | None = None,
+               sample_rate: int | None = None) -> dict[str, Path]:
         """导出并返回 {轨名或 "mix": 文件}。已有同名文件时宿主会拒绝。省略的设置沿用工程。"""
         destination = Path(destination).resolve()
         options: dict[str, object] = {}
@@ -158,8 +163,9 @@ class Session:
             options["mixdown"] = mixdown
         if range_seconds is not None:
             options["range"] = list(range_seconds)
-        if bit_depth is not None:
-            options["bitDepth"] = bit_depth
+        for key, value in (("bitDepth", bit_depth), ("channels", channels), ("sampleRate", sample_rate)):
+            if value is not None:
+                options[key] = value
         self.check_host()
         started = self._call("sv_render", action="start", destination=str(destination), filename=filename, **options)
         done = self._call("sv_render", action="wait")
