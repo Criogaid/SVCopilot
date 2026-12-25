@@ -1,19 +1,20 @@
 """实机检查：在本脚本启动的 Synthesizer V 宿主上，通过 MCP 端点核对固定工具和 sv_eval。
 
-需要时安装 server/dwmapi.dll，启动并结束宿主一次。只操作自己启动的进程；写入只发生在该宿主的空白工程上。
+需要时安装 server/dwmapi.dll。先在专用宿主上验收，再启动一个保留原始代码的宿主核对导入指令。
 可以与用户打开的宿主并存。用法：python -X utf8 server/tests/live_check.py
 """
+import ctypes
 import json
 import math
 import os
-import shutil
 import struct
 import sys
 import time
 import wave
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import contextmanager
 from pathlib import Path
-from tempfile import TemporaryDirectory, mkdtemp
+from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -22,6 +23,9 @@ sys.path.insert(0, str(ROOT))
 from tools import host_session  # noqa: E402
 from tools.host_session import (  # noqa: E402
     ToolError, call_tool, host_processes, install_dll, other_host_running, rpc, start_host, stop_host,
+)
+from tools.reverify_host import (  # noqa: E402
+    PROCESS_VM_READ, PROJECT_SOURCE, kernel32, parse_source_constants, read_mem,
 )
 
 LIBRARY_COUNT_SOURCE = "return SV:getProject():getNumNoteGroupsInLibrary()"
@@ -67,6 +71,36 @@ def expect_tool_error(source):
     except ToolError as error:
         return str(error)
     raise AssertionError(f"expected isError for: {source}")
+
+
+def check_import_code(pid: int, base: int, *, keep_host_code: bool):
+    constants = parse_source_constants(PROJECT_SOURCE.read_text(encoding="utf-8"))
+
+    def opcode_rva(site: str) -> int:
+        # 三段校验字节都以要检查的指令操作码结尾。
+        signature = constants["BYTES_" + site]
+        assert isinstance(signature, bytes) and signature, site
+        return constants["RVA_" + site] + len(signature) - 1
+
+    process = kernel32.OpenProcess(PROCESS_VM_READ, False, pid)
+    if not process:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        call_rva = opcode_rva("CLEANUP_SITE")
+        call = read_mem(process, base + call_rva, 5)
+        assert call and call[0] == 0xE8, ("cleanup call", hex(call_rva), call)
+        target = call_rva + len(call) + int.from_bytes(call[1:], "little", signed=True)
+        original = constants["RVA_CLEANUP_QUESTION"]
+        assert (target == original) is keep_host_code, ("cleanup target", hex(target), hex(original), keep_host_code)
+
+        expected = b"\x74" if keep_host_code else b"\xeb"  # je / jmp rel8
+        for site in ("MP3_CHOOSER_SITE", "MP3_OPEN_SITE"):
+            rva = opcode_rva(site)
+            actual = read_mem(process, base + rva, 1)
+            assert actual == expected, (site, hex(rva), actual, expected)
+    finally:
+        kernel32.CloseHandle(ctypes.c_void_p(process))
+    print(f"  import checks passed (cleanup target RVA {target:#x}, both MP3 opcodes {expected.hex()})")
 
 
 def wait_for_project(host, seconds=90):
@@ -787,9 +821,14 @@ return notes
     for options, answer, expected_notes in (
         ({}, "keep", original_notes),
         ({"noteCleanup": "clean"}, "clean", cleaned_notes),
+        # 丢弃上次清理产生的修改，这次不指定 noteCleanup。
+        ({"discardChanges": True}, "keep", original_notes),
+        # 再次清理，供下面的未保存修改检查使用。
+        ({"noteCleanup": "clean"}, "clean", cleaned_notes),
     ):
         opened = call_tool("sv_open_project", {"path": saved["path"], **options})
-        assert Path(opened["path"]) == overlap_path and opened["discardedChanges"] is False, opened
+        assert Path(opened["path"]) == overlap_path, opened
+        assert opened["discardedChanges"] is options.get("discardChanges", False), opened
         cleanup = opened["noteCleanup"]
         assert cleanup["answer"] == answer, cleanup
         assert call_tool("sv_host_info")["project"]["modified"] is (answer == "clean")
@@ -1750,15 +1789,30 @@ end
     return chosen["name"]
 
 
+@contextmanager
+def live_host(temp_dir: Path, **extra_env: str):
+    host, info = start_host(extra_env={"SVMCP_CRASH_DIR": str(temp_dir), **extra_env})
+    assert info["owner"] == "agent", info
+    try:
+        yield host, int(info["imageBase"], 16)
+        assert host.poll() is None, f"host exited with {host.returncode} during the check"
+    finally:
+        code = stop_host(host)
+    assert code == 0, f"host pid {host.pid} did not exit cleanly: {code}"
+    print(f"  host pid {host.pid} terminated, exit code {code}")
+
+
 def main():
     dll = ROOT / "server" / "dwmapi.dll"
     installed = Path(host_session.HOST_EXE).with_name(dll.name)
     if not installed.is_file() or installed.read_bytes() != dll.read_bytes():
         print("installed dll sha256", install_dll(dll))
-    temp_dir = Path(mkdtemp(prefix="sv2-live-")).resolve()
-    try:
-        host, info = start_host()
-        try:
+    _ = os.environ.pop("SVMCP_KEEP_HOST_CODE", None)
+    with TemporaryDirectory(prefix="sv2-live-") as folder:
+        temp_dir = Path(folder).resolve()
+        with live_host(temp_dir) as (host, base):
+            # sv_open_project 也会安装清理钩子，必须在第一次打开工程之前检查。
+            check_import_code(host.pid, base, keep_host_code=False)
             singer = check(host, temp_dir)
             check_add_audio_track(temp_dir)
             check_save_project(temp_dir)
@@ -1767,12 +1821,8 @@ def main():
             check_phoneme_timing(singer)
             check_relocated_audio(temp_dir)
             check_initial_tempo()
-            assert host.poll() is None, f"host exited with {host.returncode} during the check"
-        finally:
-            code = stop_host(host)
-    finally:
-        shutil.rmtree(temp_dir)
-    print(f"  host pid {info['pid']} terminated, exit code {code}")
+        with live_host(temp_dir, SVMCP_KEEP_HOST_CODE="1") as (host, base):
+            check_import_code(host.pid, base, keep_host_code=True)
     print("mcp live check: passed")
 
 
