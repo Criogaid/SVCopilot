@@ -1,0 +1,176 @@
+"""整首检查每个字有没有唱出来：元音没声或中途断掉的字、元音极短的字，以及日语音素听起来像不像它自己。
+给出旧版时，再列出比旧版变差的字。只列位置和数值，是否真有问题要听了才知道。
+
+用根目录的 .venv 运行：
+  .venv/Scripts/python.exe -X utf8 -m tools.audio.words A.wav --groups G.json --phones P.json --track 名
+  加 --old 旧.wav 旧.groups.json 旧.phones.json   与旧版逐字比较，两版的时值和音素可以不同
+字段说明见 docs/audio-analysis.md。
+"""
+
+import argparse
+from difflib import SequenceMatcher
+from itertools import groupby
+from pathlib import Path
+
+import numpy as np
+from scipy.signal import butter, sosfiltfilt
+
+from tools.audio.common import RATE, VOWELS, Clip, core, load, phrases, syllables, write
+from tools.audio.diction import clarity, recognizer
+from tools.audio.reference_prep import plain
+from tools.phrase_audio import Syllable
+
+STEP = 0.005
+BAND = butter(4, (100, 4000), "bandpass", fs=RATE, output="sos")
+NEAR = 3.0  # 与前后几秒内的元音比电平
+DEPTH = 20.0  # 比附近的元音低这么多 dB，就当作没有声音
+LOST = 0.04  # 元音里没有声音的部分至少这么长才列出
+BRIEF = 0.02  # 短于它的元音单独列出
+CHANGE = 0.5  # 清晰度至少变化这么多才算变好或变差
+MOVED = 0.5  # 新旧两版同一个字的起点最多相差的秒数
+
+
+class Take:
+    """一版干声和它的音符。"""
+
+    def __init__(self, audio: Path, groups: Path, phones: Path, track: str, origin: float, span: list[float] | None):
+        self.words = [s for s in syllables(groups, phones, track)
+                      if s.phones[0][0] != "br" and (not span or (s.start >= span[0] and s.end <= span[1]))]
+        if not self.words:
+            raise ValueError(f"{audio.name} 的区间内没有完整的音符")
+        first, last = self.words[0].start, max(s.end for s in self.words)
+        self.clip = load(audio, origin, max(origin, first - 0.3), last + 0.3)
+        if self.clip.start > first or self.clip.end < last - 1e-3:
+            raise ValueError(f"{audio.name} 没有覆盖这些音符，请核对 --origin")
+        self.clarity, self.lines, self.skipped = self._listen()
+
+    def _listen(self) -> tuple[dict[Syllable, list[dict]], list[list[Syllable]], int]:
+        """逐句测清晰度。识别模型只认日语，含其他音素的字跳过，两侧的字分开测。"""
+        names, heard, lines = recognizer()[1], {}, []
+        for line in phrases(self.words):
+            for known, run in groupby(line, lambda s: all(p in names for p in plain([p[0] for p in s.phones]))):
+                if known:
+                    lines.append(list(run))
+                    heard.update(clarity(self, lines[-1]))
+        return heard, lines, len(self.words) - len(heard)
+
+    def summary(self) -> dict[str, object]:
+        values = np.array([p["clarity"] for row in self.clarity.values() for p in row])
+        return {"phones": len(values), "mean": round(float(values.mean()), 3) if len(values) else None,
+                "below0.2": int((values < 0.2).sum()), "skippedWords": self.skipped}
+
+
+def envelope(clip: Clip) -> np.ndarray:
+    """每 5 ms 的 100–4000 Hz 电平。"""
+    size = round(STEP * RATE)
+    signal = sosfiltfilt(BAND, clip.samples.mean(axis=1))
+    frames = signal[:len(signal) // size * size].reshape(-1, size)
+    return 10 * np.log10(np.convolve((frames ** 2).mean(axis=1), np.ones(3) / 3, "same") + 1e-12)
+
+
+def silent(take: Take) -> list[dict[str, object]]:
+    """元音明显低于附近元音的字。句尾自然收弱的不列。"""
+    level = envelope(take.clip)
+    final = {line[-1] for line in phrases(take.words)}
+    vowels = []
+    for word in take.words:
+        symbol, start, end = word.phones[core(word)]
+        first, last = (round((t - take.clip.start) / STEP) for t in (start, end))
+        if symbol.startswith(VOWELS) and last - first >= 4:
+            vowels.append((word, start, end, level[first:last], float(np.percentile(level[first:last], 80))))
+    rows = []
+    for i, (word, start, end, inside, own) in enumerate(vowels):
+        others = sorted((abs(v[1] - start), v[4]) for j, v in enumerate(vowels) if j != i and v[2] - v[1] >= 0.05)
+        near = [value for gap, value in others if gap < NEAR]
+        near = near if len(near) >= 3 else [value for _, value in others[:5]]
+        if len(near) < 3:
+            continue
+        usual = float(np.median(near))
+        missing = np.flatnonzero(inside < usual - DEPTH)
+        spans = [run for run in np.split(missing, np.flatnonzero(np.diff(missing) > 1) + 1) if len(run)]
+        fading = len(spans) == 1 and spans[0][-1] == len(inside) - 1 and len(missing) < len(inside) / 4
+        if len(missing) * STEP < LOST - 1e-9 or (fading and word in final):
+            continue
+        rows.append({"lyric": word.lyric, "phones": " ".join(p[0] for p in word.phones), "start": round(word.start, 3),
+                     "vowelMs": round(1000 * (end - start)), "silentMs": round(1000 * STEP * len(missing)),
+                     "silent": [[round(start + STEP * float(run[0]), 3), round(start + STEP * float(run[-1] + 1), 3)] for run in spans],
+                     "belowNearbyDb": round(usual - own, 1)})
+    return rows
+
+
+def brief(take: Take) -> list[dict[str, object]]:
+    rows = []
+    for word in take.words:
+        symbol, start, end = word.phones[core(word)]
+        if symbol.startswith(VOWELS) and end - start < BRIEF - 1e-3:
+            rows.append({"lyric": word.lyric, "phones": " ".join(p[0] for p in word.phones), "start": round(word.start, 3),
+                         "vowelMs": round(1000 * (end - start))})
+    return rows
+
+
+def pairs(old: Take, new: Take) -> list[tuple[Syllable, Syllable]]:
+    match = SequenceMatcher(None, [s.lyric for s in old.words], [s.lyric for s in new.words], autojunk=False)
+    return [(a, b) for i, j, n in match.get_matching_blocks()
+            for a, b in zip(old.words[i:i + n], new.words[j:j + n]) if abs(a.start - b.start) <= MOVED]
+
+
+def versus(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]) -> dict[str, object]:
+    """两版都有的字，清晰度变化够大的音素。音素改过的字比较各自最不清楚的一个。"""
+    worse, better, compared = [], 0, 0
+    for a, b in matched:
+        if a not in old.clarity or b not in new.clarity:
+            continue
+        compared += 1
+        before, after = old.clarity[a], new.clarity[b]
+        if [p["symbol"] for p in before] != [p["symbol"] for p in after]:
+            before, after = ([min(row, key=lambda p: p["clarity"])] for row in (before, after))
+        for x, y in zip(before, after):
+            change = y["clarity"] - x["clarity"]
+            better += change >= CHANGE
+            if change <= -CHANGE:
+                worse.append({"lyric": b.lyric, "phone": y["symbol"], "start": round(b.start, 3),
+                              "old": x["clarity"], "new": y["clarity"], "heardAs": y["rival"]})
+    return {"old": old.summary(), "comparedWords": compared, "better": better, "worse": worse}
+
+
+def survey(new: Take, old: Take | None) -> dict[str, object]:
+    ranked = sorted((float(np.mean([p["clarity"] for s in line for p in new.clarity[s]])), line)
+                    for line in new.lines if sum(len(new.clarity[s]) for s in line) >= 6)[:5]
+    report: dict[str, object] = {
+        "words": len(new.words), "silentVowels": silent(new), "briefVowels": brief(new),
+        "clarity": {**new.summary(), "lowestLines": [
+            {"text": "".join(s.lyric for s in line), "seconds": [round(line[0].start, 3), round(line[-1].end, 3)],
+             "mean": round(mean, 3)} for mean, line in ranked]}}
+    if old:
+        matched = pairs(old, new)
+        quiet = {row["start"] for row in silent(old)}
+        before = {round(b.start, 3): round(a.start, 3) for a, b in matched}
+        for row in report["silentVowels"]:
+            row["alsoInOld"] = before.get(row["start"]) in quiet
+        report["versusOld"] = versus(old, new, matched)
+    return report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("audio", type=Path, help="干声分轨")
+    parser.add_argument("--groups", type=Path, required=True, help="capture.lua 的分组表")
+    parser.add_argument("--phones", type=Path, required=True, help="同版的音素表")
+    parser.add_argument("--track", required=True, help="分组表里的轨名")
+    parser.add_argument("--old", type=Path, nargs=3, metavar=("WAV", "GROUPS", "PHONES"), help="旧版的干声、分组表和音素表，轨名相同")
+    parser.add_argument("--range", type=float, nargs=2, metavar=("START", "END"), help="工程秒，省略则检查整条")
+    parser.add_argument("--origin", type=float, default=0.0, help="音频开头对应的工程秒")
+    parser.add_argument("-o", "--output", type=Path, help="新 JSON 文件，省略则写到标准输出")
+    args = parser.parse_args()
+    if args.range and not args.range[0] < args.range[1]:
+        parser.error("--range 的终点必须晚于起点")
+    try:
+        new, *old = (Take(*paths, args.track, args.origin, args.range)
+                     for paths in ((args.audio, args.groups, args.phones), args.old) if paths)
+        write(survey(new, old[0] if old else None), args.output)
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
+        parser.exit(2, f"输入无效：{exc}\n")
+
+
+if __name__ == "__main__":
+    main()

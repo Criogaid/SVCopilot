@@ -50,7 +50,7 @@ python -X utf8 -m tools.host start output/song/host.pid
 - 变化段的 `edits` 为空，说明附近没有工程改动。实测宿主重开后会自己重新合成个别句子，电平差多在 0.3 dB 以内；数值明显变了就当误改查。
 - 旧导出须与 `--old` 是同一版工程，否则两边对不上。
 - 只看工程差异时不需要宿主：`python -X utf8 -m tools.project_diff 旧.svp 新.svp`。它按轨名和组对应，轨道改名会列成一删一增。
-- 不替代试听，也不检查咬字、断声等瑕疵。
+- 不替代试听，也不检查咬字、断声等瑕疵。逐字检查用 [words](#words整首逐字检查)，咔嗒声和切断的句尾用 `voice_events`。
 
 ## voice_features：干声
 
@@ -141,9 +141,30 @@ python -X utf8 -m tools.host start output/song/host.pid
 | `onset.halfMs` | 500–1500 Hz 的幅度升到一半的时刻减谱面音头，比音素表更接近听到的起点 |
 | `onset.riseMs`、`riseDb` | 从一成升到九成所用的时间，以及升幅（最多记 60 dB） |
 
-- 整句一起算概率，不需要先切分音频。故意标错的 56 个音素中有 52 个低于 0.5，46 个指出了实际唱的音；标注正确的 182 个中有 17 个低于 0.5。
+- 整句一起算概率，不需要先切分音频。两分钟的副歌约 7 秒。故意标错的 56 个音素中有 52 个低于 0.5，46 个指出了实际唱的音；标注正确的 182 个中有 17 个低于 0.5。
 - 误低集中在连唱的同一元音（「をおも」）、长音、清化元音和句尾。先看两版之差，再去听低的地方。
 - 元音直接相连、能量没有明显上升时，`onset` 为 `null`。`halfMs` 是听感起点的估计，不同辅音之间几毫秒的差别没有意义。
+
+## words：整首逐字检查
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.words 新版/A.wav --groups 新版.groups.json --phones 新版.phones.json --track 名 --old 旧版/A.wav 旧版.groups.json 旧版.phones.json
+```
+
+改完音素、时值或声线后，查有没有字没唱出来，或整段变糊。两版各用自己的分组表和音素表，时值和音素可以不同，按歌词顺序对应。省略 `--old` 时只查一版。四分钟的主唱每版约 15 到 30 秒，可用 `--range` 只查一段。
+
+| 字段 | 内容 |
+|---|---|
+| `silentVowels` | 元音没声或中途断掉的字，不限语言。`silent` 为没有声音的工程秒，合计 `silentMs`；`belowNearbyDb` 为它最响处比前后 3 秒内其他元音低多少；`alsoInOld` 表示旧版同一个字也这样 |
+| `briefVowels` | 音素表里元音短于 20 ms 的字 |
+| `clarity` | 日语音素的 `clarity`（含义同 `diction`）：平均值、低于 0.2 的个数、平均值最低的五句。`skippedWords` 为含其他语言音素、没有测的字数 |
+| `versusOld.worse` | 清晰度比旧版低 0.5 以上的音素，`heardAs` 为新版最像的另一种听法，空字符串表示像是没有这个音。音素改过的字只比较各自最不清楚的一个 |
+| `versusOld.better`、`comparedWords` | 清晰度高出 0.5 以上的音素个数，以及两版都能比较的字数 |
+
+- 音素表只说宿主打算唱多久，不说有没有声音。《Fighting My Way》有一版的「かっ」在表里有 130 ms 元音，实际整段比附近低 26 dB，用这个脚本能查出来。
+- `silentVowels` 以低于附近元音 20 dB、合计 40 ms 以上为准。句尾自然收弱的不列。《無限灰》四版和《プロポーズ》三版共约 5200 个字，一处没列；《Fighting My Way》出问题的一版列出 6 处，修好后的一版剩 1 处。
+- 整段变糊要看 `clarity.mean` 和 `worse` 的个数。《無限灰》同一段副歌，被听出发糊的一版平均值从 0.71 降到 0.61，`worse` 46 个；另一版听感正常，`worse` 8 个。
+- 单看一版时，低清晰度多半是误低（见 `diction`），不要逐个去改。用了がなり等粗糙唱法，`worse` 也会多几个。
 
 ## mix_features：总混
 
