@@ -1,5 +1,6 @@
 """用新开的专用宿主和示例计划验收工具脚本。需要星尘和 AVER AI 2，拒绝复用已有宿主。"""
 
+import json
 import wave
 from hashlib import sha256
 from pathlib import Path
@@ -214,6 +215,95 @@ def check_group_and_curve():
     print("checked group creation and curve replacement")
 
 
+def check_perform(folder: Path):
+    def perform(args: dict[str, object]) -> dict[str, object]:
+        response: dict[str, object] = call_tool("sv_eval", {"file": str(project.LUA / "perform.lua"), "args": args})
+        return response
+
+    installed: list[dict[str, object]] = call_tool("sv_list_singers")["installed"]
+    modes = next(s["vocalModes"] for s in installed if s["name"] == "AVER AI 2")
+    assert isinstance(modes, list) and "Powerful" in modes and "Soft" in modes
+    times: list[float] = call_tool("sv_eval", {"source": """
+local lead = SVMCP.group("Lead", "Window")
+local answer = SVMCP.group("Reply", "Answer")
+local main = SVMCP.track("Reply"):getGroupReference(1)
+local volume = answer:getTarget():getParameter("loudness")
+local q = SV.QUARTER
+assert(SVMCP.getVocalModeInherited(answer) and #volume:getAllPoints() == 0)
+SV:getProject():newUndoRecord()
+main:setVoice({vocalModeParams={
+    Powerful={pitch=10,timbre=20,pronunciation=30}, Soft={pitch=5,timbre=6,pronunciation=7}}})
+answer:getTarget():getNote(2):setAttributes({phonemes={{strength=0.25}}})
+volume:setInterpolationMethod("linear")
+volume:add(0, -4)
+volume:add(2*q, 4)
+volume:add(4*q, 0)
+local times = {SVMCP.toSeconds(lead:getOnset()), SVMCP.toSeconds(lead:getEnd())}
+for _, half in ipairs({1,2,3,5,6,7}) do
+    times[#times+1] = SVMCP.toSeconds(answer:getTimeOffset() + half*q//2)
+end
+return times
+"""})
+    wait()
+    call_tool("sv_save_project", {"path": str(folder / "perform.svp")})
+    start, end, left, peak, right, left2, dip, right2 = times
+    plan: dict[str, object] = {"modes": modes, "groups": [
+        {"track": "Lead", "group": "Window", "curves": [
+            {"param": "pitchDelta", "points": [[start, 20], [end, -20]]},
+        ]},
+        {"track": "Reply", "group": "Answer", "voice": {"paramLoudness": -3},
+         "vocalModes": {"Powerful": {"timbre": 45}}, "detach": True,
+         "notes": [
+             {"index": 1, "lyrics": "な", "phonemes": "ts a", "phones": [{"slot": 2, "symbol": "a", "strength": 0.5}]},
+             {"index": 2, "lyrics": "つ", "phones": [{"slot": 1, "symbol": "ts", "leftOffset": -0.025}]},
+         ],
+         "curves": [
+             {"param": "loudness", "window": [left, right], "points": [[peak, 3]]},
+             {"param": "loudness", "window": [left2, right2], "points": [[dip, -3]]},
+         ]},
+    ]}
+    path = folder / "perform.json"
+    _ = path.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    preview = perform(plan)
+    assert perform({"plan": str(path)}) == preview
+    refusal(lambda: perform({**plan, "apply": True}), "Missing or stale preview")
+    assert call_tool("sv_host_info")["project"]["modified"] is False
+    result = perform({"plan": str(path), "apply": True, "expected": preview})
+    assert result == {"groups": 2, "notes": 2, "voices": 1, "curves": 2, "points": 11}, result
+    wait()
+    # Inheritance is applied by the server only after perform.lua returns.
+    samples: list[float] = call_tool("sv_eval", {"source": """
+local lead = SVMCP.group("Lead", "Window")
+local edges = lead:getTarget():getParameter("pitchDelta"):getAllPoints()
+assert(#edges == 2 and edges[1][1] + lead:getTimeOffset() == lead:getOnset()
+    and edges[2][1] + lead:getTimeOffset() == lead:getEnd(), SVMCP.encodeJson(edges))
+assert(edges[1][2] == 20 and edges[2][2] == -20, SVMCP.encodeJson(edges))
+local ref = SVMCP.group("Reply", "Answer")
+local group = ref:getTarget()
+local slots = group:getNote(1):getAttributes().phonemes
+local existing = group:getNote(2):getAttributes().phonemes
+assert(group:getNote(1):getPhonemes() == "ts a", "Missing pronunciation override")
+assert(#slots == 2 and slots[1].strength == 0 and slots[2].strength == 0.5, SVMCP.encodeJson(slots))
+assert(#existing == 1 and existing[1].strength == 0.25 and math.abs(existing[1].leftOffset + 0.025) < 1e-5,
+    SVMCP.encodeJson(existing))
+assert(SVMCP.getVocalModeInherited(ref) == false, "Answer still inherits track modes")
+local voice = ref:getVoice()
+local powerful, soft = voice.vocalModeParams.Powerful, voice.vocalModeParams.Soft
+assert(voice.paramLoudness == -3, SVMCP.encodeJson(voice))
+assert(powerful.pitch == 10 and powerful.timbre == 45 and powerful.pronunciation == 30, SVMCP.encodeJson(powerful))
+assert(soft.pitch == 5 and soft.timbre == 6 and soft.pronunciation == 7, SVMCP.encodeJson(soft))
+local volume = group:getParameter("loudness")
+local values = {}
+for i = 0, 16 do values[i+1] = volume:get(i*SV.QUARTER//4) end
+return values
+"""})
+    # Quarter-beat samples include both windows, all four edges and the untouched gap at the tempo change.
+    expected = [-4, -3, -2, 0.5, 3, 2.5, 2, 3, 4, 3.5, 3, 0, -3, -1, 1, 0.5, 0]
+    for actual, wanted in zip(samples, expected, strict=True):
+        assert abs(actual - wanted) < 0.001, samples
+    print("checked performance plan, deferred detach, slots and two windows across a tempo change")
+
+
 def check_bake(folder, source):
     def bake(request):
         return project.lua("bake.lua", request)
@@ -304,6 +394,9 @@ def main(folder: Path):
         wait()
         check_expression(folder)
         check_group_and_curve()
+        call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
+        wait()
+        check_perform(folder)
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
         wait()
         check_bake(folder, baseline)
