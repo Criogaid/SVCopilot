@@ -94,6 +94,24 @@ class PitchEditingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             pitch.compare(b, b)
 
+    def test_compare_rejects_a_changed_meter_even_if_frames_match(self):
+        base = fixture("normal")
+        base["meter"] = [{"position": 0, "positionBlick": 0, "numerator": 4, "denominator": 4}]
+        candidate = copy.deepcopy(base)
+        candidate["meter"][0]["numerator"] = 3
+        with self.assertRaisesRegex(ValueError, "meter"):
+            pitch.compare(base, candidate)
+
+    def test_compare_rejects_changes_to_the_same_midi_note(self):
+        base = fixture("normal")
+        base["groups"][0]["notes"][0].update(detune=10, lyrics="あ", type="sing")
+        for field, value in (("detune", 11), ("lyrics", "い"), ("type", "rap")):
+            with self.subTest(field=field):
+                candidate = copy.deepcopy(base)
+                candidate["groups"][0]["notes"][0][field] = value
+                with self.assertRaisesRegex(ValueError, field):
+                    pitch.compare(base, candidate)
+
     def test_transition_crosses_note_boundary_and_returns_after_overshoot(self):
         result = self.cli(
             "transition", "transition", options=["--track", "Lead", "--first", "0", "--last", "479808000"]

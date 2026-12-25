@@ -220,7 +220,6 @@ class ReferenceTests(AudioTestCase):
         self.assertEqual(ref.plain(["ky", "I", "ny", "a", "gy", "-i", "U", "-u", "py"]),
                          ["k", "i", "ny", "a", "g", "i", "u", "u", "py"])
 
-    @unittest.expectedFailure  # A silent phrase produces no symbols, and plain's strict zip currently raises.
     def test_plain_accepts_empty_recognition(self):
         self.assertEqual(ref.plain([]), [])
 

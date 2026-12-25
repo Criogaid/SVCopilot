@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 class BoundaryTests(unittest.TestCase):
-    def invoke(self, *, note_end: float = 0.5, index: int = 1):
+    def invoke(self, *, note_end: float = 0.5, index: int = 1, attr: dict | None = None):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         rows = [
             {
@@ -30,6 +30,8 @@ class BoundaryTests(unittest.TestCase):
                 "endSeconds": 1,
             },
         ]
+        if attr is not None:
+            rows[0]["attr"] = attr
         schedule = [
             {
                 "onset": 0,
@@ -47,7 +49,7 @@ class BoundaryTests(unittest.TestCase):
             {
                 "onset": 705600000,
                 "duration": 705600000,
-                "start": 0.5,
+                "start": 0.51,
                 "end": 1,
                 "scoreStart": 0.5,
                 "scoreEnd": 1,
@@ -87,7 +89,34 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(a["phones"][0]["relativeStartMs"], -95)
         self.assertEqual(a["phones"][2]["durationMs"], 205)
         self.assertEqual(a["phones"][2]["edited"], {"leftOffset": 0.23})
-        self.assertEqual(b["phones"][0]["relativeStartMs"], -50)
+        self.assertEqual(b["phones"][0]["relativeStartMs"], -60)
+        self.assertEqual(b["phones"][0]["relativeScoreMs"], -50)
+
+    def test_empty_lua_table_is_not_an_edit_and_keeps_later_slots_in_place(self):
+        result = self.invoke(attr={"phonemes": [[], {"strength": 0.25}]})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        phones = json.loads(result.stdout)["notes"][0]["phones"]
+        self.assertEqual([p["edited"] for p in phones], [None, {"strength": 0.25}, None])
+
+    def test_legacy_arrays_cannot_be_interpreted_as_sv2_slot_edits(self):
+        for field in ("dur", "strength", "alt"):
+            with self.subTest(field=field):
+                result = self.invoke(attr={field: [1, 1, 1]})
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertIn("旧版音素数组", result.stderr)
+
+    def test_invalid_slots_are_rejected_before_reporting(self):
+        for slots, reason in [
+            ([[1]], "槽应为对象"),
+            ([{"strength": float("nan")}], "有限数"),
+            ([{"leftOffset": float("inf")}], "有限数"),
+            ([{}, {}, {}, {"strength": 0.2}], "逐槽属性"),
+        ]:
+            with self.subTest(slots=slots):
+                result = self.invoke(attr={"phonemes": slots})
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertIn(reason, result.stderr)
+                self.assertFalse(result.stdout)
 
     def test_another_tempo_with_same_blicks_and_phonemes_is_rejected(self):
         result = self.invoke(note_end=0.6)

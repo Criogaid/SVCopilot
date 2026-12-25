@@ -140,23 +140,32 @@ return {trackIndex=ti, groupIndex=gi}
     assert " ".join(p["symbol"].removeprefix("xsampa:") for p in observed["phones"]) == proposed
 
 
-def check_expression():
+def check_expression(folder: Path):
     def edit(request):
+        if request["field"] == "vocalModeParams":
+            request = {**request, "project": call_tool("sv_host_info")["project"]}
         return project.lua("expression.lua", request)
 
     voice = {"track": "Reply", "group": "Answer", "field": "paramLoudness", "value": -3}
     preview = edit(voice)
     applied = edit({**voice, "apply": True, "expected": preview})
     assert applied["value"] == -3
+    # Mode edits check the saved reference against the live one. Keep demo.svp unchanged.
+    call_tool("sv_save_project", {"path": str(folder / "expression.svp")})
     catalog = call_tool("sv_list_singers")
     singer = next(s for s in catalog["installed"] if s["name"] == "AVER AI 2")
     request = {**voice, "field": "vocalModeParams", "mode": "Powerful", "value": 50, "singer": singer}
     refusal(lambda: edit({**request, "mode": "Unknown Mode"}), "absent from the supplied singer")
-    for mode, strength in (("Powerful", 50), ("Soft", 20), ("Soft", 0)):
-        one = {**request, "mode": mode, "value": strength}
+    refusal(lambda: edit(request), "detach=true")
+    for mode, strength, detach in (("Powerful", 50, True), ("Soft", 20, False), ("Soft", 0, False)):
+        one = {**request, "mode": mode, "value": strength, "detach": detach}
         prior = edit(one)
+        # Inheritance changes take effect after the previous Lua call returns.
+        assert prior["inherited"] is detach, prior
         update = edit({**one, "apply": True, "expected": prior})
-        assert not update["inherited"] and set(update["value"].values()) == {strength}
+        assert update["detachRequested"] is detach, update
+        assert update["value"] == {"pitch": strength, "timbre": strength, "pronunciation": strength}, update
+        call_tool("sv_save_project")
     final = edit({**request, "value": 80})
     assert set(final["voice"]["vocalModeParams"]["Powerful"].values()) == {50}
     assert final["voice"]["paramLoudness"] == -3 and not final["inherited"]
@@ -177,6 +186,8 @@ assert(curve:getInterpolationMethod() == "linear" and #curve:getAllPoints() == 0
     )
     refusal(lambda: edit({**target, "points": window["points"]}), "newLinear=true")
     refusal(lambda: edit({**window, "points": [[quarter, 999]]}), "outside parameter range")
+    other = {**window, "points": [[quarter, 1], [2 * quarter, 1]]}
+    stale = edit(other)
     preview = edit(window)
     result = edit({**window, "apply": True, "expected": preview})
     assert result["count"] == 4 and result["mode"] == "linear", result
@@ -184,7 +195,8 @@ assert(curve:getInterpolationMethod() == "linear" and #curve:getAllPoints() == 0
     # This group begins on beat 6, with a tempo change on beat 8.
     assert abs(measure["secondsAbove"] - (1.5 * 60 / 121 + 0.5 * 60 / 114)) < 1e-6, measure
     assert edit({**target, "threshold": 3})["secondsAbove"] == 0
-    refusal(lambda: edit({**window, "apply": True, "expected": preview}), "preview changed")
+    refusal(lambda: edit(window), "No value changes")
+    refusal(lambda: edit({**other, "apply": True, "expected": stale}), "refresh the complete preview")
     print("checked voice, linear window, threshold and stale curve", measure)
 
 
@@ -290,7 +302,7 @@ def main(folder: Path):
         check_phones(folder)
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
         wait()
-        check_expression()
+        check_expression(folder)
         check_group_and_curve()
         call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
         wait()

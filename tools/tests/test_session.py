@@ -11,6 +11,7 @@ from urllib.error import URLError
 from tools import host_session, session
 
 INFO = {"pid": 42}
+NOTES = Path(__file__).resolve().parents[1] / "lua/notes.lua"
 
 
 def started(*paths: Path):
@@ -140,6 +141,72 @@ class SessionTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "轨道结构"):
                     self.client.open_project(source, expected={"Lead": (2, 7)})
 
+    def test_edit_previews_then_writes_against_the_entire_preview(self):
+        args = {"field": "lyrics", "targets": [{"track": "主唱", "group": "歌", "index": 1, "value": "あ"}]}
+        preview = {"path": "demo.svp", "edits": [{"before": {"lyrics": "い"}, "value": "あ"}]}
+        result = {"field": "lyrics", "changed": 1}
+        self.api.call_tool.side_effect = [INFO, preview, INFO, result]
+        self.assertEqual(self.client.edit(NOTES, args), {"preview": preview, "result": result})
+        self.assertEqual(self.api.call_tool.call_args_list, [
+            call("sv_host_info", {}),
+            call("sv_eval", {"file": str(NOTES), "args": args}),
+            call("sv_host_info", {}),
+            call("sv_eval", {"file": str(NOTES), "args": {**args, "apply": True, "expected": preview}}),
+        ])
+        self.assertEqual(set(args), {"field", "targets"})
+
+    def test_edit_rejects_caller_supplied_write_controls_before_connecting(self):
+        for args in ({"apply": False}, {"expected": {}}):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                self.client.edit(NOTES, args)
+        self.api.use_instance.assert_not_called()
+        self.api.call_tool.assert_not_called()
+
+    def test_failed_preview_never_sends_a_write(self):
+        self.api.call_tool.side_effect = [INFO, host_session.ToolError("目标已变化")]
+        with self.assertRaises(host_session.ToolError):
+            self.client.edit(NOTES, {"field": "lyrics"})
+        self.assertEqual(self.api.call_tool.call_args_list, [
+            call("sv_host_info", {}),
+            call("sv_eval", {"file": str(NOTES), "args": {"field": "lyrics"}}),
+        ])
+
+    def test_capture_checks_both_destinations_before_connecting(self):
+        capture_phones = self.enterContext(patch.object(session, "capture_phones"))
+        for suffix in ("groups", "phones"):
+            with self.subTest(suffix=suffix):
+                prefix = self.root / f"take.{suffix}"
+                existing = self.root / f"{prefix.name}.{suffix}.json"
+                existing.write_bytes(b"preserve")
+                with self.assertRaises(FileExistsError):
+                    self.client.capture(["主唱"], prefix)
+                self.assertEqual(existing.read_bytes(), b"preserve")
+        self.api.use_instance.assert_not_called()
+        self.api.call_tool.assert_not_called()
+        capture_phones.assert_not_called()
+
+    def test_capture_waits_then_uses_open_project_and_complete_dotted_prefix(self):
+        source = str(self.root / "当前工程.svp")
+        groups = self.root / "take.2.groups.json"
+        phones = self.root / "take.2.phones.json"
+        self.api.call_tool.side_effect = [
+            INFO, {"ready": True}, {**INFO, "project": {"fileName": source}}, INFO, {"groups": 1},
+        ]
+        with patch.object(session, "capture_phones") as capture_phones:
+            paths = self.client.capture(("主唱",), self.root / "take.2", params=("pitchDelta",), step_seconds=0.01)
+        self.assertEqual(paths, (groups, phones))
+        self.assertEqual(self.api.call_tool.call_args_list, [
+            call("sv_host_info", {}),
+            call("sv_render", {"action": "waitSynthesis", "timeoutSeconds": 180}),
+            call("sv_host_info", {}),
+            call("sv_host_info", {}),
+            call("sv_eval", {"file": str(NOTES.with_name("capture.lua")), "args": {
+                "path": source, "tracks": ["主唱"], "params": ["pitchDelta"],
+                "stepSeconds": 0.01, "output": groups.as_posix(),
+            }}),
+        ])
+        capture_phones.assert_called_once_with(groups, phones)
+
     def test_render_waits_for_idle_and_matches_filenames_instead_of_track_order(self):
         lead = self.root / "take_1_Lead_Vocal.wav"
         reply = self.root / "take_1_Reply.wav"
@@ -165,7 +232,10 @@ class SessionTests(unittest.TestCase):
         vocal = self.root / "take_主唱_A.wav"
         vocal.write_bytes(b"audio")
         self.api.call_tool.side_effect = [INFO, started(vocal), finished(vocal), {"tracks": [{"name": "主唱 A"}]}]
-        self.assertEqual(self.client.render(self.root, "take"), {"主唱 A": vocal})
+        self.assertEqual(self.client.render(self.root, "take", bit_depth=32), {"主唱 A": vocal})
+        self.api.call_tool.assert_any_call("sv_render", {
+            "action": "start", "destination": str(self.root), "filename": "take", "bitDepth": 32,
+        })
         self.api.call_tool.assert_called_with("sv_project_overview", {})
 
     def test_render_rejects_ambiguous_track_names_before_starting(self):
