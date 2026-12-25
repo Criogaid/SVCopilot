@@ -9,7 +9,7 @@ Choose the smallest local check that answers the musical question:
 - **Pitch and phrasing:** compare the score, SV calculated pitch and voiced F0 (e.g. CREPE with periodicity) on a common timeline. Check the approach, stable vowel, vibrato and release. Leave unvoiced and unreliable frames blank.
 - **Harmony and pulse:** inspect harmonic CQT and beat-synced chroma heatmaps against bass and score; use percussive onsets, spectral flux and tempo markers for beats and drift. Chroma loses octave information; a mix is not a solo pitch track.
 - **Diction and tone:** overlay phoneme boundaries on waveforms and short-window STFT or log-mel spectrograms for attacks, closures and vowel starts. Use longer windows for harmonics; compare RMS, peaks, spectral tilt and band energy for dynamics and breath or masking clues.
-- **Review:** align by actual project seconds, compare A/A2/B on identical windows and scales, and flag separation artifacts and measurement uncertainty. Measurements are not listening. Leave unheard passages marked as such and ask for the user's ear where needed.
+- **Review:** align by actual project seconds, compare A/B on identical windows and scales (check A2 once per session), and flag separation artifacts and measurement uncertainty. Measurements are not listening. Leave unheard passages marked as such and ask for the user's ear where needed.
 
 **Exception:** use audio input only for an explicit request to listen directly or a consequential listening question that local evidence cannot resolve. Respect any explicit no-audio request. First state the question and time range, then use only the shortest necessary clip or A/B pair. Record findings as text, return to audio-off, and do not reattach clips after a summary.
 

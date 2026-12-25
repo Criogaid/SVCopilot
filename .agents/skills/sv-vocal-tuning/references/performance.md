@@ -64,6 +64,6 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py output/song/p
 
 ## 把证据与实际版本对应起来
 
-1. 当前动作填 `"baseline":"r01","candidate":"r02"`，运行检查取得该句的 `trials.P01`。核实本轮 A/A2/B 后按上文填实测证据；若用户亲自听过该次对照，可改用 `"choice":"A","evidence":{"trial":"本次完整标识","heard":"缩短后 s 含混，保留原版"}`。每项选定后再运行检查。
+1. 当前动作填 `"baseline":"r01","candidate":"r02"`，运行检查取得该句的 `trials.P01`。核实本轮 A、B 和本会话的 A2 验证结果后按上文填实测证据；若用户亲自听过该次对照，可改用 `"choice":"A","evidence":{"trial":"本次完整标识","heard":"缩短后 s 含混，保留原版"}`。每项选定后再运行检查。
 2. 句意、重音、段落、冻结项、动作、顺序、范围或版本变动时，保留旧记录。清掉当前表中受影响的选择、证据，以及依赖它们的后续试唱版本、句结果、`version` 和 `reopened`，按执行顺序重新核验。签名包含前序选择，后续即使跨句也不照搬。
 3. `pending` 清空后才填 `version`，必须等于 `current_version`。运行检查取得 `mix_key`，按原增益混音核验这份保存版。用户实际听过的记录例：`{"reopened":{"version":"r03","mix":[{"window":[1.5,6.7],"key":"本版 mix_key","heard":"收尾能接住低音，下一句辅音清楚"}]}}`。长句可分窗，短接缝需同窗跨过交界，长间奏分别查两端。版本或记录改变后重新核验。

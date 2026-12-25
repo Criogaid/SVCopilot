@@ -47,4 +47,4 @@ python -B -X utf8 .agents/skills/sv-pitch-editing/scripts/pitch.py transition .a
 - **5 `cover.import-legacy-pitch-layer`**。记录导入来源、插值方法和曲线覆盖。逐帧对照 `pitchDelta:get(工程位置-引用偏移)` 的音分与非零覆盖。缺属性不补零，来源未清不叠写、不迁移。
 - **6 `cover.pitch-vs-level-oscillation`**。同一干声窗另看短时 RMS 包络，排除压缩、削波、串音。只有电平起伏就转力度诊断。两轴同频也不能推断因果，缺干声就保留疑问。
 
-按委托先看[写入与回退](references/editing.md)。保持独立基线，一轮只改一处，开一步撤销。回采邻音与目标，交回读数与限制，由执行者按[同窗 A/A2/B](../sv-render-review/SKILL.md)决定保留或退回。
+按委托先看[写入与回退](references/editing.md)。保持独立基线，一轮只改一处，开一步撤销。回采邻音与目标，交回读数与限制，由执行者按[同窗 A/B 对照](../sv-render-review/SKILL.md)决定保留或退回。

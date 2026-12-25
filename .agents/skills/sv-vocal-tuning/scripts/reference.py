@@ -4,7 +4,6 @@ import argparse
 import json
 import math
 import sys
-import wave
 from pathlib import Path
 from statistics import fmean, median
 
@@ -165,5 +164,5 @@ if __name__ == "__main__":
     parser.add_argument("--frames", action="store_true")
     try:
         print(json.dumps(compare(parser.parse_args()), ensure_ascii=False, allow_nan=False))
-    except (OSError, ValueError, OverflowError, EOFError, wave.Error) as exc:
+    except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))

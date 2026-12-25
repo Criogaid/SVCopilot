@@ -6,7 +6,7 @@
 
 选择主唱独唱或可信分离声部。先听原混音确认是谁在唱，标出重叠、泄漏、伴奏主导和难以辨认的区域。只有混音时从整体听措辞、气口和推进，无法确认的单人音高留空。不要把伴奏或和声当作参考旋律。
 
-用 Python 3.12 或更高版本运行 [reference.py](../scripts/reference.py)，在同一工程区间检查真实录音。与 [phrase_review.py](../../../../tools/phrase_review.py) 使用相同的 48 kHz、24 位双声道 PCM WAV。分轨可从工程零点导出，也可按 [SV2 局部导出](../../sv-render-review/SKILL.md) 取得。`--origin` 是 A、A2、B **共同的**实际导出起秒（`start` 返回的 `range.start`），整曲为 0。`--range` 始终用工程秒。参考另备原时钟的无损副本，保留原件。下例第一行分轨为整曲，第二行分轨从工程第 10 秒开始，两例的参考都是同一完整文件。
+用 Python 3.12 或更高版本运行 [reference.py](../scripts/reference.py)，在同一工程区间检查真实录音。与 [phrase_review.py](../../../../tools/phrase_review.py) 使用相同的 48 kHz 双声道 WAV，24 位 PCM 或 32 位浮点均可。分轨可从工程零点导出，也可按 [SV2 局部导出](../../sv-render-review/SKILL.md) 取得。`--origin` 是 A、A2、B **共同的**实际导出起秒（`start` 返回的 `range.start`），整曲为 0。`--range` 始终用工程秒。参考另备原时钟的无损副本，保留原件。下例第一行分轨为整曲，第二行分轨从工程第 10 秒开始，两例的参考都是同一完整文件。
 
 ```powershell
 python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/reference.py output/song/A.wav --range 11 17 --reference output/song/solo.wav --offset 0.25 --rate 1 --transpose 0
@@ -20,7 +20,7 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/reference.py output/son
 ## 怎么读结果
 
 - `summary` 给出各自有声帧数、首末有声帧和最强有声帧的工程秒。`rms_dbfs` 是分析窗内双声道原始采样的 RMS 电平，全静音时留空。若实际音高或电平也要求保持，比较 A、A2、B 的原始电平、局部包络与 F0，超出约定或重渲波动时撤回。相对电平会抵消整体增益差异。`--frames` 另给工程与参考时间、绝对 MIDI 音分（A4 为 6900）及相对每位歌手本句有声帧中位数的电平。以 5 ms 步长在 48 ms 窗内估计周期。时间分辨率受分析窗影响。首末帧不能当作辅音或元音的精确边界。
-- `differences` 的符号按左减右，如 `B-reference` 为正表示候选较高。只在所有输入共同有声的 `paired` 帧比较中位偏差、平均绝对音分差、超过半音的累计时长和相对电平差。先看 `A2-A`，再看 `B-A` 和 `B-A2`，不要把同版重渲的变化全归给编辑。核对各自覆盖率，不能因某段不再有声就宣称更准。无配对时输出 `null`。
+- `differences` 的符号按左减右，如 `B-reference` 为正表示候选较高。只在所有输入共同有声的 `paired` 帧比较中位偏差、平均绝对音分差、超过半音的累计时长和相对电平差。提供了 A2 时先看 `A2-A`，再看 `B-A` 和 `B-A2`，不要把同版重渲的变化全归给编辑。核对各自覆盖率，不能因某段不再有声就宣称更准。无配对时输出 `null`。
 - 周期估计适用于清楚的单声部，搜索约 80–850 Hz。低电平、气声、失真、混响、八度混淆、双声道抵消和多声部都可能误导结果。遇到突变先听原声，核对歌词、音区和声源。相对电平只能提示重音位置，压缩会改变它。不要把数值转换成整条自动化曲线。
 
 ## 从疑点到演唱选择

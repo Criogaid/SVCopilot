@@ -6,7 +6,7 @@
 
 ## 保护已有 SV2 编辑
 
-先按[共用流程](../../sv-vocal-tuning/references/sv2.md)留下独立基线和同窗 A/A2，核对引用及窗外授权。检查 `n:getPitchAutoMode()`（当前接口只读）、`n:getDetune()`、`n:getAttributes()`、`n:getRetakes()`、`g:getNumPitchControls()` 和各 `g:getPitchControl(i)`。音高控件与参数点不是同一层；只比数量不能证明未动。
+先按[共用流程](../../sv-vocal-tuning/references/sv2.md)留下独立基线和同窗 A（A2 每个会话验证一次），核对引用及窗外授权。检查 `n:getPitchAutoMode()`（当前接口只读）、`n:getDetune()`、`n:getAttributes()`、`n:getRetakes()`、`g:getNumPitchControls()` 和各 `g:getPitchControl(i)`。音高控件与参数点不是同一层；只比数量不能证明未动。
 
 - `PitchControlPoint` 的位置是组内 blick，音高用半音。`PitchControlCurve:getPoints()` 的每对值是相对于自身 `getPosition()`、`getPitch()` 锚点的时间和音高差；再加引用偏移才到工程坐标。别当成 `pitchDelta` 的音分点。
 - 2.3.1.0 空白音符实测能回读 `dF0VbrMod`。旧过渡、起颤、频率、相位等一批属性即使写入不报错也没有回读；缺失不是零，不能假设音符和组仍支持旧默认值。说唱的 `rTone/rIntonation` 不是普通歌唱的滑音控制。先听 AI 已有动作，保留自然过渡。
