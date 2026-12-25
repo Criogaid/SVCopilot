@@ -1,6 +1,5 @@
 """Known pulse, dropout, clipping and breathing times in synthetic dry vocals."""
 
-import unittest
 from typing import TYPE_CHECKING
 
 from tools.tests.audio_fixtures import AUDIO, RATE, AudioCase, cli, harmonic
@@ -101,6 +100,5 @@ class BreathTests(AudioCase):
         self.assertGreater(first["belowNextDb"], 0)
         self.assertIsNone(last["belowNextDb"])
 
-    @unittest.expectedFailure  # Overlapping frames extend this 60 ms burst to a reported 90 ms.
     def test_isolated_60_ms_noise_with_three_ms_fades_is_not_a_breath(self):
         self.assertEqual(self.short, [])
