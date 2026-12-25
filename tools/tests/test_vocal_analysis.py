@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import math
 import unittest
+from collections import defaultdict
 from importlib.util import find_spec
-from itertools import groupby
+from itertools import groupby, product
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
@@ -170,6 +171,15 @@ class GestureTests(VocalCase):
         self.assertEqual(bend["cents"], 300)
 
 
+def alignment_totals(odds: NDArray[np.float64]) -> defaultdict[tuple[int, ...], float]:
+    totals: defaultdict[tuple[int, ...], float] = defaultdict(float)
+    for path in product(range(np.size(odds, axis=1)), repeat=len(odds)):
+        # Collapse repeats before dropping blanks, so (1, 0, 1) still gives two phones.
+        phones = tuple(label for label, _ in groupby(path) if label)
+        totals[phones] += math.prod(odds.item(t, label) for t, label in enumerate(path))
+    return totals
+
+
 class DictionAndCommandTests(VocalCase):
     @classmethod
     def setUpClass(cls):
@@ -212,6 +222,25 @@ class DictionAndCommandTests(VocalCase):
             self.assertAlmostEqual(confidence, odds[frame, label], delta=0.00051)
             # 200 ms of left padding, 25 ms analysis window, 20 ms stride.
             self.assertAlmostEqual(seconds, 10 - 0.2 + 0.0125 + 0.02 * frame, delta=0.00051)
+
+    def test_judge_matches_all_ctc_alignments_for_substitutions_and_deletions(self):
+        symbols = 3
+        for seed, frames in enumerate((1, 2, 3, 5, 6)):
+            odds = np.random.default_rng(seed).dirichlet(np.ones(symbols + 1), size=frames)
+            totals = alignment_totals(odds)
+            for wanted in ((1,), (2, 3), (1, 1), (1, 2, 1), (1, 1, 2), (3, 2, 2)):
+                with self.subTest(frames=frames, wanted=wanted), np.errstate(invalid="raise"):
+                    actual = diction.judge(odds, list(wanted), symbols)
+                    self.assertEqual(len(actual), len(wanted))
+                    for i, (share, rival) in enumerate(actual):
+                        left, right = wanted[:i], wanted[i + 1:]
+                        scores = [totals[left + right]]  # Rival 0 deletes this phone.
+                        scores.extend(totals[left + (p,) + right] for p in range(1, symbols + 1))
+                        own = scores[wanted[i]]
+                        expected = math.log(own / sum(scores)) if own else -math.inf
+                        self.assertAlmostEqual(share, expected, delta=1e-12)
+                        scores[wanted[i]] = -1
+                        self.assertEqual(rival, scores.index(max(scores)))
 
     def test_correct_phones_score_high(self):
         row = self.heard([0, 1, 1, 0, 2, 2, 0])

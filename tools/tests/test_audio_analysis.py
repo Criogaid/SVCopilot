@@ -409,6 +409,17 @@ class CommonTests(AudioTestCase):
             with self.subTest(symbol=symbol):
                 item = Syllable(0, "字", (("k", 0, 0.2), (symbol, 0.2, 0.3)))
                 self.assertEqual(common.core(item), expected)
+        consonants = Syllable(0, "字", (("s", 0, 0.1), ("k", 0.1, 0.3), ("t", 0.3, 0.35)))
+        self.assertEqual(common.core(consonants), 1)
+
+    def test_core_skips_y_only_when_a_vowel_immediately_follows(self):
+        for first, second in (("y", "a"), ("y", "uw"), ("ky", "a"), ("k", "y")):
+            with self.subTest(phones=(first, second)):
+                item = Syllable(0, "字", ((first, 0, 0.2), (second, 0.2, 0.3)))
+                self.assertEqual(common.core(item), 1)
+        self.assertEqual(common.core(syllable(0, 0.1, "y")), 0)
+        separated = Syllable(0, "字", (("y", 0, 0.1), ("s", 0.1, 0.3), ("a", 0.3, 0.4)))
+        self.assertEqual(common.core(separated), 0)
 
     def test_breath_and_quarter_second_gap_start_new_phrases(self):
         a, b = syllable(0, 0.125), syllable(0.374, 0.5)
