@@ -88,6 +88,8 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 
 ## 目录结构
 
+Python 工具按用途分层。读 JSON、处理工程秒或配对音素时直接导入下表的共享模块，不经 `phrase_review`。制作与后期共同读取编配计划，由 `studio` 汇总两边的结果。用 `python -B -X utf8 -m unittest tools.tests.test_dependencies tools.tests.test_shared_api` 离线检查依赖方向和旧导入路径，不需要宿主或音频环境。
+
 | 路径 | 内容 |
 |---|---|
 | [server/](server/README.md) | 进程内 MCP 服务（C / Lua）与离线、实机测试 |
@@ -97,6 +99,9 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 | [tools/phrasing.py](tools/phrasing.py) | 列出连唱过长的段、换气音、会被宿主丢掉的重叠音和会被切断的句尾，见[说明](docs/score-analysis.md#phrasing断句与换气) |
 | [tools/harmony.py](tools/harmony.py) | 对照主唱列出和声的音程、冲突、漏音、读音和收音，见[说明](docs/score-analysis.md#harmony和声与主唱的关系) |
 | [tools/phrase_capture.py](tools/phrase_capture.py)、[tools/phrase_review.py](tools/phrase_review.py) | 音素采集、分轨差异测量与乐句图 |
+| [tools/json_records.py](tools/json_records.py)、[tools/production_files.py](tools/production_files.py) | JSON 重复字段检查和版本摘要；制作目录边界、单轮文件读取与材料摘要 |
+| [tools/phrase_captions.py](tools/phrase_captions.py)、[tools/phrase_audio.py](tools/phrase_audio.py) | 谱面与音素按原索引配对；48 kHz 采样定位与分轨测量 |
+| [tools/studio_plan.py](tools/studio_plan.py)、[tools/production.py](tools/production.py)、[tools/studio_post.py](tools/studio_post.py) | 分别核对编配计划、制作轮次和后期交接；[工作室入口](tools/studio.py)输出制作单 |
 | [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
 | [tools/host.py](tools/host.py)、[tools/session.py](tools/session.py) | 可跨步骤复用的专用宿主，以及带日志和核对的工程操作 |

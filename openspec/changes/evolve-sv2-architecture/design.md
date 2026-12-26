@@ -42,6 +42,14 @@
 
 兼容范围：旧单链、来源、技术复核和锁键保持原公式。原先仅绑定技术键的返工和混音交接无法证明确认文字未变，不能自动升级。显式 `--history` 才允许核对这类旧引用，仍校验锁与后续证据，不返回继续操作的键，不与 `--check-edit` 合用，不改写原记录。检查通过仅说明数据一致；真实授权、耳听与报告可信度由人核实。依赖环拆分留到 D。
 
+### D · Python 依赖方向（P1）
+
+基线 `89cf046a`：`tools/` 下 61 个非测试模块的顶层导入无环，但计入函数体后，`production.review_round` 导入 `studio.load_plan`，而 `studio.studio` 导入 `studio_post.handoff`。三个模块相互依赖。另有 20 个模块为了共享函数或类型导入 `phrase_review`。
+
+- 制作索引与工作室记录仍可互相引用，但不需要入口代码互相调用。`production_files` 提供单轮文件视图和目录、盲听材料边界；`studio_plan` 读取记录并核对绑定、声部矩阵与混音计划。`production` 决定制作阶段与锁，`studio_post` 核对交接，`studio` 汇总结果。没有第二套审批逻辑，也不缓存跨轮审批。
+- `json_records` 只处理 JSON、字段、文本与版本摘要。时间校验归 `project_clock`，48 kHz 的 `frame` 归 `phrase_audio`，原始索引配对、裁切和 `Syllable` 归 `phrase_captions`。`phrase_review` 只编排比较、测量和可选绘图。旧名称直接导出同一对象，不复制实现；类型的定义模块随迁移改变。
+- `test_dependencies` 只解析源码，不导入被测模块。遍历 `tools/` 下除测试外的所有 Python 文件，计入函数、条件、异常分支里的导入语句，解析包内相对导入和脚本同目录导入。按实际环路报模块与行号；单独检查共享层和音频依赖方向。不把任意运行时生成的模块名算作已验证的静态导入。
+
 ### B–G · 顺序、兼容与放行条件
 
 |阶段|最小切口与依赖|保留什么|通过条件|
@@ -65,6 +73,7 @@
 2. `cmd /c "cd server && build.bat"`、`python -X utf8 server/tests/test_mcp.py`：本地构建与假宿主协议检查；不安装 DLL，不代替实机。
 3. `openspec validate --all --strict`：校验工作区变更。实机验收单列在任务 1.6，未验前不归档。
 4. C 专项：用 `tools.tests.test_performance`、`test_production`、`test_vocal_design`、`test_studio`、`test_studio_post` 的合成材料验证入口矩阵；与变更前固定的试唱、来源、重开、技术和锁键比较。原演唱示例、制作索引、工作室 JSON 与制作单四种命令输出逐字一致。用根目录 `.venv` 跑 `unittest discover -s tools/tests`，683 项离线检查通过；未操作真实歌曲、宿主或 DAW。
+5. D 专项：`python -B -X utf8 -m unittest tools.tests.test_dependencies tools.tests.test_shared_api`。65 个非测试模块、159 条内部依赖无环，工具层对 `phrase_review` 的直接依赖从 20 个降至 0。内存中分别引入函数内回路、普通工具导入音频层、共享层导入制作入口，均被拒绝。核对旧导入与参数，和 `89cf046a` 对照上述四个 CLI 样本、`pitch compare` 和双声部 `phrase_review`，六份输出逐字一致。根目录 `.venv` 离线测试 690 项全部通过。未运行宿主、DAW 或真实歌曲验收。
 
 ## Migration Plan
 
