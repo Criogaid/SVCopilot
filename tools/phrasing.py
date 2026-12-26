@@ -1,4 +1,4 @@
-"""列出 .svp 里每条人声轨的断句与换气：连着唱多久、哪里没有断开、换气音放了多少、哪些音会被宿主丢掉。只读文件。
+"""列出 .svp 里每条人声轨的断句与换气：连着唱多久、哪里没有断开、换气音放了多少、哪些音会被宿主丢掉、哪些句尾会被切断。只读文件。
 
   python -X utf8 -m tools.phrasing 我们的.svp --track 主唱
 
@@ -7,6 +7,7 @@
 
 import argparse
 import json
+import math
 from itertools import pairwise
 from pathlib import Path
 from statistics import median
@@ -23,6 +24,11 @@ TINY = 0.05
 REST = 0.3
 # 换气音之后 NEXT 秒内有音才算为下一句吸气，再远的是单独放的气声。
 NEXT = 1.0
+# 宿主按工程时间每 BLOCK 秒一块合成，分组结束后再过 MARGIN 秒所在的那一块是最后一块。
+# 最后一个音收尾不到 TAIL 秒就到了这一块的末尾，会听出切断。实测见 docs/sv-lua-api.md。
+BLOCK = 0.5
+MARGIN = 0.05
+TAIL = 0.17
 
 
 class Breath(NamedTuple):
@@ -48,6 +54,23 @@ def scan(project: Project, track: str) -> tuple[list[Breath], list[list]]:
             if not last or end > last[0]:
                 last = end, n["lyrics"].strip()
     return sorted(breaths), sorted(dropped)
+
+
+def cut_tails(project: Project, track: str) -> list[list]:
+    """宿主会切断的分组末尾：[切断处的秒, 最后一个字, 音结束后多少毫秒]。"""
+    cuts = []
+    for ref, group in project.references(project.tracks[track]).values():
+        stop = ref["blickAbsoluteEnd"]
+        if ref.get("mute") or ref["isInstrumental"] or stop < 0 or not group["notes"]:
+            continue
+        note = max(group["notes"], key=lambda n: n["onset"] + n["duration"])
+        end = note["onset"] + note["duration"] + ref["blickOffset"]
+        if stop < end:  # 分组比音符短，是有意截短的
+            continue
+        edge = BLOCK * math.ceil(after(project.seconds(stop) + MARGIN, 0) / BLOCK)
+        if (left := after(edge, project.seconds(end))) < TAIL:
+            cuts.append([edge, note["lyrics"].strip(), round(1000 * left)])
+    return sorted(cuts)
 
 
 def runs(notes: list[Note], breaths: list[Breath]) -> list[list[Note]]:
@@ -102,7 +125,8 @@ def main():
             if name not in project.tracks:
                 raise ValueError(f"没有轨道 {name}，工程里有：{'、'.join(project.tracks)}")
             if notes := sung(project, [name]):
-                print(json.dumps({"track": name} | describe(notes, *scan(project, name)), ensure_ascii=False))
+                print(json.dumps({"track": name} | describe(notes, *scan(project, name))
+                                 | {"cutTails": cut_tails(project, name)}, ensure_ascii=False))
             elif args.track:
                 raise ValueError(f"轨道 {name} 没有音符")
     except (OSError, ValueError, KeyError, TypeError) as exc:

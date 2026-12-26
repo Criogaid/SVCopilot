@@ -339,7 +339,7 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 | `breaths` | 换气的起点、时长和电平。`belowNextDb` 为比之后 1 秒内最响处低多少，之后没有更响的声音时为 `null` |
 
 - 列出的只是可疑位置，要听过或看过波形才能算瑕疵。很轻的塞音爆破偶尔会进入 `clicks`；轻的咔嗒声落在齿音里时可能漏掉。
-- 宿主合成有时会把句尾切断在整 0.5 秒处（见 [sv-lua-api.md](sv-lua-api.md)），会列在 `gaps` 里。
+- 分组正好停在最后一个音时，宿主可能把句尾切断在整 0.5 秒处（见 [sv-lua-api.md](sv-lua-api.md)），会列在 `gaps` 里。轨道开了混响时尾音不会变成静音，这里就查不到，改用 [phrasing](score-analysis.md#phrasing断句与换气) 的 `cutTails`。
 - 句尾元音之后呼出的气也算进 `breaths`。短于 90 ms 的换气不列出。
 - 分离出的参考人声有残留和拼接痕迹，只适合看 `breaths` 的大致位置。
 

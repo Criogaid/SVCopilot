@@ -97,7 +97,9 @@ for i = #a.tracks, 1, -1 do
         ref:setTarget(group)
         ref:setTimeOffset(base)
         track:addGroupReference(ref)
-        ref:setTimeRange(base, finish - base)
+        -- The host stops synthesizing soon after the reference ends, so leave room for the last note to fade.
+        local stop = math.floor(SVMCP.fromSeconds(SVMCP.toSeconds(finish) + 0.25) + 0.5)
+        ref:setTimeRange(base, stop - base)
     end
 end
 report.applied = true

@@ -52,5 +52,6 @@ local ref = SV:create("NoteGroupReference")
 ref:setTarget(g)
 ref:setTimeOffset(base)
 track:addGroupReference(ref)
-ref:setTimeRange(base, finish - base)
+-- 宿主只合成到分组结束后不久，多留 0.25 秒给最后一个音收尾
+ref:setTimeRange(base, math.floor(SVMCP.fromSeconds(SVMCP.toSeconds(finish) + 0.25) + 0.5) - base)
 return {track=a.track, group=a.name, id=g:getUUID(), notes=g:getNumNotes()}
