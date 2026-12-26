@@ -20,7 +20,8 @@ assert(project:getFileName() == args.path, "The open project changed")
 local axis = project:getTimeAxis()
 local step = SVMCP.fromSeconds(args.stepSeconds)
 assert(step >= 1, "stepSeconds must span at least one blick")
-local out = {path=project:getFileName(), duration=project:getDuration(), step=step,
+assert(args.version == nil or (type(args.version) == "string" and args.version:match("%S")), "invalid capture version")
+local out = {path=project:getFileName(), version=args.version, duration=project:getDuration(), step=step,
   meter=axis:getAllMeasureMarks(), tempo=axis:getAllTempoMarks(), quarter=SV.QUARTER, tracks={}, groups={}}
 -- 未采样的轨道也可能开着独奏。按宿主顺序保留全部引用，包括 main 和音频轨。
 for i = 1, project:getNumTracks() do
@@ -77,7 +78,9 @@ end
 for _, name in ipairs(args.tracks) do
   local track, index = SVMCP.track(name)
   for j, ref in ipairs(SVMCP.refs(track)) do
-    if not ref:isMain() and not ref:isInstrumental() then
+    if ref:isMain() and not ref:isInstrumental() then
+      out.tracks[index].mainVoice = ref:getVoice()
+    elseif not ref:isInstrumental() then
       local group = ref:getTarget()
       if group:getNumNotes() > 0 then readGroup(name, ref, group, out.tracks[index].refs[j]) end
     end

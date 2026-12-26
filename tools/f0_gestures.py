@@ -1,10 +1,10 @@
 """Observe SV and dry MIDI on the project clock. No lyrics or style in the fit."""
 
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass
 from itertools import pairwise
-from math import sqrt
+from math import ceil, sqrt
 from statistics import fmean, median
 
 from tools import pitch
@@ -16,10 +16,26 @@ class Series:
     midi: list
     step: list
     periodicity: list
+    hop: float | None = None  # WAV clock only; SV uses its variable tempo grid
+    grid: list | None = None
 
     def cut(self, a, b):
         # Tempo integration and exported timestamps may differ at the last float bit.
         return range(bisect_left(self.times, a-1e-9), bisect_left(self.times, b-1e-9))
+
+    def expected(self, a, b):
+        if self.grid:
+            def frame(t):
+                i = max(0, bisect_right(self.grid, t, key=lambda m: m[0])-1)
+                mark, index, dt = self.grid[i]
+                return ceil(index + (t-mark-1e-9)/dt)
+
+            return frame(b)-frame(a)
+        if self.hop is None:
+            return len(self.cut(a, b))
+        # Extend the measured grid in both directions, even for a truncated clip.
+        phase = self.times[0] if self.times else a
+        return ceil((b-phase-1e-9)/self.hop) - ceil((a-phase-1e-9)/self.hop)
 
 
 def calculated(doc, g):
@@ -32,7 +48,10 @@ def calculated(doc, g):
     expected = pitch.project_seconds(doc, ((g["frame"] + i) * step for i in range(count + 1)))
     times = pitch.validate_seconds(g.get("seconds", expected[:-1]), count)
     pitch.require(all(abs(t - u) < 1e-5 for t, u in zip(times, expected)), "SV 帧秒与速度图不符")
-    return Series(times, [x or None for x in values], [b-a for a, b in pairwise(expected)], [])
+    marks = doc["tempo"]
+    starts = pitch.project_seconds(doc, (m["position"] for m in marks))
+    grid = [(t, m["position"]/step, 60*step/(doc["quarter"]*m["bpm"])) for t, m in zip(starts, marks)]
+    return Series(times, [x or None for x in values], [b-a for a, b in pairwise(expected)], [], grid=grid)
 
 
 def dry(rows, origin, step, threshold):
@@ -46,8 +65,10 @@ def dry(rows, origin, step, threshold):
         values.append(x if q > threshold and x else None)
         confidence.append(q)
     pitch.validate_seconds(times, len(rows))
-    pitch.require(all(b - a >= .5 * step for a, b in pairwise(times)), "干声帧与声明步长不符")
-    return Series(times, values, [step] * len(rows), confidence)
+    pitch.require(all(b-a >= .5*step for a, b in pairwise(times)) and
+                  all(abs(t-times[0]-round((t-times[0])/step)*step) <= 1e-9 for t in times),
+                  "干声帧与声明步长不符")
+    return Series(times, values, [step] * len(rows), confidence, step)
 
 
 def consecutive(s, i, j):
@@ -93,9 +114,10 @@ def link(s, old, new):
         if not any(change["t10_s"] < s.times[i] < change["t90_s"] for i in ids):
             return None
         delta = change["end_midi"] - change["start_midi"]
-        if abs((new.midi - old.midi) - delta) > .5:
+        if (abs((new.midi - old.midi) - delta) > .5 or
+                abs(change["start_midi"] - old.midi) > .5 or abs(change["end_midi"] - new.midi) > .5):
             return None
-        if new.ornament:
+        if new.ornament and not new.own_vowel:
             owner = "同元音换音"
         elif change["t10_s"] < c - s.step[ids[0]] / 2:
             owner = "旧元音准备"
@@ -200,12 +222,12 @@ def contour(t, y):
 def observe(s, p, incoming=None, outgoing=None, joined=False):
     if s is None:
         return None
-    a, b = p.note.seconds
+    a, b = p.sounding or p.note.seconds
     raw = s.cut(a, b)
     raw_values = [s.midi[i] for i in raw if s.midi[i] is not None]
     out = dict(scoreFrames=len(raw), voicedScoreFrames=len(raw_values),
                scoreWindowMedianMidi=median(raw_values) if raw_values and not p.silent else None,
-               islands=[], valid=0, total=0, excluded=Counter(), centerCents=None, startCents=None,
+               islands=[], valid=0, received=0, total=0, excluded=Counter(), centerCents=None, startCents=None,
                endCents=None, settleMs=None, entry=None, release=None, vibrato=None, issues=[])
     if not p.vowels:
         out["issues"].append("缺元音边界或非元音，只列谱窗覆盖")
@@ -213,7 +235,8 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
     spans = []
     for symbol, a, b in p.vowels:
         ids = s.cut(a, b)
-        out["total"] += len(ids)
+        out["received"] += len(ids)
+        out["total"] += s.expected(a, b)
         for i in ids:
             if s.midi[i] is None:
                 out["excluded"]["低周期性或无声" if s.periodicity else "SV 无声"] += 1
@@ -231,6 +254,9 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
                 shape["periodicity"] = [s.periodicity[i] for i in core]
             out["islands"].append(shape)
             spans.append((shape, core))
+    if out["total"] > out["received"]:
+        out["excluded"]["时间戳缺失或窗外"] = out["total"]-out["received"]
+        out["issues"].append(("干声" if s.hop else "SV") + "未覆盖完整元音")
     if not spans:
         out["issues"].append("缺可靠元音帧或只覆盖换音")
         return out
@@ -250,7 +276,7 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
     if incoming:
         # Reference the single bridge, never label it as another scoop.
         out["settleMs"] = max(0, (incoming["settled_s"]-a)*1000)
-    elif not p.ornament and s.times[first]-a <= s.step[first]+1e-8:
+    elif (not p.ornament or p.own_vowel) and s.times[first]-a < s.step[first]-1e-9:
         delta = out["startCents"] = (s.midi[first]-p.midi)*100-center
         out["settleMs"] = max(0, (plateau["window"][0]-a)*1000)
         out["entry"] = "しゃくり候选" if delta < -35 else "从上方进入" if delta > 35 else "平入"
@@ -272,43 +298,82 @@ def compare(sv, audio, vowels):
         left, right = sv.cut(a, b), audio.cut(a, b)
         nsv += sum(sv.midi[i] is not None for i in left)
         naud += sum(audio.midi[i] is not None for i in right)
-        used = set()
+        pairs = []
         for i in left:
             if sv.midi[i] is None or not right:
                 continue
             t = sv.times[i]
             k = bisect_left(audio.times, t)
-            j = min((j for j in (k-1, k) if j in right), key=lambda j: abs(audio.times[j]-t), default=None)
-            if (j is not None and j not in used and audio.midi[j] is not None
-                    and abs(audio.times[j]-t) <= .5*audio.step[j]+1e-8):
-                used.add(j)
-                deltas.append((audio.midi[j]-sv.midi[i])*100)
+            for j in (k-1, k):
+                if j in right and audio.midi[j] is not None:
+                    distance = abs(audio.times[j]-t)
+                    if distance <= .5*audio.step[j]+1e-8:
+                        # Treat equidistant half-hop ties chronologically. Binary
+                        # rounding must not let the later frame steal a match.
+                        pairs.append((round(distance, 9), i, j))
+        # Reserve exact matches before a faster source can consume them.
+        used_sv, used_dry = set(), set()
+        for _, i, j in sorted(pairs):
+            if i in used_sv or j in used_dry:
+                continue
+            used_sv.add(i)
+            used_dry.add(j)
+            deltas.append((audio.midi[j]-sv.midi[i])*100)
     return dict(pairs=len(deltas), svOnly=nsv-len(deltas), dryOnly=naud-len(deltas),
                 dryMinusSvCents=median(deltas) if deltas else None)
 
 
-def measure(doc, parts, audio):
-    sources, bridges, rows = {}, {"sv": [], "dry": []}, []
-    for p in parts:
-        if p.event is not None and id(p.group) not in sources:
-            sources[id(p.group)] = calculated(doc, p.group)
-    sv = [sources.get(id(p.group)) for p in parts]
-    for i, p in enumerate(parts):
-        if p.event is None:
+def joined(left, right):
+    return left.line >= 0 and left.line == right.line and (
+        left.note.end == right.note.onset or
+        left.vowels and right.vowels and abs(left.vowels[-1][2]-right.vowels[0][1]) < 1e-6)
+
+
+def assign_links(parts, series, edges):
+    """Assign movements before trimming any vowel. Overlapping analysis windows
+    are fine; overlapping 10–90% intervals on the same movement are not."""
+    found = {}
+    for i in edges:
+        if series[i] is not series[i+1]:
             continue
+        change = link(series[i], parts[i], parts[i+1])
+        if not change:
+            continue
+        prev = found.get(i-1)
+        if prev and change["t10_s"] < prev["t90_s"] and prev["t10_s"] < change["t90_s"]:
+            def fit(k, item):
+                pitch_error = (abs(parts[k].midi-item["start_midi"]) +
+                               abs(parts[k+1].midi-item["end_midi"]))
+                mid = (item["t10_s"]+item["t90_s"])/2
+                return pitch_error, abs(mid-parts[k+1].vowels[0][1])
+
+            if fit(i-1, prev) <= fit(i, change):
+                continue
+            del found[i-1]
+        found[i] = change
+    return found
+
+
+def measure(doc, parts, audio):
+    selected = {i for i, p in enumerate(parts) if p.event is not None}
+    # Use immediate context on either side; a selection edge is not a breath.
+    edges = [i for i, (a, b) in enumerate(pairwise(parts))
+             if (i in selected or i+1 in selected) and joined(a, b)]
+    sources = {}
+    for i in selected:
+        g = parts[i].group
+        if id(g) not in sources:
+            sources[id(g)] = calculated(doc, g)
+    sv = [sources.get(id(p.group)) for p in parts]
+    signals = {"sv": sv, "dry": [audio]*len(parts)}
+    links = {name: assign_links(parts, signal, edges) for name, signal in signals.items()}
+    rows = []
+    for i in sorted(selected):
+        p = parts[i]
         row = dict(onset=p.note.onset, midi=p.midi, vowels=p.vowels, comparison=compare(sv[i], audio, p.vowels))
-        after = parts[i+1] if i+1 < len(parts) else None
-        joined = (after is not None and after.line == p.line and p.line >= 0
-                  and (p.note.end == after.note.onset or
-                       p.vowels and after.vowels and abs(p.vowels[-1][2]-after.vowels[0][1]) < 1e-6))
-        for name, series in (("sv", sv[i]), ("dry", audio)):
-            prev = bridges[name][-1] if bridges[name] else None
-            incoming = prev if prev and prev["right"] == p.note.onset else None
-            outgoing = None
-            if joined and after.event is not None and (name == "dry" or p.group is after.group):
-                outgoing = link(series, p, after)
-                if outgoing:
-                    bridges[name].append(outgoing)
-            row[name] = observe(series, p, incoming, outgoing, joined)
+        for name, signal in signals.items():
+            actions = links[name]
+            row[name] = observe(signal[i], p, actions.get(i-1), actions.get(i),
+                                i+1 < len(parts) and joined(p, parts[i+1]))
         rows.append(row)
-    return dict(notes=rows, transitions=bridges)
+    return dict(notes=rows, transitions={k: list(v.values()) for k, v in links.items()})

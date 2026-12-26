@@ -2,19 +2,34 @@
 
 import argparse
 import json
+import runpy
+import sys
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
 from tools import f0_gestures, score, vocal_events, vocal_response
-from tools.phrase_review import captions, fields, read, seconds
+from tools.phrase_review import fields, read, seconds, unique
 from tools.pitch import finite, project_seconds, require
+
+
+@cache
+def performance_rules():
+    """Use the existing reviewer's trial order, evidence keys and protection names."""
+    script = Path(__file__).resolve().parents[1] / ".agents/skills/sv-vocal-tuning/scripts/review.py"
+    path = sys.path[:]
+    try:
+        return runpy.run_path(str(script))
+    finally:
+        sys.path[:] = path  # review.py adds the repository root for its own CLI
 
 
 def context(root, job, blocks):
     """Consume existing records, not their control flow. No migrations or inferred authorization."""
     sources = [k for k in ("studio", "production", "performance") if k in job]
     require(len(sources) <= 1, "只指定一个制作入口")
-    frozen = set(job.get("frozen", []))
+    frozen = set()
+    modes = []
     pid = job.get("phrase")
     info = dict(phrase=pid, intent=job.get("intent"), style=job.get("style"), source="job")
     window = job.get("window")
@@ -37,9 +52,17 @@ def context(root, job, blocks):
         if window is not None and window != scope[0]:
             blocks.append("选区与制作记录不一致")
         window = scope[0]
-        frozen.update(plan["frozen"])
-        if plan.get("version", plan.get("initial_version")) != job["version"]:
-            blocks.append("制作记录版本未核对")
+        rules = performance_rules()
+        frozen.update(rules["names"](plan["frozen"]))
+        modes = plan.get("modes", [])
+        try:
+            current = rules["review"](plan)["current_version"]
+        except (KeyError, TypeError, ValueError, OverflowError) as err:
+            blocks.append(f"制作记录未通过校验：{err}")
+        else:
+            info["currentVersion"] = current
+            if current != job["version"]:
+                blocks.append(f"当前选定版本为 {current or '未知'}，不是 {job['version']}")
         row = plan["phrases"].get(pid, {})
         info.update(section=sections[0], arc=plan["arc"], peak=plan["peak"], reserve=plan["reserve"],
                     decisions=row.get("decisions"), recordedIntent=row.get("intent"))
@@ -51,6 +74,14 @@ def context(root, job, blocks):
     require(info["style"] in (None, "试探", "坚定"), "style 只接受试探或坚定，其他句意写 intent")
     if job.get("locked"):
         blocks.append("工程已锁")
+    if "frozen" in job:
+        # Validate the local restrictions separately, never change historical trial keys.
+        rules = performance_rules()
+        mode_names = rules["names"](modes)
+        if job.get("voice"):
+            mode_names.update(rules["names"](job["voice"].get("conditions", {}).get("modes", [])))
+        rules["protections"]({"frozen": job["frozen"]}, mode_names)
+        frozen.update(job["frozen"])
     info["frozen"] = sorted(frozen)
     return window, info
 
@@ -66,7 +97,7 @@ def evidence(root, job, doc, warnings):
             warnings.append(key + " 版本或轨道不符")
             continue
         if key == "phones":
-            phones = captions(doc, read(root / item["file"])).get(item["track"], {})
+            phones = vocal_events.active_phones(doc, read(root / item["file"]), item["track"])
             if not phones:
                 warnings.append("所选轨没有音素边界")
         elif item.get("source") == "dry":
@@ -79,8 +110,16 @@ def evidence(root, job, doc, warnings):
 
 def milestones(doc, parts, p, job, info, window):
     n = p.note
-    after = next((q for q in parts if q.note.onset > n.onset), None)
-    entry, end = (p.vowels[0][1], p.vowels[-1][2]) if p.vowels else n.seconds
+    tail, after = p, None
+    for q in parts:
+        if q.note.onset <= n.onset:
+            continue
+        if not q.tied or q.event != p.event or q.note.chord != n.chord or (p.vowels and not q.vowels):
+            after = q
+            break
+        tail = q
+    entry = p.vowels[0][1] if p.vowels else n.seconds[0]
+    end = tail.vowels[-1][2] if tail.vowels else tail.note.seconds[1]
     stops = [end, window[1]]
     if "answer" in job:
         stops.append(seconds(job["answer"]))
@@ -105,7 +144,7 @@ def milestones(doc, parts, p, job, info, window):
         hold, leave = "站稳本音，保持支撑到尾段", "干净收住，不加尾坠"
     else:
         hold, leave = "回到本音中心，保留已有动势", "保留下一个起声空间"
-    if after and n.end == after.note.onset and after.line == p.line and p.line >= 0:
+    if after and tail.note.end == after.note.onset and after.line == p.line and p.line >= 0:
         leave = "接向下一音，不另作句尾" + ("；解决音让轻" if p.tension else "")
     goal = job.get("goal")
     if goal:
@@ -116,14 +155,15 @@ def milestones(doc, parts, p, job, info, window):
     support_end = deadline
     if not short and style == "试探":
         support_end = anchor + space/2
-    return dict(onset=n.onset, entry=path + ("，提前承重一次" if n.early else "，保留元音落点"),
+    return dict(onset=n.onset, lastOnset=tail.note.onset, end=end,
+                entry=path + ("，提前承重一次" if n.early else "，保留元音落点"),
                 hold=hold, exit=leave, anchor=anchor, noteStart=n.seconds[0], deadline=deadline,
                 support=[anchor, support_end] if space > 0 else None,
                 window=[entry, deadline] if space > 0 else None, short=short,
                 basis="元音" if p.vowels else "仅谱面", goal=goal, dimension=job.get("dimension", "F0"))
 
 
-def decision(job, info, p, target, report, profile, profile_error):
+def decision(job, info, p, target, report, profile, profile_error, doc):
     blocked = report["blocks"]
     data = report["observed"]["notes"]
     result = dict(current=None, gap=None, prediction=None,
@@ -155,15 +195,17 @@ def decision(job, info, p, target, report, profile, profile_error):
         return finish("待测", "所见同组中心同向偏移，先核对调音、移调和时钟，不逐字补偿")
     if abs(obs["centerCents"]) > 25:
         return finish("待测", "先核对稳定中心与谱音差异")
+    if obs["valid"] != obs["total"] or len(obs["islands"]) != 1:
+        return finish("待测", "元音内有缺测或多个有效岛")
     if target["short"]:
         return finish("保留", "空间有限，保护元音及回答，省去附加动作")
     goal = target["goal"]
-    if obs["valid"] != obs["total"] or len(obs["islands"]) != 1:
-        return finish("待测", "元音内有缺测或多个有效岛")
     if not goal:
         if info["style"] == "坚定" and obs["release"] == "フォール候选":
             return finish("待测", "现有尾坠与干净收声有分歧；先核实是否需要保留这个下行")
         return finish("保留", "已有落稳依据，未指定可验证的额外 F0 差距；支撑和语气留待听审")
+    if target["lastOnset"] != target["onset"]:
+        return finish("待测", "同音延续跨多个谱音，不能用单音响应推算整段")
     metric = goal["metric"]
     val = ((obs["vibrato"] or {}).get("peak_to_peak_cents") if metric == "peakToPeakCents" else obs[metric])
     if val is None:
@@ -178,10 +220,12 @@ def decision(job, info, p, target, report, profile, profile_error):
     result["question"] = f"同一元音的 {metric} 能否在不改变中心和下一起声的情况下靠近目标？"
     if not profile:
         return finish("待测", profile_error or "缺同版同条件响应")
+    if "version" not in doc and "captureSha256" not in job:
+        return finish("待测", "快照缺版本标识，请核对同版采集文件并固定 captureSha256")
     if job.get("reference") != p.ref or job.get("exclusive") is not True or job.get("locked") is not False:
         return finish("受限", "先核对目标引用、未采样轨的共享关系及制作锁")
     try:
-        result["prediction"] = vocal_response.predict(job["voice"], profile, p, metric, val, gap)
+        result["prediction"] = vocal_response.predict(job["voice"], profile, p, metric, val, gap, doc)
     except (ValueError, KeyError, TypeError, AttributeError, OSError) as err:
         return finish("待测", f"核对声库响应：{err}")
     return finish("建议", "只验证一个局部因素；不是已合成或已听审的结果")
@@ -190,15 +234,18 @@ def decision(job, info, p, target, report, profile, profile_error):
 def analyze(path):
     root, job = path.parent, read(path)
     fields(job, ("capture", "track", "version"),
-           ("window", "phrase", "performance", "production", "studio", "intent", "style", "words",
+           ("window", "phrase", "performance", "production", "studio", "intent", "style", "words", "captureSha256",
             "chart", "conflicts", "phones", "vowels", "audio", "answer", "goal", "dimension",
             "voice", "reference", "frozen", "locked", "exclusive"))
     require(all(isinstance(job[k], str) and job[k].strip() for k in ("track", "version")), "轨名和版本不能为空")
     require(job.get("dimension", "F0") in ("F0", "咬字", "声线", "力度", "气息"), "表达维度无效")
     blocks, warnings = [], []
     window, info = context(root, job, blocks)
-    doc = read(root / job["capture"])
-    if doc.get("version", job["version"]) != job["version"]:
+    snapshot = (root / job["capture"]).read_bytes()
+    doc = json.loads(snapshot.decode("utf-8-sig"), object_pairs_hook=unique)
+    if "captureSha256" in job and sha256(snapshot).hexdigest() != str(job["captureSha256"]).lower():
+        blocks.append("采集文件已变化，请核对版本及 captureSha256")
+    if "version" in doc and doc["version"] != job["version"]:
         blocks.append("采集版本与请求不符")
     phones, audio = evidence(root, job, doc, warnings)
     parts = vocal_events.locate(doc, job["track"], phones, job.get("vowels", list("aeiou")))
@@ -230,12 +277,12 @@ def analyze(path):
         if "reference" in job and p.ref != job["reference"]:
             blocks.append(f"选错引用，当前为 {p.ref}")
         if (not target["window"] or target["window"][0] < window[0] or
-                p.vowels and p.vowels[-1][2] > target["deadline"]+1e-6 or
+                target["end"] > target["deadline"]+1e-6 or
                 "answer" in job and job["answer"] < p.note.seconds[1]-1e-6):
             blocks.append("承重音与选区、换气或回答空间冲突")
         if target["goal"]:
             lane = "vibratoEnv" if target["goal"]["metric"] == "peakToPeakCents" else "pitchDelta"
-            if lane in info["frozen"] or p.group.get("curves", {}).get(lane, {}).get("points"):
+            if lane in info["frozen"] or (p.group.get("curves") or {}).get(lane, {}).get("points"):
                 blocks.append(lane + " 冻结或已有曲线")
     pin, profile, error = job.get("voice"), None, None
     if pin:
@@ -252,7 +299,7 @@ def analyze(path):
                   blocks=blocks, warnings=warnings, heard=False,
                   sameRef=[q.note.onset for q in parts if p and q.group is p.group and q.event is not None],
                   invalidatedBy="换工程、选区、歌手、语义、时钟、帧、控制或响应修订后，按引用重新核对")
-    report["decision"] = decision(job, info, p, target, report, profile, error)
+    report["decision"] = decision(job, info, p, target, report, profile, error, doc)
     return report
 
 

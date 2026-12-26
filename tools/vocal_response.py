@@ -3,6 +3,8 @@
 from math import isclose
 from pathlib import Path
 
+from tools.f0_gestures import calculated
+from tools.phrase_review import read
 from tools.pitch import finite, require
 
 METHOD = "sv2-f0/v1"
@@ -20,6 +22,18 @@ def protected(evidence, limits):
         value, bound = evidence["sideEffects"][key], limits[limit]
         numbers(value, bound)
         require(abs(value) <= bound, f"{key} 超出保护范围")
+
+
+def report_file(evidence, keys):
+    path = Path(__file__).resolve().parents[1] / evidence["report"]
+    require(path.suffix.lower() == ".json" and path.is_file(), "验证报告已缺失或不是 JSON")
+    data = read(path)
+    require(isinstance(data, dict) and all(finite(data.get(k)) and data[k] == evidence[k] for k in keys),
+            "验证报告缺少原始读数或与响应摘要不符")
+    require({"window", "readback", "sideEffects"} <= data.keys(), "验证报告缺窗口、控制回读或保护读数")
+    for key in (data.keys() & evidence.keys()) - {"report"}:
+        require(data[key] == evidence[key], f"验证报告与摘要的 {key} 不符")
+    return path
 
 
 def validate(row, resolution):
@@ -49,13 +63,72 @@ def validate(row, resolution):
             "留出方向、幅度或噪声不符")
     for evidence in (trial, hold):
         protected(evidence, row["limits"])
-        report = Path(evidence["report"])
-        require(report.is_file() and report.stat().st_size, "验证报告已缺失")
-    require(not Path(trial["report"]).samefile(hold["report"]), "不能复用同一报告作独立留出")
+    a_report = report_file(dict(trial, readback=row["control"]["readback"]), ("A", "A2", "B"))
+    b_report = report_file(hold, ("actualDelta",))
+    require(not a_report.samefile(b_report), "不能复用同一报告作独立留出")
     return x, y, base, slope, noise
 
 
-def predict(pin, profile, part, metric, observed, gap):
+def mode_axes(params):
+    # SV can encode an empty Lua table as []. Missing evidence is different.
+    if params == []:
+        return {}
+    require(isinstance(params, dict), "缺有效声线模式轴")
+    active = {}
+    for name, values in params.items():
+        require(isinstance(values, dict) and values.keys() <= {"pitch", "timbre", "pronunciation"},
+                "声线模式轴不明")
+        numbers(*values.values())
+        if any(values.values()):
+            active[name] = {axis: value for axis, value in values.items() if value}
+    return active
+
+
+def check_modes(doc, part, conditions):
+    g = part.group
+    if conditions["inherited"]:
+        tracks = [t for t in doc.get("tracks", []) if t["name"] == g["track"]]
+        require(len(tracks) == 1 and "mainVoice" in tracks[0], "缺继承源，重新采集主引用声线")
+        voice = tracks[0]["mainVoice"]
+    else:
+        voice = g.get("voice")
+    require(isinstance(voice, dict) or voice == [], "缺组声线回读")
+    actual = mode_axes((voice or {}).get("vocalModeParams", {}))
+    require(sorted(actual) == sorted(conditions["modes"]), "采集的有效声线模式与响应不符")
+    require(actual == mode_axes(conditions.get("modeParams", {})), "缺声线模式轴或轴值不符")
+    curves = g.get("curves") or {}
+    for mode in actual:
+        lane = curves.get("vocalMode_" + mode, {})
+        require(lane.get("samples") and len(lane["samples"]) == g.get("count"), "缺局部声线模式采集")
+    for name, lane in curves.items():
+        if name.startswith("vocalMode_"):
+            require(not lane.get("points") and all(finite(v) and v == 0 for v in lane.get("samples", [])),
+                    "存在局部声线模式变化或缺测")
+
+
+def check_baseline(doc, part, field, baseline):
+    g = part.group
+    numbers(baseline)
+    require("points" in g and g.get("controls") == 0, "缺控件或曲线检查")
+    if field == "pitchDelta":
+        require(finite(part.raw.get("delta0")) and baseline == part.raw["delta0"], "起点与本音回读不符")
+        samples = g.get("samples")
+        if samples is None:
+            return  # flat curve verified by guards and onset readback
+    else:
+        samples = g.get("curves", {}).get("vibratoEnv", {}).get("samples")
+    require(isinstance(samples, list) and len(samples) == g.get("count"), f"缺 {field} 逐帧采集")
+    grid = calculated(doc, g)
+    require(grid is not None, "缺回读时钟")
+    _, start, end = part.vowels[0]
+    ids = grid.cut(start, end)
+    require(ids and grid.times[ids[0]]-start <= grid.step[ids[0]]+1e-8
+            and end-grid.times[ids[-1]] <= grid.step[ids[-1]]+1e-8
+            and all(finite(samples[i]) and isclose(samples[i], baseline, abs_tol=1e-6) for i in ids),
+            f"{field} 元音窗回读与验证起点不符")
+
+
+def predict(pin, profile, part, metric, observed, gap, doc):
     rev = pin["revision"]
     bank = pin["bank"]
     path = Path(pin["profile"])
@@ -69,7 +142,7 @@ def predict(pin, profile, part, metric, observed, gap):
     require(len(matches) == 1, "响应已失效或不唯一")
     row = matches[0]
     conditions = pin["conditions"]
-    require(set(conditions) == CONDITIONS and isinstance(conditions["modes"], list)
+    require(set(conditions) - {"modeParams"} == CONDITIONS and isinstance(conditions["modes"], list)
             and all(isinstance(conditions[k], str) and conditions[k].strip()
                     for k in CONDITIONS - {"preset", "modes", "pitchAuto", "inherited"})
             and row["conditions"] == dict(conditions, midiRange=row["conditions"]["midiRange"]),
@@ -84,16 +157,13 @@ def predict(pin, profile, part, metric, observed, gap):
             conditions["musicalType"] == part.raw["type"] == "sing" and
             type(conditions["inherited"]) is bool and part.group.get("vocalModeInherited") is conditions["inherited"],
             "自动音高、发声类型或继承未知")
+    check_modes(doc, part, conditions)
     ctrl = pin["control"]
     field = "vibratoEnv" if metric == "peakToPeakCents" else "pitchDelta"
     unit = "ratio" if field == "vibratoEnv" else "cents"
     require(ctrl == dict(field=field, unit=unit, scope="local", axis="pitch") and
             row["control"] == dict(ctrl, readback=row["control"]["readback"]), "非局部音高轴或控制不符")
-    require("points" in part.group and part.group.get("controls") == 0, "缺控件或曲线检查")
-    if field == "pitchDelta":
-        require(pin["baseline"] == part.raw.get("delta0"), "起点与本音回读不符")
-    else:
-        require("vibratoEnv" in part.group.get("curves", {}), "缺 vibratoEnv 采集")
+    check_baseline(doc, part, field, pin["baseline"])
     resolution = row["metric"]["resolution"]
     require(row["metric"] == dict(name=metric, method=METHOD, unit=UNITS[metric], resolution=resolution),
             "目标指标、单位或测量方法不符")

@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from tools import pitch, score
-from tools.phrase_review import fields, finite_seconds
+from tools.phrase_review import captions, fields, finite_seconds, group_keys
 
 
 @dataclass
@@ -19,6 +19,9 @@ class Part:
     event: int | None = None
     resolution: bool = False
     tension: bool = False
+    tied: bool = False
+    own_vowel: bool = False
+    sounding: tuple[float, float] | None = None
 
     @property
     def midi(self):
@@ -38,16 +41,41 @@ class Part:
         return self.raw.get("type") != "sing" or self.note.lyric in ("", "br", "cl", "sil", "pau", "っ", "ッ")
 
 
+def visible(group, note):
+    """An out-of-range note still exists in both capture arrays but will not sound."""
+    return (not group.get("muted") and not note.get("muted") and not (note.get("attr") or {}).get("muted")
+            and note["onset"] < group["last"] and note["onset"] + note["duration"] > group["first"])
+
+
+def active_phones(doc, timings, track):
+    # Preserve the original group keys and pair by source index BEFORE removing
+    # cropped rows. Otherwise captions sees duplicate onsets in shared references.
+    groups, filtered = [], dict(timings)
+    for g, key in zip(doc["groups"], group_keys(doc["groups"])):
+        if key in timings:
+            rows = [(n, t) for n, t in zip(g["notes"], timings[key], strict=True) if visible(g, n)]
+            filtered[key] = [t for _, t in rows]
+            notes = [n for n, _ in rows]
+        else:
+            notes = [n for n in g["notes"] if visible(g, n)]
+        groups.append(dict(g, notes=notes))
+    return captions({"groups": groups}, filtered).get(track, {})
+
+
 def locate(doc, track, phones, vowels):
     require_track = [t for t in doc.get("tracks", []) if t["name"] == track]
     pitch.require(len(require_track) <= 1, "轨道重名，不能唯一定位")
     pitch.require(isinstance(vowels, list) and all(isinstance(v, str) and v.strip() for v in vowels)
                   and not set(vowels) & {"cl", "sil", "br", "pau"}, "需要可靠的元音符号列表")
-    parts = []
+    parts, limits = [], {}
     for g in doc["groups"]:
         if g["track"] != track or g.get("muted"):
             continue
+        ref_start, ref_end = pitch.project_seconds(doc, [g["first"], g["last"]])
+        limits[id(g)] = ref_start, ref_end
         for i, raw in enumerate(g["notes"], 1):
+            if not visible(g, raw):
+                continue
             a, b = raw["onset"], raw["onset"] + raw["duration"]
             start, end = pitch.project_seconds(doc, [a, b])
             times = (finite_seconds(raw["startSeconds"]), finite_seconds(raw["endSeconds"]))
@@ -55,27 +83,31 @@ def locate(doc, track, phones, vowels):
                           max(abs(start - times[0]), abs(end - times[1])) < 1e-5, "音符与速度图不一致")
             note = score.Note(track, a, b, times, raw["lyrics"].strip(),
                               round(raw["pitch"] + raw.get("detune", 0) / 100))
-            parts.append(Part(g, i, raw, note))
-    parts.sort(key=lambda p: p.note.onset)
+            bounds = max(times[0], ref_start), min(times[1], ref_end)
+            parts.append(Part(g, i, raw, note, sounding=bounds))
+    parts.sort(key=lambda p: p.sounding[0])
     pitch.require(parts, f"没有可用轨道 {track}")
     for left, right in pairwise(parts):
-        pitch.require(left.note.end <= right.note.onset, f"{track} / {right.note.onset} 重叠，不能当作单声部")
+        pitch.require(left.sounding[1] <= right.sounding[0]+1e-9 and left.note.onset != right.note.onset,
+                      f"{track} / {right.note.onset} 重叠，不能当作单声部")
     # Split an extended vowel at each written pitch. Do not invent vowels between phones.
+    def inherits(i):
+        return (0 < i < len(parts) and parts[i].ornament and not parts[i].silent
+                and parts[i-1].note.end == parts[i].note.onset and parts[i].note.onset not in phones)
+
     sustained = []
     for i, p in enumerate(parts):
         syllable = phones.get(p.note.onset)
-        if syllable or not p.ornament or not i or parts[i-1].note.end != p.note.onset:
+        p.tied = inherits(i) and parts[i-1].midi == p.midi
+        if not inherits(i):
             sustained = [v for v in syllable.phones if v[0] in vowels] if syllable and not p.silent else []
-        if p.silent:
-            sustained = []
+            p.own_vowel = bool(sustained)
+        start, stop = limits[id(p.group)]
         for symbol, a, b in sustained:
-            lo, hi = p.note.seconds
-            if not p.ornament:
-                lo = a  # actual onset, possibly before the written beat
-            if i+1 == len(parts) or not parts[i+1].ornament:
-                hi = b
-            if max(a, lo) < min(b, hi):
-                p.vowels.append((symbol, max(a, lo), min(b, hi)))
+            lo = max(a, p.sounding[0] if inherits(i) else start)
+            hi = min(b, p.sounding[1] if inherits(i+1) else stop)
+            if lo < hi:
+                p.vowels.append((symbol, lo, hi))
     spans = [span for p in parts for span in p.vowels]
     pitch.require(all(a[2] <= b[1]+1e-7 for a, b in pairwise(spans)), "元音重叠，不能唯一确定动作归属")
     return parts
@@ -92,14 +124,25 @@ def annotate(parts, meter, chords, keys, conflicts):
         score.annotate(line, meter, chords, keys, not conflicts)
         for n in line:
             index[n.onset].line = i
-        for a, b in pairwise(line):
+        for j, (a, b) in enumerate(pairwise(line)):
             if a.kind in ("挂留（重唱）", "强位，级进离开（倚音类）") and b.kind == "和弦音":
-                index[a.onset].tension = index[b.onset].resolution = True
+                # The final subdivision leads to the resolution, but the weight
+                # belongs to the strongest onset of this tied dissonance.
+                first, _ = score.run(line, j, chords)
+                start = j
+                while start > first and index[line[start].onset].tied:
+                    start -= 1
+                anchor = max(line[start:j+1], key=lambda n: meter.level(weight_at(n, meter)))
+                index[anchor.onset].tension = index[b.onset].resolution = True
+
+
+def weight_at(n, meter):
+    return meter.crossed(n.onset, n.end) if n.early else n.onset
 
 
 def fact(p, meter, keys):
     n = p.note
-    beat = meter.crossed(n.onset, n.end) if n.early else n.onset
+    beat = weight_at(n, meter)
     key = score.current(keys, beat) if n.level is not None else None
     function = None
     if key and n.chord:
@@ -107,7 +150,7 @@ def fact(p, meter, keys):
         root = (chord.root - key[1]) % 12
         if all((tone - key[1]) % 12 in key[2] for tone in chord.tones):
             function = {0: "主", 2: "下属倾向", 5: "下属倾向", 7: "属倾向"}.get(root)
-    return dict(ref=p.ref, index=p.index, onset=n.onset, end=n.end, seconds=n.seconds,
+    return dict(ref=p.ref, index=p.index, onset=n.onset, end=n.end, seconds=n.seconds, sounding=p.sounding,
                 midi=p.midi, lyric=n.lyric, bar=n.bar, beat=n.beat, level=n.level, leap=n.leap,
                 early=n.early, weightAt=beat, weight=meter.level(beat) if n.level is not None else None,
                 key=key[0] if key else None, degree=n.degree, chord=n.chord, function=function,
@@ -184,7 +227,7 @@ def select(parts, window, words, meter, keys, timed):
             lines.append([p])
     candidates, by_event = {}, {}
     for line in lines:
-        a, b = line[0].note.seconds[0], line[-1].note.seconds[1]
+        a, b = line[0].sounding[0], line[-1].sounding[1]
         if b <= first or a >= last:
             continue
         eid = line[0].note.onset
@@ -229,6 +272,11 @@ def guards(doc, parts, window, frozen):
     for g in doc["groups"]:
         refs[g["id"]].append({k: g[k] for k in ("track", "offset", "first", "last")})
     reasons = []
+    tracks = doc.get("tracks", [])
+    for t in tracks:
+        if t["name"] == parts[0].note.track and (t.get("muted") or
+                any(other.get("solo") for other in tracks) and not t.get("solo")):
+            reasons.append("目标轨静音或被其他独奏轨排除，核对干声来源")
     for p in parts:
         if p.event is None:
             continue
@@ -239,7 +287,7 @@ def guards(doc, parts, window, frozen):
             reasons.append(f"{n.onset}：音符超出引用裁剪")
         if len(refs[g["id"]]) > 1:
             reasons.append(f'{g["id"]} 共享引用：{refs[g["id"]]}')
-        if g.get("controls") or g.get("points") or p.raw.get("delta0") or p.raw.get("attr", {}).get("dF0VbrMod"):
+        if g.get("controls") or g.get("points") or p.raw.get("delta0") or (p.raw.get("attr") or {}).get("dF0VbrMod"):
             reasons.append(f'{g["id"]} 已有音高控件或曲线')
         if not p.silent and p.raw.get("auto") is False:
             reasons.append(f"{n.onset}：保留手动音高状态")
