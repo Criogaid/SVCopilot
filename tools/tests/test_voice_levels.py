@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from tools.project_diff import Project
 from tools.tests.project_fixtures import Q, Track, note, project, reference, track, write_project
-from tools.voice_levels import levels, report, value
+from tools.voice_levels import depths, drawing, levels, report, value
 
 
 class VoiceLevelsTests(unittest.TestCase):
@@ -30,6 +30,50 @@ class VoiceLevelsTests(unittest.TestCase):
         row = levels({"tension": [(-0.02, 1), (0, 4)]})["tension"]
         self.assertEqual(row, [0, -0.02, 0, 0.2])
         self.assertEqual(math.copysign(1, row[0]), 1)
+
+    def test_pitch_depth_includes_zero_for_shifts_and_spans_both_sides_of_a_slide(self):
+        for points, expected in (([0, 30], 30), ([0, 0, Q, -100], 98), ([Q // 5, -200, 4 * Q // 5, 20], 220)):
+            with self.subTest(points=points):
+                group = {"notes": [note("n")], "parameters": {"pitchDelta": {"points": points}}}
+                self.assertEqual(depths(group), [expected])
+
+    def test_pitch_curve_is_interpolated_at_eleven_positions_relative_to_the_note(self):
+        step = 2 * Q // 100
+        for percent in (2, 10, 20, 30, 40, 50, 60, 70, 80, 90, 98):
+            with self.subTest(percent=percent):
+                at = Q + percent * step
+                # Only this sample hits the ramp, halfway to a peak one percent later.
+                points = [at - step, 0, at + step, 100, at + 2 * step, 0]
+                group = {"notes": [note("n", 1, 2)], "parameters": {"pitchDelta": {"points": points}}}
+                self.assertEqual(depths(group), [50])
+
+    def test_point_controls_use_the_pitch_of_the_note_starting_at_each_boundary(self):
+        group: dict[str, object] = {
+            "notes": [note("a", 1, pitch=62), note("b", 2, pitch=65)], "parameters": {},
+            "pitchControls": [
+                {"type": "point", "pos": Q, "pitch": 62.25},
+                {"type": "point", "pos": 2 * Q, "pitch": 64.5},
+                {"type": "point", "pos": 3 * Q, "pitch": 67},
+            ],
+        }
+        self.assertEqual(depths(group), [25, 50])
+
+    def test_curve_control_offsets_from_its_position_and_pitch_combine_with_pitch_delta(self):
+        group = {
+            "notes": [note("a", 1, pitch=63), note("b", 2, pitch=65)],
+            "parameters": {"pitchDelta": {"points": [0, 20]}},
+            "pitchControls": [{"type": "curve", "pos": 3 * Q // 2, "pitch": 64,
+                               "points": [0, -1.5, Q // 2, 1.25, Q, 0.25]}],
+        }
+        # The first note spans -50 to +20 cents, the second -75 to +25.
+        self.assertEqual(depths(group), [70, 100])
+
+    def test_drawing_includes_five_and_checks_under_fifty_before_rounding(self):
+        self.assertIsNone(drawing([0, 4.9], 2))
+        # Of the eight drawn notes, the 2nd, 4th and 6th are 20.4, 49.9 and 60.7 cents.
+        self.assertEqual(drawing([50, 4.9, 5, 49.9, 20.4, 30, 60.7, 90, 100], 2), {
+            "drawn": 0.89, "cents": [20, 50, 61], "under50": 0.5, "controls": 2,
+        })
 
 
 def vocal_track(name: str, *notes: dict[str, object], mute: bool = False) -> Track:
@@ -83,6 +127,55 @@ class VoiceReportTests(unittest.TestCase):
         self.assertEqual(self.group_levels(), {
             "tension": [0.3, 0, 0.5, 0.8], "vocalMode_Soft": [25, 21, 29, 1],
         })
+
+    def test_track_and_group_omit_pitch_without_drawing(self):
+        cases: list[dict[str, object]] = [{}, {"pitchControls": None}, {"pitchControls": []},
+                                          {"parameters": {"pitchDelta": {"points": []}}}]
+        for fields in cases:
+            with self.subTest(fields=fields):
+                self.data["library"] = [{**self.group, **fields}]
+                saved = Project(self.save())
+                for by_group in (False, True):
+                    row, = report(saved, None, by_group)
+                    self.assertNotIn("pitch", row)
+
+    def test_held_endpoints_count_as_drawn_and_the_flat_middle_note_stays_in_the_total(self):
+        self.group["notes"] = [note("before"), note("flat", 2, 2), note("after", 5)]
+        self.group["parameters"] = {"pitchDelta": {"points": [Q, -20, 2 * Q, 0, 4 * Q, 0, 5 * Q, 80]}}
+        self.assertEqual(depths(self.group), [20, 0, 80])
+        row, = report(Project(self.save()), None, True)
+        self.assertEqual(row["pitch"], {"drawn": 0.67, "cents": [20, 20, 80], "under50": 0.5, "controls": 0})
+        self.assertEqual(row["levels"], {})
+
+    def test_track_pools_notes_and_controls_only_from_audible_vocal_groups(self):
+        self.group["notes"] = [note("a"), note("b", 1), note("c", 2)]
+        self.group["pitchControls"] = [
+            {"type": "point", "pos": 0, "pitch": 60.25},
+            {"type": "point", "pos": Q // 2, "pitch": 60.125},
+        ]
+        other = {
+            "uuid": "h", "name": "答", "notes": [note("d"), note("e", 1)],
+            "parameters": {"pitchDelta": {"points": [0, -10]}},
+            "pitchControls": [{"type": "curve", "pos": 0, "pitch": 60, "points": [0, 0.5, Q, 1]}],
+        }
+        self.data["library"] = [self.group, other]
+        # A control on the original pitch counts toward the track total without marking the note as drawn.
+        self.lead["mainGroup"]["notes"] = [note("plain", 5)]
+        self.lead["mainGroup"]["pitchControls"] = [{"type": "point", "pos": 5 * Q, "pitch": 60}]
+        self.lead["groups"].extend([
+            {**reference("h", 3), "voice": {}},
+            {**reference("g", 6), "voice": {}, "mute": True},
+            {**reference("h", 9), "voice": {}, "isInstrumental": True},
+        ])
+        saved = Project(self.save())
+        first, second, plain = report(saved, None, True)
+        self.assertEqual((first["group"], second["group"], plain["group"]), ("歌", "答", "main"))
+        self.assertEqual(first["pitch"], {"drawn": 0.33, "cents": [25, 25, 25], "under50": 1, "controls": 2})
+        self.assertEqual(second["pitch"], {"drawn": 1, "cents": [60, 60, 110], "under50": 0, "controls": 1})
+        self.assertNotIn("pitch", plain)
+        row, = report(saved, None, False)
+        self.assertEqual(row["notes"], 6)
+        self.assertEqual(row["pitch"], {"drawn": 0.5, "cents": [25, 60, 110], "under50": 0.33, "controls": 4})
 
     def test_note_duration_weights_mean_both_percentiles_and_share(self):
         self.group["notes"] = [note("short"), note("long", 2, 10)]
@@ -141,6 +234,21 @@ class VoiceReportTests(unittest.TestCase):
         solo = Project(self.save())
         self.assertEqual([r["track"] for r in report(solo, None, False)], ["和声"])
         self.assertEqual([r["track"] for r in report(solo, "静音", False)], ["静音"])
+
+    def test_cli_pitch_fields_and_json_types_for_tracks_and_groups(self):
+        self.group["parameters"] = {"pitchDelta": {"points": [0, 30]}}
+        self.group["pitchControls"] = [{"type": "point", "pos": Q // 2, "pitch": 59.75}]
+        path = self.save()
+        for args in ((), ("--groups",)):
+            with self.subTest(args=args):
+                result = self.run_cli(path, *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["pitch"], {
+                    "drawn": 1.0, "cents": [55, 55, 55], "under50": 0.0, "controls": 1,
+                })
+                # Python considers 1.0, 1 and True equal. Decode number types separately.
+                self.assertEqual(json.loads(result.stdout, parse_int=lambda _: int, parse_float=lambda _: float)["pitch"],
+                                 {"drawn": float, "cents": [int, int, int], "under50": float, "controls": int})
 
     def test_cli_groups_sort_by_project_time_across_a_tempo_change(self):
         self.data["tracks"] = [vocal_track("和声", note("h")), self.lead]
