@@ -25,10 +25,10 @@ REST = 0.3
 # 换气音之后 NEXT 秒内有音才算为下一句吸气，再远的是单独放的气声。
 NEXT = 1.0
 # 宿主按工程时间每 BLOCK 秒一块合成，分组结束后再过 MARGIN 秒所在的那一块是最后一块。
-# 最后一个音收尾不到 TAIL 秒就到了这一块的末尾，会听出切断。实测见 docs/sv-lua-api.md。
+# 最后一个音收尾不到 TAIL 秒就到了这一块的末尾，可能听出切断。实测见 docs/sv-lua-api.md。
 BLOCK = 0.5
 MARGIN = 0.05
-TAIL = 0.17
+TAIL = 0.2
 
 
 class Breath(NamedTuple):
