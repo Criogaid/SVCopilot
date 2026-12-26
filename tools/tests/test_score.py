@@ -195,6 +195,17 @@ class RhythmTests(unittest.TestCase):
             {"notes": [2, 4], "start": 2.625, "beats": 0.25},
         ])
 
+    def test_small_delay_does_not_hide_the_next_late_note(self):
+        repeat = melody(4, 5.11, 6.13, 7)
+        self.assertEqual(score.spans(self.first, repeat, self.meter), [
+            {"notes": [3, 3], "start": 3.065, "beats": 0.13},
+        ])
+
+    def test_delay_is_checked_before_rounding_to_hundredths(self):
+        # 56 of 480 blicks rounds to 0.12 beat but falls below the threshold.
+        repeat = melody(4, 5 + 56 / Q, 6, 7)
+        self.assertEqual(score.spans(self.first, repeat, self.meter), [])
+
     def test_two_beat_shift_leaves_only_the_extra_sixteenth(self):
         self.assertEqual(score.spans(self.first, melody(6, 7, 8, 9), self.meter), [])
         self.assertEqual(score.spans(self.first, melody(6.1, 7, 8.25, 9), self.meter), [
@@ -260,6 +271,12 @@ class OffbeatTests(unittest.TestCase):
         hits = onsets(0, 0.375, 0.5, 0.875, offset=0.09)
         found = score.offbeats(hits, self.meter, weights=[1, 0.1, 0.5, 0.1] * 8)
         self.assertEqual(found, {"eighth": fixed(0.5, 8), "sixteenth": fixed(0.75, 16)})
+
+    def test_middle_half_exactly_one_tenth_wide_keeps_the_median(self):
+        hits = onsets(0, 0.30, 0.5, 0.85, beats=4)
+        self.assertEqual(score.offbeats(hits, self.meter)["sixteenth"], {
+            "place": 0.65, "middleHalf": [0.6, 0.7], "count": 8,
+        })
 
     def test_mixed_offbeats_keep_the_middle_half_without_a_fixed_place(self):
         for kind, hits in [("eighth", onsets(0, 0.5, 0.7)), ("sixteenth", onsets(0, 0.25, 0.5, 0.85))]:
