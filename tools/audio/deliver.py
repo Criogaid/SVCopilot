@@ -14,7 +14,6 @@
 
 import argparse
 import os
-import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -119,15 +118,8 @@ def uncached_host(working: Session) -> Iterator[Session]:
     """另起一个宿主，用完正常关闭。working 须一直开着要导出的工程，否则新宿主会接手那份缓存。"""
     # 每次运行用自己的记录，同时进行的两次核对才不会关掉对方的宿主。
     pid_file = working.pid_file.with_suffix(f".export-{os.getpid()}.pid")
-    try:
-        host.start(pid_file)
-        yield Session(pid_file, working.log)
-    finally:
-        if pid_file.exists():
-            try:
-                host.stop(pid_file)
-            except RuntimeError as exc:
-                print(f"导出用的宿主没有关闭：{exc}", file=sys.stderr)
+    with host.temporary(pid_file) as identity:
+        yield Session(pid_file, working.log, expected=identity)
 
 
 def deliver(session: Session, project: Path, folder: Path, name: str, *, save: bool,

@@ -5,7 +5,7 @@ import json
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
-from tools.host_session import call_tool
+from tools.host_session import call_tool, use_instance
 from tools.phrase_review import captions, group_keys, read
 
 # sv_phoneme_timing 限制整批的引用数和音符总数。
@@ -104,8 +104,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("groups", type=Path, help="同一工程刚采集的 read_groups JSON 文件")
     parser.add_argument("phones", type=Path, help="要新建的音素表 JSON 文件")
+    parser.add_argument("--pid", type=int, help="目标宿主 PID，只有一个宿主时可省略")
     args = parser.parse_args()
     try:
+        use_instance(args.pid)
         print(json.dumps(capture(args.groups, args.phones)))
     except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         parser.exit(1, f"音素采集失败：{exc}\n")

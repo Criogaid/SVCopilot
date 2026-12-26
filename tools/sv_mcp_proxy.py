@@ -12,8 +12,8 @@ MCP 服务端在 Synthesizer V 进程里（http://127.0.0.1:28765/mcp），宿�
 - tools/call 转发给宿主。宿主不在时返回 isError 结果，说明要先打开 Synthesizer V。
 - ping 与通知在本地处理。
 - 本机可同时运行多个宿主（类似 adb 管理多台设备）：各宿主在 %LOCALAPPDATA%\\sv2-mcp\\instances 登记端口，
-  代理加两个本地工具 sv_instances（列出）与 sv_select_instance（选定本会话的目标）。只有一个宿主时自动选中它；
-  选中的宿主退出、只剩另一个宿主时改用那一个，并在结果前加一句说明；有多个而未选时报错并列出它们。
+  代理加两个本地工具 sv_instances（列出）与 sv_select_instance（选定本会话的目标）。首次只有一个宿主时自动选中它；
+  选中的宿主退出或登记改变后拒绝转发，直到显式重选；有多个而未选时报错并列出它们。
   设了 SVMCP_URL 或 --url 时只连那一个地址，不找实例，也不加这两个工具（离线测试用）。
 
 `python -X utf8 tools/sv_mcp_proxy.py --write-snapshot [--url URL]` 从正在运行的服务端（宿主，或离线测试的假宿主）
@@ -51,11 +51,11 @@ NOT_RUNNING = ("Synthesizer V Studio 2 Pro with the SV2 MCP DLL is not running (
 
 SEVERAL = ("Several Synthesizer V hosts are running: {listing}. Call sv_instances, then sv_select_instance with the "
            "pid of the host the user means.")
-GONE = ("The selected Synthesizer V host (pid {pid}) has exited. Call sv_instances to see the running hosts and "
+GONE = ("The selected Synthesizer V host (pid {pid}) has exited or changed identity. Call sv_instances and "
         "sv_select_instance to pick one.")
 INSTANCE_INSTRUCTIONS = (
-    "\n- Several Synthesizer V hosts can run at once (like adb devices). With one, calls go to it; with more, call "
-    "sv_instances and then sv_select_instance before other tools. owner \"user\" is a host the user opened: use it "
+    "\n- A sole host is selected automatically only on first use. With multiple hosts or after the selected host "
+    "exits, call sv_instances and then sv_select_instance. owner \"user\" is a host the user opened: use it "
     "for the work the user asks about, but never close it. Run experiments in a separate host started with "
     "tools/host_session.py or tools/probe.py.")
 PROXY_TOOLS = [
@@ -63,14 +63,14 @@ PROXY_TOOLS = [
      "description": ("List the running Synthesizer V hosts, like adb devices: pid, port, owner (\"user\" = opened by "
                      "the user, \"agent\" = started by a tool such as tools/host_session.py), productVersion, "
                      "project {fileName, modified}, window, and selected (where this session's tool calls go). With "
-                     "one host, calls go to it automatically; with several, pick one with sv_select_instance. "
+                     "one host on first use, calls go to it automatically; otherwise use sv_select_instance. "
                      "Read-only."),
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
      "annotations": {"title": "List hosts", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True,
                      "openWorldHint": False}},
     {"name": "sv_select_instance",
      "description": ("Send this session's tool calls to the Synthesizer V host with this pid (from sv_instances), like "
-                     "adb -s. The choice holds until that host exits. Returns the host's sv_host_info."),
+                     "adb -s. After that host exits, select again explicitly. Returns the host's sv_host_info."),
      "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer", "minimum": 1}},
                      "required": ["pid"], "additionalProperties": False},
      "annotations": {"title": "Select host", "readOnlyHint": False, "destructiveHint": False, "idempotentHint": True,
@@ -79,7 +79,7 @@ PROXY_TOOLS = [
 
 _write_lock = threading.Lock()
 _select_lock = threading.Lock()
-_selected = None  # 本会话选定的宿主 pid
+_selected: sv_instances.Identity | int | None = None  # 未选 None、已选 Identity、失效后仅留原 pid
 
 
 def post(message, timeout, url=None):
@@ -130,44 +130,67 @@ def describe(instances):
     return "; ".join(f"pid {item['pid']} (port {item['port']}, owner {item['owner']})" for item in instances)
 
 
-def resolve_target():
-    """本次调用发往哪个宿主。返回 (url, 说明或 None, 错误或 None)。"""
+def selection_snapshot():
+    """选择和登记取同一份快照。失效不是初次连接，即使稍后又只剩一个宿主。"""
     global _selected
-    if FIXED_URL:
-        return FIXED_URL, None, None
-    live = sv_instances.live_instances()
     with _select_lock:
-        if _selected is not None:
-            current = next((item for item in live if item["pid"] == _selected), None)
-            if current:
-                return current["url"], None, None
-            if len(live) == 1 and answers_as(live[0]):
-                previous, _selected = _selected, live[0]["pid"]
-                note = (f"Note: the selected Synthesizer V host (pid {previous}) has exited; this call went to the only "
-                        f"running host, pid {_selected} (owner {live[0]['owner']}). Check its project before editing.")
-                return live[0]["url"], note, None
-            gone, _selected = _selected, None
-            return None, None, GONE.format(pid=gone) + (" Running: " + describe(live) + "." if live else "")
-        if len(live) == 1:
-            if not answers_as(live[0]):
-                return None, None, MISMATCH.format(**live[0])
-            _selected = live[0]["pid"]
-            return live[0]["url"], None, None
-    if not live:
-        return None, None, NOT_RUNNING.format(reason="no registered host")
-    return None, None, SEVERAL.format(listing=describe(live))
+        live = sv_instances.live_instances()
+        if isinstance(_selected, sv_instances.Identity) and not any(map(_selected.matches, live)):
+            _selected = _selected.pid
+        return _selected, live
 
 
-MISMATCH = ("The Synthesizer V host registered as pid {pid} on port {port} does not answer as that pid. Call "
+MISMATCH = ("The Synthesizer V host registered as pid {pid} on port {port} reports a different identity. Call "
             "sv_instances and ask the user to check which host is open before editing.")
 
 
-def answers_as(item):
-    """登记的端口确实由登记的 pid 应答。只在选定宿主时核对一次；选定后该进程活着就一直占着这个端口。"""
+def confirm_target(target, previous):
+    """HTTP 探测在锁外进行；回来时不可覆盖并发选择，也不把在途请求改投新目标。"""
+    global _selected
+    with _select_lock:
+        if _selected is not previous and _selected != target:
+            raise ValueError("Host selection changed during the request. Check sv_instances before retrying.")
+        if not target.matches(sv_instances.find(target.pid)):
+            if _selected is None or _selected == target:
+                _selected = target.pid
+            raise ValueError(GONE.format(pid=target.pid))
+        _selected = target
+
+
+def invalidate(target):
+    global _selected
+    with _select_lock:
+        if _selected is target:
+            _selected = target.pid
+
+
+def resolve_target():
+    """本次调用发往哪个宿主。返回 (url, 错误或 None)。"""
+    if FIXED_URL:
+        return FIXED_URL, None
+    selected, live = selection_snapshot()
+    if isinstance(selected, int):
+        return None, GONE.format(pid=selected) + (" Running: " + describe(live) + "." if live else "")
+    if not live:
+        return None, NOT_RUNNING.format(reason="no registered host")
+    if selected is None and len(live) != 1:
+        return None, SEVERAL.format(listing=describe(live))
     try:
-        return host_info(item["url"]).get("pid") == item["pid"]
-    except (OSError, ValueError, KeyError):
-        return False
+        target = selected or sv_instances.Identity.from_entry(live[0])
+    except ValueError as error:
+        return None, str(error)
+    try:
+        info = host_info(target.url)
+    except (OSError, ValueError, KeyError) as error:
+        return None, f"Cannot verify host pid {target.pid}: {reason_of(error, target.url)}. No tool was forwarded."
+    if not target.answers(info):
+        invalidate(target)
+        return None, MISMATCH.format(**target._asdict())
+    try:
+        confirm_target(target, selected)
+    except ValueError as error:
+        return None, str(error)
+    return target.url, None
 
 
 def host_info(url):
@@ -181,13 +204,18 @@ def host_info(url):
 
 
 def list_instances():
-    live = sv_instances.live_instances()
+    selected, live = selection_snapshot()
+    bound = selected if isinstance(selected, sv_instances.Identity) else None
 
     def describe_one(item):
-        entry = {"pid": item["pid"], "port": item["port"], "owner": item["owner"], "selected": item["pid"] == _selected}
+        entry = {"pid": item["pid"], "port": item["port"], "owner": item["owner"],
+                 "selected": bound is not None and bound.matches(item)}
         try:
             info = host_info(item["url"])
-            if info.get("pid") != item["pid"]:
+            if info.get("pid") != item["pid"] or (entry["selected"] and not bound.answers(info)):
+                if entry["selected"]:
+                    invalidate(bound)
+                    entry["selected"] = False
                 raise ValueError(f"port {item['port']} answers as pid {info.get('pid')}, not the registered pid")
             entry.update({key: info.get(key) for key in ("productVersion", "project", "window")})
         except (OSError, ValueError, KeyError) as error:
@@ -196,24 +224,25 @@ def list_instances():
 
     with ThreadPoolExecutor(max_workers=max(1, len(live))) as pool:
         entries = list(pool.map(describe_one, live))
-    return {"instances": entries, "selected": _selected if any(e["selected"] for e in entries) else None}
+    return {"instances": entries, "selected": next((e["pid"] for e in entries if e["selected"]), None)}
 
 
 def select_instance(arguments):
-    global _selected
     pid = arguments.get("pid")
     if not isinstance(pid, int) or isinstance(pid, bool) or set(arguments) != {"pid"}:
         raise ValueError("Invalid arguments: expected {\"pid\": <integer from sv_instances>}.")
-    item = sv_instances.find(pid)
+    previous, live = selection_snapshot()
+    item = next((item for item in live if item["pid"] == pid), None)
     if not item:
-        live = sv_instances.live_instances()
         raise ValueError(f"No running Synthesizer V host has pid {pid}."
                          + (" Running: " + describe(live) + "." if live else " No host is running."))
-    info = host_info(item["url"])
-    if info.get("pid") != pid:
+    target = sv_instances.Identity.from_entry(item)
+    info = host_info(target.url)
+    if not target.answers(info):
+        if previous == target:
+            invalidate(previous)
         raise ValueError(f"Port {item['port']} answers for pid {info.get('pid')}, not {pid}; call sv_instances again.")
-    with _select_lock:
-        _selected = pid
+    confirm_target(target, previous)
     return info
 
 
@@ -226,9 +255,10 @@ def listing_url():
     """取工具清单用的宿主：固定地址，或选定的宿主，或任一在运行的宿主。"""
     if FIXED_URL:
         return FIXED_URL
-    live = sv_instances.live_instances()
-    chosen = next((item for item in live if item["pid"] == _selected), live[0] if live else None)
-    return chosen["url"] if chosen else None
+    selected, live = selection_snapshot()
+    if selected is None:
+        return live[0]["url"] if live else None
+    return selected.url if isinstance(selected, sv_instances.Identity) else None
 
 
 def handle(message):
@@ -270,7 +300,7 @@ def handle(message):
                 return result(text_result(select_instance(arguments)))
             except (OSError, ValueError, KeyError) as error:
                 return result(text_result(str(getattr(error, "reason", error)), True))
-        url, note, problem = resolve_target()
+        url, problem = resolve_target()
         if problem:
             return result(text_result(problem, True))
         timeout = CALL_SECONDS.get(name, DEFAULT_CALL_SECONDS)
@@ -288,8 +318,6 @@ def handle(message):
             text = NOT_RUNNING.format(reason=reason_of(error, url))
             return result({"content": [{"type": "text", "text": text}], "isError": True})
         reply["id"] = request_id
-        if note and isinstance(reply.get("result"), dict) and isinstance(reply["result"].get("content"), list):
-            reply["result"]["content"].insert(0, {"type": "text", "text": note})
         return reply
     url = listing_url()
     try:

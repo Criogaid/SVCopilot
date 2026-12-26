@@ -17,8 +17,10 @@ from pathlib import Path
 from urllib.error import URLError
 
 from tools import host_session as host
+from tools.host import read_identity
+from tools.host_session import at_instance
 from tools.phrase_capture import capture as capture_phones
-from tools.sv_instances import host_alive
+from tools.sv_instances import Identity, host_alive
 
 CAPTURE = Path(__file__).resolve().parent / "lua/capture.lua"
 
@@ -43,9 +45,12 @@ def _track_labels(tracks: Iterable[str]) -> dict[str, str]:
 
 
 class Session:
-    def __init__(self, pid_file: Path, log: Path):
+    def __init__(self, pid_file: Path, log: Path, *, expected: Identity | None = None):
         self.pid_file = Path(pid_file)
-        self.pid = int(self.pid_file.read_text(encoding="ascii"))
+        self.identity = read_identity(self.pid_file)
+        if expected is not None and self.identity != expected:
+            raise RuntimeError("专用宿主启动记录已被替换，拒绝接管")
+        self.pid = self.identity.pid
         self.log = Path(log)
         self._known_crashes = self._crash_summaries()
 
@@ -60,20 +65,26 @@ class Session:
             return f"专用宿主 PID {self.pid} 已退出，新的崩溃摘要：" + "、".join(map(str, fresh))
         return f"专用宿主 PID {self.pid} 已退出，没有崩溃记录（可能是被手动关闭）"
 
+    def _check_record(self):
+        if read_identity(self.pid_file) != self.identity:
+            raise RuntimeError(f"专用宿主 PID {self.pid} 启动记录已变，请重新建立会话")
+
     def _call(self, tool: str, /, **args: object):
+        self._check_record()
         event: dict[str, object] = {
             "time": datetime.now().astimezone().isoformat(timespec="milliseconds"),
             "tool": tool,
             "args": _summary(args),
         }
         try:
-            result = host.call_tool(tool, args)
+            with at_instance(self.identity):
+                result = host.call_tool(tool, args)
             event["result"] = _summary(result)
             return result
         except Exception as exc:
             event["error"] = str(exc)
             reason = exc.reason if isinstance(exc, URLError) else exc
-            if isinstance(reason, (ConnectionRefusedError, ConnectionResetError)):
+            if isinstance(reason, ConnectionError):
                 event["host"] = self._connection_status()
                 raise ConnectionError(f"{event['host']}。{exc}") from exc
             raise
@@ -83,16 +94,9 @@ class Session:
 
     def check_host(self):
         """每项操作前核对启动记录和当前端点，拒绝中途换宿主。"""
-        recorded = int(self.pid_file.read_text(encoding="ascii"))
-        if recorded != self.pid:
-            raise RuntimeError(f"专用宿主 PID 已从 {self.pid} 变为 {recorded}，请重新建立会话")
-        try:
-            host.use_instance(self.pid)
-        except RuntimeError as exc:
-            raise ConnectionError(f"{self._connection_status()}。{exc}") from exc
         info = self._call("sv_host_info")
-        if info["pid"] != self.pid:
-            raise RuntimeError(f"需要 PID {self.pid}，端点属于 PID {info['pid']}")
+        if not self.identity.answers(info):
+            raise RuntimeError(f"需要专用宿主 PID {self.pid}，端点 PID {info.get('pid')} 或启动登记不符")
         return info
 
     def open_project(self, path: Path, *, expected: dict[str, tuple[int, int]] | None = None,
@@ -155,7 +159,9 @@ class Session:
         project = self.check_host()["project"]["fileName"]
         self.lua(CAPTURE, {"path": project, "tracks": list(tracks), "params": list(params),
                            "stepSeconds": step_seconds, "output": groups.as_posix()})
-        capture_phones(groups, phones)
+        self._check_record()
+        with at_instance(self.identity):
+            capture_phones(groups, phones)
         return groups, phones
 
     def render(self, destination: Path, filename: str, *, tracks: list[str] | tuple[str, ...] | None = None,

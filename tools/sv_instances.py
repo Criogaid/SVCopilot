@@ -6,8 +6,10 @@
 """
 
 import json
+import math
 import os
 from pathlib import Path
+from typing import NamedTuple
 
 INSTANCE_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "sv2-mcp" / "instances"
 HOST_IMAGE = "synthv-studio.exe"
@@ -15,6 +17,40 @@ HOST_IMAGE = "synthv-studio.exe"
 
 def url_of(port):
     return f"http://127.0.0.1:{port}/mcp"
+
+
+class Identity(NamedTuple):
+    """一次启动的登记。端口和 PID 都可能被下一次启动复用。"""
+
+    pid: int
+    port: int
+    owner: str
+    startedAt: int | float
+
+    @classmethod
+    def from_entry(cls, entry):
+        pid, port = entry.get("pid"), entry.get("port")
+        owner, started = entry.get("owner"), entry.get("startedAt")
+        if (type(pid) is not int or pid <= 0 or type(port) is not int or not 0 < port <= 65535
+                or owner not in ("user", "agent") or type(started) not in (int, float)
+                or not 0 < started < math.inf):
+            raise ValueError(f"Incomplete host identity for pid {pid}; check the instance registration.")
+        return cls(pid, port, owner, started)
+
+    @property
+    def url(self):
+        return url_of(self.port)
+
+    def matches(self, entry):
+        return entry is not None and all(entry.get(k) == v for k, v in self._asdict().items())
+
+    def require_current(self):
+        if not self.matches(find(self.pid)):
+            raise ConnectionError(f"宿主 PID {self.pid} 的启动登记已消失或改变，拒绝继续调用")
+
+    def answers(self, info):
+        return (info.get("pid") == self.pid and info.get("port", self.port) == self.port
+                and info.get("owner", self.owner) == self.owner)
 
 
 def host_alive(pid):
