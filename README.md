@@ -50,6 +50,10 @@
 - 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用；有多个宿主时加 `--pid`。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
 - 运行离线检查用 `python -X utf8 -m unittest discover -s tools/tests`。
 
+## 音乐杂谈研究
+
+只分析上传的录音、不查外部资料时，使用 [sv2-music-research](.agents/skills/sv2-music-research/SKILL.md)。例如：`$sv2-music-research 比较两次副歌，给我能回放验证的配器变化、情绪转折和视频选题。` 不需要 SV2 工程；实际听辨、文件测量、乐理推断与个人感受分开标记。
+
 ## 虚拟人声制作（可选）
 
 要比较整段唱法、选 Take 或续做定稿时，见 [sv2-production](.agents/skills/sv2-production/SKILL.md) 和[制作记录](.agents/skills/sv2-production/references/record.md)。普通调声仍从 [sv-vocal-tuning](.agents/skills/sv-vocal-tuning/SKILL.md) 进入，无需迁移旧歌。离线查看一份未录音的虚构方案：

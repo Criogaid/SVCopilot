@@ -97,6 +97,7 @@ Read the matching skill in full, once per task. Load references at the step that
 - `.agents/skills/sv2-tune/SKILL.md`: design a performance from the score or feedback; musical decisions, not execution.
 - `.agents/skills/sv2-diction/SKILL.md`: diagnose pronunciation, vowel timing, closures and breaths; propose a correction.
 - `.agents/skills/sv2-study/SKILL.md`: learn from a project or explain two versions.
+- `.agents/skills/sv2-music-research/SKILL.md`: read-only, upload-based music research for ACG commentary. Timestamp form, arrangement, musical devices and emotional changes; separate listening, measurement, inference and taste. No external song research. Audio input rules above still apply.
 - `.agents/skills/sv2-compare/SKILL.md`: compare with a reference recording, not an instruction to copy it.
 - `.agents/skills/sv2-reinterpret/SKILL.md`: plan an original interpretation of a cover for this voice.
 - `.agents/skills/sv2-voice-calibration/SKILL.md`: consult a profile, or conduct a requested calibration. Only this skill can publish profiles.
