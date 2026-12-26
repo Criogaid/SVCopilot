@@ -8,7 +8,7 @@ import soundfile as sf
 from tools.audio import masking, mix_features
 from tools.audio.common import RATE, Clip, db, load, power, write
 from tools.phrase_review import seconds
-from tools.production import require
+from tools.production import RoundFiles, require
 from tools.studio import load_plan
 from tools.studio_post import batch, missing_parts, wav
 
@@ -65,10 +65,11 @@ def layers(root, info, entry, ear, gain):
 
 
 def rough(path, delivery, mask=False):
-    doc, index, main, _ = load_plan(path)
+    records = RoundFiles()
+    doc, index, main, _ = load_plan(path, records=records)
     require(main is not None, "草案尚无整合版")
     root = index.parent
-    info = batch(root, doc, main, delivery)
+    info = batch(root, doc, main, delivery, records=records)
     warnings = []
     for name, row in info["files"].items():
         if row["overFullScale"]:

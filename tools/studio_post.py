@@ -3,8 +3,9 @@ from hashlib import sha256
 from pathlib import Path
 
 from tools.phrase_audio import FLOAT, PCM, wav_layout
-from tools.phrase_review import fields, finite_seconds, read, seconds
-from tools.production import digest, identity, label, local, require
+from tools.performance import approved_key, revision
+from tools.phrase_review import fields, finite_seconds, seconds
+from tools.production import RoundFiles, check_blind_asset, digest, identity, label, local, report_path, require
 from tools.studio import roster, texts
 
 FORMATS = {(PCM, 16): "PCM_16", (PCM, 24): "PCM_24", (FLOAT, 32): "FLOAT"}
@@ -30,15 +31,16 @@ def wav(path: Path):
             "frames": size // frame, "sha256": digest(path), "audioSha256": audio.hexdigest()}
 
 
-def batch(root, doc, main, source):
+def batch(root, doc, main, source, *, records=None):
     """Link the actual zero-origin render and the current full-scope arrangement."""
-    report = read(local(root, source))
-    index = read(local(root, doc["production"]))
+    records = records or RoundFiles()
+    report = records.read(report_path(root, source))
+    index = records.read(local(root, doc["production"]))
     version = main["version"]
     project = local(root, index["projects"][version])
     require(project == local(root, report["project"]), "不是当前整合工程的导出")
     binding = report.get("binding")
-    require(isinstance(binding, dict) and seconds(binding["origin"]) == 0 and binding["project"] == digest(project),
+    require(isinstance(binding, dict) and seconds(binding["origin"]) == 0 and binding["project"] == records.digest(project),
             "缺少同版工程与零点依据；旧报告只能参考，正式交接需重导")
     inputs = roster(doc["parts"] + doc["backing"])
     rows = report["files"]
@@ -50,6 +52,7 @@ def batch(root, doc, main, source):
     files, seen = {}, set()
     for name, row in rows.items():
         path = local(root, row["path"])
+        check_blind_asset(path)
         info = wav(path)
         require(info["sha256"] == binding["files"][name], f"{name} 导出后内容变化")
         require(info["sampleRate"] == 48000 and info["format"] == "FLOAT" and info["channels"] == 2
@@ -109,10 +112,11 @@ def missing_parts(inputs, windows):
     return missing
 
 
-def handoff(root, doc, main, state, revision):
+def handoff(root, doc, main, state, records):
     rough = fields(doc["rough"], ("report", "printing", "feedback"), ("review",))
-    report = read(local(root, rough["report"]))
-    inputs = batch(root, doc, main, report["batch"]["source"])
+    path = report_path(root, rough["report"])
+    report = records.read(path)
+    inputs = batch(root, doc, main, report["batch"]["source"], records=records)
     require(inputs == report["batch"], "演唱、分轨或时间范围变化，重新分层复核")
     missing = missing_parts(inputs, report["windows"])
     tracks = roster(doc["parts"] + doc["backing"])
@@ -149,26 +153,18 @@ def handoff(root, doc, main, state, revision):
         return
     label(rough["review"])
     notes.append("- 粗混复核：" + rough["review"])
-    handoff_key = revision([vocal["lock_key"], doc["session"], doc["cards"], rough,
-                             digest(local(root, rough["report"])), state["mix_plan"]])
-    state.update(handoff_key=handoff_key, next="交接条件齐，待 DAW 复原与首版混音")
+    evidence = [doc["session"], doc["cards"], rough, records.digest(path), state["mix_plan"]]
+    state.update(handoff_key=revision([vocal["approved_key"], *evidence]), next="交接条件齐，待 DAW 复原与首版混音")
     if "post" in doc:
-        post(root, doc["post"], state, revision)
-
-
-def approval(row, key, action):
-    fields(row, ("key", "user_confirmation"))
-    require(row["key"] == key, f"{action}与当前文件或版本不符")
-    label(row["user_confirmation"])
+        post(root, doc["post"], state, records, evidence)
 
 
 def check_public_asset(path, asset, state):
     require(asset["audioSha256"] != state["files"]["mix"]["audioSha256"], "参考总混不能作为混音版、母带或交付件")
-    require(not any(p.name.casefold() == "public" and (p.parent / "key.json").is_file()
-                    for p in path.parents), "盲听包不能作为正式成品")
+    check_blind_asset(path)
 
 
-def post(root, doc, state, revision):
+def post(root, doc, state, records, evidence):
     fields(doc, ("mixes",), ("approval", "master", "delivery"))
     versions = doc["mixes"]
     require(isinstance(versions, list) and versions, "需首版混音")
@@ -176,11 +172,16 @@ def post(root, doc, state, revision):
     files, names = set(), set()
     notes = state["notes"]
     notes.extend(["", "## 混音返修与交付", ""])
-    for mix in versions:
+    for i, mix in enumerate(versions):
         fields(mix, ("id", "source_key", "file", "changes", "feedback"))
         texts(mix, "id", "changes")
         path = local(root, mix["file"])
-        require(key == mix["source_key"], f"{mix['id']} 来源或前一版反馈已经变化")
+        message = f"{mix['id']} 来源或前一版反馈已经变化"
+        if i == 0:
+            legacy = revision([state["vocal"]["lock_key"], *evidence])
+            records.approval_link(mix["source_key"], key, legacy, message)
+        else:
+            require(mix["source_key"] == key, message)
         require(mix["id"] not in names and identity(path) not in files, "混音版本与文件不得复用")
         names.add(mix["id"])
         files.add(identity(path))
@@ -198,15 +199,14 @@ def post(root, doc, state, revision):
         require("master" not in doc and "delivery" not in doc, "未批准混音，不能进入母带与交付")
         return
     require(not pending, "混音反馈未处理，不能批准")
-    approval(doc["approval"], key, "混音批准")
-    approved = revision([key, doc["approval"]])
+    approved = approved_key(doc["approval"], key, "混音批准")
     state.update(stage="MIX_APPROVED", approved_key=approved, next="对实际母带文件按约复测与听审")
     if "master" not in doc:
         require("delivery" not in doc, "缺少母带验收")
         return
     master = fields(doc["master"], ("source_key", "file", "report", "target", "checks"))
     require(master["source_key"] == approved, "母带来源不是获批混音")
-    report = read(local(root, master["report"]))
+    report = records.read(report_path(root, master["report"]))
     master_path = local(root, master["file"])
     audio = wav(master_path)
     check_public_asset(master_path, audio, state)
@@ -228,10 +228,10 @@ def post(root, doc, state, revision):
     notes.append(f"- 母带：{master['file']} ｜ {loudness} LUFS，{peak} dBTP（估计），左右相关 {report['stereo']['correlation']}")
     state.update(stage="MASTERED", master_key=key, next="按订单核验交付清单和归档说明")
     if "delivery" in doc:
-        delivery(root, doc["delivery"], state, audio, revision)
+        delivery(root, doc["delivery"], state, audio)
 
 
-def delivery(root, job, state, master, revision):
+def delivery(root, job, state, master):
     fields(job, ("master_key", "order", "files", "archive"), ("receipt",))
     require(job["master_key"] == state["master_key"], "交付引用了过期母带")
     order, paths = job["order"], job["files"]
@@ -259,5 +259,5 @@ def delivery(root, job, state, master, revision):
     key = revision([state["master_key"], manifest, job["archive"], digest(archive)])
     state.update(manifest=manifest, delivery_key=key, next="待接收方核对同一份清单并签收")
     if "receipt" in job:
-        approval(job["receipt"], key, "签收")
+        approved_key(job["receipt"], key, "签收")
         state.update(stage="DELIVERED", next="保留本版与归档；签收不等于平台发行")

@@ -2,33 +2,78 @@
 
 import argparse
 import json
-import runpy
-import sys
-from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
-from tools import f0_gestures, score, vocal_events, vocal_response
+from tools import f0_gestures, performance, score, vocal_events, vocal_response
 from tools.capture import Capture
 from tools.phrase_review import fields, read, seconds, unique
 from tools.pitch import finite, project_seconds, require
+from tools.production import RoundFiles, check_edit, evidence_files, local, production
+from tools.studio import studio
 
 
-@cache
-def performance_rules():
-    """Use the existing reviewer's trial order, evidence keys and protection names."""
-    script = Path(__file__).resolve().parents[1] / ".agents/skills/sv-vocal-tuning/scripts/review.py"
-    path = sys.path[:]
+def _source(path, kind, job, info, blocks):
+    """Resolve the named chain, but only trust a version from the complete review of its enclosing round."""
+    files = RoundFiles()
+    index, plan_path = path, path
+    doc = {}
+    take = job.get("take")
+    if kind == "studio":
+        workspace = files.read(path)
+        info["card"] = workspace.get("cards", {}).get(job["phrase"])
+        index = local(path.parent, workspace["production"])
+        require(index.parent == path.parent, "工作室与制作索引应在同一歌曲目录")
+    if kind != "performance":
+        doc = files.read(index)
+        require("main" in doc, "制作草案尚无主记录")
+        name = doc["main"]
+        if take is not None:
+            entries = [row for row in doc.get("takes", []) if row["id"] == take]
+            require(len(entries) == 1, "Take 不存在或不唯一")
+            name = entries[0]["performance"]
+            info["take"] = take
+        plan_path = local(index.parent, name)
+    plan = files.read(plan_path)
     try:
-        return runpy.run_path(str(script))
-    finally:
-        sys.path[:] = path  # review.py adds the repository root for its own CLI
+        if kind == "performance":
+            evidence = performance.review(plan)
+            evidence_files(path.parent, plan, set(), files)
+            current = evidence["current_version"]
+        else:
+            if kind == "studio":
+                state = studio(path, records=files)
+                info["studioStage"] = state["stage"]
+                vocal = state["vocal"]
+            else:
+                vocal = production(index, records=files)
+            info.update(vocalStage=vocal["stage"], vocalApproved="approved_key" in vocal)
+            # comp is a source selection, not a switch to a different project.
+            evidence = vocal["sources"][take] if take else vocal
+            current = evidence["version"] if take else vocal["current_version"]
+            try:
+                check_edit(vocal)
+            except ValueError as exc:
+                blocks.append(str(exc))
+        info.update(currentVersion=current, recordKey=files.fingerprint())
+        for key in ("unheard", "joins", "measured_trials", "measurement_coverage"):
+            if key in evidence:
+                info[key] = evidence[key]
+        if current != job["version"]:
+            blocks.append(f"当前选定版本为 {current or '未知'}，不是 {job['version']}")
+    except (OSError, KeyError, TypeError, ValueError, OverflowError, AttributeError, IndexError) as err:
+        # A readable direction remains useful, but it cannot clear an invalid lock or authorize a prediction.
+        blocks.append(("制作声明已锁；" if "lock" in doc else "") + f"制作记录未通过校验：{err}")
+    return plan_path, plan
 
 
 def context(root, job, blocks):
     """Consume existing records, not their control flow. No migrations or inferred authorization."""
     sources = [k for k in ("studio", "production", "performance") if k in job]
     require(len(sources) <= 1, "只指定一个制作入口")
+    if "take" in job:
+        require(sources and sources[0] != "performance", "指定 Take 需要 production 或 studio")
+        performance.text(job["take"])
     frozen = set()
     modes = []
     pid = job.get("phrase")
@@ -36,34 +81,16 @@ def context(root, job, blocks):
     window = job.get("window")
     if sources:
         require(pid, "使用制作记录需要 phrase")
-        path = root / job[sources[0]]
-        if "studio" in job:
-            studio = read(path)
-            info["card"] = studio.get("cards", {}).get(pid)
-            path = path.parent / studio["production"]
-        if "performance" not in job:
-            production = read(path)
-            if "lock" in production:
-                blocks.append("制作已锁：" + str(production["lock"].get("version")))
-            path = path.parent / production["main"]
-        plan = read(path)
+        kind = sources[0]
+        path, plan = _source((root / job[kind]).resolve(), kind, job, info, blocks)
         scope = [row["window"] for row in plan["scope"] if row["id"] == pid]
         sections = [s for s in plan["sections"] if pid in s["phrases"]]
         require(len(scope) == len(sections) == 1, "乐句或遍次不存在或不唯一")
         if window is not None and window != scope[0]:
             blocks.append("选区与制作记录不一致")
         window = scope[0]
-        rules = performance_rules()
-        frozen.update(rules["names"](plan["frozen"]))
+        frozen.update(performance.names(plan["frozen"]))
         modes = plan.get("modes", [])
-        try:
-            current = rules["review"](plan)["current_version"]
-        except (KeyError, TypeError, ValueError, OverflowError) as err:
-            blocks.append(f"制作记录未通过校验：{err}")
-        else:
-            info["currentVersion"] = current
-            if current != job["version"]:
-                blocks.append(f"当前选定版本为 {current or '未知'}，不是 {job['version']}")
         row = plan["phrases"].get(pid, {})
         info.update(section=sections[0], arc=plan["arc"], peak=plan["peak"], reserve=plan["reserve"],
                     decisions=row.get("decisions"), recordedIntent=row.get("intent"))
@@ -75,14 +102,18 @@ def context(root, job, blocks):
     require(info["style"] in (None, "试探", "坚定"), "style 只接受试探或坚定，其他句意写 intent")
     if job.get("locked"):
         blocks.append("工程已锁")
-    if "frozen" in job:
-        # Validate the local restrictions separately, never change historical trial keys.
-        rules = performance_rules()
-        mode_names = rules["names"](modes)
+    dimension = job.get("dimension", "F0")
+    if "frozen" in job or dimension != "F0":
+        mode_names = performance.names(modes)
         if job.get("voice"):
-            mode_names.update(rules["names"](job["voice"].get("conditions", {}).get("modes", [])))
-        rules["protections"]({"frozen": job["frozen"]}, mode_names)
-        frozen.update(job["frozen"])
+            mode_names.update(performance.names(job["voice"].get("conditions", {}).get("modes", [])))
+        # Apply job restrictions after replay, never change historical trial keys.
+        frozen.update(performance.names(job.get("frozen", [])))
+        effective, _ = performance.protections({"frozen": sorted(frozen)}, mode_names)
+        try:
+            performance.check_transfer(dimension, effective)
+        except ValueError as exc:
+            blocks.append(str(exc))
     info["frozen"] = sorted(frozen)
     return window, info
 
@@ -181,12 +212,11 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
     obs = item["dry"]
     result["current"] = {k: obs[k] for k in ("centerCents", "startCents", "endCents", "settleMs",
                                              "entry", "release", "valid", "total")} if obs else None
+    if blocked:
+        return finish("受限", "；".join(blocked))
     if target["dimension"] != "F0":
         result["transfer"] = dict(dimension=target["dimension"], window=target["window"],
                                   cue=info["intent"] or target["hold"])
-    if blocked:
-        return finish("受限", "；".join(blocked))
-    if "transfer" in result:
         return finish("保留", f'保留音高，转交{target["dimension"]}：{result["transfer"]["cue"]}')
     if not obs or obs["centerCents"] is None:
         return finish("待测", "需要同版干声及连续稳定元音，不能用 SV 帧补测")
@@ -235,7 +265,7 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
 def analyze(path):
     root, job = path.parent, read(path)
     fields(job, ("capture", "track", "version"),
-           ("window", "phrase", "performance", "production", "studio", "intent", "style", "words", "captureSha256",
+           ("window", "phrase", "performance", "production", "studio", "take", "intent", "style", "words", "captureSha256",
             "chart", "conflicts", "phones", "vowels", "audio", "answer", "goal", "dimension",
             "voice", "reference", "frozen", "locked", "exclusive"))
     require(all(isinstance(job[k], str) and job[k].strip() for k in ("track", "version")), "轨名和版本不能为空")
@@ -296,7 +326,7 @@ def analyze(path):
     digest = sha256(json.dumps(inputs, sort_keys=True, allow_nan=False).encode()).hexdigest()
     report = dict(selected, schema="sv2-vocal-design/v1", fingerprint=digest, version=job["version"],
                   track=job["track"], window=window, emotion=info, observed=obs, target=target,
-                  sources={k: job[k] for k in ("capture", "phones", "audio", "chart", "production", "performance",
+                  sources={k: job[k] for k in ("capture", "phones", "audio", "chart", "production", "performance", "take",
                                                "studio", "voice") if k in job},
                   blocks=blocks, warnings=warnings, heard=False,
                   sameRef=[q.note.onset for q in parts if p and q.group is p.group and q.event is not None],
@@ -351,7 +381,7 @@ def main():
     try:
         report = analyze(args.job)
         print(show(report) if args.text else json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2))
-    except (OSError, ValueError, KeyError, TypeError, IndexError) as err:
+    except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError) as err:
         parser.error(str(err))
 
 

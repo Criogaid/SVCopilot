@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from tools.phrase_review import fields, finite_seconds, read
-from tools.production import draft, label, local, production, require
+from tools.phrase_review import fields, finite_seconds
+from tools.production import RoundFiles, draft, history_view, label, local, require, review_round
 
 ROLES = {"lead", "double", "harmony", "octave", "whisper", "call", "adlib", "fx"}
 FOLDERS = ("01_Source", "02_PreProduction", "03_Recording", "04_VocalEditing",
@@ -61,12 +61,13 @@ def arrangement(main, doc):
     return matrix
 
 
-def load_plan(path: Path):
+def load_plan(path: Path, *, records=None):
     root = path.resolve().parent
-    doc = read(path)
+    records = records or RoundFiles()
+    doc = records.read(path)
     index = local(root, doc["production"])
     require(index.parent == root, "工作室与制作索引应在同一歌曲目录")
-    vocal = read(index)
+    vocal = records.read(index)
     if isinstance(vocal, dict) and vocal.keys() == {"title"}:
         fields(doc, ("production",))
         return doc, index, None, {}
@@ -74,7 +75,7 @@ def load_plan(path: Path):
         require(local(root, vocal["studio"]) == path.resolve(), "制作索引绑定的是另一份工作室记录")
     fields(doc, ("production", "session", "cards", "parts", "backing"), ("mix_plan", "rough", "post"))
     require("main" in vocal, "先完成演唱方向和主记录")
-    main = read(local(root, vocal["main"]))
+    main = records.read(local(root, vocal["main"]))
     keys = ("scope", "materials", "style", "clock", "harmony", "register", "reference")
     texts(fields(doc["session"], keys), *keys)
     ids = {row["id"] for row in main["scope"]}
@@ -106,11 +107,13 @@ def load_plan(path: Path):
     return doc, index, main, matrix
 
 
-def studio(path, review, revision):
-    doc, index, main, matrix = load_plan(path)
-    vocal = production(index, review, revision)
+def studio(path, *, records=None):
+    records = records or RoundFiles()
+    doc, index, main, matrix = load_plan(path, records=records)
+    vocal = review_round(index, records)
     if main is None:
-        return {"vocal": vocal, "stage": vocal["stage"], "next": vocal["next"]}
+        state = {"vocal": vocal, "stage": vocal["stage"], "next": vocal["next"]}
+        return history_view(state) if records.history else state
     require(vocal["stage"] not in ("EDITED", "VOCAL_LOCK") or "arrangement_key" in vocal,
             "人声验收未绑定工作室编配，请保留旧锁并另轮核验")
     state = {"vocal": vocal, "stage": vocal["stage"], "next": vocal["next"],
@@ -118,8 +121,8 @@ def studio(path, review, revision):
              "matrix": matrix, "parts": doc["parts"], "backing": doc["backing"], "mix_plan": doc.get("mix_plan")}
     if "rough" in doc or "post" in doc:
         from tools.studio_post import handoff
-        handoff(path.resolve().parent, doc, main, state, revision)
-    return state
+        handoff(path.resolve().parent, doc, main, state, records)
+    return history_view(state) if records.history else state
 
 
 def sheet(state):
@@ -165,7 +168,7 @@ def sheet(state):
     lines.extend(["", "## 试唱与选段", ""])
     for name, take in vocal.get("sources", {}).items():
         lines.append(f"- {name} / {take['version']}：{take.get('intent', '原版')}；"
-                     + ("有选段依据" if take["key"] else "待复核或仍为原版"))
+                     + ("仅历史回放" if vocal.get("history") else "有选段依据" if take["key"] else "待复核或仍为原版"))
     for pick in vocal.get("selected", []):
         lines.append(f"- {', '.join(pick['phrases'])} ← {pick['take']}：{pick['why']}")
     scope = [pid for section in state["sections"] for pid in section["phrases"]]
