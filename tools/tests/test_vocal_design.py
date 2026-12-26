@@ -1,0 +1,381 @@
+"""One original pickup, plus independently labelled counterexamples. No host, audio or shared bank."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from copy import deepcopy
+from pathlib import Path
+
+from tools import vocal_design
+
+
+def capture(rows, offset=0):
+    notes = [dict(onset=a, duration=b-a, lyrics=word, pitch=midi, detune=0, delta0=0, auto=True, type="sing",
+                  startSeconds=a/2000, endSeconds=b/2000) for a, b, midi, word in rows]
+    g = dict(track="Solo", id="A", name="verse", offset=offset, first=rows[0][0], last=rows[-1][1],
+             pitchOffset=3, vocalModeInherited=False, notes=notes, controls=0, points=[], muted=False)
+    return dict(quarter=1000, groups=[g], tempo=[dict(position=0, bpm=120)],
+                meter=[dict(position=0, positionBlick=0, numerator=4, denominator=4)])
+
+
+def table(g):
+    return {g["name"]: [dict(onset=n["onset"]-g["offset"], duration=n["duration"], scoreStart=n["startSeconds"],
+                             scoreEnd=n["endSeconds"], phonemes=[dict(symbol="a", start=n["startSeconds"],
+                                                                      end=n["endSeconds"])]) for n in g["notes"]]}
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.doc = capture([(3000, 3500, 60, "と"), (3500, 5500, 65, "あ")], 2400)
+        self.g = self.doc["groups"][0]
+        self.job = dict(capture="score.json", window=[1.5, 2.75], answer=2.85, track="Solo", version="v3",
+                        style="试探", chart="chart.txt", intent="请对方先回答")
+        self.chart("1 key C\n1 C\n2 F")
+        self.put("score.json", self.doc)
+
+    def chart(self, body):
+        (self.root / "chart.txt").write_text(body, encoding="utf-8")
+
+    def put(self, name, data):
+        target = self.root / name
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return target
+
+    def analyze(self, **changes):
+        return vocal_design.analyze(self.put("job.json", dict(self.job, **changes)))
+
+    def signal(self, drop=0):
+        self.put("phones.json", table(self.g))
+        self.job["phones"] = dict(version="v3", track="Solo", file="phones.json")
+        self.job["audio"] = dict(source="dry", version="v3", track="Solo", file="dry.json", origin=1.5)
+        self.doc["step"] = 20
+        self.g.update(frame=150, count=125, step=20, f0=[60]*25+[65]*100)
+        self.put("score.json", self.doc)
+        self.rows = [[i/100, (60 if i < 25 else 65) - drop*max(0, i-114)/10, .92] for i in range(125)]
+        self.put("dry.json", self.rows)
+
+    def response(self):
+        self.signal()
+        self.job.update(goal=dict(metric="endCents", range=[-60, -40]), locked=False, exclusive=True,
+                        reference={k: self.g[k] for k in ("track", "id", "offset", "first", "last")})
+        bank = dict(name="虚构", version="3", backendType="test")
+        conditions = dict(host="2.3.1.0", language="japanese", modes=[], preset=None, inherited=False,
+                          pitchAuto=True, voiceGeneration="v2", musicalType="sing", expressionPad="default",
+                          unison="off", tuning="none", retake="original", vowel="a",
+                          context="上行：长元音", background="无局部编辑")
+        ctrl = dict(field="pitchDelta", axis="pitch", scope="local", unit="cents")
+        self.pin = self.job["voice"] = dict(profile="B0001/profile-000003.json", revision=3, bankId="B0001",
+                                            bank=bank, conditions=conditions, control=ctrl, baseline=0, response="R1")
+        effects = dict(pitchDeltaCents=1, nextVowelDeltaMs=-2)
+        self.row = dict(id="R1", status="validated", conditions=dict(conditions, midiRange=[64, 66]),
+                        control=dict(ctrl, readback=[0, -100]),
+                        metric=dict(name="endCents", unit="cents", method="sv2-f0/v1", resolution=2),
+                        trial=dict(window=[0, 1], validFrames=100, totalFrames=100, A=-1, A2=1, B=-80,
+                                   noise=2, delta=-80, slope=.8, sideEffects=effects,
+                                   report=str(self.put("trial.json", {"A": -1, "A2": 1, "B": -80}))),
+                        limits=dict(maxAbsPitchDeltaCents=5, maxAbsNextVowelDeltaMs=4),
+                        holdout=dict(window=[3, 4], readback=[0, -50], predictedDelta=-40, actualDelta=-42,
+                                     noise=2, tolerance=5, sideEffects=effects,
+                                     report=str(self.put("hold.json", {"actualDelta": -42}))),
+                        limitsOfUse="同一虚构条件")
+        self.profile = dict(schema="sv2-voice-calibration/v2", example=False, bank=bank, revision=3,
+                            bankId="B0001", responses=[self.row], listening={"state": "locked"})
+        self.put(self.pin["profile"], self.profile)
+
+
+class Salience(Fixture):
+    def test_anticipation_meter_and_chord_change(self):
+        self.doc["meter"].append(dict(position=1, positionBlick=4000, numerator=3, denominator=4))
+        self.put("score.json", self.doc)
+        report = self.analyze()
+        self.assertEqual(report["main"], 3500)
+        self.assertEqual([e["role"] for e in report["events"]], ["准备", "主事件"])
+        n = report["events"][1]["music"][0]
+        self.assertEqual((n["weightAt"], n["chord"], n["function"], n["role"]), (4000, "F", "下属倾向", "1"))
+        self.assertEqual(n["ref"]["offset"], 2400)
+        self.assertEqual(n["midi"], 65)  # pitchOffset already included
+        self.assertEqual(report["target"]["anchor"], 2)
+        self.assertEqual(report["decision"]["status"], "待测")
+
+    def test_multiple_pitches_and_same_note_over_different_chords(self):
+        self.put("score.json", capture([(0, 500, 60, "あ"), (500, 1000, 62, "-"), (1000, 2000, 64, "+"),
+                                        (2000, 4000, 64, "え"), (4000, 4500, 64, "br")]))
+        self.chart("1 C\n1:3 Am\n1:4 Fmaj7")
+        report = self.analyze(window=[0, 2.25])
+        head, repeat, breath = report["events"]
+        self.assertEqual([n["index"] for n in head["music"]], [1, 2, 3])
+        self.assertEqual(head["music"][1]["kind"], "经过")
+        self.assertNotEqual(head["music"][2]["role"], repeat["music"][0]["role"])
+        self.assertIn("Fmaj7 7", repeat["music"][0]["later"])
+        self.assertEqual(breath["role"], "留白")
+
+    def test_resolution_beats_contour_and_particle_can_win(self):
+        self.chart("1 C")
+        self.put("score.json", capture([(3000, 4000, 60, "あ"), (4000, 4500, 65, "え"), (4500, 5000, 64, "お"),
+                                        (5000, 5500, 67, "き"), (5500, 6000, 69, "に"), (6000, 8000, 71, "は")]))
+        r = self.analyze(window=[1.5, 4], answer=4.4)
+        self.assertEqual(r["main"], 4000)
+        self.assertEqual(r["events"][2]["role"], "解决")
+        self.assertEqual(r["events"][4]["music"][0]["kind"], "经过")
+        self.assertEqual(r["events"][5]["baseline"]["weak"], 0)
+        w = [dict(onset=6000, weak=True, contrast="正是这一回")]
+        other = self.analyze(window=[1.5, 4], words=w, answer=4.4)
+        self.assertEqual(other["main"], 6000)
+        self.assertNotEqual(other["baseline"][0]["id"], other["main"])
+        self.assertIn("正是这一回", other["why"])
+        self.assertIn("标注为轻读", other["events"][-1]["against"])
+
+    def test_conflicting_grid_and_abstention(self):
+        r = self.analyze(conflicts=["低音估计与谱面不符"])
+        self.assertTrue(all(n["chord"] is None and n["level"] is None for e in r["events"] for n in e["music"]))
+        self.assertIn("冲突", r["warnings"][-1])
+        for rows in ([(0, 4000, 60, "br"), (4000, 4300, 62, "-"), (4300, 4550, 62, "っ")],
+                     [(0, 4000, 60, "は"), (4000, 8000, 60, "は")]):
+            self.put("score.json", capture(rows))
+            self.assertIsNone(self.analyze(window=[0, 4])["main"])
+
+    def test_two_references_not_a_single_word(self):
+        second = capture([(7000, 7500, 60, "と"), (7500, 9500, 65, "あ")], 6400)["groups"][0]
+        self.doc["groups"].append(second)
+        self.put("score.json", self.doc)
+        a, b = self.analyze(), self.analyze(window=[3.5, 4.75], answer=5, style="坚定")
+        for r, ref in ((a, 2400), (b, 6400)):
+            self.assertEqual(r["events"][-1]["music"][0]["ref"]["offset"], ref)
+            self.assertEqual(r["decision"]["status"], "受限")
+            self.assertIn(str(8800-ref), r["decision"]["reason"])
+        self.assertNotEqual(a["target"]["hold"], b["target"]["hold"])
+        self.assertEqual(self.analyze()["target"], a["target"])
+
+    def test_context_is_not_in_scope(self):
+        r = self.analyze(window=[1.65, 2.75])
+        self.assertEqual(r["events"][0]["role"], "保护")
+        self.assertEqual(r["decision"]["status"], "受限")
+        with self.assertRaises(ValueError):
+            self.analyze(words=[dict(onset=0, stress="不在句中")])
+
+
+class Acceptance(Fixture):
+    def test_same_observation_two_deliveries_and_existing_goal(self):
+        self.signal(.5)
+        a = self.analyze()
+        b = self.analyze(style="坚定")
+        self.assertEqual(a["observed"], b["observed"])
+        self.assertNotEqual(a["fingerprint"], b["fingerprint"])
+        for r in a, b:
+            self.assertEqual(r["main"], 3500)
+            self.assertEqual(r["target"]["deadline"], 2.75)
+            self.assertEqual(r["target"]["anchor"], 2)
+            self.assertFalse(r["heard"])
+        self.assertIn("松开", a["target"]["hold"])
+        self.assertIn("保持支撑", b["target"]["hold"])
+        d = self.analyze(goal=dict(metric="endCents", range=[-60, -40]))["decision"]
+        self.assertEqual(d["status"], "保留")
+        self.assertEqual(d["gap"], 0)
+        self.assertIsNone(d["prediction"])
+        self.assertIn("フォール", vocal_design.show(a))
+
+    def test_no_signal_substitution(self):
+        self.signal()
+        audio = self.job.pop("audio")
+        for patch in ({}, {"audio": dict(audio, source="mix")}, {"audio": dict(audio, version="v4")},
+                      {"audio": dict(audio, track="Other")}):
+            r = self.analyze(**patch)
+            self.assertEqual(r["decision"]["status"], "待测")
+            self.assertIsNone(r["observed"]["notes"][-1]["dry"])
+            self.assertEqual(r["observed"]["notes"][-1]["sv"]["centerCents"], 0)
+        self.job.pop("phones")
+        self.assertIsNone(self.analyze(audio=audio)["decision"]["current"]["centerCents"])
+
+    def test_speed_change_mid_reference_and_trimmed_vowel(self):
+        self.signal()
+        self.doc["tempo"].append(dict(position=4000, bpm=60))
+        n = self.g["notes"][-1]
+        n.update(endSeconds=3.5, detune=15)
+        self.g["f0"] = [60]*25+[65.15]*100
+        self.put("score.json", self.doc)
+        ph = table(self.g)
+        ph["verse"][-1]["phonemes"][0]["end"] = 3.45
+        self.put("phones.json", ph)
+        self.put("dry.json", [[i/100, 60 if i < 25 else 65.25, .95] for i in range(200)])
+        r = self.analyze(window=[1.5, 3.5], answer=3.6)
+        note = r["observed"]["notes"][-1]
+        self.assertAlmostEqual(note["midi"], 65.15)
+        self.assertAlmostEqual(note["comparison"]["dryMinusSvCents"], 10)
+        self.assertAlmostEqual(note["dry"]["centerCents"], 10)
+        self.assertAlmostEqual(note["sv"]["islands"][0]["seconds"][25], 2)
+        self.assertEqual(note["dry"]["islands"][0]["seconds"][25], 2)
+        self.assertEqual(r["target"]["deadline"], 3.45)
+        self.assertEqual(r["decision"]["status"], "保留")
+
+    def test_devoiced_or_closed_is_not_a_stressed_vowel(self):
+        self.signal()
+        r = self.analyze(words=[dict(onset=3500, unvoiced=True, stress="不应强唱")])
+        self.assertNotEqual(r["main"], 3500)
+        self.assertFalse(r["observed"]["notes"][-1]["sv"]["islands"])
+        ph = table(self.g)
+        ph["verse"][-1]["phonemes"] = [
+            dict(symbol="a", start=1.75, end=2.15), dict(symbol="cl", start=2.15, end=2.25),
+            dict(symbol="a", start=2.25, end=2.75)]
+        self.put("phones.json", ph)
+        x = self.analyze()["observed"]["notes"][-1]["dry"]
+        self.assertEqual(x["valid"], 90)
+        self.assertEqual(len(x["islands"]), 2)
+
+    def test_existing_bridge_not_counted_twice(self):
+        self.signal()
+        self.put("dry.json", [[i/100, 60+min(5, max(0, (i-20)/2)), .9] for i in range(125)])
+        r = self.analyze(goal=dict(metric="settleMs", range=[40, 60]))
+        self.assertEqual(r["decision"]["status"], "保留")
+        self.assertIsNone(r["decision"]["current"]["entry"])
+        self.assertEqual([x["owner"] for x in r["observed"]["transitions"]["dry"]], ["旧元音准备"])
+
+    def test_unreliable_center_offset_and_transfer(self):
+        self.signal()
+        self.put("dry.json", [[t, x+.4, q] for t, x, q in self.rows])
+        self.assertIn("调音", self.analyze()["decision"]["reason"])
+        self.put("dry.json", [[t, x, .2] for t, x, q in self.rows])
+        self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        self.signal()
+        d = self.analyze(dimension="咬字", intent="字头犹豫")["decision"]
+        self.assertEqual((d["status"], d["transfer"]["cue"]), ("保留", "字头犹豫"))
+        self.assertIsNone(d["prediction"])
+
+    def test_short_and_answer_guard(self):
+        self.put("score.json", capture([(3000, 3200, 60, "あ")]))
+        self.assertIn("省去", self.analyze(window=[1.5, 1.6], words=[dict(onset=3000, stress="短")])["target"]["hold"])
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze(answer=2.1)["decision"]["status"], "受限")
+
+    def test_production_read_only_and_cli(self):
+        self.signal()
+        self.put("performance.json", dict(scope=[dict(id="p2", window=self.job["window"])],
+                                         sections=[dict(id="A2", phrases=["p2"], intent="再次试问")],
+                                         arc="先轻", peak="p2", reserve="留力", frozen=["score"],
+                                         phrases={"p2": dict(intent="试探", decisions={"stress": "あ"})}, version="v3"))
+        self.put("production.json", dict(main="performance.json", lock=dict(version="v3")))
+        self.put("studio.json", dict(production="production.json", cards={"p2": {"subtext": "你会答吗"}}))
+        self.job.update(phrase="p2", studio="studio.json")
+        self.job.pop("window")
+        path = self.put("job.json", self.job)
+
+        def snapshot():
+            return {p: p.read_bytes() for p in self.root.iterdir()}
+
+        before = snapshot()
+        r = vocal_design.analyze(path)
+        self.assertIn("已锁", r["decision"]["reason"])
+        self.assertEqual(r["emotion"]["section"]["id"], "A2")
+        self.assertEqual(r["emotion"]["card"]["subtext"], "你会答吗")
+        cmd = [sys.executable, "-B", "-X", "utf8", "-m", "tools.vocal_design", str(path)]
+        for flag in ([], ["--text"]):
+            result = subprocess.check_output(cmd+flag, encoding="utf-8")
+            if flag:
+                for word in ("提前", "干声", "站稳", "受限", "撤回", "未听审"):
+                    self.assertIn(word, result)
+            else:
+                self.assertEqual(json.loads(result)["fingerprint"], r["fingerprint"])
+        self.assertEqual(before, snapshot())
+
+    def test_conditioned_single_factor_and_guards(self):
+        self.response()
+        old = (self.root / self.pin["profile"]).read_bytes()
+        result = self.analyze(frozen=["score"])
+        self.assertEqual(result["decision"]["status"], "建议", result["decision"])
+        pred = result["decision"]["prediction"]
+        self.assertAlmostEqual(pred["change"], -50)
+        self.assertEqual(pred["factor"], "pitchDelta")
+        self.assertNotIn("points", json.dumps(result))
+        self.assertEqual(old, (self.root / self.pin["profile"]).read_bytes())
+        for patch in (dict(locked=True), dict(exclusive=False), dict(reference=dict(self.job["reference"], id="other")),
+                      dict(frozen=["all"]), dict(frozen=["pitchDelta"]), dict(frozen=["pitch"])):
+            r = self.analyze(**patch)
+            self.assertEqual(r["decision"]["status"], "受限")
+            self.assertIsNone(r["decision"]["prediction"])
+        self.g["controls"] = 1
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "受限")
+
+    def test_bad_evidence_is_not_a_backdoor(self):
+        self.response()
+        digest = self.analyze()["fingerprint"]
+        for key, value in (("example", True), ("revision", 2), ("bank", dict(self.pin["bank"], name="别人"))):
+            self.put(self.pin["profile"], dict(self.profile, **{key: value}))
+            r = self.analyze()
+            self.assertNotEqual(digest, r["fingerprint"])
+            self.assertEqual(r["decision"]["status"], "待测")
+        for field, patch in (("conditions", {"vowel": "i"}), ("conditions", {"midiRange": [66, 70]}),
+                             ("conditions", {"pitchAuto": False}), ("conditions", {"language": "english"}),
+                             ("conditions", {"context": "下行：长元音"}), ("control", {"axis": "timbre"}),
+                             ("trial", {"noise": 92}), ("trial", {"slope": -.8}), ("metric", {"name": "brightness"}),
+                             ("holdout", {"actualDelta": 41}), ("limits", {"maxAbsNextVowelDeltaMs": 1}),
+                             ("trial", {"A2": -85}), ("holdout", {"window": [.25, .75]})):
+            profile = deepcopy(self.profile)
+            profile["responses"][0][field].update(patch)
+            self.put(self.pin["profile"], profile)
+            self.assertEqual(self.analyze()["decision"]["status"], "待测", patch)
+        self.put(self.pin["profile"], self.profile)
+        for change in (dict(voice=dict(self.pin, revision=4)), dict(goal=dict(metric="endCents", range=[-110, -90])),
+                       dict(goal=dict(metric="endCents", range=[-2, -1]))):
+            self.assertEqual(self.analyze(**change)["decision"]["status"], "待测")
+
+
+    def test_no_interpolated_attack_at_one_frame_jump(self):
+        # Regression: the old interpolator invented a 4 ms slide on a 5 ms grid.
+        self.signal()
+        for sign, expected in ((1, "上扬"), (-1, "フォール候选")):
+            self.put("dry.json", [[i/200, (60 if i < 50 else 65)+sign*.64*(max(0, i-217)/32)**2, .91]
+                                  for i in range(250)])
+            r = self.analyze(audio=dict(self.job["audio"], step=.005), frozen=["pitch"])
+            self.assertEqual(r["decision"]["current"]["release"], expected)
+            self.assertEqual(r["decision"]["status"], "受限")
+            self.assertIsNone(r["decision"]["prediction"])
+            self.assertFalse(r["observed"]["transitions"]["dry"])
+
+
+class Holdout(Fixture):
+    def test_two_downward_connections_not_release_or_repeated_scoop(self):
+        self.doc = capture([(3000, 3500, 70, "ta"), (3500, 5500, 67, "o")])
+        self.g = self.doc["groups"][0]
+        self.signal()
+        for start, owner in ((17, "旧元音准备"), (28, "新音下滑")):
+            self.put("dry.json", [[i/100, 70-3*min(1, max(0, (i-start)/13)), .82] for i in range(125)])
+            r = self.analyze(locked=True, words=[dict(onset=3500, stress="回应")])
+            self.assertEqual(r["main"], 3500)
+            self.assertEqual(r["decision"]["status"], "受限")
+            self.assertIsNone(r["decision"]["prediction"])
+            links = r["observed"]["transitions"]["dry"]
+            self.assertEqual([(x["owner"], x["direction"]) for x in links], [(owner, "下行")])
+            first, second = r["observed"]["notes"]
+            self.assertIsNone(first["dry"]["release"])
+            self.assertIsNone(second["dry"]["entry"])
+
+    def test_prelabelled_phrases(self):
+        # Frozen labels: strong arrival, explicit exception, no re-attack, tied motives.
+        examples = [
+            ([(1000, 2000, 62, "e"), (2000, 2600, 64, "i")], [], 2000),
+            ([(0, 2500, 60, "u"), (2500, 2800, 62, "ka")], [dict(onset=2500, contrast="纠正")], 2500),
+            ([(0, 800, 62, "-"), (800, 1400, 60, "br")], [], None),
+            ([(0, 1000, 60, "o"), (4000, 5000, 60, "o")], [], None),
+        ]
+        self.chart("1 C")
+        hits = false = misses = abstain = 0
+        for rows, words, expected in examples:
+            self.put("score.json", capture(rows))
+            r = self.analyze(window=[0, 3], words=words)
+            chosen = [e["id"] for e in r["events"] if e["role"] == "主事件"]
+            self.assertLessEqual(len(chosen), 1)
+            actual = r["main"]
+            hits += actual == expected and expected is not None
+            false += actual is not None and expected != actual
+            misses += expected is not None and expected != actual
+            abstain += expected is None and actual is None and r["decision"]["status"] == "保留"
+            self.assertIsNone(r["decision"]["prediction"])
+        self.assertEqual((hits, false, misses, abstain), (2, 0, 0, 2))
+
+
+if __name__ == "__main__":
+    unittest.main()
