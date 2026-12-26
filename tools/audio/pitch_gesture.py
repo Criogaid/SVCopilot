@@ -68,7 +68,8 @@ def refill(voice: Voice, start: float, end: float) -> None:
         if not 3 <= len(run) <= 30 or run[0] == inside[0] or run[-1] == inside[-1]:
             continue
         begin = max(voice.origin, voice.times[run[0]] - 0.05) - voice.origin
-        rows = crepe_pitch(voice.path, begin, voice.times[run[-1]] + 0.06 - voice.origin, leaps=True)
+        rows = crepe_pitch(voice.path, begin, voice.times[run[-1]] + 0.06 - voice.origin,
+                           leaps=True, window=voice.window)
         known = np.array([r for r in rows if r[1] is not None], dtype=float)
         for i in run:
             near = np.abs(known[:, 0] + voice.origin - voice.times[i]) <= HOP / 2 if len(known) else []

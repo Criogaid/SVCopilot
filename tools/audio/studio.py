@@ -3,10 +3,9 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 
 from tools.audio import masking, mix_features
-from tools.audio.common import RATE, Clip, db, load, power, write
+from tools.audio.common import RATE, Clip, db, load, power, read_window, write
 from tools.json_records import require
 from tools.production_files import RoundFiles
 from tools.project_clock import seconds
@@ -24,10 +23,11 @@ def active(data):
     return np.count_nonzero(np.max(np.abs(data), axis=1) > 1e-5) >= min(len(data), RATE // 200)
 
 
-def layers(root, info, entry, ear, gain):
+def layers(root, info, entry, ear, gain, *, mix=None):
     start, stop = map(seconds, entry["window"])
     require(0 <= start < stop and round(stop * RATE) <= info["files"]["mix"]["frames"], "合听窗口超出导出范围")
-    audio = {name: load(root / row["path"], 0, start, stop).samples for name, row in info["files"].items()}
+    audio = {name: mix.cut(start, stop) if name == "mix" and mix is not None
+             else load(root / row["path"], 0, start, stop).samples for name, row in info["files"].items()}
     pid = entry.get("id", entry.get("phrase"))
     roles = {p["track"]: p["role"] for p in info["parts"]}
     lead = next(p["track"] for p in info["parts"] if p["role"] == "lead" and pid in p["phrases"])
@@ -77,7 +77,7 @@ def rough(path, delivery, mask=False):
             warnings.append(f"{name} 浮点超零 {row['overFullScale']} 帧，峰值 {row['peakDb']} dBFS @ {row['peakAt']} s")
     if info["mixMinusStems"]["peakDb"] > -80:
         warnings.append("总混减分轨有残差；检查增益、旁路和总线，分层求和只作诊断")
-    ear = gain = reference = None
+    ear = gain = reference = mix = None
     if mask:
         # One playback setting for the complete export; never re-level each phrase.
         mix = load(root / info["files"]["mix"]["path"])
@@ -90,7 +90,7 @@ def rough(path, delivery, mask=False):
             ear = masking.Ear()
     results = []
     for entry in main["scope"] + main.get("cues", []):
-        item, issues = layers(root, info, entry, ear, gain)
+        item, issues = layers(root, info, entry, ear, gain, mix=mix)
         results.append(item)
         warnings.extend(issues)
     warnings.extend(missing_parts(info, results))
@@ -103,10 +103,12 @@ def meter(path, *, approved_key=None):
                 "需要当前获批混音的 approved_key")
     asset = wav(path)
     require(asset["channels"] == 2, "母带测量需要双声道 WAV")
-    clip = load(path)
+    window = read_window(path)
     rate = asset["sampleRate"]
-    # The K-weighting filters use 48 kHz. Don't pre-resample the file for true peak.
-    native = clip if rate == RATE else Clip(sf.read(path, always_2d=True)[0], 0.0)
+    require(window.rate == rate and window.samples.shape == (asset["frames"], 2), "母带文件在测量中改变")
+    # K-weighting uses the 48 kHz clip. True peak and stereo use the same read at native rate.
+    clip = window.clip()
+    native = Clip(window.samples, 0.0)
     return {"asset": asset, "approved_key": approved_key, "meterRate": RATE, "peakRate": rate,
             "loudness": mix_features.loudness(clip.samples),
             "peak": mix_features.peaks(native, rate=rate), "stereo": mix_features.stereo(native.samples)}

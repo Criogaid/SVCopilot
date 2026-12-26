@@ -1,9 +1,6 @@
 """tools/audio 各脚本共用的读取、分窗和频段计算。只读本地文件。"""
 
-import json
 import math
-import re
-import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +9,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
+from tools.audio.report import write as write
 from tools.capture import Capture
 from tools.json_records import read
 from tools.phrase_captions import Syllable, captions
@@ -40,26 +38,78 @@ class Clip:
         return self.samples[max(0, first):max(0, last)]
 
 
-def load(path: Path, origin: float = 0.0, start: float | None = None, end: float | None = None) -> Clip:
-    """读取工程秒 start 到 end 的部分，统一成 48 kHz 双声道。超出文件的部分不补零。"""
+def _identity(path: Path) -> tuple:
+    info = path.stat()
+    return path.resolve(), info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+@dataclass(frozen=True)
+class Window:
+    """一次分析持有的原采样率 float64 PCM。无进程级文件缓存，另一次分析重新读取。"""
+
+    identity: tuple
+    origin: float
+    rate: int
+    frames: int
+    first: int
+    count: int
+    _data: np.ndarray
+
+    @property
+    def samples(self) -> np.ndarray:
+        """原声道和工程区间，不含为音高重采样多读的尾帧。"""
+        return self._data[:self.count]
+
+    def clip(self) -> Clip:
+        samples = self.samples
+        if samples.shape[1] == 1:
+            samples = np.repeat(samples, 2, axis=1)
+        if self.rate != RATE:
+            factor = math.gcd(self.rate, RATE)
+            samples = resample_poly(samples, RATE // factor, self.rate // factor, axis=0)
+        samples.flags.writeable = False
+        return Clip(samples, self.origin + self.first / self.rate)
+
+    def file_slice(self, path: Path, start: float, end: float | None) -> np.ndarray | None:
+        """CREPE 使用文件秒，仍按原来的 round 分别取两端，不截取已重采样的 Clip。"""
+        if self.identity != _identity(Path(path)):
+            raise ValueError(f"{path} 与分析窗口的音源不符或已改变，请重新读取")
+        first = round(start * self.rate)
+        last = self.frames if end is None else min(self.frames, round(end * self.rate))
+        if not self.first <= first < last <= self.first + len(self._data):
+            return None
+        return self._data[first - self.first:last - self.first]
+
+
+def read_window(path: Path, origin: float = 0.0, start: float | None = None, end: float | None = None,
+                *, pitch: bool = False) -> Window:
+    """同一音源只解码一次。工程秒到原采样位置使用共享时钟，不补零。"""
+    path = Path(path)
+    identity = _identity(path)
     with sf.SoundFile(path) as stream:
         rate, frames = stream.samplerate, stream.frames
         first = 0 if start is None else max(0, sample_index(start, origin, rate))
         last = frames if end is None else min(frames, sample_index(end, origin, rate))
         if last <= first:
             raise ValueError(f"{path} 不含指定的工程区间，请核对 --origin 和 --range")
+        if stream.channels not in (1, 2):
+            raise ValueError(f"{path} 需要单声道或双声道音频")
+        # resample_poly 向上取整到 48 kHz 的整帧。再以 Clip.end 定位原文件时，
+        # CREPE 可能还要读不足一个 48 kHz 采样周期的尾音；绝不把它送进 Clip 滤波。
+        extra = math.ceil(rate / RATE) if pitch and rate != RATE else 0
         stream.seek(first)
-        samples = stream.read(last - first, always_2d=True)
-    if not np.isfinite(samples).all():
+        samples = stream.read(min(frames, last + extra) - first, always_2d=True)
+    if identity != _identity(path):
+        raise ValueError(f"{path} 在读取中改变，请重新读取")
+    if not np.isfinite(samples[:last - first]).all():
         raise ValueError(f"{path} 含有非有限的采样值")
-    if samples.shape[1] > 2:
-        raise ValueError(f"{path} 需要单声道或双声道音频")
-    if samples.shape[1] == 1:
-        samples = np.repeat(samples, 2, axis=1)
-    if rate != RATE:
-        common = math.gcd(rate, RATE)
-        samples = resample_poly(samples, RATE // common, rate // common, axis=0)
-    return Clip(samples, origin + first / rate)
+    samples.flags.writeable = False
+    return Window(identity, origin, rate, frames, first, last - first, samples)
+
+
+def load(path: Path, origin: float = 0.0, start: float | None = None, end: float | None = None) -> Clip:
+    """读取工程秒 start 到 end 的部分，统一成 48 kHz 双声道。超出文件的部分不补零。"""
+    return read_window(path, origin, start, end).clip()
 
 
 def db(power: float) -> float:
@@ -139,14 +189,3 @@ def delta(before: object, after: object) -> object:
     if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (before, after)):
         return round(after - before, 3)
     return None
-
-
-def write(result: object, output: Path | None) -> None:
-    text = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=1)
-    # 纯数字的列表写成一行，便于直接阅读。
-    text = re.sub(r"\[\n\s*([-+.\deE,\s]+?)\n\s*\]", lambda m: "[" + " ".join(m[1].split()) + "]", text)
-    if output is None:
-        sys.stdout.write(text + "\n")
-        return
-    with output.open("x", encoding="utf-8") as stream:
-        stream.write(text)

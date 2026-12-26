@@ -3,29 +3,41 @@
 用根目录的 .venv 运行：.venv/Scripts/python.exe -X utf8 -m tools.audio.crepe_pitch 音频.wav 结果.json --start 20 --end 25
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import soundfile as sf
-import torch
-import torchaudio
-import torchcrepe
 
-from tools.audio import crepe_cache
+if TYPE_CHECKING:
+    from tools.audio.common import Window
 
 RATE, HOP = 16000, 160
 
 
 def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
-                threshold: float = 0.35, leaps: bool = False) -> list[list[float | None]]:
+                threshold: float = 0.35, leaps: bool = False, *,
+                window: Window | None = None) -> list[list[float | None]]:
     """leaps 逐帧取最可能的音高，不限制相邻帧的变化，能跟上翻音那样的突跳，但更容易出现零星错帧。"""
-    with sf.SoundFile(path) as stream:
-        rate = stream.samplerate
-        first = round(start * rate)
-        stream.seek(first)
-        audio = stream.read(-1 if end is None else round(end * rate) - first, always_2d=True)
+    import torch
+    import torchaudio
+    import torchcrepe
+
+    from tools.audio import crepe_cache
+
+    audio = window.file_slice(path, start, end) if window is not None else None
+    if audio is None:
+        with sf.SoundFile(path) as stream:
+            rate = stream.samplerate
+            first = round(start * rate)
+            stream.seek(first)
+            audio = stream.read(-1 if end is None else round(end * rate) - first, always_2d=True)
+    else:
+        rate = window.rate
     signal = torch.tensor(audio.mean(axis=1))[None]
     signal = torchaudio.functional.resample(signal, rate, RATE)
     decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi

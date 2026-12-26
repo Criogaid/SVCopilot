@@ -9,8 +9,8 @@
 import argparse
 from pathlib import Path
 
-from tools.audio.common import write
-from tools.audio.voice_response import key, predict
+from tools.audio.report import write
+from tools.audio.response_math import key, predict
 from tools.json_records import read
 
 AXES = ("pitch", "timbre", "pronunciation")

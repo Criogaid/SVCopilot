@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt
 
-from tools.audio.common import (BANDS, RATE, Clip, band_shares, core, db, delta, load, phrases, power, syllables,
-                                write)
+from tools.audio.common import (BANDS, RATE, Clip, band_shares, core, db, delta, phrases, power, read_window,
+                                syllables, write)
 from tools.audio.crepe_pitch import crepe_pitch
 from tools.audio.mix_features import mixed
 
@@ -32,9 +32,10 @@ class Voice:
 
     def __init__(self, path: Path, origin: float, start: float, end: float):
         self.path, self.origin = path, origin
-        self.clip = load(path, origin, max(origin, start - CONTEXT), end + CONTEXT)
+        self.window = read_window(path, origin, max(origin, start - CONTEXT), end + CONTEXT, pitch=True)
+        self.clip = self.window.clip()
         np.random.seed(0)
-        rows = crepe_pitch(path, self.clip.start - origin, self.clip.end - origin)
+        rows = crepe_pitch(path, self.clip.start - origin, self.clip.end - origin, window=self.window)
         self.times = np.array([r[0] for r in rows]) + origin
         self.midi = np.array([np.nan if r[1] is None else r[1] for r in rows])
 

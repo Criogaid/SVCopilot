@@ -7,21 +7,24 @@
 字段说明见 docs/audio-analysis.md。
 """
 
+from __future__ import annotations
+
 import argparse
 from difflib import SequenceMatcher
+from functools import cache
 from itertools import groupby
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import numpy as np
-from scipy.signal import butter, sosfiltfilt
-
-from tools.audio.common import RATE, VOWELS, Clip, core, load, phrases, syllables, write
-from tools.audio.diction import clarity, recognizer
-from tools.audio.reference_prep import plain
+from tools.audio.report import write
 from tools.phrase_captions import Syllable
 
+if TYPE_CHECKING:
+    import numpy as np
+
+    from tools.audio.common import Clip
+
 STEP = 0.005
-BAND = butter(4, (100, 4000), "bandpass", fs=RATE, output="sos")
 NEAR = 3.0  # 与前后几秒内的元音比电平
 DEPTH = 20.0  # 比附近的元音低这么多 dB，就当作没有声音
 LOST = 0.04  # 元音里没有声音的部分至少这么长才列出
@@ -34,6 +37,8 @@ class Take:
     """一版干声和它的音符。"""
 
     def __init__(self, audio: Path, groups: Path, phones: Path, track: str, origin: float, span: list[float] | None):
+        from tools.audio.common import load, syllables
+
         self.words = [s for s in syllables(groups, phones, track)
                       if s.phones[0][0] != "br" and (not span or (s.start >= span[0] and s.end <= span[1]))]
         if not self.words:
@@ -46,6 +51,10 @@ class Take:
 
     def _listen(self) -> tuple[dict[Syllable, list[dict]], list[list[Syllable]], int]:
         """逐句测清晰度。识别模型只认日语，含其他音素的字跳过，两侧的字分开测。"""
+        from tools.audio.common import phrases
+        from tools.audio.diction import clarity, recognizer
+        from tools.audio.reference_prep import plain
+
         names, heard, lines = recognizer()[1], {}, []
         for line in phrases(self.words):
             for known, run in groupby(line, lambda s: all(p in names for p in plain([p[0] for p in s.phones]))):
@@ -55,21 +64,48 @@ class Take:
         return heard, lines, len(self.words) - len(heard)
 
     def summary(self) -> dict[str, object]:
+        import numpy as np
+
         values = np.array([p["clarity"] for row in self.clarity.values() for p in row])
         return {"phones": len(values), "mean": round(float(values.mean()), 3) if len(values) else None,
                 "below0.2": int((values < 0.2).sum()), "skippedWords": self.skipped}
 
 
+@cache
+def _band() -> np.ndarray:
+    from scipy.signal import butter
+
+    from tools.audio.common import RATE
+
+    return butter(4, (100, 4000), "bandpass", fs=RATE, output="sos")
+
+
+def __getattr__(name: str):
+    # 兼容直接读取 words.BAND 的调用方，不为 --help 构造滤波器。
+    if name == "BAND":
+        return _band()
+    raise AttributeError(name)
+
+
 def envelope(clip: Clip) -> np.ndarray:
     """每 5 ms 的 100–4000 Hz 电平。"""
+    import numpy as np
+    from scipy.signal import sosfiltfilt
+
+    from tools.audio.common import RATE
+
     size = round(STEP * RATE)
-    signal = sosfiltfilt(BAND, clip.samples.mean(axis=1))
+    signal = sosfiltfilt(_band(), clip.samples.mean(axis=1))
     frames = signal[:len(signal) // size * size].reshape(-1, size)
     return 10 * np.log10(np.convolve((frames ** 2).mean(axis=1), np.ones(3) / 3, "same") + 1e-12)
 
 
 def silent(take: Take) -> list[dict[str, object]]:
     """元音明显低于附近元音的字。句尾自然收弱的不列。"""
+    import numpy as np
+
+    from tools.audio.common import VOWELS, core, phrases
+
     level = envelope(take.clip)
     final = {line[-1] for line in phrases(take.words)}
     vowels = []
@@ -99,6 +135,8 @@ def silent(take: Take) -> list[dict[str, object]]:
 
 
 def brief(take: Take) -> list[dict[str, object]]:
+    from tools.audio.common import VOWELS, core
+
     rows = []
     for word in take.words:
         symbol, start, end = word.phones[core(word)]
@@ -134,6 +172,8 @@ def versus(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]) -> di
 
 
 def survey(new: Take, old: Take | None) -> dict[str, object]:
+    import numpy as np
+
     ranked = sorted(((float(np.mean([p["clarity"] for s in line for p in new.clarity[s]])), line)
                      for line in new.lines if sum(len(new.clarity[s]) for s in line) >= 6), key=lambda row: row[0])[:5]
     report: dict[str, object] = {
