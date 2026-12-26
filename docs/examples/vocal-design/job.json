@@ -1,0 +1,12 @@
+{
+  "capture": "score.json",
+  "track": "Solo",
+  "version": "demo-1",
+  "window": [1.5, 2.75],
+  "chart": "chart.txt",
+  "answer": 2.85,
+  "words": [{"onset": 3500, "stress": "需要对方回应的字"}],
+  "intent": "等对方回答，给他留时间",
+  "style": "试探",
+  "frozen": ["score"]
+}

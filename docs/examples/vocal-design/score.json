@@ -1,0 +1,13 @@
+{
+  "quarter": 1000,
+  "tempo": [{"position": 0, "bpm": 120}],
+  "meter": [{"position": 0, "positionBlick": 0, "numerator": 4, "denominator": 4}],
+  "groups": [{
+    "track": "Solo", "name": "demo", "id": "synthetic", "offset": 2400,
+    "first": 3000, "last": 5500, "pitchOffset": 0, "controls": 0, "points": [],
+    "notes": [
+      {"onset": 3000, "duration": 500, "pitch": 60, "detune": 0, "lyrics": "と", "type": "sing", "auto": true, "startSeconds": 1.5, "endSeconds": 1.75},
+      {"onset": 3500, "duration": 2000, "pitch": 65, "detune": 0, "lyrics": "あ", "type": "sing", "auto": true, "startSeconds": 1.75, "endSeconds": 2.75}
+    ]
+  }]
+}
