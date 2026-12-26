@@ -1,5 +1,7 @@
-"""Offline delivery checks with small float WAVs and a fake SynthV session."""
+"""Offline delivery checks with small float WAVs and separate working and export sessions."""
 
+import io
+from contextlib import redirect_stderr
 from functools import cached_property, partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -118,9 +120,30 @@ class DeliveryTests(AudioCase):
     def folder(self) -> Path:
         return self.work / "renders"
 
+    @property
+    def export_pid(self) -> Path:
+        return self.work / "host.export.pid"
+
+    @cached_property
+    def host(self) -> Mock:
+        return self.enterContext(patch.object(deliver, "host", spec=True))
+
+    @cached_property
+    def create(self) -> Mock:
+        return self.enterContext(patch.object(deliver, "Session", autospec=True))
+
+    @property
+    def exporter(self) -> Mock:
+        return self.create.return_value
+
+    def setUp(self):
+        self.host.start.side_effect = Path.touch
+        self.host.stop.side_effect = Path.unlink
+        self.exporter.render.side_effect = self.render
+
     @cached_property
     def session(self) -> Mock:
-        client = Mock(spec=Session)
+        client = Mock(spec=Session, pid_file=self.work / "host.pid", log=self.work / "delivery.jsonl")
         client.save_as.side_effect = partial(write_project, data=song())
         client.open_project.return_value = {"path": str(self.target), "tracks": 4}
         client.overview.return_value = {"tracks": [
@@ -128,7 +151,6 @@ class DeliveryTests(AudioCase):
             {"name": "伴奏", "instrumental": True, "audioPath": str(self.work / "backing.wav"), "audioExists": True},
             {"name": "静音", "instrumental": False}, {"name": "空轨", "instrumental": False},
         ]}
-        client.render.side_effect = self.render
         return client
 
     def render(self, folder: Path, _name: str, **_options: object):
@@ -147,12 +169,29 @@ class DeliveryTests(AudioCase):
         return deliver.deliver(self.session, self.target, self.folder, "take 2", save=save, old=old,
                                old_audio=(self.work, "take 1") if old else None)
 
-    def test_save_as_precedes_open_overview_and_render_of_only_audible_tracks_and_mix(self):
+    def assert_no_export_host(self):
+        self.host.start.assert_not_called()
+        self.host.stop.assert_not_called()
+        self.create.assert_not_called()
+
+    def assert_delivery_error(self, error: RuntimeError):
+        with self.assertRaises(RuntimeError) as caught:
+            _ = self.run_delivery(save=True)
+        self.assertIs(caught.exception, error)
+
+    def test_working_session_saves_and_reopens_before_export_host_renders_audible_tracks_and_mix(self):
+        events = Mock()
+        events.attach_mock(self.session, "working")
+        events.attach_mock(self.host, "host")
+        events.attach_mock(self.create, "Session")
         report = self.run_delivery(save=True)
-        self.assertEqual(self.session.method_calls, [
-            call.save_as(self.target), call.open_project(self.target), call.overview(),
-            call.render(self.folder, "take 2", tracks=["Lead Vocal", "伴奏"], mixdown=True,
-                        bit_depth=32, channels=2, sample_rate=48000),
+        self.assertEqual(events.mock_calls, [
+            call.working.save_as(self.target), call.working.open_project(self.target), call.working.overview(),
+            call.host.start(self.export_pid), call.Session(self.export_pid, self.session.log),
+            call.Session().open_project(self.target),
+            call.Session().render(self.folder, "take 2", tracks=["Lead Vocal", "伴奏"], mixdown=True,
+                                  bit_depth=32, channels=2, sample_rate=RATE),
+            call.host.stop(self.export_pid),
         ])
         self.assertEqual(report["project"], str(self.target))
         self.assertEqual(report["opened"], {"tracks": 4})
@@ -160,6 +199,54 @@ class DeliveryTests(AudioCase):
         self.assertEqual(report["silencedTracks"], ["静音", "空轨"])
         self.assertEqual(report["mixMinusStems"], {"peakDb": -120, "at": 0})
         self.assertNotIn("versusOld", report)
+
+    def test_open_failure_stops_export_host_before_render(self):
+        error = RuntimeError("open failed")
+        self.exporter.open_project.side_effect = error
+        self.assert_delivery_error(error)
+        self.exporter.render.assert_not_called()
+        self.host.stop.assert_called_once_with(self.export_pid)
+
+    def test_render_failure_is_preserved_even_if_stopping_the_export_host_fails(self):
+        error = RuntimeError("render failed")
+        self.exporter.render.side_effect = error
+        self.host.stop.side_effect = RuntimeError("still running")
+        with redirect_stderr(io.StringIO()) as errors:
+            self.assert_delivery_error(error)
+        self.host.stop.assert_called_once_with(self.export_pid)
+        self.assertIn("still running", errors.getvalue())
+
+    def test_start_failure_after_recording_pid_stops_export_host(self):
+        error = RuntimeError("catalog timeout")
+
+        def start(pid_file: Path):
+            _ = pid_file.write_text("42", encoding="ascii")
+            raise error
+
+        self.host.start.side_effect = start
+        self.assert_delivery_error(error)
+        self.create.assert_not_called()
+        self.host.stop.assert_called_once_with(self.export_pid)
+
+    def test_start_failure_without_pid_skips_stop(self):
+        error = RuntimeError("launch failed")
+        self.host.start.side_effect = error
+        self.assert_delivery_error(error)
+        self.host.stop.assert_not_called()
+
+    def test_existing_export_pid_is_preserved_without_starting_or_stopping_a_host(self):
+        _ = self.export_pid.write_text("41", encoding="ascii")
+        with self.assertRaises(FileExistsError):
+            _ = self.run_delivery(save=True)
+        self.assert_no_export_host()
+        self.assertEqual(self.export_pid.read_text(encoding="ascii"), "41")
+
+    def test_stop_failure_warns_on_stderr_and_returns_the_report(self):
+        self.host.stop.side_effect = RuntimeError("still running")
+        with redirect_stderr(io.StringIO()) as errors:
+            report = self.run_delivery(save=True)
+        self.assertIn("still running", errors.getvalue())
+        self.assertEqual(report["mixMinusStems"], {"peakDb": -120, "at": 0})
 
     def test_existing_export_blocks_save_and_render_for_spaces_and_underscores(self):
         self.folder.mkdir()
@@ -170,6 +257,7 @@ class DeliveryTests(AudioCase):
                 with self.assertRaises(FileExistsError):
                     _ = self.run_delivery(save=True)
                 self.assertEqual(self.session.method_calls, [])
+                self.assert_no_export_host()
                 self.assertFalse(self.target.exists())
                 self.assertEqual(path.read_bytes(), b"preserve")
                 path.unlink()
@@ -180,6 +268,7 @@ class DeliveryTests(AudioCase):
         with self.assertRaisesRegex(ValueError, "take 1"):
             _ = self.run_delivery(save=True, old=old)
         self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
 
     def test_missing_backing_is_reported_by_track_name_before_render(self):
         _ = write_project(self.target, song())
@@ -187,6 +276,7 @@ class DeliveryTests(AudioCase):
         with self.assertRaisesRegex(FileNotFoundError, "伴奏"):
             _ = self.run_delivery()
         self.assertEqual(self.session.method_calls, [call.open_project(self.target), call.overview()])
+        self.assert_no_export_host()
 
     def test_no_audible_tracks_prevents_render(self):
         _ = write_project(self.target, project(track("静音", note("n"), mute=True), track("空轨")))
@@ -194,6 +284,7 @@ class DeliveryTests(AudioCase):
         with self.assertRaisesRegex(ValueError, "出声"):
             _ = self.run_delivery()
         self.session.render.assert_not_called()
+        self.assert_no_export_host()
 
     def test_old_stems_and_mix_are_matched_and_changes_link_back_to_the_project(self):
         old = write_project(self.work / "旧版.svp", song())
@@ -229,9 +320,8 @@ class DeliveryTests(AudioCase):
         output = self.work / "报告.json"
         _ = output.write_bytes(b"preserve")
         args = (self.work / "host.pid", self.target, self.folder, "take 2")
-        with patch.object(deliver, "Session") as create:
-            self.reject(deliver, *args, "--old", self.work / "旧版.svp", hint="--old-audio")
-            self.reject(deliver, *args, "--old-audio", self.work, "take 1", hint="--old")
-            self.reject(deliver, *args, "-o", output, hint=output.name)
-            create.assert_not_called()
+        self.reject(deliver, *args, "--old", self.work / "旧版.svp", hint="--old-audio")
+        self.reject(deliver, *args, "--old-audio", self.work, "take 1", hint="--old")
+        self.reject(deliver, *args, "-o", output, hint=output.name)
+        self.assert_no_export_host()
         self.assertEqual(output.read_bytes(), b"preserve")
