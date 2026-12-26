@@ -8,7 +8,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TypedDict, TypeGuard
 
-from tools.phrase_review import read
+from tools.json_records import read
 
 # The shared duplicate-key reader accepts arbitrary JSON. Only this boundary knows the capture schema.
 read_json: Callable[[Path], object] = read

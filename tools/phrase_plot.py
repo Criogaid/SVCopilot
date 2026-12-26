@@ -11,7 +11,8 @@ from html import escape
 from pathlib import Path
 
 from tools.bitmap import png
-from tools.phrase_audio import SCALE, SR, Syllable
+from tools.phrase_audio import SCALE, SR
+from tools.phrase_captions import Syllable
 
 N = 1024
 FREQ_LIMIT = 8000

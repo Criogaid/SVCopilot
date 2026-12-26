@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from tools import host_session as host
 from tools.phrase_capture import capture as capture_phones
-from tools.phrase_review import read
+from tools.json_records import read
 
 LUA = Path(__file__).resolve().parent / "lua"
 

@@ -10,7 +10,7 @@ import numpy as np
 import soundfile as sf
 
 from tools.audio.common import RATE, Clip, band_power, db, load, power, syllables, write
-from tools.phrase_audio import Syllable
+from tools.phrase_captions import Syllable
 
 HOP = RATE // 100
 

@@ -13,7 +13,7 @@ from pathlib import Path
 from statistics import median
 
 from tools.capture import Capture, NoteSpan
-from tools.phrase_review import read
+from tools.json_records import read
 from tools.project_clock import ProjectClock
 
 LETTERS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}

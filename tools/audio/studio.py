@@ -7,9 +7,10 @@ import soundfile as sf
 
 from tools.audio import masking, mix_features
 from tools.audio.common import RATE, Clip, db, load, power, write
-from tools.phrase_review import seconds
-from tools.production import RoundFiles, require
-from tools.studio import load_plan
+from tools.json_records import require
+from tools.production_files import RoundFiles
+from tools.project_clock import seconds
+from tools.studio_plan import load_plan
 from tools.studio_post import batch, missing_parts, wav
 
 

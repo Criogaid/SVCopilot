@@ -12,7 +12,7 @@ import numpy as np
 from scipy.signal import resample_poly
 
 from tools.audio.common import FLOOR, RATE, db, load, write
-from tools.phrase_review import read
+from tools.json_records import read
 from tools.project_clock import ProjectClock
 from tools.score import NAMES, Meter, chart, current, offbeats
 

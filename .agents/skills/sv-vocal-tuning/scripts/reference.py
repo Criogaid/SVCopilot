@@ -8,8 +8,7 @@ from pathlib import Path
 from statistics import fmean, median
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from tools.phrase_audio import SCALE, SR, clip, rms
-from tools.phrase_review import frame
+from tools.phrase_audio import SCALE, SR, clip, frame, rms
 
 HOP = .005
 RATE = SR // 8

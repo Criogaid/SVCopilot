@@ -25,7 +25,7 @@ from tools import host
 from tools.audio.changes import compare
 from tools.audio.common import RATE, db, load, write
 from tools.project_diff import Project, diff
-from tools.production import digest
+from tools.production_files import digest
 from tools.session import Session
 
 # 改一个字时，宿主常把前后一两秒一起重新合成。

@@ -12,6 +12,19 @@ def finite(value):
     return type(value) in (int, float) and math.isfinite(value)
 
 
+def finite_seconds(value: object) -> float:
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+        raise ValueError(f"时间或容差必须为有限数值，实际为 {value!r}")
+    return value
+
+
+def seconds(value: object) -> float:
+    value = finite_seconds(value)
+    if value < 0:
+        raise ValueError(f"时间或容差必须为非负有限数值，实际为 {value!r}")
+    return value
+
+
 def sample_index(seconds: float, origin: float, rate: int) -> int:
     """先减文件原点再量化，两端同用最近采样，恰好半帧向后取。"""
     frames = (seconds - origin) * rate

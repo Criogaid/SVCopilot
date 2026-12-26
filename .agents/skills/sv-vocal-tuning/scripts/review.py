@@ -8,9 +8,10 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
+from tools.json_records import read
 from tools.performance import review
-from tools.phrase_review import read
-from tools.production import RoundFiles, check_edit, production
+from tools.production import check_edit, production
+from tools.production_files import RoundFiles
 from tools.studio import sheet, studio
 
 

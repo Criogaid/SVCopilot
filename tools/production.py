@@ -1,41 +1,11 @@
 """Read-only producer view over independent, already validated performance chains."""
 
-from hashlib import file_digest
 from pathlib import Path
 
-from tools.performance import approved_key, require, review, revision, text as label
-from tools.phrase_review import fields, read
-
-
-class RoundFiles:
-    """一次只读核对内，各入口共享同一份 JSON 与材料摘要。下次调用必须重新读取。"""
-
-    def __init__(self, *, history=False):
-        self.history = history
-        self._records = {}
-        self._hashes = {}
-
-    def read(self, path):
-        path = path.resolve()
-        if path not in self._records:
-            self._records[path] = read(path)
-        return self._records[path]
-
-    def digest(self, path):
-        if path not in self._hashes:
-            self._hashes[path] = digest(path)
-        return self._hashes[path]
-
-    def fingerprint(self):
-        """使设计结果随实际材料变化，不参与历史试唱、选段或审批键的计算。"""
-        return revision([sorted((p.as_posix(), v) for p, v in rows.items())
-                         for rows in (self._records, self._hashes)])
-
-    def approval_link(self, actual, current, legacy, action):
-        """旧键不含确认文字，只在明确请求的历史回放里用于核对旧链。"""
-        if actual != current:
-            require(actual == legacy, action)
-            require(self.history, "旧记录只绑定技术复核；请用 --history 只读回放，新轮需使用人声 approved_key")
+from tools.json_records import fields, read, require, revision, text as label
+from tools.performance import approved_key, review
+from tools.production_files import RoundFiles, check_blind_asset, digest, identity, local, report_path
+from tools.studio_plan import load_plan as _load_plan
 
 
 def history_view(state):
@@ -57,35 +27,6 @@ def check_edit(vocal):
     """只对已经核验的人声轮次执行锁检查。未锁不等于授权。"""
     require(not vocal.get("history"), "历史回放不得用于写前检查")
     require(vocal["stage"] != "VOCAL_LOCK", "VOCAL_LOCK：本轮已锁，不得改动本轮；明确获准返工后从原定稿另起新轮")
-
-
-def local(root, name):
-    path = (root / label(name)).resolve()
-    require(path.is_relative_to(root), f"文件越出制作目录：{name}")
-    require(path.is_file() and path.stat().st_size, f"文件不存在或为空：{name}")
-    return path
-
-
-def check_blind_asset(path):
-    answer = path.name.casefold() == "key.json" and (path.parent / "public").is_dir()
-    clip = any(p.name.casefold() == "public" and (p.parent / "key.json").is_file() for p in path.parents)
-    require(not (answer or clip), "盲听包的答案或片段不能作为实测报告、技术复核或正式成品")
-
-
-def report_path(root, name):
-    path = local(root, name)
-    check_blind_asset(path)
-    return path
-
-
-def digest(path):
-    with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
-
-
-def identity(path):
-    stat = path.stat()
-    return stat.st_dev, stat.st_ino
 
 
 def projects(root, paths):
@@ -316,8 +257,7 @@ def review_round(path: Path, records, *, visited=frozenset()):
     if "studio" in doc:
         # Only the vocal direction belongs to the lock. Mix revisions must not
         # invalidate it, nor may a different arrangement borrow it.
-        from tools.studio import load_plan
-        plan, index, _, _ = load_plan(local(root, doc["studio"]), records=records)
+        plan, index, _, _ = _load_plan(local(root, doc["studio"]), records=records)
         require(index == path.resolve(), "工作室绑定不是本制作轮次")
         state["arrangement_key"] = revision([doc["studio"], plan["session"], plan["cards"],
                                              plan["parts"], plan["backing"]])

@@ -16,7 +16,7 @@ from tools.audio.common import RATE, core, db, load, spectrum, syllables, write
 from tools.audio.reference_prep import RECOGNIZER, Recognizer, matched, plain
 from tools.audio.voice_features import Voice, note
 from tools.audio.voice_timbre import timbre
-from tools.phrase_review import read
+from tools.json_records import read
 
 WORKERS = 6  # 每个进程约占 1.3 GB 内存
 # 元音两端各去掉一小段，避开辅音过渡和收尾。

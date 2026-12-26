@@ -4,40 +4,20 @@ import math
 import struct
 from array import array
 from collections.abc import Sequence
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
 from tools.capture import NoteSpan
+from tools.phrase_captions import Syllable  # 兼容原有调用方
+from tools.project_clock import sample_index
 
 SR = 48_000
 SCALE = 1 << 23
 PCM, FLOAT, EXTENSIBLE = 1, 3, 0xFFFE
 
 
-@dataclass(frozen=True)
-class Syllable:
-    onset: int
-    lyric: str
-    phones: tuple[tuple[str, float, float], ...]
-    source: NoteSpan | None = field(default=None, compare=False, repr=False)
-    original: tuple[tuple[str, float, float], ...] | None = field(default=None, compare=False, repr=False)
-
-    @property
-    def attack_cut(self):
-        return self.original is not None and self.original[0][1] != self.start
-
-    @property
-    def release_cut(self):
-        return self.original is not None and self.original[-1][2] != self.end
-
-    @property
-    def start(self):
-        return self.phones[0][1]
-
-    @property
-    def end(self):
-        return self.phones[-1][2]
+def frame(t: float, origin: float = 0.0) -> int:
+    return sample_index(t, origin, SR)
 
 
 def wav_layout(stream: BinaryIO, *, exact_bits: bool = False) -> tuple[tuple[int, int, int, int], int]:

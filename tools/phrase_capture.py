@@ -6,7 +6,8 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from tools.host_session import call_tool, use_instance
-from tools.phrase_review import captions, group_keys, read
+from tools.json_records import read
+from tools.phrase_captions import captions, group_keys
 
 # sv_phoneme_timing 限制整批的引用数和音符总数。
 BATCH_SIZE = 256

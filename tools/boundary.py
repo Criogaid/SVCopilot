@@ -5,7 +5,8 @@ import json
 import math
 from pathlib import Path
 
-from tools.phrase_review import Group, TimedNote, captions, group_keys, read
+from tools.json_records import read
+from tools.phrase_captions import Group, TimedNote, captions, group_keys
 
 
 def window(

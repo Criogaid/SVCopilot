@@ -1,20 +1,9 @@
 """只读演唱规则：回放试唱、核实冻结与证据覆盖，区分实测、听审和用户确认。"""
 
-import json
-from hashlib import sha256
 from itertools import pairwise
 
-from tools.phrase_review import fields, seconds
-
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
-
-
-def text(value):
-    require(isinstance(value, str) and value.strip() and "\0" not in value, "需要非空文本")
-    return value
+from tools.json_records import fields, require, revision, text
+from tools.project_clock import seconds
 
 
 def names(values):
@@ -111,12 +100,6 @@ def check_transfer(dimension, frozen):
                 "气息": {"breathiness"}, "力度": {"loudness"}}
     if dimension in controls:
         require(not controls[dimension] <= frozen, f"{dimension}相关控制已冻结或不可用，不转交")
-
-
-def revision(value):
-    """Tie evidence to one plan state without modifying the plan."""
-    data = json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    return sha256(data.encode()).hexdigest()
 
 
 def version_id(value):

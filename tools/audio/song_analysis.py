@@ -17,7 +17,7 @@ from scipy.signal import resample_poly
 
 from tools.audio.backing_features import Grid, held, steady, templates
 from tools.audio.common import RATE, db, load, write
-from tools.phrase_review import read
+from tools.json_records import read
 from tools.score import MAJOR, NAMES, chord
 from tools.score import load as score_notes
 

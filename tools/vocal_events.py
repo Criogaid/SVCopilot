@@ -6,7 +6,8 @@ from itertools import pairwise
 
 from tools import pitch, score
 from tools.capture import Capture, visible_bounds
-from tools.phrase_review import captions, fields
+from tools.json_records import fields
+from tools.phrase_captions import captions
 
 
 @dataclass

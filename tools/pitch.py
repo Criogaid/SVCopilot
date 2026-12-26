@@ -8,12 +8,8 @@ from pathlib import Path
 from statistics import fmean, median
 
 from tools.capture import Capture
+from tools.json_records import require
 from tools.project_clock import ProjectClock, finite, validate_seconds
-
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
 
 
 def _index(doc, capture, groups):

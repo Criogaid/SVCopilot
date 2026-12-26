@@ -13,8 +13,8 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from tools.capture import Capture
-from tools.phrase_audio import Syllable
-from tools.phrase_review import captions, read
+from tools.json_records import read
+from tools.phrase_captions import Syllable, captions
 from tools.project_clock import sample_index
 
 RATE = 48000

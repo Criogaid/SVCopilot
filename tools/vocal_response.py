@@ -4,8 +4,8 @@ from math import isclose
 from pathlib import Path
 
 from tools.f0_gestures import calculated
-from tools.phrase_review import read
-from tools.pitch import finite, require
+from tools.json_records import read, require
+from tools.project_clock import finite
 
 METHOD = "sv2-f0/v1"
 UNITS = {"startCents": "cents", "endCents": "cents", "settleMs": "ms", "peakToPeakCents": "cents"}

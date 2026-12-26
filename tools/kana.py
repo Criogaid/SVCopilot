@@ -8,7 +8,7 @@ import unicodedata
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from tools.phrase_review import read
+from tools.json_records import read
 
 SMALL = frozenset("ゃゅょぁぃぅぇぉゎ")
 PARTICLES = {("は", "w a"): "わ", ("へ", "e"): "え", ("を", "o"): "お"}

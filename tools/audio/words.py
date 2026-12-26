@@ -18,7 +18,7 @@ from scipy.signal import butter, sosfiltfilt
 from tools.audio.common import RATE, VOWELS, Clip, core, load, phrases, syllables, write
 from tools.audio.diction import clarity, recognizer
 from tools.audio.reference_prep import plain
-from tools.phrase_audio import Syllable
+from tools.phrase_captions import Syllable
 
 STEP = 0.005
 BAND = butter(4, (100, 4000), "bandpass", fs=RATE, output="sos")

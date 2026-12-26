@@ -2,11 +2,12 @@
 from hashlib import sha256
 from pathlib import Path
 
+from tools.json_records import fields, require, revision, text as label
+from tools.performance import approved_key
 from tools.phrase_audio import FLOAT, PCM, wav_layout
-from tools.performance import approved_key, revision
-from tools.phrase_review import fields, finite_seconds, seconds
-from tools.production import RoundFiles, check_blind_asset, digest, identity, label, local, report_path, require
-from tools.studio import roster, texts
+from tools.production_files import RoundFiles, check_blind_asset, digest, identity, local, report_path
+from tools.project_clock import finite_seconds, seconds
+from tools.studio_plan import roster, texts
 
 FORMATS = {(PCM, 16): "PCM_16", (PCM, 24): "PCM_24", (FLOAT, 32): "FLOAT"}
 OWNERS = {"production", "direction", "arrangement", "editing", "mix", "master"}

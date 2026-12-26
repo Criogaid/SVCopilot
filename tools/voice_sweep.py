@@ -14,7 +14,7 @@ from collections.abc import Iterable, Sequence
 from itertools import combinations
 from pathlib import Path
 
-from tools.phrase_review import read
+from tools.json_records import read
 from tools.session import Session
 
 SCRIPT = Path(__file__).resolve().parent / "lua/voice_sweep.lua"
