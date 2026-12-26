@@ -265,6 +265,7 @@ def check_eval():
         ({"source": "return 7", "args": None}, bad_args),
         ({"source": "return 7"}, wrong_host),
         ({"source": "return type(SVMCP.setVocalModeInherited)"}, wrong_host),
+        ({"source": "return SVMCP.undoState"}, wrong_host),
         ({"source": "return SVMCP.args", "args": {"list": [1, None, True]}}, wrong_host),
     ]
 

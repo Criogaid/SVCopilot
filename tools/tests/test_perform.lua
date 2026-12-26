@@ -12,20 +12,29 @@ local wrapper = assert(loadfile("server/lua/eval_wrapper.lua"))
 local state = {refs={}}
 local project, track, axis = {}, {}, {}
 local cs = 14112000  -- blicks per centisecond at 120 BPM
-SV = {}
+SV = {QUARTER=50*cs}
+function SV:getComputedPitchForGroup(ref, start, step, count)
+    local pitches = {}
+    for i = 1, count do pitches[i] = 60.25 end
+    return pitches
+end
 function SV:getProject() return project end
 function SV:getPlayback() return {getStatus=function() return "stopped" end} end
 function SV:getComputedAttributesForGroup(ref) return ref.computed end
 function project:getFileName() return "demo.svp" end
-function project:newUndoRecord() state.undo = state.undo + 1 end
+local undoStart
+function project:newUndoRecord()
+    undoStart = SVMCP.encodeJson(state)
+    state.undo = state.undo + 1
+end
 function project:getTimeAxis() return axis end
 function project:getNumTracks() return 1 end
 function project:getTrack(i) assert(i == 1); return track end
 function track:getName() return "Lead" end
 function track:getNumGroups() return #state.refs end
 function track:getGroupReference(i) return state.refs[i] end
-function axis:getSecondsFromBlick(b) return b / (100 * cs) end
-function axis:getBlickFromSeconds(s) return math.floor(s * (100 * cs)) end
+function axis:getSecondsFromBlick(b) return b / (state.rate * cs) end
+function axis:getBlickFromSeconds(s) return math.floor(s * (state.rate * cs)) end
 
 -- Run the real JSON, reference lookup and deferred inheritance code. Only the
 -- host's inputs to the wrapper and consumption of its .act file are simulated.
@@ -33,6 +42,8 @@ local function evaluate(source, args)
     local flags = {}
     for i, ref in ipairs(state.refs) do flags[i] = "1 " .. i .. (ref.inherited and " 1" or " 0") end
     SOURCE, OUT, ARGS, INHERITED = source, os.tmpname(), args and SVMCP.encodeJson(args), table.concat(flags, "\n")
+    UNDO_STATE = string.format('{"position":%d,"mark":"%d"}', state.undo or 0, state.mark or 0)
+    if state.unavailable then UNDO_STATE = nil end
     local open = io.open
     wrapper()
     io.open = open  -- The host normally supplies a fresh Lua environment on every call.
@@ -65,6 +76,8 @@ function Note:getOnset() return self.onset end
 function Note:getDuration() return 40 * cs end
 function Note:getEnd() return self:getOnset() + self:getDuration() end
 function Note:getPitch() return self.pitch end
+function Note:setPitch(value) self.pitch = value end
+function Note:getDetune() return self.detune or 0 end
 function Note:getLyrics() return self.lyrics end
 function Note:getPhonemes() return self.reading end
 function Note:setPhonemes(text) self.reading = text end
@@ -74,7 +87,7 @@ function Ref:getTarget() return self.group end
 function Ref:isMain() return self.group.id == "main" end
 function Ref:isInstrumental() return false end
 function Ref:getTimeOffset() return self.offset end
-function Ref:getPitchOffset() return 0 end
+function Ref:getPitchOffset() return self.shift or 0 end
 function Ref:getOnset() return self.offset end
 function Ref:getDuration() return self.duration end
 function Ref:getEnd() return self.offset + self.duration end
@@ -122,7 +135,7 @@ local function reset()
         return setmetatable({method=method, range=range, points=points}, {__index=Curve})
     end
     local main, a, b = ref("main", 0, 0), ref("A", 113, 90), ref("B", 300, 200)
-    state = {refs={main, a, b}, undo=0}
+    state = {refs={main, a, b}, undo=0, rate=100}
     main.voice.vocalModeParams = {Powerful={pitch=10,timbre=20,pronunciation=30}, Soft={pitch=5,timbre=6,pronunciation=7}}
     a.group.notes = {note(0, "な", {}), note(40, "だ", {{strength=0.4}, {leftOffset=-0.02}})}
     a.computed = {{phonemes={{symbol="n"},{symbol="a"}}}, {phonemes={{symbol="d"},{symbol="a"}}}}
@@ -156,9 +169,9 @@ end
 
 local _, b = reset()
 local prior = preview(plan)
-local function reject(args, reason)
+local function reject(args, reason, source)
     local before = encode(state)
-    local ok, err = pcall(evaluate, script, args)
+    local ok, err = pcall(evaluate, source or script, args)
     assert(not ok and err:find(reason, 1, true), "Expected " .. reason .. ", got " .. tostring(err))
     assert(encode(state) == before, "Partial write or undo record on rejection: " .. reason)
 end
@@ -191,8 +204,55 @@ reject({groups=plan.groups, modes=plan.modes, apply=true, expected={path=prior.p
 -- Changing a point value leaves all preview counts intact. The digest must still change.
 invalid(stale, function(_, z) z.curves[2].points[1][2] = -2 end)
 local approved = {groups=plan.groups, modes=plan.modes, apply=true, expected=prior}
+state.unavailable = true
+reject(approved, "Cannot verify undo state")
+state.unavailable = nil
+state.mark = 99
+reject(approved, stale)
+state.mark = nil
+b.computed[1].phonemes[1].language = "another"
+reject(approved, stale)
+b.computed[1].phonemes[1].language = nil
 b.group.notes[1].pitch = 61
 reject(approved, stale)
+
+-- Each real script sees a stale last target. Rejection must precede *all*
+-- writes; a fresh preview opens exactly one transaction at the original state.
+local function batch(name, args, mutate, reason)
+    local source = read("tools/lua/" .. name .. ".lua")
+    local a, last = reset()
+    local original = encode(state)
+    local request = copy(args)
+    request.expected = evaluate(source, args)
+    assert(encode(state) == original)
+    request.apply = true
+    mutate(last)
+    reject(request, reason, source)
+    original = encode(state)
+    request.expected = evaluate(source, args)
+    assert(encode(state) == original)
+    evaluate(source, request)
+    assert(state.undo == 1 and undoStart == original, name .. ": wrong undo boundary")
+    return a, last
+end
+
+local timed = {groups={
+    {track="Lead", group="A", voice={paramLoudness=-3}},
+    {track="Lead", group="B", curves={{param="pitchDelta", points={{4,30}}}}}
+}}
+local _, shifted = batch("perform", timed, function() state.rate = 110 end, stale)
+same(shifted.group.curves.pitchDelta.points, {{140*cs,30}})
+local function transpose(last) last.shift = 2 end
+batch("perform", timed, transpose, stale)
+batch("notes", {field="pitch", targets={
+    {track="Lead", group="A", index=1, value=64},
+    {track="Lead", group="B", index=1, value=65}
+}}, transpose, stale)
+batch("expression", {track="Lead", group="B", field="paramLoudness", value=-4},
+      transpose, "refresh the complete preview")
+batch("bake", {targets={{track="Lead", group="B"}}, sourcePath="source.svp",
+      copyPath="demo.svp", confirmTransferOnly=true},
+      function(last) last.duration = last.duration - 10*cs end, "stale pitch preview")
 
 -- Two distinct targets with one name, then a second occurrence of B at another offset.
 _, b = reset()
@@ -210,13 +270,14 @@ local function apply(args)
     end
     local volume, outside = second.group.curves.loudness, {}
     for _, t in ipairs({10,25,75,90,110,125,175,190}) do outside[t] = volume:get(t*cs) end
+    local original = encode(state)
     local before = preview(args)
     same(before, prior)
     local request = copy(args)
     request.apply, request.expected = true, before
     local result = evaluate(script, request)
     same(result, {groups=2, notes=3, voices=1, curves=3, points=14})
-    assert(state.undo == 1, "Expected one undo record across both groups")
+    assert(state.undo == 1 and undoStart == original, "Expected one undo record across both groups")
     same(first.group.notes[1].attributes.phonemes, {{strength=0},{strength=0,leftOffset=0.01}})
     same(first.group.notes[2].attributes.phonemes, {{strength=0.4},{leftOffset=-0.02,strength=0.2}})
     assert(second.group.notes[1].reading == "ts a")

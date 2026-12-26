@@ -2,7 +2,9 @@
 
 需要时安装 server/dwmapi.dll。先在专用宿主上验收，再启动一个保留原始代码的宿主核对导入指令。
 可以与用户打开的宿主并存。用法：python -X utf8 server/tests/live_check.py
+加 --architecture 在第二个专用宿主上复核版本锚点和批量编辑，需星尘与 AVER AI 2。
 """
+import argparse
 import ctypes
 import json
 import math
@@ -855,6 +857,9 @@ def check_svmcp_json(folder):
     args = {"a": 1, "s": "中文", "list": [1, None, True], "obj": {"x": 2}}
     assert call_tool("sv_eval", {"source": "return SVMCP.args", "args": args}) == args
     assert eval_lua("return SVMCP.args == nil") is True
+    cursor = eval_lua("return SVMCP.undoState")
+    assert isinstance(cursor["position"], int) and cursor["position"] >= 0 and cursor["mark"].isdigit(), cursor
+    assert eval_lua("return SVMCP.undoState") == cursor
     script = folder / "参数.lua"
     script.write_text('return {label = "参数", args = SVMCP.args}', encoding="utf-8-sig")
     result = call_tool("sv_eval", {"file": str(script), "args": args})
@@ -1944,7 +1949,25 @@ def live_host(temp_dir: Path, **extra_env: str):
     print(f"  host pid {host.pid} terminated, exit code {code}")
 
 
+def check_architecture(host, base, folder):
+    from tools import reverify_host
+    from tools.tests import live_tools
+
+    wait_for_project(host)
+    wait_for_singers()
+    texts = reverify_host.sources()
+    constants = parse_source_constants(texts[reverify_host.LUA_SOURCE])
+    changes = reverify_host.compare(texts, *reverify_host.live_image(host, base, constants))
+    assert not changes, changes
+    print("all located anchors match the source owners")
+    folder.mkdir()
+    live_tools.check_owned(folder, host.pid)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--architecture", action="store_true", help="复核共享锚点和 Lua 批量写入")
+    args = parser.parse_args()
     dll = ROOT / "server" / "dwmapi.dll"
     installed = Path(host_session.HOST_EXE).with_name(dll.name)
     if not installed.is_file() or installed.read_bytes() != dll.read_bytes():
@@ -1967,6 +1990,8 @@ def main():
             check_mp3_import(temp_dir)
         with live_host(temp_dir, SVMCP_KEEP_HOST_CODE="1") as (host, base):
             check_import_code(host.pid, base, keep_host_code=True)
+            if args.architecture:
+                check_architecture(host, base, temp_dir / "architecture")
     print("mcp live check: passed")
 
 

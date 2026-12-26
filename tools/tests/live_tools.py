@@ -1,4 +1,4 @@
-"""用新开的专用宿主和示例计划验收工具脚本。需要星尘和 AVER AI 2，拒绝复用已有宿主。"""
+"""仅在验收脚本自己新开的空白专用宿主检查示例计划。需要星尘和 AVER AI 2。"""
 
 import json
 import wave
@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from tools import project
 from tools.host_session import ToolError, call_tool
-from tools.phrase_review import read
+from tools.json_records import read
 
 
 def wait():
@@ -18,6 +18,16 @@ def wait():
 
 def notes(args):
     return project.lua("notes.lua", args)
+
+
+def undo_state():
+    return call_tool("sv_eval", {"source": "return SVMCP.undoState"})
+
+
+def check_one_step(preview):
+    # Only compare positions on this short, freshly opened fixture (no redo branch or history eviction).
+    before, after = preview["undo"], undo_state()
+    assert after["position"] == before["position"] + 1, (before, after)
 
 
 def refusal(operation, reason: str):
@@ -35,6 +45,7 @@ def apply_note(plan):
         "changed": len(plan["targets"]),
         "field": plan["field"],
     }
+    check_one_step(preview)
     wait()
     return preview
 
@@ -46,8 +57,10 @@ def check_notes():
     snapshot = notes(lyric)
     other = {"field": "pitch", "targets": [{**second, "value": 63}]}
     apply_note(other)
+    cursor = undo_state()
     refusal(lambda: notes({**lyric, "apply": True, "expected": snapshot}), "stale preview")
     reread = notes(lyric)
+    assert reread["undo"] == cursor
     assert reread["edits"][0]["before"] == snapshot["edits"][0]["before"]
     assert reread["edits"][1]["before"]["pitch"] == 63
     apply_note(lyric)
@@ -150,6 +163,7 @@ def check_expression(folder: Path):
     voice = {"track": "Reply", "group": "Answer", "field": "paramLoudness", "value": -3}
     preview = edit(voice)
     applied = edit({**voice, "apply": True, "expected": preview})
+    check_one_step(preview)
     assert applied["value"] == -3
     # Mode edits check the saved reference against the live one. Keep demo.svp unchanged.
     call_tool("sv_save_project", {"path": str(folder / "expression.svp")})
@@ -164,6 +178,7 @@ def check_expression(folder: Path):
         # Inheritance changes take effect after the previous Lua call returns.
         assert prior["inherited"] is detach, prior
         update = edit({**one, "apply": True, "expected": prior})
+        check_one_step(prior)
         assert update["detachRequested"] is detach, update
         assert update["value"] == {"pitch": strength, "timbre": strength, "pronunciation": strength}, update
         call_tool("sv_save_project")
@@ -191,13 +206,16 @@ assert(curve:getInterpolationMethod() == "linear" and #curve:getAllPoints() == 0
     stale = edit(other)
     preview = edit(window)
     result = edit({**window, "apply": True, "expected": preview})
+    check_one_step(preview)
     assert result["count"] == 4 and result["mode"] == "linear", result
     measure = edit({**target, "threshold": 1.5})
     # This group begins on beat 6, with a tempo change on beat 8.
     assert abs(measure["secondsAbove"] - (1.5 * 60 / 121 + 0.5 * 60 / 114)) < 1e-6, measure
     assert edit({**target, "threshold": 3})["secondsAbove"] == 0
     refusal(lambda: edit(window), "No value changes")
+    cursor = undo_state()
     refusal(lambda: edit({**other, "apply": True, "expected": stale}), "refresh the complete preview")
+    assert undo_state() == cursor
     print("checked voice, linear window, threshold and stale curve", measure)
 
 
@@ -213,6 +231,51 @@ def check_group_and_curve():
     cleared = project.lua("write_curve.lua", {**target, "points": []})
     assert cleared["replaced"] == 2 and cleared["points"] == 0, cleared
     print("checked group creation and curve replacement")
+
+
+def check_stale_performance(folder):
+    """同秒不同拍、同音符不同移调。第二个目标变化不得把第一个目标写进工作副本。"""
+    call_tool("sv_save_project", {"path": str(folder / "timing.svp")})
+    plan = {"groups": [
+        {"track": "Reply", "group": "Answer", "voice": {"paramLoudness": -3}},
+        {"track": "Lead", "group": "Window", "curves": [{"param": "pitchDelta", "points": [[1.2, 30]]}]},
+    ]}
+
+    def preview():
+        return project.lua("perform.lua", plan)
+
+    prior = preview()
+    for change in ("tempo", "shift"):
+        call_tool("sv_eval", {"source": """
+local p = SV:getProject()
+local axis = p:getTimeAxis()
+local ref = SVMCP.group("Lead", "Window")
+p:newUndoRecord()
+if SVMCP.args.change == "tempo" then
+    assert(axis:removeTempoMark(0))
+    axis:addTempoMark(0, 120)
+else
+    ref:setPitchOffset(ref:getPitchOffset() + 2)
+end
+""", "args": {"change": change}})
+        wait()
+        call_tool("sv_save_project")
+        current = preview()
+        assert prior["state"] != current["state"], change
+        assert not call_tool("sv_host_info")["project"]["modified"]
+        refusal(lambda: project.lua("perform.lua", {**plan, "apply": True, "expected": prior}), "stale preview")
+        assert preview() == current and not call_tool("sv_host_info")["project"]["modified"], change
+        prior = current
+    project.lua("perform.lua", {**plan, "apply": True, "expected": prior})
+    check_one_step(prior)
+    call_tool("sv_eval", {"source": """
+local ref = SVMCP.group("Lead", "Window")
+local points = ref:getTarget():getParameter("pitchDelta"):getAllPoints()
+assert(#points == 1 and points[1][2] == 30 and math.abs(points[1][1] + ref:getTimeOffset() - 2.4*SV.QUARTER) < 2)
+assert(SVMCP.group("Reply", "Answer"):getVoice().paramLoudness == -3)
+return true
+"""})
+    print("checked stale tempo and transposition, then applied fresh group-local positions")
 
 
 def check_perform(folder: Path):
@@ -269,6 +332,7 @@ return times
     refusal(lambda: perform({**plan, "apply": True}), "Missing or stale preview")
     assert call_tool("sv_host_info")["project"]["modified"] is False
     result = perform({"plan": str(path), "apply": True, "expected": preview})
+    check_one_step(preview)  # includes the deferred native vocalModeInherited edit
     assert result == {"groups": 2, "notes": 2, "voices": 1, "curves": 2, "points": 11}, result
     wait()
     # Inheritance is applied by the server only after perform.lua returns.
@@ -325,7 +389,9 @@ def check_bake(folder, source):
     }
     refusal(lambda: bake({**request, "sourcePath": str(transfer)}), "separately saved")
     refusal(lambda: bake({**request, "expected": {}}), "stale pitch")
+    assert undo_state() == prior["undo"]
     baked = bake(request)
+    check_one_step(prior)
     assert baked["groups"] == 2 and baked["points"] == sum(len(t["points"]) for t in prior["groups"])
     wait()
     refusal(lambda: bake(plan), "Existing pitchDelta")
@@ -372,36 +438,47 @@ def check_capture(folder: Path, source: Path):
     print("checked reopened tempo map, Japanese phones and independent score and synthesis times")
 
 
-def main(folder: Path):
+def check_owned(folder: Path, pid: int):
+    info = call_tool("sv_host_info")
+    assert info["pid"] == pid and info["owner"] == "agent"
+    assert info["project"] == {"fileName": "", "modified": False}
+    assert info["window"]["enabled"] and not info["window"]["otherWindows"]
     example = read(Path(__file__).resolve().parents[1] / "examples/project.json")
     # Exercise the optional Mandarin branch alongside the default Japanese reply.
     example["tracks"][0]["language"] = "mandarin"
     for note, lyric in zip(example["tracks"][0]["groups"][0]["notes"], "家花开了", strict=True):
         note["lyrics"] = lyric
     baseline = folder / "demo.svp"
+    print("owned host", pid)
+    created = project.build(example, baseline, None)
+    assert created["tracks"] == ["Lead", "Reply"] and created["notes"] == 7, created
+    digest = sha256(baseline.read_bytes()).digest()
+    check_capture(folder, baseline)
+    wait()
+    check_notes()
+    call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
+    wait()
+    check_phones(folder)
+    call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
+    wait()
+    check_expression(folder)
+    check_group_and_curve()
+    call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
+    wait()
+    check_stale_performance(folder)
+    call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
+    wait()
+    check_perform(folder)
+    call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
+    wait()
+    check_bake(folder, baseline)
+    assert sha256(baseline.read_bytes()).digest() == digest
+    print("all four batch scripts: stale writes rejected, undo positions checked, source unchanged")
+
+
+def main(folder: Path):
     with project.session() as pid:
-        print("owned host", pid)
-        created = project.build(example, baseline, None)
-        assert created["tracks"] == ["Lead", "Reply"] and created["notes"] == 7, created
-        digest = sha256(baseline.read_bytes()).digest()
-        check_capture(folder, baseline)
-        wait()
-        check_notes()
-        call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
-        wait()
-        check_phones(folder)
-        call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
-        wait()
-        check_expression(folder)
-        check_group_and_curve()
-        call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
-        wait()
-        check_perform(folder)
-        call_tool("sv_open_project", {"path": str(baseline), "discardChanges": True})
-        wait()
-        check_bake(folder, baseline)
-        assert sha256(baseline.read_bytes()).digest() == digest
-        print("tool host checks passed, source unchanged")
+        check_owned(folder, pid)
 
 
 if __name__ == "__main__":
