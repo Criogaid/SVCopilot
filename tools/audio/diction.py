@@ -161,8 +161,9 @@ def analyze(sound: Sound, start: float, end: float, lines) -> dict[str, object]:
         rows.append({"text": "".join(n.lyric for n in line),
                      "seconds": [round(line[0].start, 3), round(max(n.end for n in line), 3)],
                      "notes": [{"lyric": n.lyric, "phones": [p[0] for p in n.phones],
-                                "consonantMs": round(1000 * (n.onset - n.start)),
-                                "scoreOffsetMs": round(1000 * (n.onset - n.score)), "onset": rise(sound, n),
+                                "consonantMs": None if n.attack_cut else round(1000 * (n.onset - n.start)),
+                                "scoreOffsetMs": None if n.attack_cut else round(1000 * (n.onset - n.score)),
+                                "onset": None if n.attack_cut else rise(sound, n),
                                 "clarity": {f"{i + 1} {p['symbol']}": p["clarity"] for i, p in enumerate(heard[n])},
                                 "rivals": [p["rival"] for p in heard[n]]}
                                for n in line if n in heard]})

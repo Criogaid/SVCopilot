@@ -9,10 +9,9 @@ from pathlib import Path
 
 import numpy as np
 
-from tools.audio.common import core, syllables
+from tools.audio.common import captured_track, core
 from tools.audio.crepe_pitch import crepe_pitch
 from tools.audio.voice_features import HOP, Voice, command, compare, rounded
-from tools.phrase_review import read
 
 JOIN = 0.06  # 与前一个音的间隔不超过它时，视为连着唱
 REACH = 0.25  # 在音头前后这么远的范围内找音间滑动
@@ -29,23 +28,28 @@ class Note:
     end: float
     pitch: float
     score: float
+    attack_cut: bool = False
+    release_cut: bool = False
 
 
 def gather(groups: Path, phones: Path, track: str) -> list[Note]:
-    sung = {s.onset: s for s in syllables(groups, phones, track)}
+    doc, capture, items = captured_track(groups, phones, track)
+    sung = {s.source.key: s for s in items.values()}
     rows = []
-    for group in read(groups)["groups"]:
-        if group["track"] != track or group["muted"]:
+    for gi, group in enumerate(doc["groups"]):
+        if group["track"] != track:
             continue
-        for note in group["notes"]:
-            if "startSeconds" not in note:
-                raise ValueError(f"缺少谱面工程秒，请重新采集：{group['name']} / {note['onset']}")
-            pitch = note["pitch"] + note["detune"] / 100
-            first, last, item = note["startSeconds"], note["endSeconds"], sung.get(note["onset"])
+        for span in capture.visible(gi):
+            note = group["notes"][span.key.index - 1]
+            pitch = note["pitch"] + note.get("detune", 0) / 100
+            written, (first, last) = span.require_seconds()
+            item = sung.get(span.key)
             if item is not None:
-                rows.append(Note(item.lyric, item.phones, item.start, item.phones[core(item)][1], item.end, pitch, first))
+                rows.append(Note(item.lyric, item.phones, item.start, item.phones[core(item)][1], item.end,
+                                 pitch, written[0], item.attack_cut, item.release_cut))
             elif note["lyrics"] in ("-", "+"):
-                rows.append(Note(note["lyrics"], (("-", first, last),), first, first, last, pitch, first))
+                rows.append(Note(note["lyrics"], (("-", first, last),), first, first, last, pitch, written[0],
+                                 first != written[0], last != written[1]))
     return sorted(rows, key=lambda n: n.onset)
 
 
@@ -131,7 +135,7 @@ def gesture(voice: Voice, note: Note, before: Note | None, after: Note | None) -
     limit = min(note.end, after.start) if after else note.end
     row: dict[str, object] = {"lyric": note.lyric, "phones": [p[0] for p in note.phones],
                               "seconds": [round(note.onset, 3), round(limit, 3)],
-                              "scoreOffsetMs": round(1000 * (note.onset - note.score))}
+                              "scoreOffsetMs": None if note.attack_cut else round(1000 * (note.onset - note.score))}
     curve = contour(voice, note, limit)
     if curve is None:
         return {**row, "centerCents": None}
@@ -148,7 +152,11 @@ def gesture(voice: Voice, note: Note, before: Note | None, after: Note | None) -
             "leaveMs": None if left is None else round(1000 * float(times[-1] - times[left])),
             "joined": bool(after and after.start - note.end <= JOIN),
             "bends": bends(times[settled:left + 1], away[settled:left + 1], margin) if held.size else []}
-    if before and note.start - before.end <= JOIN:
+    if note.attack_cut:
+        row["startCents"] = row["settleMs"] = None
+    if note.release_cut:
+        row["endCents"] = row["leaveMs"] = None
+    if before and not before.release_cut and not note.attack_cut and note.start - before.end <= JOIN:
         earlier = contour(voice, before, min(before.end, note.start))
         if earlier:
             row["transition"] = transition(voice, note.onset, middle(earlier[1])[0], center, before.onset, limit)

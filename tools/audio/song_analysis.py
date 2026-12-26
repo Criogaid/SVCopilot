@@ -18,7 +18,7 @@ from scipy.signal import resample_poly
 from tools.audio.backing_features import Grid, held, steady, templates
 from tools.audio.common import RATE, db, load, write
 from tools.phrase_review import read
-from tools.score import MAJOR, NAMES, blick_at, chord
+from tools.score import MAJOR, NAMES, chord
 from tools.score import load as score_notes
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -144,7 +144,7 @@ def table(rows: list[dict[str, object]], grid: Grid) -> str:
     places: dict[int, tuple[float, dict[str, object]]] = {}
     for row in rows:
         start, end = row["seconds"]
-        at = blick_at(grid.doc, start)
+        at = grid.clock.blick(start)
         _, beat, mark = grid.meter.place(at)
         at = max(first, round(at - (beat - Fraction(round(beat * 2), 2)) * grid.meter.unit(mark)))
         length = end - max(start, grid.seconds(first))
@@ -292,7 +292,7 @@ def compare(found: list[dict[str, object]], wanted: list, window: float) -> dict
     if not found or not wanted:
         raise ValueError("录音或谱里没有音符")
     ours = np.array([(row["seconds"][0], row["pitch"]) for row in found], float)
-    theirs = np.array([(n.seconds[0], n.pitch) for n in wanted], float)
+    theirs = np.array([(n.sounding[0], n.pitch) for n in wanted], float)
     # 起点相距不远的所有音对各投一票，真实的偏移和移调会聚在一起。
     gap = theirs[:, None, 0] - ours[None, :, 0]
     lift = theirs[:, None, 1] - ours[None, :, 1]
@@ -319,9 +319,9 @@ def compare(found: list[dict[str, object]], wanted: list, window: float) -> dict
                 pairs.append((i, k))
     inside = [k for k in range(len(theirs)) if ours[0, 0] + offset - MATCH <= theirs[k, 0] <= ours[-1, 0] + offset + MATCH]
     return {"offsetSeconds": round(offset, 3), "semitones": shift, "notes": len(ours), "scoreNotes": len(inside), "matched": len(same),
-            "otherPitch": [{"seconds": [round(v, 3) for v in wanted[k].seconds], "lyrics": wanted[k].lyric, "score": wanted[k].pitch,
+            "otherPitch": [{"seconds": [round(v, 3) for v in wanted[k].sounding], "lyrics": wanted[k].lyric, "score": wanted[k].pitch,
                             "recording": int(ours[i, 1]) + shift} for i, k in other],
-            "onlyInScore": [{"seconds": [round(v, 3) for v in wanted[k].seconds], "lyrics": wanted[k].lyric, "score": wanted[k].pitch}
+            "onlyInScore": [{"seconds": [round(v, 3) for v in wanted[k].sounding], "lyrics": wanted[k].lyric, "score": wanted[k].pitch}
                             for k in inside if k not in used],
             "onlyInRecording": [{"seconds": [round(s + offset, 3) for s in found[i]["seconds"]], "recording": int(ours[i, 1]) + shift}
                                 for i in range(len(ours)) if i not in met]}
@@ -378,7 +378,7 @@ def main() -> None:
         else:
             tracks = score_notes(read(args.groups), args.track)
             # 几条轨叠唱同一个音时只算一个。
-            wanted = sorted({(n.seconds[0], n.pitch): n for part in tracks.values() for n in part}.values(), key=lambda n: n.seconds[0])
+            wanted = sorted({(n.sounding[0], n.pitch): n for part in tracks.values() for n in part}.values(), key=lambda n: n.sounding[0])
             result = compare(read(args.notes)["notes"], wanted, args.window)
         write(result, args.output)
     except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:

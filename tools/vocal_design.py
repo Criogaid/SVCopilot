@@ -9,6 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from tools import f0_gestures, score, vocal_events, vocal_response
+from tools.capture import Capture
 from tools.phrase_review import fields, read, seconds, unique
 from tools.pitch import finite, project_seconds, require
 
@@ -86,7 +87,7 @@ def context(root, job, blocks):
     return window, info
 
 
-def evidence(root, job, doc, warnings):
+def evidence(root, job, doc, warnings, *, capture=None):
     phones, audio = {}, None
     for key in ("phones", "audio"):
         item = job.get(key)
@@ -97,7 +98,7 @@ def evidence(root, job, doc, warnings):
             warnings.append(key + " 版本或轨道不符")
             continue
         if key == "phones":
-            phones = vocal_events.active_phones(doc, read(root / item["file"]), item["track"])
+            phones = vocal_events.active_phones(doc, read(root / item["file"]), item["track"], capture=capture)
             if not phones:
                 warnings.append("所选轨没有音素边界")
         elif item.get("source") == "dry":
@@ -118,17 +119,17 @@ def milestones(doc, parts, p, job, info, window):
             after = q
             break
         tail = q
-    entry = p.vowels[0][1] if p.vowels else n.seconds[0]
-    end = tail.vowels[-1][2] if tail.vowels else tail.note.seconds[1]
+    entry = p.vowels[0][1] if p.vowels else n.sounding[0]
+    end = tail.vowels[-1][2] if tail.vowels else tail.note.sounding[1]
     stops = [end, window[1]]
     if "answer" in job:
         stops.append(seconds(job["answer"]))
     if after:
-        stops.append(after.vowels[0][1] if after.vowels else after.note.seconds[0])
+        stops.append(after.vowels[0][1] if after.vowels else after.note.sounding[0])
     deadline = min(stops)
-    beat = n.seconds[0]
+    beat = n.sounding[0]
     if n.early:
-        beat = project_seconds(doc, [score.Meter(doc["meter"], doc["quarter"]).crossed(n.onset, n.end)])[0]
+        beat = project_seconds(doc, [score.Meter(doc["meter"], doc["quarter"]).crossed(*n.bounds)])[0]
     anchor = max(entry, beat)
     space = deadline-anchor
     short = space < .20 or len(p.vowels) > 1
@@ -247,8 +248,9 @@ def analyze(path):
         blocks.append("采集文件已变化，请核对版本及 captureSha256")
     if "version" in doc and doc["version"] != job["version"]:
         blocks.append("采集版本与请求不符")
-    phones, audio = evidence(root, job, doc, warnings)
-    parts = vocal_events.locate(doc, job["track"], phones, job.get("vowels", list("aeiou")))
+    capture = Capture.from_doc(doc)
+    phones, audio = evidence(root, job, doc, warnings, capture=capture)
+    parts = vocal_events.locate(doc, job["track"], phones, job.get("vowels", list("aeiou")), capture=capture)
     meter = score.Meter(doc["meter"], doc["quarter"])
     chords, keys = score.chart(root / job["chart"], meter) if "chart" in job else ([], [])
     conflicts = list(job.get("conflicts", []))
@@ -269,7 +271,7 @@ def analyze(path):
         warnings.append("拍位或和声冲突，停用相关推断：" + "；".join(conflicts))
     if not chords:
         warnings.append("无和弦表，不猜和声功能")
-    obs = f0_gestures.measure(doc, parts, audio)
+    obs = f0_gestures.measure(doc, parts, audio, clock=capture.clock)
     main = next((e for e in selected["events"] if e["id"] == selected["main"]), None)
     p = next(q for q in parts if q.note.onset == main["anchor"]) if main else None
     target = milestones(doc, parts, p, job, info, window) if p else None

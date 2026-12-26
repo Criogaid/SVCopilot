@@ -12,8 +12,10 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
+from tools.capture import Capture
 from tools.phrase_audio import Syllable
 from tools.phrase_review import captions, read
+from tools.project_clock import sample_index
 
 RATE = 48000
 FLOOR = 1e-12
@@ -34,7 +36,7 @@ class Clip:
         return self.start + len(self.samples) / RATE
 
     def cut(self, start: float, end: float) -> np.ndarray:
-        first, last = (round((t - self.start) * RATE) for t in (start, end))
+        first, last = (sample_index(t, self.start, RATE) for t in (start, end))
         return self.samples[max(0, first):max(0, last)]
 
 
@@ -42,8 +44,8 @@ def load(path: Path, origin: float = 0.0, start: float | None = None, end: float
     """读取工程秒 start 到 end 的部分，统一成 48 kHz 双声道。超出文件的部分不补零。"""
     with sf.SoundFile(path) as stream:
         rate, frames = stream.samplerate, stream.frames
-        first = 0 if start is None else max(0, round((start - origin) * rate))
-        last = frames if end is None else min(frames, round((end - origin) * rate))
+        first = 0 if start is None else max(0, sample_index(start, origin, rate))
+        last = frames if end is None else min(frames, sample_index(end, origin, rate))
         if last <= first:
             raise ValueError(f"{path} 不含指定的工程区间，请核对 --origin 和 --range")
         stream.seek(first)
@@ -103,11 +105,18 @@ def core(syllable: Syllable) -> int:
     return max(range(len(syllable.phones)), key=lambda i: syllable.phones[i][2] - syllable.phones[i][1])
 
 
-def syllables(groups: Path, phones: Path, track: str) -> list[Syllable]:
-    tracks = captions(read(groups), read(phones))
+def captured_track(groups: Path, phones: Path, track: str):
+    doc = read(groups)
+    capture = Capture.from_doc(doc)
+    tracks = captions(doc, read(phones), capture=capture)
     if track not in tracks:
         raise ValueError(f"音素表里没有轨道 {track!r}，可选：{', '.join(sorted(tracks)) or '无'}")
-    return sorted(tracks[track].values(), key=lambda s: s.start)
+    return doc, capture, tracks[track]
+
+
+def syllables(groups: Path, phones: Path, track: str) -> list[Syllable]:
+    _, _, items = captured_track(groups, phones, track)
+    return sorted(items.values(), key=lambda s: s.start)
 
 
 def phrases(items: Iterable[Syllable], gap: float = 0.25) -> list[list[Syllable]]:

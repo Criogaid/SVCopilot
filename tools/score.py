@@ -12,7 +12,9 @@ from fractions import Fraction
 from pathlib import Path
 from statistics import median
 
+from tools.capture import Capture, NoteSpan
 from tools.phrase_review import read
+from tools.project_clock import ProjectClock
 
 LETTERS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
@@ -167,6 +169,28 @@ class Note:
     role: str | None = None
     kind: str | None = None
     later: list[str] = field(default_factory=list)
+    source: NoteSpan | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def sounding(self):
+        return self.source.sounding if self.source else self.seconds
+
+    @property
+    def bounds(self):
+        return self.source.visible if self.source else (self.onset, self.end)
+
+    @classmethod
+    def from_span(cls, span: NoteSpan, raw: dict):
+        seconds, _ = span.require_seconds()
+        return cls(span.key.track, span.onset, span.end, seconds, raw["lyrics"],
+                   round(raw["pitch"] + raw.get("detune", 0) / 100), source=span)
+
+    def report(self):
+        row = asdict(self)
+        del row["source"]
+        if self.source and self.bounds != (self.onset, self.end):
+            row.update(visible=self.bounds, sounding=self.sounding)
+        return row
 
 
 def chart(path: Path, meter: Meter):
@@ -198,8 +222,7 @@ def current(rows, blick: int):
 
 
 def blick_at(doc: dict, seconds: float) -> int:
-    mark = [m for m in doc["tempo"] if m["positionSeconds"] <= seconds or m is doc["tempo"][0]][-1]
-    return round(mark["position"] + (seconds - mark["positionSeconds"]) * mark["bpm"] / 60 * doc["quarter"])
+    return ProjectClock.from_doc(doc).blick(seconds)
 
 
 def offgrid(notes: list[Note], meter: Meter) -> bool:
@@ -208,21 +231,28 @@ def offgrid(notes: list[Note], meter: Meter) -> bool:
     return sum(abs(h - round(h)) < 0.1 for h in halves) < 0.3 * len(halves)
 
 
-def load(doc: dict, tracks: list[str] | None) -> dict[str, list[Note]]:
-    found = defaultdict(list)
-    for group in doc["groups"]:
-        if group.get("muted") or (tracks and group["track"] not in tracks):
+def _parts(doc: dict, tracks: list[str] | None):
+    capture = Capture.from_doc(doc)
+    found, breaths = defaultdict(list), defaultdict(list)
+    for gi, group in enumerate(doc["groups"]):
+        track = group["track"]
+        if tracks and track not in tracks:
             continue
-        for n in group["notes"]:
-            if n["type"] != "sing" or n["lyrics"].strip() == "br":
-                continue
-            found[group["track"]].append(Note(
-                group["track"], n["onset"], n["onset"] + n["duration"], (n["startSeconds"], n["endSeconds"]),
-                n["lyrics"], round(n["pitch"] + n["detune"] / 100)))
+        for span in capture.visible(gi):
+            n = group["notes"][span.key.index - 1]
+            if n["lyrics"].strip() == "br":
+                _, sounding = span.require_seconds()
+                breaths[track].append(sounding[0])
+            elif n["type"] == "sing":
+                found[track].append(Note.from_span(span, n))
     missing = set(tracks or ()) - set(found)
     if missing:
         raise ValueError(f"快照里没有这些轨道的音符：{'、'.join(sorted(missing))}")
-    return {name: sorted(notes, key=lambda n: (n.onset, n.end)) for name, notes in found.items()}
+    return {name: sorted(notes, key=lambda n: n.bounds) for name, notes in found.items()}, breaths
+
+
+def load(doc: dict, tracks: list[str] | None) -> dict[str, list[Note]]:
+    return _parts(doc, tracks)[0]
 
 
 def phrases(notes: list[Note], breaths: list[float], gap: float = GAP) -> list[list[Note]]:
@@ -230,8 +260,8 @@ def phrases(notes: list[Note], breaths: list[float], gap: float = GAP) -> list[l
     result = []
     for note in notes:
         last = result[-1][-1] if result else None
-        if last is None or note.seconds[0] - last.seconds[1] >= gap or any(
-                last.seconds[0] < b < note.seconds[0] + 1e-6 for b in breaths):
+        if last is None or note.sounding[0] - last.sounding[1] >= gap or any(
+                last.sounding[0] < b < note.sounding[0] + 1e-6 for b in breaths):
             result.append([])
         result[-1].append(note)
     return result
@@ -240,7 +270,7 @@ def phrases(notes: list[Note], breaths: list[float], gap: float = GAP) -> list[l
 def run(line: list[Note], i: int, chords) -> tuple[int, int]:
     """同一和弦下连续同音的首尾下标。一音多字时整组一起进入和离开。"""
     def same(a: Note, b: Note) -> bool:
-        return a.pitch == b.pitch and current(chords, a.onset) is current(chords, b.onset)
+        return a.pitch == b.pitch and current(chords, a.bounds[0]) is current(chords, b.bounds[0])
     first = last = i
     while first and same(line[first - 1], line[i]):
         first -= 1
@@ -253,12 +283,12 @@ def kind(before: Note | None, note: Note, after: Note | None, chords, heard: int
     """和弦外音按进入、离开与拍位分类。heard 是判断所用的时刻，level 是同音组里最强的拍位。"""
     into = None if before is None else note.pitch - before.pitch
     out = None if after is None else after.pitch - note.pitch
-    old = current(chords, before.onset) if before else None
+    old = current(chords, before.bounds[0]) if before else None
     now = current(chords, heard)
     if into == 0 and old and old is not now and note.pitch % 12 in old.tones:
         return "挂留（重唱）" if out and abs(out) <= STEP else "挂留（未级进解决）"
     if out == 0:
-        following = current(chords, after.onset)
+        following = current(chords, after.bounds[0])
         if following and following is not now and note.pitch % 12 in following.tones:
             return "先现"
     if not out or abs(out) > STEP:
@@ -272,7 +302,7 @@ def kind(before: Note | None, note: Note, after: Note | None, chords, heard: int
 
 def overlaps(notes: list[Note], quarter: int) -> int:
     """与前一音重叠超过 1/16 拍的音符数。连奏时的轻微交叠不算。"""
-    return sum(a.end - b.onset > quarter / 16 for a, b in zip(notes, notes[1:]))
+    return sum(a.bounds[1] - b.bounds[0] > quarter / 16 for a, b in zip(notes, notes[1:]))
 
 
 def annotate(line: list[Note], meter: Meter, chords, keys, known: bool) -> None:
@@ -292,10 +322,12 @@ def annotate(line: list[Note], meter: Meter, chords, keys, known: bool) -> None:
         before, after = line[first - 1] if first else None, line[last + 1] if last + 1 < len(line) else None
         level = max(n.level for n in line[first:last + 1])
         # 比所跨强拍弱，且拍后部分不短于拍前部分，视为该拍提前。
-        cross = meter.crossed(note.onset, note.end)
-        note.early = (cross is not None and meter.level(cross) > note.level
-                      and cross - note.onset < meter.quarter and note.end - cross >= cross - note.onset)
-        heard = cross if note.early else note.onset
+        start, end = note.bounds
+        cross = meter.crossed(start, end)
+        # 剪出来的边界不是抢拍音头，也不能提前取得已被裁掉的和弦。
+        note.early = (start == note.onset and cross is not None and meter.level(cross) > note.level
+                      and cross - start < meter.quarter and end - cross >= cross - start)
+        heard = cross if note.early else start
         now = current(keys, heard)
         if now:
             note.degree = DEGREES[(note.pitch - now[1]) % 12]
@@ -306,7 +338,7 @@ def annotate(line: list[Note], meter: Meter, chords, keys, known: bool) -> None:
         note.chord, note.role = harmony.name, harmony.role(note.pitch)
         note.kind = "和弦音" if note.pitch % 12 in harmony.tones else kind(before, note, after, chords, heard, level)
         for at, following in chords:
-            if heard < at < note.end and following.root is not None:
+            if heard < at < end and following.root is not None:
                 inside = "" if note.pitch % 12 in following.tones else "，外音"
                 note.later.append(f"{following.name} {following.role(note.pitch)}{inside}")
 
@@ -394,12 +426,12 @@ def summary(lines: list[list[Note]], quarter: int) -> list[dict]:
         top = max(n.pitch for n in line)
         leap = max(line[1:], key=lambda n: abs(n.leap), default=None)
         row = {
-            "phrase": i + 1, "start": line[0].seconds[0], "end": line[-1].seconds[1],
+            "phrase": i + 1, "start": line[0].sounding[0], "end": line[-1].sounding[1],
             "text": "".join(n.lyric for n in line), "low": min(n.pitch for n in line), "high": top,
             "highest": [line.index(n) + 1 for n in line if n.pitch == top],
-            "longest": line.index(max(line, key=lambda n: n.end - n.onset)) + 1,
+            "longest": line.index(max(line, key=lambda n: n.bounds[1] - n.bounds[0])) + 1,
             "largestLeap": None if leap is None else {"note": line.index(leap) + 1, "semitones": leap.leap},
-            "gapAfter": round(lines[i + 1][0].seconds[0] - line[-1].seconds[1], 3) if i + 1 < len(lines) else None,
+            "gapAfter": round(lines[i + 1][0].sounding[0] - line[-1].sounding[1], 3) if i + 1 < len(lines) else None,
         }
         best = max(range(i), key=lambda j: difflib.SequenceMatcher(None, shapes[j], shapes[i], False).ratio(),
                    default=None) if len(line) >= 4 else None
@@ -419,7 +451,7 @@ def scales(notes: list[Note]) -> list[dict]:
     """各自然音阶容纳的音符时长占比。只说明音级，不能分辨关系大小调。"""
     weight = [0] * 12
     for n in notes:
-        weight[n.pitch % 12] += n.end - n.onset
+        weight[n.pitch % 12] += n.bounds[1] - n.bounds[0]
     rows = [{"scale": f"{NAMES[r]} 大调 / {NAMES[(r + 9) % 12]} 小调",
              "share": round(sum(weight[(r + d) % 12] for d in MAJOR) / sum(weight), 3)} for r in range(12)]
     return sorted(rows, key=lambda row: -row["share"])[:3]
@@ -491,10 +523,9 @@ def main() -> None:
         meter.align(blick_at(doc, args.downbeat))
     chords, keys = chart(args.chords, meter) if args.chords else ([], [])
     result = {}
-    for track, notes in load(doc, args.track).items():
-        breaths = [n["startSeconds"] for g in doc["groups"] if g["track"] == track and not g.get("muted")
-                   for n in g["notes"] if n["lyrics"].strip() == "br"]
-        lines = phrases(notes, breaths, args.gap)
+    parts, breaths = _parts(doc, args.track)
+    for track, notes in parts.items():
+        lines = phrases(notes, breaths[track], args.gap)
         aligned = not offgrid(notes, meter)
         crowded = overlaps(notes, doc["quarter"])
         known = args.downbeat is not None or aligned
@@ -507,7 +538,7 @@ def main() -> None:
         swing = offbeats([n.onset for n in notes], meter) if known else None
         if args.json:
             result[track] = {"gridAligned": aligned, "overlaps": crowded, "offbeats": swing, "scales": fits, "phrases": [
-                row | {"notes": [asdict(n) for n in line]} for line, row in zip(lines, rows, strict=True)
+                row | {"notes": [n.report() for n in line]} for line, row in zip(lines, rows, strict=True)
                 if row["end"] > args.range[0] and row["start"] < args.range[1]]}
         else:
             show(track, lines, rows, fits, swing, known, aligned, crowded, *args.range)

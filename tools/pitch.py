@@ -7,28 +7,24 @@ from itertools import pairwise
 from pathlib import Path
 from statistics import fmean, median
 
+from tools.capture import Capture
+from tools.project_clock import ProjectClock, finite, validate_seconds
+
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
 
-def finite(value):
-    return type(value) in (int, float) and math.isfinite(value)
-
-
-def validate_seconds(times, count: int):
-    if not isinstance(times, list) or len(times) != count or not all(finite(t) for t in times):
-        raise ValueError("seconds must contain one finite timestamp per frame")
-    require(all(a < b for a, b in pairwise(times)), "seconds must strictly increase")
-    return times
-
-
-def index(doc):
+def _index(doc, capture, groups):
     step = doc["step"]
     require(type(step) is int and step > 0, "step must be positive integer blicks")
     notes = {}
-    for g in doc["groups"]:
+    for gi in groups:
+        spans = list(capture.visible(gi))
+        if not spans:
+            continue
+        g = doc["groups"][gi]
         frame, count, values = g["frame"], g["count"], g["f0"]
         require(
             type(frame) is int
@@ -43,26 +39,31 @@ def index(doc):
         require(all(finite(x) and x >= 0 for x in values), "f0 must be finite nonnegative MIDI")
         require(isinstance(g["track"], str) and g["track"], "track must be a nonempty name")
         if "seconds" in g:
-            validate_seconds(g["seconds"], count)
-        for n in g["notes"]:
-            start, length = n["onset"], n["duration"]
-            require(
-                type(start) is int and type(length) is int and length > 0 and finite(n["pitch"]),
-                "expected integer onset, positive integer duration and finite pitch",
-            )
+            if capture.clock:
+                capture.clock.frame_times(g)
+            else:
+                validate_seconds(g["seconds"], count)
+        for span in spans:
+            n = g["notes"][span.key.index - 1]
+            require(finite(n["pitch"]), "expected finite pitch")
             require(finite(n.get("detune", 0)), "expected a finite SV2 detune in cents")
-            key = g["track"], start, n["pitch"]
+            # 裁剪后可有同谱面起点、同音高而来源不同的片段。旧谱没有 UUID 时不能凭数组顺序跨版配对。
+            key = (g["track"], span.onset, n["pitch"], span.key if "id" in g else None)
             require(key not in notes, f"ambiguous note {key}")
-            first, stop = -(-start // step), -(-(start + length) // step)
-            require(
-                frame <= first <= stop <= frame + count
-                and g.get("first", start) <= start
-                and start + length <= g.get("last", start + length),
-                f"incomplete coverage {key}",
-            )
-            notes[key] = n, g, range(first, stop)
+            frames = span.frames(step)
+            require(frame <= frames.start <= frames.stop <= frame + count, f"incomplete coverage {key}")
+            notes[key] = n, g, frames, span
     require(notes, "expected at least one note")
     return notes
+
+
+def index(doc):
+    """保留三元键接口。不同引用的同名槽位只能由 compare 的完整身份区分。"""
+    capture = Capture.from_doc(doc)
+    notes = _index(doc, capture, range(len(capture.groups)))
+    result = {key[:3]: row[:3] for key, row in notes.items()}
+    require(len(result) == len(notes), "ambiguous legacy note key")
+    return result
 
 
 def stats(pairs):
@@ -77,16 +78,16 @@ def stats(pairs):
 
 
 def compare(base, candidate):
-    a, b = index(base), index(candidate)
+    a, b = (_index(doc, Capture.from_doc(doc), range(len(doc["groups"]))) for doc in (base, candidate))
     for field in ("tempo", "quarter", "meter"):
         require(base.get(field) == candidate.get(field), f"different {field}")
     step = base["step"]
     require(step == candidate["step"], "different step")
-    require(a.keys() == b.keys(), "different track, onset or pitch")
+    require(a.keys() == b.keys(), "different track, onset, pitch or source index")
     rows = []
-    for key in sorted(a):
-        note, left, frames = a[key]
-        other, right, _ = b[key]
+    for key in sorted(a, key=lambda k: (k[0], a[k][3].visible, k[2])):
+        note, left, frames, source = a[key]
+        other, right, _, target = b[key]
         duration = note["duration"]
         require(duration == other["duration"], f"different duration {key}")
         # The same integer MIDI key can have a different score centre in SV2.
@@ -94,70 +95,55 @@ def compare(base, candidate):
             require(note.get(field) == other.get(field), f"different note {field} {key}")
         for field in ("id", "offset", "first", "last", "pitchOffset"):
             require(left.get(field) == right.get(field), f"different reference {field} {key}")
+        require(source.seconds == target.seconds, f"different note seconds {key}")
         require(("seconds" in left) == ("seconds" in right), f"one-sided seconds for {key}")
         if "seconds" in left:
             for i in frames:
                 if left["seconds"][i - left["frame"]] != right["seconds"][i - right["frame"]]:
                     raise ValueError(f"different seconds at project frame {i} for {key}")
-        track, start, pitch = key
+        track, start, pitch, _ = key
         pairs = [(left["f0"][i - left["frame"]], right["f0"][i - right["frame"]]) for i in frames]
         middle = [pair for i, pair in zip(frames, pairs) if duration <= 5 * (i * step - start) < 4 * duration]
-        rows.append(
-            {
-                "track": track,
-                "onset": start,
-                "pitch": pitch,
-                "detune": note.get("detune"),
-                "duration": duration,
-                "all": stats(pairs),
-                "central": stats(middle),
-            }
-        )
+        row = {
+            "track": track,
+            "onset": start,
+            "pitch": pitch,
+            "detune": note.get("detune"),
+            "duration": duration,
+            "all": stats(pairs),
+            "central": stats(middle),
+        }
+        if source.visible != (source.onset, source.end):
+            row["visible"] = source.visible
+            if source.sounding is not None:
+                row["sounding"] = source.sounding
+        rows.append(row)
     return rows
 
 
 def project_seconds(doc, positions):
-    quarter, marks = doc.get("quarter"), doc.get("tempo")
-    require(
-        type(quarter) is int and quarter > 0 and isinstance(marks, list) and marks,
-        "expected positive quarter and tempo marks or group seconds",
-    )
-    changes = []
-    for mark in marks:
-        start, bpm = mark["position"], mark["bpm"]
-        require(
-            type(start) is int and (start > changes[-1][0] if changes else start == 0) and finite(bpm) and bpm > 0,
-            "tempo must start at 0 and increase with positive bpm",
-        )
-        changes.append((start, 60 / (quarter * bpm)))
-    i = 0
-    elapsed = 0
-    times = []
-    for pos in positions:
-        while i + 1 < len(changes) and changes[i + 1][0] <= pos:
-            elapsed += (changes[i + 1][0] - changes[i][0]) * changes[i][1]
-            i += 1
-        times.append(elapsed + (pos - changes[i][0]) * changes[i][1])
-    return times
+    clock = ProjectClock.from_doc(doc)
+    return [clock.seconds(pos) for pos in positions]
 
 
 def select_window(doc, track, first, last, *, crossing=False):
     if not track or first is None or last is None or not 0 <= first < last:
         raise ValueError("capture requires --track NAME --first BLICK --last BLICK")
-    matches = [
-        g
-        for g in doc["groups"]
-        if g["track"] == track
-        and g.get("first", first) <= first
-        and last <= g.get("last", last)
-        and any(n["onset"] <= first < n["onset"] + n["duration"] for n in g["notes"])
-        and any(
-            n["onset"] < last <= n["onset"] + n["duration"] and (crossing or n["onset"] <= first) for n in g["notes"]
-        )
-    ]
+    capture = Capture.from_doc(doc)
+    matches = []
+    for gi, group in enumerate(doc["groups"]):
+        if group["track"] != track:
+            continue
+        spans = sorted(s.visible for s in capture.visible(gi))
+        covered = first
+        for a, b in spans:
+            if a <= covered < b and (crossing or a <= first):
+                covered = b
+        if covered >= last:
+            matches.append(gi)
     require(len(matches) == 1, "window must be inside one unambiguous reference")
-    g, step = matches[0], doc["step"]
-    index({"step": step, "groups": matches})
+    g, step = doc["groups"][matches[0]], doc["step"]
+    _index(doc, capture, matches)
     start = -(-first // step) - g["frame"]
     stop = -(-last // step) - g["frame"]
     if "seconds" in g:

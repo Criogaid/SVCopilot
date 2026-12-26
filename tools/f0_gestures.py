@@ -8,6 +8,7 @@ from math import ceil, sqrt
 from statistics import fmean, median
 
 from tools import pitch
+from tools.project_clock import ProjectClock
 
 
 @dataclass
@@ -38,20 +39,18 @@ class Series:
         return ceil((b-phase-1e-9)/self.hop) - ceil((a-phase-1e-9)/self.hop)
 
 
-def calculated(doc, g):
+def calculated(doc, g, *, clock=None):
     if not g.get("f0"):
         return None
     values = g["f0"]
     step, count = g["step"], g["count"]
     pitch.require(len(values) == count and step == doc["step"] and step > 0 and
                   all(pitch.finite(v) and v >= 0 for v in values), "SV 帧或步长不符")
-    expected = pitch.project_seconds(doc, ((g["frame"] + i) * step for i in range(count + 1)))
-    times = pitch.validate_seconds(g.get("seconds", expected[:-1]), count)
-    pitch.require(all(abs(t - u) < 1e-5 for t, u in zip(times, expected)), "SV 帧秒与速度图不符")
-    marks = doc["tempo"]
-    starts = pitch.project_seconds(doc, (m["position"] for m in marks))
-    grid = [(t, m["position"]/step, 60*step/(doc["quarter"]*m["bpm"])) for t, m in zip(starts, marks)]
-    return Series(times, [x or None for x in values], [b-a for a, b in pairwise(expected)], [], grid=grid)
+    clock = clock or ProjectClock.from_doc(doc)
+    times = clock.frame_times(g)
+    end = clock.seconds((g["frame"] + count) * step)
+    grid = [(m.time, m.blick / step, step / m.blicks_per_second) for m in clock.marks]
+    return Series(times, [x or None for x in values], [b-a for a, b in pairwise([*times, end])], [], grid=grid)
 
 
 def dry(rows, origin, step, threshold):
@@ -273,14 +272,18 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
     center = out["centerCents"] = plateau["centerCents"]
     first, last = core[0], core[-1]
     a, b = p.vowels[0][1], p.vowels[-1][2]
-    if incoming:
+    if p.note.bounds[0] != p.note.onset:
+        out["issues"].append("引用裁掉音头，不判断进入")
+    elif incoming:
         # Reference the single bridge, never label it as another scoop.
         out["settleMs"] = max(0, (incoming["settled_s"]-a)*1000)
     elif (not p.ornament or p.own_vowel) and s.times[first]-a < s.step[first]-1e-9:
         delta = out["startCents"] = (s.midi[first]-p.midi)*100-center
         out["settleMs"] = max(0, (plateau["window"][0]-a)*1000)
         out["entry"] = "しゃくり候选" if delta < -35 else "从上方进入" if delta > 35 else "平入"
-    if not joined and not outgoing and b-s.times[last] <= s.step[last]+1e-8:
+    if p.note.bounds[1] != p.note.end:
+        out["issues"].append("引用裁掉音尾，不判断收音")
+    elif not joined and not outgoing and b-s.times[last] <= s.step[last]+1e-8:
         vib = shape["vibrato"]
         if not vib or s.times[last] - vib["window"][1] >= .06:
             delta = out["endCents"] = (s.midi[last]-p.midi)*100-center
@@ -354,7 +357,7 @@ def assign_links(parts, series, edges):
     return found
 
 
-def measure(doc, parts, audio):
+def measure(doc, parts, audio, *, clock=None):
     selected = {i for i, p in enumerate(parts) if p.event is not None}
     # Use immediate context on either side; a selection edge is not a breath.
     edges = [i for i, (a, b) in enumerate(pairwise(parts))
@@ -363,7 +366,7 @@ def measure(doc, parts, audio):
     for i in selected:
         g = parts[i].group
         if id(g) not in sources:
-            sources[id(g)] = calculated(doc, g)
+            sources[id(g)] = calculated(doc, g, clock=clock)
     sv = [sources.get(id(p.group)) for p in parts]
     signals = {"sv": sv, "dry": [audio]*len(parts)}
     links = {name: assign_links(parts, signal, edges) for name, signal in signals.items()}

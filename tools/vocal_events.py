@@ -5,7 +5,8 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from tools import pitch, score
-from tools.phrase_review import captions, fields, finite_seconds, group_keys
+from tools.capture import Capture, visible_bounds
+from tools.phrase_review import captions, fields
 
 
 @dataclass
@@ -43,48 +44,31 @@ class Part:
 
 def visible(group, note):
     """An out-of-range note still exists in both capture arrays but will not sound."""
-    return (not group.get("muted") and not note.get("muted") and not (note.get("attr") or {}).get("muted")
-            and note["onset"] < group["last"] and note["onset"] + note["duration"] > group["first"])
+    return visible_bounds(group, note) is not None
 
 
-def active_phones(doc, timings, track):
-    # Preserve the original group keys and pair by source index BEFORE removing
-    # cropped rows. Otherwise captions sees duplicate onsets in shared references.
-    groups, filtered = [], dict(timings)
-    for g, key in zip(doc["groups"], group_keys(doc["groups"])):
-        if key in timings:
-            rows = [(n, t) for n, t in zip(g["notes"], timings[key], strict=True) if visible(g, n)]
-            filtered[key] = [t for _, t in rows]
-            notes = [n for n, _ in rows]
-        else:
-            notes = [n for n in g["notes"] if visible(g, n)]
-        groups.append(dict(g, notes=notes))
-    return captions({"groups": groups}, filtered).get(track, {})
+def active_phones(doc, timings, track, *, capture=None):
+    return captions(doc, timings, capture=capture).get(track, {})
 
 
-def locate(doc, track, phones, vowels):
+def locate(doc, track, phones, vowels, *, capture=None):
     require_track = [t for t in doc.get("tracks", []) if t["name"] == track]
     pitch.require(len(require_track) <= 1, "轨道重名，不能唯一定位")
     pitch.require(isinstance(vowels, list) and all(isinstance(v, str) and v.strip() for v in vowels)
                   and not set(vowels) & {"cl", "sil", "br", "pau"}, "需要可靠的元音符号列表")
     parts, limits = [], {}
-    for g in doc["groups"]:
+    capture = capture or Capture.from_doc(doc)
+    pitch.require(capture.clock is not None, "需要工程速度图")
+    for gi, g in enumerate(doc["groups"]):
         if g["track"] != track or g.get("muted"):
             continue
-        ref_start, ref_end = pitch.project_seconds(doc, [g["first"], g["last"]])
-        limits[id(g)] = ref_start, ref_end
-        for i, raw in enumerate(g["notes"], 1):
-            if not visible(g, raw):
-                continue
-            a, b = raw["onset"], raw["onset"] + raw["duration"]
-            start, end = pitch.project_seconds(doc, [a, b])
-            times = (finite_seconds(raw["startSeconds"]), finite_seconds(raw["endSeconds"]))
-            pitch.require(b > a and times[0] < times[1] and
-                          max(abs(start - times[0]), abs(end - times[1])) < 1e-5, "音符与速度图不一致")
-            note = score.Note(track, a, b, times, raw["lyrics"].strip(),
-                              round(raw["pitch"] + raw.get("detune", 0) / 100))
-            bounds = max(times[0], ref_start), min(times[1], ref_end)
-            parts.append(Part(g, i, raw, note, sounding=bounds))
+        limits[id(g)] = capture.clock.seconds(g["first"]), capture.clock.seconds(g["last"])
+        for span in capture.visible(gi):
+            i = span.key.index
+            raw = g["notes"][i - 1]
+            note = score.Note.from_span(span, raw)
+            note.lyric = note.lyric.strip()
+            parts.append(Part(g, i, raw, note, sounding=span.sounding))
     parts.sort(key=lambda p: p.sounding[0])
     pitch.require(parts, f"没有可用轨道 {track}")
     for left, right in pairwise(parts):
@@ -98,6 +82,8 @@ def locate(doc, track, phones, vowels):
     sustained = []
     for i, p in enumerate(parts):
         syllable = phones.get(p.note.onset)
+        if syllable and syllable.source is not None:
+            pitch.require(syllable.source == p.note.source, "音素与源音符或引用裁剪不匹配")
         p.tied = inherits(i) and parts[i-1].midi == p.midi
         if not inherits(i):
             sustained = [v for v in syllable.phones if v[0] in vowels] if syllable and not p.silent else []
@@ -118,7 +104,7 @@ def annotate(parts, meter, chords, keys, conflicts):
     notes = [p.note for p in sung]
     if score.offgrid(notes, meter):
         conflicts.append("不足三成音头对齐拍或半拍，先核对小节线")
-    breaths = [p.note.seconds[0] for p in parts if p.silent]
+    breaths = [p.sounding[0] for p in parts if p.silent]
     index = {p.note.onset: p for p in sung}
     for i, line in enumerate(score.phrases(notes, breaths)):
         score.annotate(line, meter, chords, keys, not conflicts)
@@ -137,7 +123,7 @@ def annotate(parts, meter, chords, keys, conflicts):
 
 
 def weight_at(n, meter):
-    return meter.crossed(n.onset, n.end) if n.early else n.onset
+    return meter.crossed(*n.bounds) if n.early else n.bounds[0]
 
 
 def fact(p, meter, keys):

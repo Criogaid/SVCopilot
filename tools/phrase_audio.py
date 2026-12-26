@@ -4,9 +4,11 @@ import math
 import struct
 from array import array
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
+
+from tools.capture import NoteSpan
 
 SR = 48_000
 SCALE = 1 << 23
@@ -18,6 +20,16 @@ class Syllable:
     onset: int
     lyric: str
     phones: tuple[tuple[str, float, float], ...]
+    source: NoteSpan | None = field(default=None, compare=False, repr=False)
+    original: tuple[tuple[str, float, float], ...] | None = field(default=None, compare=False, repr=False)
+
+    @property
+    def attack_cut(self):
+        return self.original is not None and self.original[0][1] != self.start
+
+    @property
+    def release_cut(self):
+        return self.original is not None and self.original[-1][2] != self.end
 
     @property
     def start(self):

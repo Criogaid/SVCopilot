@@ -8,7 +8,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
+from tools.capture import Capture
 from tools.phrase_audio import SR, Syllable, clip, difference, rms
+from tools.project_clock import sample_index
 
 
 def read(path: Path):
@@ -43,8 +45,8 @@ def seconds(value: object) -> float:
     return value
 
 
-def frame(t: float) -> int:
-    return math.floor(t * SR + .5)
+def frame(t: float, origin: float = 0.0) -> int:
+    return sample_index(t, origin, SR)
 
 
 class Note(TypedDict):
@@ -90,33 +92,35 @@ def group_keys(groups: list[Group]):
     return keys
 
 
-def captions(groups: dict[str, list[Group]], phones: dict[str, list[TimedNote]]):
+def captions(groups: dict[str, list[Group]], phones: dict[str, list[TimedNote]], *, capture=None):
     """匹配 read_groups 的全局音符和 sv_phoneme_timing 的组内音符。拒绝同名错配。"""
     if not isinstance(phones, dict) or not isinstance(groups["groups"], list):
         raise ValueError("phones 需要按组名索引，groups 文件需要 read_groups 的 groups 数组")
     by_track: dict[str, dict[int, Syllable]] = {}
     rows = groups["groups"]
+    capture = capture or Capture.from_doc(groups)
     keys = group_keys(rows)
     sampled = {g["track"] for key, g in zip(keys, rows) if key in phones}
-    for key, group in zip(keys, rows):
+    for gi, (key, group) in enumerate(zip(keys, rows)):
         name = group["name"]
         if not isinstance(name, str) or not isinstance(group["track"], str):
             raise ValueError("采集结果中的组名和轨名必须为字符串")
-        if group["track"] in sampled and key not in phones and group["notes"]:
+        if group["track"] in sampled and key not in phones and any(capture.visible(gi)):
             raise ValueError(f"音素表只覆盖了该轨的一部分，缺少 {name}")
         if key not in phones:
             continue
         track = by_track.setdefault(group["track"], {})
-        for note, timed in zip(group["notes"], phones[key], strict=True):
+        # 先按原数组配对，不能先删裁掉的音再套用旧音素下标。
+        for span, note, timed in zip(capture.groups[gi], group["notes"], phones[key], strict=True):
+            if span.visible is None:
+                continue
             onset = note["onset"]
             if (timed["onset"] + group["offset"], timed["duration"]) != (onset, note["duration"]):
                 raise ValueError(f"音素表与音符的时间不匹配：{name} / {onset}")
-            if "startSeconds" in note or "endSeconds" in note:
+            if "startSeconds" in note or "endSeconds" in note or "scoreStart" in timed or "scoreEnd" in timed:
                 # 两次独立读取谱面时间。合成结果的 start、end 落在合成帧上。
-                edges = (
-                    (note.get("startSeconds"), timed.get("scoreStart")),
-                    (note.get("endSeconds"), timed.get("scoreEnd")),
-                )
+                start, stop = span.seconds or (None, None)
+                edges = ((start, timed.get("scoreStart")), (stop, timed.get("scoreEnd")))
                 if any(x is None or y is None for x, y in edges):
                     raise ValueError(f"缺少谱面工程秒，请用同一版重新采集：{name} / {onset}")
                 if any(abs(finite_seconds(x) - finite_seconds(y)) > 1e-6 for x, y in edges):
@@ -135,9 +139,18 @@ def captions(groups: dict[str, list[Group]], phones: dict[str, list[TimedNote]])
             if not isinstance(note["lyrics"], str) or any(not isinstance(s, str) or not s or a > b
                                                        for s, a, b in parts):
                 raise ValueError(f"音素符号或时间无效：{name} / {onset}")
+            original = parts
+            if span.visible != (span.onset, span.end):
+                # 仅截去引用实际切过的一侧。正常抢在谱面音头前的辅音仍保留，包括负秒。
+                _, (start, stop) = span.require_seconds()
+                lo = start if span.visible[0] > span.onset else -math.inf
+                hi = stop if span.visible[1] < span.end else math.inf
+                parts = tuple((s, max(a, lo), min(b, hi)) for s, a, b in parts if a < hi and b > lo)
+                if not parts:
+                    continue
             if onset in track:
                 raise ValueError(f"同轨起点重叠，无法唯一配对：{name} / {onset}")
-            track[onset] = Syllable(onset, note["lyrics"], parts)
+            track[onset] = Syllable(onset, note["lyrics"], parts, span, original)
     unknown = phones.keys() - set(keys)
     if unknown:
         raise ValueError(f"采集结果缺少音素表中的组：{sorted(unknown)}")
@@ -157,7 +170,7 @@ def timing(rule, notes: dict[str, dict[int, Syllable]], start: float, end: float
         a, b = left.get(onset), right.get(onset)
         if not any(n and start <= n.start < end for n in (a, b)):
             continue
-        if not a or not b or (a.lyric, a.phones[0][0]) != (b.lyric, b.phones[0][0]):
+        if not a or not b or a.attack_cut or b.attack_cut or (a.lyric, a.phones[0][0]) != (b.lyric, b.phones[0][0]):
             unmatched.append(onset)
             continue
         delta = round(1000 * (b.start - a.start), 6)
@@ -199,7 +212,10 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
     selected = None
     if "audio" in job:
         spec = fields(job["audio"], ("tracks", "before", "after"), ("repeat", "origin"))
-        origin = frame(seconds(spec.get("origin", 0)))
+        origin = seconds(spec.get("origin", 0))
+        first, stop = frame(start, origin), frame(end, origin)
+        if stop <= first:
+            raise ValueError("range 在文件原点上不足一帧")
         tracks = spec["tracks"]
         if (not isinstance(tracks, list) or not tracks or not all(isinstance(k, str) and k for k in tracks)
                 or len(set(tracks)) != len(tracks)):
@@ -219,7 +235,7 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
                 raise ValueError("before 和 after 不能指向同一份音频")
             if "repeat" in paths and any(paths["repeat"].samefile(paths[k]) for k in ("before", "after")):
                 raise ValueError("repeat 需要独立渲染的文件，不能复用待比较文件")
-            samples = {k: clip(p, frame(start) - origin, frame(end) - origin) for k, p in paths.items()}
+            samples = {k: clip(p, first, stop) for k, p in paths.items()}
             if plot and name == plot[0]:
                 selected = samples["before"], samples["after"]
             measured[name] = measure_track(samples["before"], samples["after"], samples.get("repeat"),

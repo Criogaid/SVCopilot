@@ -13,7 +13,8 @@ from scipy.signal import resample_poly
 
 from tools.audio.common import FLOOR, RATE, db, load, write
 from tools.phrase_review import read
-from tools.score import NAMES, Meter, blick_at, chart, current, offbeats
+from tools.project_clock import ProjectClock
+from tools.score import NAMES, Meter, chart, current, offbeats
 
 LOW_RATE = 24000
 HOP = 480  # 和声每帧 20 ms
@@ -30,22 +31,23 @@ class Grid:
 
     def __init__(self, doc: dict, downbeat: float | None):
         self.doc = doc
+        self.clock = ProjectClock.from_doc(doc)
         self.meter = Meter(doc["meter"], doc["quarter"])
         if downbeat is not None:
-            self.meter.align(blick_at(doc, downbeat))
+            self.meter.align(self.clock.blick(downbeat))
 
     def seconds(self, blick: int) -> float:
-        mark = [m for m in self.doc["tempo"] if m["position"] <= blick or m is self.doc["tempo"][0]][-1]
-        return mark["positionSeconds"] + float(blick - mark["position"]) / self.doc["quarter"] * 60 / mark["bpm"]
+        return self.clock.seconds(blick)
 
     def place(self, seconds: float) -> tuple[int, float]:
-        bar, beat, _ = self.meter.place(blick_at(self.doc, seconds))
+        bar, beat, _ = self.meter.place(self.clock.blick(seconds))
         return bar, float(beat)
 
     def beats(self, start: float, end: float) -> list[dict[str, object]]:
         """与区间相交的各拍，首尾按区间截断。"""
-        bar, beat, mark = self.meter.place(blick_at(self.doc, start))
-        at = blick_at(self.doc, start) - (beat - int(beat)) * self.meter.unit(mark)
+        start_blick = self.clock.blick(start)
+        bar, beat, mark = self.meter.place(start_blick)
+        at = start_blick - (beat - int(beat)) * self.meter.unit(mark)
         rows = []
         while self.seconds(at) < end - 1e-6:
             # 半个最小刻度的余量避免取整后落回上一拍。
@@ -375,7 +377,7 @@ def main() -> None:
             if result["grid"]:
                 # 弱起音里混有装饰音和误检，只取够响的。
                 clear = [o for o in onsets if o["mid"] + o["high"] >= 0.15]
-                result["grid"]["offbeats"] = offbeats([blick_at(grid.doc, o["seconds"]) for o in clear], grid.meter, [weight(o) for o in clear])
+                result["grid"]["offbeats"] = offbeats([grid.clock.blick(o["seconds"]) for o in clear], grid.meter, [weight(o) for o in clear])
             for row in onsets:
                 bar, beat = grid.place(row["seconds"])
                 row.update(bar=bar, beat=round(beat, 2))
