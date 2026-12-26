@@ -99,6 +99,7 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
 | [tools/host.py](tools/host.py)、[tools/session.py](tools/session.py) | 可跨步骤复用的专用宿主，以及带日志和核对的工程操作 |
 | [tools/project.py](tools/project.py)、[tools/lua/](tools/lua) | 建谱、采集，以及供 `sv_eval` 使用的编辑脚本，示例分唱表在 [tools/examples/](tools/examples) |
+| [tools/capture.py](tools/capture.py)、[tools/project_clock.py](tools/project_clock.py) | 谱面、音素与音高共用的[源音符、可见区间与工程时钟](docs/score-analysis.md#采集坐标与工程时钟)，不改采集文件 |
 | [tools/arrange.py](tools/arrange.py)、[tools/cover_prep.py](tools/cover_prep.py)、[tools/slice_ust.py](tools/slice_ust.py) | 生成分唱表、整理翻唱素材、切分 UST |
 | [tools/kana.py](tools/kana.py)、[tools/boundary.py](tools/boundary.py)、[tools/pitch.py](tools/pitch.py)、[tools/blind_pack.py](tools/blind_pack.py) | 读音核对、字头时间、音高测量、盲听打包 |
 | [tools/audio/](tools/audio) | 交付前核对，逐帧响度、亮度和 CREPE 音高，干声、总混、伴奏和参考录音的测量，声库对参数的反应，从录音取和弦与音符草稿（[说明](docs/audio-analysis.md)），需要根目录 `.venv`（依赖见 [requirements.txt](requirements.txt)） |
