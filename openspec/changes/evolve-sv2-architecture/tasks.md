@@ -14,8 +14,8 @@
 
 ## 3. C · P0 制作与许可
 
-- [ ] 3.1 为 production、vocal_design 与技能 CLI 建立同一份正反例矩阵。
-- [ ] 3.2 下沉共同判断并移除 runpy 反向调用，核对版本、盲听、锁定、批准与返修权限。
+- [x] 3.1 为 production、vocal_design 与技能 CLI 建立同一份正反例矩阵。
+- [x] 3.2 下沉共同判断并移除 runpy 反向调用，核对版本、盲听、锁定、批准与返修权限。
 
 ## 4. D · P1 Python 依赖
 

@@ -55,7 +55,7 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production 
 
 1. 将整合版路径加入 `projects`。按[导出与验收](../../sv-render-review/SKILL.md)核实工程、歌手、差异与保护项，重开同版，在原增益合听里查全部授权句、交界和回答；按主记录自己的 `mix_key` 填实测证据。每句各测一遍不一定覆盖接缝。查 `measurement_coverage.missing/joins`；`unheard`、`joins`、`measured_trials` 仍是未实听项。
 2. 实测齐才有 `review_key`。核对实际工程、选段落地、未改轨、漏字、截尾与过载，确认阻断问题已处理。仅在技术复核通过后加 `technical`（下例第一项）。`report` 指真实复核报告，`summary` 写结果与限制。重查得到 `EDITED` 及 `lock_key`。不把测量改写成听过来追求原检查器的 `complete`。
-3. 给用户具体版本、原增益合听、风险与一个听辨问题。**仅用户明确确认此范围、此版本人声定稿后**才加 `lock`（下例第二项），记录原话。偏好某个 Take、同意方案、没回复都不算。确认整版不替代逐句听审。重查应为 `VOCAL_LOCK`。
+3. 给用户具体版本、原增益合听、风险与一个听辨问题。**仅用户明确确认此范围、此版本人声定稿后**才加 `lock`（下例第二项），记录原话。偏好某个 Take、同意方案、没回复都不算。确认整版不替代逐句听审。重查应为 `VOCAL_LOCK`，这时才有绑定版本和确认原话的人声 `approved_key`。`lock_key` 仍是批准前的技术复核键，不能用来启动新返工。
 
 ```json
 {
@@ -79,7 +79,9 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production 
 用户明确要求某处返工时，保留 `production.json` 及原文件，同目录新建如 `production.r02.json`，不按文件名排序。新主记录从旧定稿 ID 和同一保存路径出发，只列原范围内获准的乐句并补两端接句；其余候选、证据和记录用新路径。索引新增例如：
 
 ```json
-{"rework":{"from":"production.json","key":"原轮 lock_key","reason":"用户要求末句别过早松开","scope":["P02"]}}
+{"rework":{"from":"production.json","key":"原轮人声 approved_key","reason":"用户要求末句别过早松开","scope":["P02"]}}
 ```
 
 重新核对新轮，先由执行者安全另存新的工作副本再动笔；旧版只作源，不覆盖。新轮不带旧 `technical`、`lock` 或选段，按新范围重新验收。局部通过不声称整曲重新定稿。涉及新谱、额外声部或范围扩大时另议。
+
+原来的试唱、选段、技术复核与人声锁无需改写。**仅当旧返工或旧混音交接引用了批准前的键**，用 `review.py --production --history 旧索引.json` 或 `review.py --studio --history 旧工作室.json` 核对历史。回放仍核实原轮锁、材料和范围，但无法证明旧确认文字没变；不返回下一步操作键，不可与 `--check-edit` 合用。继续制作前核实实际原件和确认，另建新轮，不把历史标识直接替换成新标识。

@@ -21,6 +21,8 @@
 python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py output/song/performance.json
 ```
 
+命令行与制作、设计入口共用 [tools/performance.py](../../../../tools/performance.py)。单份记录只回放声明，不查关联制作锁，也不证明文件存在。若已进入制作流程，按[制作记录](../../sv2-production/references/record.md)核对对应索引，不能用单链通过、`complete` 或盲听包代替写前检查或用户批准。
+
 1. `scope` 按时间列出本轮目标句及起止工程秒。重复歌词使用不同 ID。若两段之间还有未授权的歌词，在后一句加 `"separate": true`，用 `cues` 分别列出两端的真实接句。跨轨回答、乐器接唱和范围外的邻句也放在 `cues`，听审窗须包含所指句的入口或出口。这些窗口不扩大写入范围。
 2. `modes` 填实际声库可用的模式名。`frozen` 严格区分大小写，可填下列动作的控制名、`vocalMode_` 加实际模式名或下文的保护类别。遇到未知名称先核用户意图，不能删掉后继续。只有获准调谱才在 `score_edits` 列出 `pitch` 或 `timing`。默认保护谱音和音符边界，允许在授权范围内调演唱偏移和字内分配。冻结优先。
 3. `sections` 每一遍单列，按演唱顺序恰好覆盖全部目标。写伴奏依据、动机、入口、出口、对照和声线理由。`modes` 只列本段拟试的可用模式。非空时 `pilot` 必须指向本段代表句且试至少一个所列模式；不换色或受限时填 `modes:[]`，仍可为音高或咬字指定代表句，无需指定才填 `pilot:null`。`peak` 是全轮重心，`reserve` 说明留力处。

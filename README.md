@@ -56,6 +56,8 @@
 
 ## 虚拟人声制作（可选）
 
+逐句演唱、制作索引和唱法设计共用[演唱核验规则](tools/performance.py)。`lock_key` 只表示技术复核依据；新返工和交接须使用人声确认后的 `approved_key`。旧返工与混音交接可用 `--history` 只读回放，见[各阶段的批准关系](docs/studio.md#分清谁批准了什么)。
+
 要比较整段唱法、选 Take 或续做定稿时，见 [sv2-production](.agents/skills/sv2-production/SKILL.md) 和[制作记录](.agents/skills/sv2-production/references/record.md)。普通调声仍从 [sv-vocal-tuning](.agents/skills/sv-vocal-tuning/SKILL.md) 进入，无需迁移旧歌。离线查看一份未录音的虚构方案：
 
 ```powershell

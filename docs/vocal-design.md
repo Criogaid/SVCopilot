@@ -15,7 +15,9 @@ python -X utf8 -m tools.vocal_design docs/examples/vocal-design/job.json --text
 不带 --text 输出完整 JSON。作业文件路径相对于所在目录解析；每份结果绑定 version、track、window、来源和 fingerprint。版本由提供快照的人确认，不能从路径推断。换工程、范围、歌手、语义、时间轴、输入帧或响应修订后重新生成；指纹用于辨别输入，不是许可或在线状态证明。
 
 - 必需 capture 是 [capture.lua](../tools/lua/capture.lua) 的采集 JSON，track 是准确的轨名，version 是本次版本标识。直接给 window（工程秒，左闭右开）；保留选区外的音符作上下文。不要只截取关键词。重叠音、同轨重复起点和错配音素不能作为独唱。
-- 也可以给 phrase 和 performance、production、studio **其中一个**记录路径。后两者按对应索引定位主记录。复用 scope、段落遍次、留力、重心、逐句决定、录音卡及冻结项。用原审核脚本重放已选 A/B，读取 current_version；未登记最终版不意味着仍在初版。版本未确认、历史证据失效或已锁时不建议动作。不要求建档，不推进签名链。
+- 也可以给 phrase 和 performance、production、studio **其中一个**记录路径。用 [performance](../tools/performance.py) 重放 A/B；未登记最终版不意味着仍在初版。单链设计按该记录目录核对实测报告；使用制作索引时按索引目录核对，含选段、工程、编配、技术复核、锁和返工来源。不要用单链绕过整轮检查。
+- production / studio 默认看整合主链。例：P02 选了 `soft` 的 s1 但尚未整合，主链仍是 r00。要研究试唱，在作业中明确给 `"take":"soft","phrase":"P02","version":"s1"`，不把选段当作切换工程。核对范围与版本后再叠加本次冻结项，不回写历史。失效、已锁或目标控制受限时不提供控制量或返修转交；能读出的音乐上下文仍可用于诊断。
+- `emotion.recordKey` 使设计指纹随记录和实测文件变化，不是审批键。`vocalStage`、`vocalApproved` 指整合轮次，不代表单个 Take 被选中或混音获批。`unheard`、`joins`、`measured_trials` 和 `measurement_coverage` 是目标链的记录，不表示此设计工具听过录音。无制作记录仍可直接用 window；设计不是写入授权。
 - chart 用[谱面分析](score-analysis.md)的文本格式；没有谱表不猜和声。若拍点、估计和弦与谱面冲突，给 conflicts 字符串数组，禁用强弱和和声断言。功能仅提示调内主、下属和属倾向，不强行解释借用和弦或推断解决。
 - words 数组每条以字头 **工程 onset blick** 定位，可给 word、stress 或 contrast 的文字依据、weak 或 unvoiced 布尔值。不按单个假名猜词性。没有 words 时，旧记录的 stress 只有完整匹配唯一字头才参与排序，长句说明原样保留。intent 记录潜台词；可选 style 为“试探”或“坚定”，其他句意不自动映射固定唱法。answer 是不得侵占的下一入口工程秒。若问题不在音高，dimension 可选“咬字”“声线”“气息”“力度”。
 - events 保留每个音节内的谱音、1 起组内索引、组 UUID、轨名、引用偏移和裁剪。先按原索引配对，再忽略完全裁掉的音；跨界音保留原 seconds，只在实际 sounding 范围测谱窗并标受限。连续的 -、+ 不另起字；同音延续不推迟倚音重心。延音有自己的音素时沿用真实发声边界，只有共用一个元音才按谱界分割。闭塞、吸气、清化不承重。

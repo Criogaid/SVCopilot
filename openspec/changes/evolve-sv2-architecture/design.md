@@ -27,6 +27,21 @@
 
 与 `59756bc7` 的无裁剪样本对照：谱面注释和乐句摘要、`pitch compare`、`transition` 一致，`vibrato` 的秒数与拟合值只有浮点尾差（绝对差小于 1e-12）。用根目录 `.venv` 跑 `unittest discover -s tools/tests`，668 项离线检查通过；不计作曲目听审或 A 阶段实机验收。
 
+### C · 制作证据与许可（P0）
+
+基线 `3d43dcef`：主链记下选 B，但没有登记工程或选段，`production` 拒绝、`vocal_design` 却信任 B。修复不是在设计器里补第二份选段判断。把逐句、调度、试唱顺序、签名、冻结展开、听审覆盖与确认校验移入 `tools/performance.py`，技能脚本只适配 CLI。`production.review_round` 负责整轮，工作室和设计复用它。核验失败的轮次不能只靠读出主记录恢复为可编辑状态。
+
+一次检查共用 `RoundFiles` 的记录和文件摘要，下次重新读取；它不提供跨进程锁。设计只消费明确指定的入口，不猜当前轮次。`take` 明确选择试唱链，否则始终用整合链；`comp` 不能代替工程版本。单链 CLI 只校验记录，设计额外核对实际报告；制作索引校验双方候选和报告。`recordKey` 仅用于设计结果失效，不改变旧试唱、选段与整合复核签名。只读诊断可保留可定位的乐句事实，证据不符、已锁或受限时不给出控制量或返修转交。
+
+| 材料与动作 | 判据 | 不应推导 |
+|---|---|---|
+| 实测 / 听审 | `measurement_coverage` 与 `unheard/joins/measured_trials` 分开，盲听包不作报告 | 已听、用户喜好、验收通过 |
+| 人声锁 | `lock_key` 绑定技术复核，只有版本匹配、绑定本键且有用户确认原话才产生人声 `approved_key` | 混音批准或原轮编辑许可 |
+| 新返工 / 交接 | 用确认后的人声键；旧轮只作来源，新范围必须为授权子集，保留旧轮材料 | 以旧技术键启动新工作 |
+| 混音 / 母带 / 签收 | 由交接、混音版本与已处理的反馈产生当前混音键；批准后才有顶层 `approved_key`，母带及实测报告均须对应它；签收另核本次清单 | 用人声确认替代混音、母带或签收 |
+
+兼容范围：旧单链、来源、技术复核和锁键保持原公式。原先仅绑定技术键的返工和混音交接无法证明确认文字未变，不能自动升级。显式 `--history` 才允许核对这类旧引用，仍校验锁与后续证据，不返回继续操作的键，不与 `--check-edit` 合用，不改写原记录。检查通过仅说明数据一致；真实授权、耳听与报告可信度由人核实。依赖环拆分留到 D。
+
 ### B–G · 顺序、兼容与放行条件
 
 |阶段|最小切口与依赖|保留什么|通过条件|
@@ -49,6 +64,7 @@
 1. `.venv/Scripts/python.exe -B -X utf8 -m unittest discover -s tools/tests`：离线覆盖代理快照、并发选择、会话嵌套、线程池、分批采集、渲染等待、导出与清理。不要求运行实际宿主。
 2. `cmd /c "cd server && build.bat"`、`python -X utf8 server/tests/test_mcp.py`：本地构建与假宿主协议检查；不安装 DLL，不代替实机。
 3. `openspec validate --all --strict`：校验工作区变更。实机验收单列在任务 1.6，未验前不归档。
+4. C 专项：用 `tools.tests.test_performance`、`test_production`、`test_vocal_design`、`test_studio`、`test_studio_post` 的合成材料验证入口矩阵；与变更前固定的试唱、来源、重开、技术和锁键比较。原演唱示例、制作索引、工作室 JSON 与制作单四种命令输出逐字一致。用根目录 `.venv` 跑 `unittest discover -s tools/tests`，683 项离线检查通过；未操作真实歌曲、宿主或 DAW。
 
 ## Migration Plan
 
