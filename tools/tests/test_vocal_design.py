@@ -1,21 +1,24 @@
 """One original pickup, plus independently labelled counterexamples. No host, audio or shared bank."""
 
 import json
+import math
 import subprocess
 import sys
 import tempfile
 import unittest
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 
 from tools import vocal_design
+from tools.phrase_review import read
 
 
 def capture(rows, offset=0):
     notes = [dict(onset=a, duration=b-a, lyrics=word, pitch=midi, detune=0, delta0=0, auto=True, type="sing",
                   startSeconds=a/2000, endSeconds=b/2000) for a, b, midi, word in rows]
     g = dict(track="Solo", id="A", name="verse", offset=offset, first=rows[0][0], last=rows[-1][1],
-             pitchOffset=3, vocalModeInherited=False, notes=notes, controls=0, points=[], muted=False)
+             pitchOffset=3, vocalModeInherited=False, voice={}, notes=notes, controls=0, points=[], muted=False)
     return dict(quarter=1000, groups=[g], tempo=[dict(position=0, bpm=120)],
                 meter=[dict(position=0, positionBlick=0, numerator=4, denominator=4)])
 
@@ -59,6 +62,7 @@ class Fixture(unittest.TestCase):
         self.put("dry.json", self.rows)
 
     def response(self):
+        self.doc["version"] = "v3"
         self.signal()
         self.job.update(goal=dict(metric="endCents", range=[-60, -40]), locked=False, exclusive=True,
                         reference={k: self.g[k] for k in ("track", "id", "offset", "first", "last")})
@@ -76,18 +80,106 @@ class Fixture(unittest.TestCase):
                         metric=dict(name="endCents", unit="cents", method="sv2-f0/v1", resolution=2),
                         trial=dict(window=[0, 1], validFrames=100, totalFrames=100, A=-1, A2=1, B=-80,
                                    noise=2, delta=-80, slope=.8, sideEffects=effects,
-                                   report=str(self.put("trial.json", {"A": -1, "A2": 1, "B": -80}))),
+                                   report=str(self.root / "trial.json")),
                         limits=dict(maxAbsPitchDeltaCents=5, maxAbsNextVowelDeltaMs=4),
                         holdout=dict(window=[3, 4], readback=[0, -50], predictedDelta=-40, actualDelta=-42,
                                      noise=2, tolerance=5, sideEffects=effects,
-                                     report=str(self.put("hold.json", {"actualDelta": -42}))),
+                                     report=str(self.root / "hold.json")),
                         limitsOfUse="同一虚构条件")
         self.profile = dict(schema="sv2-voice-calibration/v2", example=False, bank=bank, revision=3,
                             bankId="B0001", responses=[self.row], listening={"state": "locked"})
+        self.write_reports()
+
+    def write_reports(self):
+        self.put("trial.json", dict(self.row["trial"], readback=self.row["control"]["readback"]))
+        self.put("hold.json", self.row["holdout"])
         self.put(self.pin["profile"], self.profile)
 
 
 class Salience(Fixture):
+    def test_crop_before_onset_matching_keeps_source_indices(self):
+        a = capture([(0, 1000, 60, "あ"), (1000, 2000, 62, "い")])["groups"][0]
+        b = capture([(1000, 2000, 60, "あ"), (2000, 3000, 62, "い")], 1000)["groups"][0]
+        a["last"] = 1000
+        self.doc["groups"] = [a, b]
+        self.put("score.json", self.doc)
+        options = dict(window=[0, 1.5])
+        self.assertEqual(len(self.analyze(**options)["events"]), 3)
+        timings = {"A:0": table(a)["verse"], "A:1000": table(b)["verse"]}
+        timings["A:0"][1]["phonemes"] = None  # never rendered
+        self.put("phones.json", timings)
+        options["phones"] = dict(file="phones.json", version="v3", track="Solo")
+        r = self.analyze(**options)
+        self.assertEqual([(n["onset"], n["index"]) for e in r["events"] for n in e["music"]],
+                         [(0, 1), (1000, 1), (2000, 2)])
+        self.assertIn("共享引用", r["decision"]["reason"])
+        timings["A:1000"][0]["onset"] += 1
+        self.put("phones.json", timings)
+        with self.assertRaisesRegex(ValueError, "不匹配"):
+            self.analyze(**options)
+        a["last"] = 2000
+        self.put("score.json", self.doc)
+        with self.assertRaisesRegex(ValueError, "重叠"):
+            self.analyze(window=[0, 1.5])
+
+    def test_partial_crop_masks_audio_but_retains_written_edges(self):
+        self.signal()
+        self.g.update(first=3900, last=4500)
+        self.put("score.json", self.doc)
+        self.put("dry.json", [[i/100, 65 if 45 <= i < 75 else 60, .95] for i in range(125)])
+        r = self.analyze()
+        note = r["events"][0]["music"][0]
+        self.assertEqual((note["index"], note["seconds"], note["sounding"]), (2, (1.75, 2.75), (1.95, 2.25)))
+        x = r["observed"]["notes"][0]["dry"]
+        self.assertEqual((x["scoreWindowMedianMidi"], x["valid"]), (65, 30))
+        self.assertEqual(r["decision"]["status"], "受限")
+
+    def test_actual_phone_boundary_beats_written_plus(self):
+        self.signal()
+        self.g["notes"][1]["lyrics"] = "+"
+        self.put("score.json", self.doc)
+        for boundary in (1.71, 1.83):
+            ph = table(self.g)
+            ph["verse"][0]["phonemes"][0]["end"] = boundary
+            ph["verse"][1]["phonemes"] = [dict(symbol="i", start=boundary, end=2.75)]
+            self.put("phones.json", ph)
+            first, last = self.analyze()["observed"]["notes"]
+            self.assertEqual(first["vowels"], [("a", 1.5, boundary)])
+            self.assertEqual(last["vowels"], [("i", boundary, 2.75)])
+            self.assertEqual(first["dry"]["valid"]+last["dry"]["valid"], 125)
+        ph["verse"][0]["phonemes"][0]["end"] = 2.75
+        ph["verse"][1]["phonemes"] = []
+        self.put("phones.json", ph)
+        first, last = self.analyze()["observed"]["notes"]
+        self.assertEqual(first["vowels"], [("a", 1.5, 1.75)])
+        self.assertEqual(last["vowels"], [("a", 1.75, 2.75)])
+
+    def test_plus_with_its_own_vowel_after_closure_has_a_measured_entry(self):
+        self.signal()
+        self.g["notes"][1]["lyrics"] = "+"
+        self.put("score.json", self.doc)
+        ph = table(self.g)
+        ph["verse"][1]["phonemes"] = [dict(symbol="i", start=1.78, end=2.75)]
+        self.put("phones.json", ph)
+        self.put("dry.json", [[i/100, 60 if i < 28 else 64+min(1, (i-28)/10), .9] for i in range(125)])
+        r = self.analyze()
+        self.assertEqual(len(r["events"]), 1)
+        self.assertFalse(r["observed"]["transitions"]["dry"])
+        self.assertAlmostEqual(r["observed"]["notes"][1]["dry"]["startCents"], -100)
+
+    def test_tied_appoggiatura_retains_accent_and_support(self):
+        self.chart("1 C")
+        lead, release = (3000, 4000, 60, "あ"), (4500, 5000, 64, "え")
+        for middle in ([(4000, 4500, 65, "い")], [(4000, 4250, 65, "い"), (4250, 4500, 65, "-")]):
+            self.put("score.json", capture([lead, *middle, release]))
+            r = self.analyze(window=[1.5, 2.5])
+            self.assertEqual(r["main"], 4000)
+            self.assertEqual(r["events"][1]["anchor"], 4000)
+            self.assertEqual(r["events"][2]["role"], "解决")
+            self.assertEqual(r["target"]["support"], [2, 2.125])
+            self.assertEqual(r["target"]["deadline"], 2.25)
+            self.assertFalse(r["target"]["short"])
+
     def test_anticipation_meter_and_chord_change(self):
         self.doc["meter"].append(dict(position=1, positionBlick=4000, numerator=3, denominator=4))
         self.put("score.json", self.doc)
@@ -298,6 +390,129 @@ class Acceptance(Fixture):
         self.g["controls"] = 1
         self.put("score.json", self.doc)
         self.assertEqual(self.analyze()["decision"]["status"], "受限")
+
+    def test_current_version_replays_real_choices_without_final_version(self):
+        self.response()
+        review = vocal_design.performance_rules()["review"]
+        example = Path(__file__).resolve().parents[2] / ".agents/skills/sv-vocal-tuning/references/example.json"
+        plan = read(example)
+        plan.update(initial_version="v3", scope=[dict(id="P01", window=self.job["window"])],
+                    peak="P01", sections=plan["sections"][:1], cues=[])
+        first, second = plan["phrases"]["P01"]["gestures"]
+        for trial, base, candidate, choice in ((first, "v3", "v4", "B"), (second, "v4", "v5", "A")):
+            trial.update(baseline=base, candidate=candidate)
+            key = review(plan)["trials"]["P01"]
+            trial.update(choice=choice, evidence=dict(trial=key, measured=dict(report="trial.json", summary="虚构")))
+        self.assertEqual(review(plan)["current_version"], "v4")
+        self.put("performance.json", plan)
+        self.job.update(performance="performance.json", phrase="P01")
+        for v in ("v3", "v5", "v4"):
+            self.job["version"] = self.doc["version"] = self.job["audio"]["version"] = self.job["phones"]["version"] = v
+            self.put("score.json", self.doc)
+            r = self.analyze()
+            self.assertEqual(r["emotion"]["currentVersion"], "v4")
+            self.assertEqual(r["decision"]["status"], "建议" if v == "v4" else "受限")
+        r = self.analyze(frozen=["pitch"])
+        self.assertEqual(r["emotion"]["currentVersion"], "v4")
+        self.assertEqual(r["decision"]["status"], "受限")
+        self.assertEqual(read(self.root / "performance.json"), plan)
+        first["evidence"]["trial"] = "stale"
+        self.put("performance.json", plan)
+        self.assertIn("未通过校验", self.analyze()["decision"]["reason"])
+
+    def test_unversioned_snapshot_needs_independent_pin_for_prediction(self):
+        self.response()
+        del self.doc["version"]
+        snapshot = self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        digest = sha256(snapshot.read_bytes()).hexdigest()
+        self.assertEqual(self.analyze(captureSha256=digest.upper())["decision"]["status"], "建议")
+        self.g["notes"][0]["lyrics"] = "変"
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze(captureSha256=digest)["decision"]["status"], "受限")
+
+    def test_invalid_freeze_cannot_turn_into_unlocked_letters(self):
+        self.response()
+        for value in ("pitch", "all", "pitchDelta", "", ["typo"], ["all", "all"], [None], None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.analyze(frozen=value)
+
+    def test_incomplete_vowel_is_never_a_control_baseline(self):
+        self.response()
+        for subset in (self.rows[-8:], self.rows[:-1], self.rows[:65]+self.rows[66:]):
+            self.put("dry.json", subset)
+            r = self.analyze()
+            self.assertEqual(r["decision"]["current"]["total"], 100)
+            self.assertLess(r["decision"]["current"]["valid"], 100)
+            self.assertEqual(r["decision"]["status"], "待测")
+            self.assertIsNone(r["decision"]["prediction"])
+
+    def test_active_modes_checked_against_actual_source_and_curves(self):
+        self.response()
+        axes = {"Powerful": {"pitch": 50}}
+        self.g["voice"] = dict(vocalModeParams=axes)
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        self.pin["conditions"].update(modes=["Powerful"], modeParams=axes)
+        self.row["conditions"].update(self.pin["conditions"])
+        self.write_reports()
+        self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        lane = dict(points=[], samples=[0]*125)
+        self.g["curves"] = {"vocalMode_Powerful": lane}
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze(frozen=["vocalMode_Powerful"])["decision"]["status"], "建议")
+        lane["samples"][69] = .1
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        lane["samples"][69] = 0
+        self.g["vocalModeInherited"] = True
+        self.pin["conditions"]["inherited"] = self.row["conditions"]["inherited"] = True
+        self.write_reports()
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        track = dict(name="Solo", mainVoice=dict(vocalModeParams={"Powerful": {"pitch": 70}}))
+        self.doc["tracks"] = [track]
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        track["mainVoice"]["vocalModeParams"] = axes
+        self.g["voice"] = {}
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "建议")
+        track["muted"] = True
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "受限")
+
+    def test_vibrato_envelope_requires_current_vowel_readback(self):
+        self.response()
+        self.put("dry.json", [[i/100, 60 if i < 25 else 65+.2*math.sin(math.tau*5*max(0, i-45)/100), .96]
+                              for i in range(125)])
+        self.pin.update(baseline=.5, control=dict(field="vibratoEnv", unit="ratio", axis="pitch", scope="local"))
+        self.job["goal"] = dict(metric="peakToPeakCents", range=[60, 70])
+        self.row["control"] = dict(self.pin["control"], readback=[.5, 1.5])
+        self.row["trial"].update(A=39, A2=41, B=80, delta=40, slope=40)
+        self.row["holdout"].update(readback=[.5, 1], predictedDelta=20, actualDelta=20)
+        self.row["metric"]["name"] = "peakToPeakCents"
+        self.write_reports()
+        for samples in ([], [1]*125, [.5]*124, [.5]*124+[1]):
+            self.g["curves"] = {"vibratoEnv": dict(points=[], samples=samples)}
+            self.put("score.json", self.doc)
+            self.assertEqual(self.analyze()["decision"]["status"], "待测")
+        self.g["curves"]["vibratoEnv"]["samples"] = [1]*25+[.5]*100
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "建议")
+        self.assertEqual(self.analyze(frozen=["vibratoEnv"])["decision"]["status"], "受限")
+
+    def test_broken_or_misbound_reports_do_not_validate_a_summary(self):
+        self.response()
+        for name, data in (("trial.json", {}), ("hold.json", self.row["trial"]),
+                           ("hold.json", dict(self.row["holdout"], actualDelta=42)),
+                           ("hold.json", dict(self.row["holdout"], window=[0, 1])),
+                           ("trial.json", dict(self.row["trial"], readback=[0, 100]))):
+            self.write_reports()
+            self.put(name, data)
+            d = self.analyze()["decision"]
+            self.assertEqual(d["status"], "待测")
+            self.assertIsNone(d["prediction"])
 
     def test_bad_evidence_is_not_a_backdoor(self):
         self.response()

@@ -68,6 +68,71 @@ class GestureTests(unittest.TestCase):
         self.assertTrue(all(not r["dry"]["entry"] for r in report["notes"][1:]))
         self.assertTrue(all(not r["dry"]["release"] for r in report["notes"][:-1]))
 
+    def test_single_glide_in_two_overlapping_pair_windows(self):
+        # Both boundaries have the same written interval. There is no second glide.
+        for sign in (1, -1):
+            notes = [part(0, .2, 60), part(.2, .45, 60+sign*2), part(.45, .80, 60+sign*4)]
+            values = [60+sign*max(0, min(2, (i-28)*.25)) for i in range(80)]
+            doc = dict(step=10, quarter=1000, tempo=[dict(position=0, bpm=60)])
+            g = dict(frame=0, step=10, count=len(values), f0=values)
+            for p in notes:
+                p.group = g
+            result = f0.measure(doc, notes, series(values))
+            for name in ("sv", "dry"):
+                changes = result["transitions"][name]
+                self.assertEqual([(c["left"], c["right"]) for c in changes], [(0, 200)])
+                self.assertAlmostEqual(changes[0]["t10_s"], .288)
+                self.assertAlmostEqual(changes[0]["t90_s"], .352)
+                self.assertEqual(result["notes"][1][name]["centerCents"], 0)
+
+    def test_selection_edges_do_not_reassign_transition(self):
+        notes = [part(0, .24, 60), part(.24, .62, 62), part(.62, .86, 64)]
+        s = series([60]*19 + [60+i*.2 for i in range(10)] + [62]*28
+                   + [62+i*.2 for i in range(10)] + [64]*19)
+        full = f0.measure({}, notes, s)
+        notes[0].event = notes[2].event = None
+        selected = f0.measure({}, notes, s)
+        self.assertEqual(selected["notes"], full["notes"][1:2])
+        self.assertEqual(selected["transitions"], full["transitions"])
+        self.assertEqual([v["owner"] for v in selected["transitions"]["dry"]], ["旧元音准备"]*2)
+
+    def test_match_nearest_even_when_earlier_frames_are_in_tolerance(self):
+        for sv_hop, dry_hop in ((.002, .01), (.01, .002)):
+            def ramp(hop):
+                return series([60+50*i*hop for i in range(round(.02/hop)+1)], hop)
+            c = f0.compare(ramp(sv_hop), ramp(dry_hop), [("a", 0, .021)])
+            self.assertEqual(c["pairs"], 3)
+            self.assertAlmostEqual(c["dryMinusSvCents"], 0)
+        shifted = f0.dry([[0, 60, .9], [.01, 61, .9]], .005, .01, .35)
+        target = f0.dry([[0, 60, .9], [.01, 61, .9]], .010, .01, .35)
+        ties = f0.compare(shifted, target, [("a", 0, .025)])
+        self.assertEqual((ties["pairs"], ties["dryMinusSvCents"]), (2, 0))
+
+    def test_truncated_sv_grid_across_tempo_change(self):
+        doc = dict(step=20, quarter=1000, tempo=[dict(position=0, bpm=120), dict(position=1000, bpm=60)])
+        s = f0.calculated(doc, dict(frame=45, step=20, count=10, f0=[60]*10))
+        x = f0.observe(s, part(.4, .7, 60))
+        self.assertEqual((x["valid"], x["received"], x["total"]), (10, 10, 20))
+        self.assertIn("SV未覆盖完整元音", x["issues"])
+
+    def test_expected_grid_includes_dropped_and_truncated_frames(self):
+        p = part(0, 1, 60)
+        for omitted in (range(80), range(20, 60), range(10, 100), [0], [99], range(100)):
+            s = f0.dry([[i/100, 60, .91] for i in range(100) if i not in omitted], 0, .01, .35)
+            x = f0.observe(s, p)
+            self.assertEqual((x["total"], x["received"], x["valid"]), (100, 100-len(omitted), 100-len(omitted)))
+            self.assertEqual(sum(x["excluded"].values()), len(omitted))
+            if 0 in omitted:
+                self.assertIsNone(x["entry"])
+            if 99 in omitted:
+                self.assertIsNone(x["release"])
+        # A shifted grid covers a non-grid-aligned vowel without a phantom edge frame.
+        s = f0.dry([[i/100, 60, .91] for i in range(100)], .003, .01, .35)
+        x = f0.observe(s, part(.002, .994, 60))
+        self.assertEqual((x["total"], x["valid"]), (100, 100))
+        with self.assertRaisesRegex(ValueError, "步长"):
+            f0.dry([[0, 60, .9], [.006, 60, .9]], 0, .01, .35)
+
     def test_project_clock_detune_gaps_and_two_hop_sizes(self):
         doc = dict(step=20, quarter=1000, tempo=[dict(position=0, bpm=120), dict(position=1000, bpm=60)])
         sv = f0.calculated(doc, dict(frame=48, step=20, count=6, f0=[64.15, 0, 64.15, 64.15, 64.15, 64.15]))
