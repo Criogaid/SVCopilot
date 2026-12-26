@@ -133,6 +133,26 @@ class PhrasingTests(unittest.TestCase):
         # Only the 100, 300 and 800 ms waits have a nearby note. All five breaths count towards duration.
         self.assertEqual(row["breaths"], {"count": 5, "median": 0.5, "beforeNext": 300, "rests": 1})
 
+    def describe_with_separate_breath(self, *notes: dict[str, object]) -> dict[str, object]:
+        # At 120 BPM the separate group places the breath at 1.0–1.5 s.
+        lead = track("主唱", *notes)
+        lead["groups"] = [reference("g", 2)]
+        data = project(lead)
+        data["library"] = [{"uuid": "g", "name": "换气", "notes": [{**note("breath"), "lyrics": "br"}]}]
+        source = Project(self.save(data))
+        return describe(sung(source, ["主唱"]), *scan(source, "主唱"))
+
+    def test_before_next_skips_a_long_note_already_sounding_when_the_breath_starts(self):
+        row = self.describe_with_separate_breath(note("held", length=4), note("next", 4))
+        self.assertEqual(row["breaths"], {"count": 1, "median": 0.5, "beforeNext": 500, "rests": None})
+
+    def test_before_next_preserves_the_overlap_when_the_next_note_starts_during_the_breath(self):
+        # Move the onset back 5 ms to 1.495 s while keeping the end at 2 s.
+        overlap = Q // 100
+        following = {**note("next"), "onset": 3 * Q - overlap, "duration": Q + overlap}
+        row = self.describe_with_separate_breath(following)
+        self.assertEqual(row["breaths"], {"count": 1, "median": 0.5, "beforeNext": -5, "rests": None})
+
     def run_cli(self, path: Path, *args: str):
         return subprocess.run([sys.executable, "-X", "utf8", "-m", "tools.phrasing", path, *args],
                               capture_output=True, encoding="utf-8")
