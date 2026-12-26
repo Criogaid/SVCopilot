@@ -196,6 +196,9 @@ class DeliveryTests(AudioCase):
             call.host.stop(self.export_pid),
         ])
         self.assertEqual(report["project"], str(self.target))
+        self.assertEqual(report["binding"]["origin"], 0)
+        self.assertEqual(report["binding"]["project"], deliver.digest(self.target))
+        self.assertEqual(report["binding"]["files"].keys(), report["files"].keys())
         self.assertEqual(report["opened"], {"tracks": 4})
         self.assertEqual(report["media"], [str(self.work / "backing.wav")])
         self.assertEqual(report["silencedTracks"], ["静音", "空轨"])

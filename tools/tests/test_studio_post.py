@@ -1,0 +1,286 @@
+"""Non-musical test signals and opaque project identities. No live SV2 or DAW."""
+import json
+import struct
+import unittest
+from importlib.util import find_spec
+from typing import TYPE_CHECKING
+
+from tools.production import digest
+from tools.studio_post import wav
+from tools.tests import test_production as p0
+
+AUDIO = all(find_spec(m) for m in ("numpy", "soundfile", "scipy"))
+if TYPE_CHECKING or AUDIO:
+    import numpy as np
+    import soundfile as sf
+    from tools.audio import deliver, studio
+
+RATE = 48000
+
+
+@unittest.skipUnless(AUDIO, "requires .venv for synthetic audio tests")
+class StudioChain(p0.ProductionFixture):
+    def signal(self, name, value, kind="FLOAT"):
+        path = self.root / (name + ".wav")
+        data = value * self.tone
+        sf.write(path, np.column_stack((data, data)), RATE, subtype=kind)
+        return path
+
+    def prepare(self, extra=False, locked=True):
+        self.tone = np.sin(np.arange(8 * RATE) * 2 * np.pi * 440 / RATE)
+        self.studio = json.loads((p0.EXAMPLE / "studio.json").read_text(encoding="utf-8"))
+        levels = {"主唱": .1, "回答": .02, "钢琴": .03}
+        if extra:
+            for role, amp in (("harmony", .05), ("double", .01)):
+                self.studio["parts"].append({"track": role, "role": role, "phrases": ["P02"],
+                                             "performance": role, "task": "支撑", "sync": "跟元音", "line": "共同音"})
+                self.studio["mix_plan"]["buses"][role] = "BGV"
+                levels[role] = amp
+        self.path = self.put("studio.json", self.studio)
+        self.doc["studio"] = self.path.name
+        if locked:
+            self.locked()
+        else:
+            self.edited()
+            self.check()
+        self.paths = {k: self.signal(k, v) for k, v in levels.items()}
+        self.paths["mix"] = self.signal("reference", sum(levels.values()))
+        project = self.root / "c1.svp"
+        self.export = {"project": str(project), "silencedTracks": [],
+                       "binding": {"origin": 0, "project": digest(project),
+                                   "files": {k: digest(v) for k, v in self.paths.items()}},
+                       **deliver.survey(self.paths)}
+        self.put("delivery.json", self.export)
+
+    def analyze(self, mask=False):
+        report = studio.rough(self.path, "delivery.json", mask)
+        self.put("rough.json", report)
+        self.studio["rough"] = {
+            "report": "rough.json", "review": "测试用复核说明",
+            "printing": {k: {"kind": "unknown", "basis": "未核实"} for k in self.paths if k != "mix"},
+            "feedback": [],
+        }
+        return report
+
+    def status(self, error=None):
+        return self.cli(self.put("studio.json", self.studio), "--studio", error=error)
+
+    def test_layers_include_only_actual_combinations_and_cues(self):
+        self.prepare(extra=True)
+        report = self.analyze(mask=True)
+        self.assertEqual(len(report["windows"]), 3)
+        row = report["windows"][1]
+        self.assertEqual(set(row["levels"]), {"lead", "lead+double", "lead+harmony", "allVocals", "mix"})
+        self.assertAlmostEqual(row["levels"]["lead"]["peakDb"], -20)
+        self.assertGreater(row["levels"]["lead+harmony"]["peakDb"], -20)
+        self.assertEqual(set(row["masking"]), {"instrumental", "withOtherVoices"})
+        self.assertIn("handoff_key", self.status())
+        self.studio["backing"][0]["offset"] = 2
+        self.status("重新技术复核")
+
+    def test_over_zero_and_identical_doubles_are_reported_not_adjusted(self):
+        self.prepare(extra=True)
+        self.paths["double"] = self.signal("double", .1)
+        self.paths["mix"] = self.signal("reference", 1.1)
+        self.export["binding"]["files"] = {k: digest(v) for k, v in self.paths.items()}
+        self.export.update(deliver.survey(self.paths))
+        self.put("delivery.json", self.export)
+        warnings = " ".join(self.analyze()["warnings"])
+        for hint in ("超零", "叠唱", "残差"):
+            self.assertIn(hint, warnings)
+        self.assertEqual(digest(self.paths["mix"]), self.export["binding"]["files"]["mix"])
+
+    def test_locked_arrangement_cannot_be_relabelled_before_rough(self):
+        self.prepare()
+        self.assertEqual(self.status()["stage"], "VOCAL_LOCK")
+        self.studio["mix_plan"]["space"] = "新空间计划不改动人声"
+        self.assertEqual(self.status()["stage"], "VOCAL_LOCK")
+        self.studio["parts"][1]["role"] = "double"
+        self.status("重新技术复核")
+        self.cli(self.root / "production.json", "--production", "--check-edit", error="重新技术复核")
+
+    def test_missing_planned_voice_blocks_handoff_even_if_track_has_audio(self):
+        self.prepare(extra=True)
+        for name in ("harmony", "回答"):
+            path = self.paths[name]
+            values = sf.read(path)[0]
+            values[4*RATE:] = 0
+            values[5*RATE] = 1e-6
+            if name == "回答":  # present only in the cue following P02
+                values[7*RATE:7*RATE+12000] = .02
+            sf.write(path, values, RATE, subtype="FLOAT")
+            self.export["binding"]["files"][name] = digest(path)
+        self.export.update(deliver.survey(self.paths))
+        self.put("delivery.json", self.export)
+        report = self.analyze()
+        state = self.status()
+        self.assertNotIn("handoff_key", state)
+        self.assertEqual(len(state["missing_parts"]), 1)
+        self.assertIn("P02 计划声部 harmony", state["next"])
+        self.assertNotIn("回答", report["windows"][1]["active"])
+        self.assertIn("回答", report["windows"][2]["active"])
+        self.studio["post"] = {"mixes": []}
+        self.status("计划声部缺失")
+
+    def test_short_cue_uses_one_whole_mix_playback_reference(self):
+        self.main["cues"][0]["window"] = [6.9, 7.2]
+        self.prepare()
+        from unittest.mock import patch
+        with patch.object(studio.masking, "measure", wraps=studio.masking.measure) as calls:
+            report = self.analyze(mask=True)
+        self.assertEqual(report["maskReference"]["levelDbSpl"], 75)
+        self.assertEqual(calls.call_count, 6)
+        self.assertEqual(len({c.args[3] for c in calls.call_args_list}), 1)
+        self.assertIn("masking", report["windows"][2])
+        report["windows"][2]["phrase"] = "P01"
+        self.put("rough.json", report)
+        self.status("乐句或接句不符")
+
+    def test_missing_stale_and_misaligned_exports(self):
+        self.prepare()
+        for key, value, hint in [("origin", 1, "零点"), ("project", "stale", "同版工程")]:
+            self.put("delivery.json", {**self.export, "binding": {**self.export["binding"], key: value}})
+            with self.assertRaisesRegex(ValueError, hint):
+                self.analyze()
+        self.put("delivery.json", {**self.export, "silencedTracks": ["回答"]})
+        with self.assertRaisesRegex(ValueError, "静音"):
+            self.analyze()
+        self.put("delivery.json", {**self.export, "files": {"mix": self.export["files"]["mix"]}})
+        with self.assertRaisesRegex(ValueError, "漏轨"):
+            self.analyze()
+        self.put("delivery.json", self.export)
+        self.signal("回答", .04)
+        with self.assertRaisesRegex(ValueError, "内容变化"):
+            self.analyze()
+        self.tone = self.tone[:-1]
+        path = self.signal("回答", .02)
+        self.export["binding"]["files"]["回答"] = digest(path)
+        self.export["files"]["回答"] = deliver.measure(path)[0]
+        self.put("delivery.json", self.export)
+        with self.assertRaisesRegex(ValueError, "帧数"):
+            self.analyze()
+
+    def test_true_peak_uses_original_clock(self):
+        path = self.root / "native.wav"
+        samples = np.zeros((44100, 2))
+        samples[22050] = .9
+        sf.write(path, samples, 44100, subtype="PCM_24")
+        report = studio.meter(path)
+        self.assertEqual(report["peakRate"], 44100)
+        self.assertEqual(report["meterRate"], 48000)
+        self.assertEqual(report["peak"]["seconds"], .5)
+        self.assertAlmostEqual(report["peak"]["samplePeakDb"], -.92, places=2)
+
+    def test_vocal_lock_and_rough_feedback_separately_gate_handoff(self):
+        self.prepare(locked=False)
+        self.assertNotIn("lead+double", self.analyze()["windows"][0]["levels"])
+        self.assertNotIn("handoff_key", self.status())
+        key = self.check()["lock_key"]
+        self.doc["lock"] = {"key": key, "version": "c1", "user_confirmation": "测试确认"}
+        self.check()
+        pending = {"at": 4.8, "owner": "direction", "issue": "太早松开", "protect": "回答"}
+        self.studio["rough"]["feedback"].append(pending)
+        self.assertNotIn("handoff_key", self.status())
+        pending["result"] = "复核后保留"
+        self.assertIn("handoff_key", self.status())
+        self.studio["rough"]["printing"]["mix"] = {"kind": "printed", "basis": "总混"}
+        self.status("不能叠加")
+
+    def first_mix(self):
+        self.prepare()
+        self.analyze()
+        key = self.status()["handoff_key"]
+        first = {"file": self.signal("mix01", .22).name, "id": "m1", "source_key": key,
+                 "changes": "建立平衡", "feedback": []}
+        self.studio["post"] = {"mixes": [first]}
+        return self.studio["post"]
+
+    def test_mix_revision_does_not_inherit_approval(self):
+        post = self.first_mix()
+        self.assertEqual(self.status()["stage"], "MIXING")
+        note = {"at": 3, "owner": "mix", "issue": "回答太近", "protect": "尾字"}
+        post["mixes"][0]["feedback"].append(note)
+        post["approval"] = {"key": self.status()["mix_key"], "user_confirmation": "测试批复"}
+        self.status("未处理")
+        del post["approval"]
+        note["result"] = "按新方案处理"
+        key = self.status()["mix_key"]
+        post["mixes"].append({"id": "m2", "file": self.signal("mix02", .24).name, "source_key": key,
+                               "changes": "调整回答距离", "feedback": []})
+        key2 = self.status()["mix_key"]
+        post["approval"] = {"key": key, "user_confirmation": "旧确认"}
+        self.status("混音批准")
+        post["approval"]["key"] = key2
+        self.assertEqual(self.status()["stage"], "MIX_APPROVED")
+        self.signal("mix01", .28)
+        self.status("前一版")
+
+    def test_master_target_delivery_receipt_and_replacement(self):
+        post = self.first_mix()
+        post["approval"] = {"key": self.status()["mix_key"], "user_confirmation": "测试确认"}
+        audio = self.signal("master", .4, "PCM_24")
+        approved = self.status()["approved_key"]
+        self.put("meter.json", studio.meter(audio, approved_key=approved))
+        target = {"sampleRate": RATE, "format": "PCM_24", "lufs": [-40, -2], "maxTruePeakDb": -30}
+        post["master"] = {"source_key": approved, "file": audio.name, "report": "meter.json",
+                          "target": target, "checks": {k: "测试" for k in ("tone", "dynamics", "mono", "devices", "ends", "encoding")}}
+        self.status("真峰值")
+        target["maxTruePeakDb"] = -1
+        target["lufs"] = [-2, 0]
+        self.status("响度")
+        target["lufs"] = [-40, -2]
+        self.put("meter.json", studio.meter(audio, approved_key="0"*64))
+        self.status("未绑定当前获批混音")
+        self.put("meter.json", studio.meter(audio, approved_key=approved))
+        state = self.status()
+        self.assertEqual(state["stage"], "MASTERED")
+        expected = {"sampleRate": RATE, "format": "PCM_24", "channels": 2}
+        (self.root / "archive.md").write_text("恢复说明", encoding="utf-8")
+        job = {"master_key": state["master_key"], "order": {"Master": expected, "TV Mix": expected},
+               "files": {"Master": audio.name}, "archive": "archive.md"}
+        post["delivery"] = job
+        self.status("TV Mix")
+        job["order"]["TV Mix"] = {**expected, "format": "FLOAT"}
+        job["files"]["TV Mix"] = self.paths["mix"].name
+        self.status("参考总混")
+        job["order"]["TV Mix"] = expected
+        pack = self.root / "pack"
+        (pack / "public").mkdir(parents=True)
+        self.put("pack/key.json", {"private": True})
+        self.signal("pack/public/01", .2, "PCM_24")
+        job["files"]["TV Mix"] = "pack/public/01.wav"
+        self.status("盲听包")
+        # Change the RIFF metadata without changing the data chunk.
+        clone = self.root / "clone.wav"
+        raw = audio.read_bytes()
+        raw = raw[:12] + b"JUNK" + struct.pack("<I", 4) + b"test" + raw[12:]
+        clone.write_bytes(raw[:4] + struct.pack("<I", len(raw)-8) + raw[8:])
+        self.assertNotEqual(digest(clone), digest(audio))
+        job["files"]["TV Mix"] = clone.name
+        self.status("内容重复")
+        job["files"]["TV Mix"] = self.signal("tv", .2, "PCM_24").name
+        check = self.status()
+        self.assertEqual(check["stage"], "MASTERED")
+        job["receipt"] = {"key": check["delivery_key"], "user_confirmation": "测试签收"}
+        state = self.status()
+        self.assertEqual(state["stage"], "DELIVERED")
+        self.assertEqual(state["vocal"]["stage"], "VOCAL_LOCK")
+        self.signal("tv", .25, "PCM_24")
+        self.status("签收")
+        self.signal("master", .36, "PCM_24")
+        self.status("母带与实测")
+
+
+class WavHeader(p0.ProductionFixture):
+    def test_valid_bits_must_match_container_for_delivery(self):
+        path = self.root / "extensible.wav"
+        for valid in (24, 16):
+            fmt = struct.pack("<HHIIHHHHI", 0xfffe, 2, RATE, RATE*6, 6, 24, 22, valid, 3)
+            fmt += bytes.fromhex("0100000000001000800000aa00389b71")
+            body = b"WAVEfmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", 6) + bytes(6)
+            path.write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
+            if valid == 24:
+                self.assertEqual(wav(path)["format"], "PCM_24")
+            else:
+                with self.assertRaisesRegex(ValueError, "有效位深"):
+                    wav(path)
