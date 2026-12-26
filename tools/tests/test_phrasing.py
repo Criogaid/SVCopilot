@@ -8,9 +8,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from tools.harmony import Note, sung
-from tools.phrasing import Breath, describe, runs, scan
+from tools.phrasing import Breath, cut_tails, describe, runs, scan
 from tools.project_diff import Project
-from tools.tests.project_fixtures import Q, note, project, reference, track, write_project
+from tools.tests.project_fixtures import Q, note, project, reference, run_lua_test, track, write_project
 
 
 class PhrasingTests(unittest.TestCase):
@@ -72,6 +72,63 @@ class PhrasingTests(unittest.TestCase):
         # The breath spans beats 3–6. Beat 4 is at 2 s and each subsequent beat lasts 1 s.
         # The next note starts 1/7 s after beat 5, leaving 6/7 s of overlap.
         self.assertEqual(scan(Project(self.save(data)), "主唱"), ([(1.5, 4)], [[3.14, "br/歌", 857.1]]))
+
+    def test_cut_tails_uses_the_reference_margin_but_measures_from_the_note_end(self):
+        blicks_per_ms = Q // 500  # 120 BPM
+        for gap_ms, at_note, extended_100 in [
+            (0, [], []),
+            (40, [], []),
+            (60, [[1.5, "尾", 60]], []),
+            (120, [[1.5, "尾", 120]], []),
+            (190, [[1.5, "尾", 190]], [[1.5, "尾", 190]]),
+            (200, [], []),
+            (370, [], []),  # Extending by 250 ms leaves the reference 120 ms from the edge.
+        ]:
+            end = (1500 - gap_ms) * blicks_per_ms
+            lead = track("主唱")
+            data = project(lead)
+            data["library"] = [{"uuid": "g", "name": "句尾", "notes": [
+                {**note("a"), "lyrics": " 尾 ", "duration": end},
+            ]}]
+            for extra_ms, expected in [(0, at_note), (100, extended_100), (250, [])]:
+                with self.subTest(gap_ms=gap_ms, extra_ms=extra_ms):
+                    lead["groups"] = [reference("g", end_blick=end + extra_ms * blicks_per_ms)]
+                    self.assertEqual(cut_tails(Project(self.save(data)), "主唱"), expected)
+
+    def test_cut_tails_sorts_repeats_and_skips_muted_audio_open_empty_and_trimmed_references(self):
+        duration = 4 * Q // 5  # Ends 100 ms before the block edge at every whole beat offset.
+        lead = track("主唱", {**note("main"), "duration": duration})  # Open-ended main reference.
+        lead["groups"] = [
+            reference("g", 6, end_blick=6 * Q + duration),
+            {**reference("g", 1, end_blick=Q + duration), "mute": True},
+            {**reference("g", 2, end_blick=2 * Q + duration), "isInstrumental": True},
+            reference("empty", 3, end_blick=4 * Q),
+            reference("g", 4, end_blick=4 * Q + duration - 1),
+            reference("g", 5, end_blick=5 * Q + duration),
+        ]
+        data = project(lead)
+        data["library"] = [
+            {"uuid": "g", "name": "重复", "notes": [{**note("a"), "duration": duration}]},
+            {"uuid": "empty", "name": "空", "notes": []},
+        ]
+        self.assertEqual(cut_tails(Project(self.save(data)), "主唱"), [[3, "あ", 100], [3.5, "あ", 100]])
+
+    def test_cut_tails_uses_the_latest_end_and_absolute_reference_stop_after_a_tempo_change(self):
+        lead = track("主唱")
+        lead["groups"] = [reference("g", 4, end_blick=8 * Q - Q // 7)]
+        data = project(lead)
+        data["time"] = {"tempo": [{"position": 0, "bpm": 120}, {"position": 4 * Q, "bpm": 60}]}
+        data["library"] = [{"uuid": "g", "name": "变速", "notes": [
+            note("first", length=2),
+            {**note("held", 2), "lyrics": "长", "duration": 2 * Q - Q // 7},
+            {**note("late", 3), "lyrics": "短", "duration": Q // 2},
+        ]}]
+        # Beat 4 is at 2 s. The held note ends 1/7 s before beat 8 (6 s), the later note at 5.5 s.
+        self.assertEqual(cut_tails(Project(self.save(data)), "主唱"), [[6, "长", 143]])
+
+    def test_lua_build_add_and_extend_group_tails_across_a_tempo_change(self):
+        scripts = Path(__file__).parents[1] / "lua"
+        run_lua_test(Path(__file__).with_suffix(".lua"), str(scripts))
 
     def test_runs_split_at_100_ms(self):
         for bpm in (120, 137):
@@ -161,19 +218,25 @@ class PhrasingTests(unittest.TestCase):
         lead = track("主唱", {**note("a", length=13), "lyrics": "冬"}, {**note("br", 14), "lyrics": " br "},
                      {**note("b", 15), "lyrics": "春"})
         harmony = track("和声", {**note("c"), "lyrics": "和", "duration": Q + Q // 90},
-                        {**note("d", 1), "lyrics": "声", "duration": Q - Q // 30}, {**note("f", 2), "lyrics": "起"})
+                        {**note("d", 1), "lyrics": "声", "duration": Q - Q // 30})
+        duration = 4 * Q // 5
+        harmony["groups"] = [reference("g", 2, end_blick=2 * Q + duration)]
         data = project(lead, track("静音", note("m"), mute=True), track("空"), track("气口", {**note("e"), "lyrics": "br"}),
                        track("伴奏", note("audio"), audio="伴奏.wav"), harmony)
+        data["library"] = [{"uuid": "g", "name": "句尾", "notes": [{**note("f"), "lyrics": "起", "duration": duration}]}]
         result = self.run_cli(self.save(data))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
-        self.assertEqual([json.loads(line) for line in result.stdout.splitlines()], [
+        rows: list[dict[str, object]] = [json.loads(line) for line in result.stdout.splitlines()]
+        for row in rows:
+            self.assertEqual(next(reversed(row)), "cutTails")
+        self.assertEqual(rows, [
             {"track": "主唱", "notes": 2, "runs": {"count": 2, "median": 3.5, "p90": 6.5, "max": 6.5},
              "long": 0.93, "longRuns": [[0, 6.5, 1, "冬"]], "tinyGaps": [], "dropped": [],
-             "breaths": {"count": 1, "median": 0.5, "beforeNext": 0, "rests": 1}},
-            {"track": "和声", "notes": 3, "runs": {"count": 1, "median": 1.5, "p90": 1.5, "max": 1.5},
+             "breaths": {"count": 1, "median": 0.5, "beforeNext": 0, "rests": 1}, "cutTails": []},
+            {"track": "和声", "notes": 3, "runs": {"count": 1, "median": 1.4, "p90": 1.4, "max": 1.4},
              "long": 0, "longRuns": [], "tinyGaps": [[0.98, "声/起", 16.7]], "dropped": [[0.5, "和/声", 5.6]],
-             "breaths": {"count": 0}},
+             "breaths": {"count": 0}, "cutTails": [[1.5, "起", 100]]},
         ])
 
     def test_cli_solo_limits_defaults_and_repeated_track_selects_in_argument_order(self):

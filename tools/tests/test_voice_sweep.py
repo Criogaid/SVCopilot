@@ -6,7 +6,6 @@ import sys
 import unittest
 from contextlib import redirect_stderr
 from functools import cached_property
-from importlib.util import find_spec
 from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,6 +13,7 @@ from unittest.mock import Mock, call, patch
 
 from tools import voice_sweep as sweep
 from tools.tests.audio_fixtures import cli
+from tools.tests.project_fixtures import run_lua_test
 
 NAME = "歌手"
 MODES = ["Soft", "强声"]
@@ -261,18 +261,11 @@ class SweepTests(unittest.TestCase):
         self.factory.assert_not_called()
 
 
-@unittest.skipUnless(find_spec("lupa"), "Requires Lua from the repository's .venv")
 class LuaSweepTests(unittest.TestCase):
     def test_real_wrapper_with_fake_project(self):
-        from lupa.lua54 import LuaRuntime
-
-        script = Path(__file__).with_suffix(".lua")
-        wrapper = script.parents[2] / "server/lua/eval_wrapper.lua"
         plan = sweep.make_plan(SINGER, "japanese", (60,))
-        with TemporaryDirectory() as root:
-            lua = LuaRuntime(unpack_returned_tuples=True)
-            lua.execute(script.read_text(encoding="utf-8"), str(wrapper), sweep.SCRIPT.read_text(encoding="utf-8"),
-                        json.dumps({"names": TRACKS}), json.dumps(plan, ensure_ascii=False), str(Path(root) / "result"))
+        run_lua_test(Path(__file__).with_suffix(".lua"), sweep.SCRIPT.read_text(encoding="utf-8"),
+                     json.dumps({"names": TRACKS}), json.dumps(plan, ensure_ascii=False))
 
 
 if __name__ == "__main__":
