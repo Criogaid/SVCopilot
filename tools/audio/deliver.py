@@ -1,19 +1,27 @@
-"""交付前的一次性核对：在专用宿主里重开工程，导出全部出声的轨和总混，再报告文件、峰值和相对旧版的变化。
+"""交付前的一次性核对：重开工程，从零合成并导出全部出声的轨和总混，再报告文件、峰值和相对旧版的变化。
 
 用根目录的 .venv 运行，宿主先用 tools.host start PIDFILE 启动：
   .venv/Scripts/python.exe -X utf8 -m tools.audio.deliver PIDFILE 工程.svp 导出目录 文件名
   加 --save          先把宿主里正打开的工程另存为 工程.svp
   加 --old 旧工程.svp --old-audio 旧导出目录 旧文件名   比较工程改动与声音变化是否对得上
 
+宿主把合成结果按工程编号缓存在磁盘上，另存的版本共用一份，重开和重启都沿用，个别句子因此会留着改动途中的
+唱法。导出另起一个宿主来做：工作宿主开着这个工程时，它用不了那份缓存，会全部重新合成，得到的就是别人打开这份
+文件听到的声音。导出完关闭它，工作宿主照常运行。
+
 只报告事实，不判断好坏。导出失败、伴奏丢失或文件损坏时报错退出。
 """
 
 import argparse
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
+from tools import host
 from tools.audio.changes import compare
 from tools.audio.common import RATE, db, load, write
 from tools.project_diff import Project, diff
@@ -104,6 +112,23 @@ def versus(old: Project, new: Project, old_files: dict[str, Path], files: dict[s
             "editsWithoutSoundChange": silent}
 
 
+@contextmanager
+def uncached_host(working: Session) -> Iterator[Session]:
+    """另起一个宿主，用完正常关闭。working 须一直开着要导出的工程，否则新宿主会接手那份缓存。"""
+    pid_file = working.pid_file.with_suffix(".export.pid")
+    if pid_file.exists():
+        raise FileExistsError(f"已有导出用宿主的记录 {pid_file}：可能另一次核对还在进行；确认没有后用 tools.host stop 清理")
+    try:
+        host.start(pid_file)
+        yield Session(pid_file, working.log)
+    finally:
+        if pid_file.exists():
+            try:
+                host.stop(pid_file)
+            except RuntimeError as exc:
+                print(f"导出用的宿主没有关闭：{exc}", file=sys.stderr)
+
+
 def deliver(session: Session, project: Path, folder: Path, name: str, *, save: bool,
             old: Path | None, old_audio: tuple[Path, str] | None) -> dict[str, object]:
     project, folder = project.resolve(), folder.resolve()
@@ -125,7 +150,9 @@ def deliver(session: Session, project: Path, folder: Path, name: str, *, save: b
     if not tracks:
         raise ValueError("工程里没有会出声的轨道")
     folder.mkdir(parents=True, exist_ok=True)
-    files = session.render(folder, name, tracks=tracks, mixdown=True, bit_depth=32, channels=2, sample_rate=RATE)
+    with uncached_host(session) as exporter:
+        exporter.open_project(project)
+        files = exporter.render(folder, name, tracks=tracks, mixdown=True, bit_depth=32, channels=2, sample_rate=RATE)
     report: dict[str, object] = {
         "project": str(project), "opened": {k: v for k, v in opened.items() if k != "path"}, "media": media,
         "silencedTracks": [n for n in saved.tracks if n not in tracks], **survey(files)}

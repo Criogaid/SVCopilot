@@ -35,7 +35,7 @@ python -X utf8 -m tools.host start output/song/host.pid
 .venv/Scripts/python.exe -X utf8 -m tools.audio.deliver output/song/host.pid output/song/新版.svp output/song/renders/新版 新版 --old output/song/旧版.svp --old-audio output/song/renders/旧版 旧版 -o output/song/新版.deliver.json
 ```
 
-一次做完：在专用宿主里重开工程，把出声的轨和总混导成 48 kHz 双声道 32 位浮点 WAV，再读回这些文件，并与旧版对照。四分钟、五条轨的歌实测约 25 秒，合成较多时更久。加 `--save` 会先把宿主里正打开的工程另存为给出的新路径。宿主有未保存的改动又没加 `--save`、导出目录已有同名文件、伴奏文件丢失时，报错退出，不覆盖任何文件。
+一次做完：在专用宿主里重开工程，另起一个宿主从零合成，把出声的轨和总混导成 48 kHz 双声道 32 位浮点 WAV，再读回这些文件，并与旧版对照。导出用的宿主做完即关，给出的那个照常运行。四分钟、十一条轨的歌实测约一分半。加 `--save` 会先把宿主里正打开的工程另存为给出的新路径。宿主有未保存的改动又没加 `--save`、导出目录已有同名文件、伴奏文件丢失时，报错退出，不覆盖任何文件。
 
 | 字段 | 内容 |
 |---|---|
@@ -47,7 +47,8 @@ python -X utf8 -m tools.host start output/song/host.pid
 | `versusOld.editsWithoutSoundChange` | 改了工程，但那条轨在该处的声音没有变 |
 | `versusOld.notCompared` | 旧导出里没有的轨 |
 
-- 变化段的 `edits` 为空，说明附近没有工程改动。实测宿主重开后会自己重新合成个别句子，电平差多在 0.3 dB 以内；数值明显变了就当误改查。
+- **为什么要从零合成。** 宿主把合成结果[按工程编号缓存在磁盘上](sv-lua-api.md)，在工作宿主里重开、甚至重启后导出，听到的仍可能是改动途中留下的唱法，和别人打开这份文件听到的不同。实测同一份工程有一条轨出过三种结果（波形差异峰值 −12 至 −25 dB，平均电平差 0.1 dB 以内）；从零合成的几次则完全一样。
+- 变化段的 `edits` 为空，说明附近没有工程改动。两版都由 `deliver` 导出时，按误改查。旧版若是在工作宿主里直接导出的，先用 `deliver` 重导旧版再比，否则分不清是误改还是缓存。
 - 旧导出须与 `--old` 是同一版工程，否则两边对不上。
 - 只看工程差异时不需要宿主：`python -X utf8 -m tools.project_diff 旧.svp 新.svp`。它按轨名和组对应，轨道改名会列成一删一增。
 - 不替代试听，也不检查咬字、断声等瑕疵。逐字检查用 [words](#words整首逐字检查)，咔嗒声和切断的句尾用 `voice_events`。
