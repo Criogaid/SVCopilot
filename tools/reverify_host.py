@@ -1,15 +1,15 @@
-"""Locate and verify version-dependent host constants for server/src/sv_lua.c, sv_voice.c, sv_project.c, sv_render.c
-and sv_synth.c.
+"""Locate and verify version-dependent constants in the native host modules and shared layout.
 
 Workflow:
-  - By default, launches an owned blank SynthV host via tools/host_session.py (refusing if any
-    other host is already listening), dumps the unpacked in-memory module image, and locates:
+  - By default, launches an owned blank SynthV host via tools/host_session.py, reads its image and locates:
       * sv_lua.c: PE timestamp/size, LuaEnv ctor/vtable/dtor/run + bytes, App singleton/vtable, Document vtable.
-      * sv_voice.c: empty String text, String::fromUTF8, ~DBInfo, NoteGroupReference resolve/set DB,
+      * sv_layout.h: shared document/project and track layout, cross-checked at save and render sites.
+      * sv_host_string.c: empty String text, String::fromUTF8, operator delete and bytes.
+      * sv_voice.c: ~DBInfo, NoteGroupReference resolve/set DB,
         reference edit/undo path (begin/notify/end edit, vtable, newUndoRecord), vocalModeInherited offset,
         VoiceDbManager slot/vtable, DBVersion::populateDBInfo + bytes, DBVersion vocal-mode name
         getter (vtable slot, StringArray field offset) + bytes.
-      * sv_project.c: Document::save (+ project offset), the recovery-folder getter, operator delete,
+      * sv_project.c: Document::save, the recovery-folder getter,
         the project's file field; the Import Audio worker, the audio app getter (+ format manager field)
         and findFormatForFileExtension; the Open Recent file loader, and the saved-mark store in
         Document::save (+ undo history and saved-mark offsets); the loader's question about short
@@ -22,7 +22,7 @@ Workflow:
         block fetch and release), the cache's block states, and the unit and cache constructors.
   - With --image <path>, runs offline against an existing RVA-aligned memory dump (omitting live
     App/Document heap discovery).
-  - With --write, rewrites changed constants in sv_lua.c / sv_voice.c / sv_project.c / sv_render.c / sv_synth.c,
+  - With --write, rewrites changed constants only in their owning files,
     rebuilds server/dwmapi.dll,
     and runs server/tests/test_mcp.py and (unless --image is set) server/tests/live_check.py.
 
@@ -49,9 +49,13 @@ VOICE_SOURCE = ROOT / "server" / "src" / "sv_voice.c"
 PROJECT_SOURCE = ROOT / "server" / "src" / "sv_project.c"
 RENDER_SOURCE = ROOT / "server" / "src" / "sv_render.c"
 SYNTH_SOURCE = ROOT / "server" / "src" / "sv_synth.c"
+STRING_SOURCE = ROOT / "server" / "src" / "sv_host_string.c"
+LAYOUT_SOURCE = ROOT / "server" / "src" / "sv_layout.h"
 
-sys.path.insert(0, str(ROOT / "tools"))
-from host_session import start_host, stop_host  # noqa: E402
+if __package__:
+    from .host_session import start_host, stop_host
+else:
+    from host_session import start_host, stop_host
 
 PROCESS_VM_READ = 0x0010
 PROCESS_QUERY_INFORMATION = 0x0400
@@ -1143,10 +1147,54 @@ def locate_synth_constants(idx):
 
 
 def parse_source_constants(text):
-    values = {name: int(val, 16) for name, val in re.findall(r"#define\s+(\w+)\s+(0x[0-9a-fA-F]+)u?\b", text)}
+    values = {}
+    for name, val in re.findall(r"#define\s+(\w+)\s+(0x[0-9a-fA-F]+)u?\b", text):
+        if name in values:
+            raise RuntimeError(f"duplicate definition of {name}")
+        values[name] = int(val, 16)
     for name, body in re.findall(r"static const uint8_t\s+(BYTES_\w+)\[\]\s*=\s*\{(.*?)\};", text, re.S):
+        if name in values:
+            raise RuntimeError(f"duplicate definition of {name}")
         values[name] = bytes(int(item, 16) for item in re.findall(r"0x[0-9a-fA-F]{2}", body))
     return values
+
+
+def group_constants(sources, discoveries):
+    """Keep independent locator evidence, but update each definition in its one owning file."""
+    owners = {}
+    for path, values in sources.items():
+        for name in values:
+            if name in owners:
+                raise RuntimeError(f"duplicate definition of {name}: {owners[name].name}, {path.name}")
+            owners[name] = path
+
+    # These moved out of their locator's file. Missing one side of a cross-check is not agreement.
+    shared = {
+        STRING_SOURCE: {
+            VOICE_SOURCE: ("RVA_EMPTY_STRING_TEXT", "RVA_STRING_FROM_UTF8", "BYTES_STRING_UTF8"),
+            PROJECT_SOURCE: ("RVA_HOST_FREE", "BYTES_HOST_FREE"),
+        },
+        LAYOUT_SOURCE: {
+            PROJECT_SOURCE: ("DOCUMENT_FIELD_PROJECT",),
+            RENDER_SOURCE: ("DOCUMENT_FIELD_PROJECT", "PROJECT_FIELD_TRACK_ARRAY", "PROJECT_FIELD_TRACK_COUNT"),
+        },
+    }
+    for owner, rules in shared.items():
+        for origin, names in rules.items():
+            for name in names:
+                if owners.get(name) != owner or name not in discoveries[origin]:
+                    raise RuntimeError(f"{name}: expected definition in {owner.name} and evidence from {origin.name}")
+
+    result = {path: {} for path in sources}
+    for origin, values in discoveries.items():
+        for name, value in values.items():
+            owner = owners.get(name)
+            if owner is None or (owner != origin and name not in shared.get(owner, {}).get(origin, ())):
+                raise RuntimeError(f"{origin.name}: no matching definition for {name}")
+            if name in result[owner] and result[owner][name] != value:
+                raise RuntimeError(f"{name}: conflicting anchors at {origin.name}")
+            result[owner][name] = value
+    return result
 
 
 def rewrite_constant(text, name, value):
@@ -1171,8 +1219,6 @@ def report_diff(label, current, found):
     changed = {}
     print(f"=== {label} ===")
     for name, val in found.items():
-        if name not in current:
-            continue
         if current[name] != val:
             changed[name] = val
             print(f"  CHANGED {name}: {show(current[name])} -> {show(val)}")
@@ -1181,28 +1227,69 @@ def report_diff(label, current, found):
     return changed
 
 
+def live_image(host, base, lua_cur, save_image=None):
+    """Read the unmodified image of our own KEEP_HOST_CODE test host. Caller owns its lifetime."""
+    proc = kernel32.OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, False, host.pid)
+    if not proc:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        deadline = time.time() + 100
+        while True:
+            image, _ = dump_image(proc, base)
+            idx = ImageIndex(image)
+            app_found, problem = find_application(proc, base, idx, lua_cur)
+            if app_found or time.time() > deadline:
+                break
+            time.sleep(3)
+    finally:
+        kernel32.CloseHandle(proc)
+    if save_image:
+        save_image.write_bytes(image)
+        print(f"saved image to {save_image}")
+    return idx, app_found, problem
+
+
+def sources():
+    paths = (LUA_SOURCE, VOICE_SOURCE, PROJECT_SOURCE, RENDER_SOURCE, SYNTH_SOURCE, STRING_SOURCE, LAYOUT_SOURCE)
+    return {path: path.read_text(encoding="utf-8") for path in paths}
+
+
+def compare(texts, idx, app_found, app_problem):
+    lua_found = {**locate_lua_constants(idx), **app_found}
+    voice_found, voice_problems = locate_voice_constants(idx)
+    project_found, project_problems = locate_project_constants(idx)
+    render_found, render_problems = locate_render_constants(idx)
+    synth_found, synth_problems = locate_synth_constants(idx)
+    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems + project_problems \
+        + render_problems + synth_problems
+    if problems:
+        raise RuntimeError("\n".join(problems))
+
+    current = {path: parse_source_constants(text) for path, text in texts.items()}
+    found = group_constants(current, {
+        LUA_SOURCE: lua_found, VOICE_SOURCE: voice_found, PROJECT_SOURCE: project_found,
+        RENDER_SOURCE: render_found, SYNTH_SOURCE: synth_found,
+    })
+    changed = {}
+    for path, values in found.items():
+        diff = report_diff(path.relative_to(ROOT).as_posix(), current[path], values)
+        if diff:
+            changed[path] = diff
+    return changed
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Locate and verify SynthV host constants for sv_lua.c, sv_voice.c, sv_project.c, sv_render.c and sv_synth.c.")
+    parser = argparse.ArgumentParser(description="Locate and verify SynthV native constants and shared layout.")
     parser.add_argument("--image", type=Path, help="Offline RVA-aligned memory dump to analyze instead of launching SynthV.")
     parser.add_argument("--save-image", type=Path, help="Save the dumped in-memory image to this path when launching SynthV.")
     parser.add_argument("--write", action="store_true", help="Write changed constants, rebuild dwmapi.dll, and run tests.")
     args = parser.parse_args()
 
-    lua_text = LUA_SOURCE.read_text(encoding="utf-8")
-    voice_text = VOICE_SOURCE.read_text(encoding="utf-8")
-    project_text = PROJECT_SOURCE.read_text(encoding="utf-8")
-    render_text = RENDER_SOURCE.read_text(encoding="utf-8")
-    synth_text = SYNTH_SOURCE.read_text(encoding="utf-8")
-    lua_cur = parse_source_constants(lua_text)
-    voice_cur = parse_source_constants(voice_text)
-    project_cur = parse_source_constants(project_text)
-    render_cur = parse_source_constants(render_text)
-    synth_cur = parse_source_constants(synth_text)
-
-    app_found = {}
-    app_problem = None
+    texts = sources()
+    lua_cur = parse_source_constants(texts[LUA_SOURCE])
     if args.image:
         image = args.image.read_bytes()
+        app_found, app_problem = {}, None
         idx = ImageIndex(image)
         print(f"offline image: {args.image} ({len(image)} bytes)")
     else:
@@ -1210,49 +1297,14 @@ def main():
         host, info = start_host(extra_env={"SVMCP_KEEP_HOST_CODE": "1"})
         try:
             base = int(info["imageBase"], 16)
-            proc = kernel32.OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, False, host.pid)
-            if not proc:
-                raise ctypes.WinError(ctypes.get_last_error())
             time.sleep(10)
-            image, _ = dump_image(proc, base)
-            idx = ImageIndex(image)
-            deadline = time.time() + 90
-            while True:
-                app_found, app_problem = find_application(proc, base, idx, lua_cur)
-                if app_found or time.time() > deadline:
-                    break
-                time.sleep(3)
-                image, _ = dump_image(proc, base)
-                idx = ImageIndex(image)
-            kernel32.CloseHandle(proc)
-            if args.save_image:
-                args.save_image.write_bytes(image)
-                print(f"saved image to {args.save_image}")
+            idx, app_found, app_problem = live_image(host, base, lua_cur, args.save_image)
             print(f"host product version: {info['productVersion']}")
         finally:
             print("host exit code:", stop_host(host))
 
-    lua_found = {**locate_lua_constants(idx), **app_found}
-    voice_found, voice_problems = locate_voice_constants(idx)
-    project_found, project_problems = locate_project_constants(idx)
-    render_found, render_problems = locate_render_constants(idx)
-    synth_found, synth_problems = locate_synth_constants(idx)
-
-    lua_changed = report_diff("server/src/sv_lua.c", lua_cur, lua_found)
-    voice_changed = report_diff("server/src/sv_voice.c", voice_cur, voice_found)
-    project_changed = report_diff("server/src/sv_project.c", project_cur, project_found)
-    render_changed = report_diff("server/src/sv_render.c", render_cur, render_found)
-    synth_changed = report_diff("server/src/sv_synth.c", synth_cur, synth_found)
-
-    problems = ([f"application singleton: {app_problem}"] if app_problem else []) + voice_problems + project_problems \
-        + render_problems + synth_problems
-    if problems:
-        print("PROBLEMS:")
-        for p in problems:
-            print("  -", p)
-        return 1
-
-    if not lua_changed and not voice_changed and not project_changed and not render_changed and not synth_changed:
+    changes = compare(texts, idx, app_found, app_problem)
+    if not changes:
         print("All located constants match current sources.")
         return 0
 
@@ -1260,21 +1312,11 @@ def main():
         print("Differences found. Re-run with --write to update sources, rebuild, and verify.")
         return 1
 
-    for name, val in lua_changed.items():
-        lua_text = rewrite_constant(lua_text, name, val)
-    for name, val in voice_changed.items():
-        voice_text = rewrite_constant(voice_text, name, val)
-    for name, val in project_changed.items():
-        project_text = rewrite_constant(project_text, name, val)
-    for name, val in render_changed.items():
-        render_text = rewrite_constant(render_text, name, val)
-    for name, val in synth_changed.items():
-        synth_text = rewrite_constant(synth_text, name, val)
-    LUA_SOURCE.write_text(lua_text, encoding="utf-8", newline="\n")
-    VOICE_SOURCE.write_text(voice_text, encoding="utf-8", newline="\n")
-    PROJECT_SOURCE.write_text(project_text, encoding="utf-8", newline="\n")
-    RENDER_SOURCE.write_text(render_text, encoding="utf-8", newline="\n")
-    SYNTH_SOURCE.write_text(synth_text, encoding="utf-8", newline="\n")
+    for path, diff in changes.items():
+        for name, val in diff.items():
+            texts[path] = rewrite_constant(texts[path], name, val)
+    for path in changes:
+        path.write_text(texts[path], encoding="utf-8", newline="\n")
 
     subprocess.run(["cmd.exe", "/c", "build.bat"], cwd=ROOT / "server", check=True)
     subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "server" / "tests" / "test_mcp.py")], check=True)

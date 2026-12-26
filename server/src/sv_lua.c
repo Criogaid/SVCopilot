@@ -285,7 +285,8 @@ static bool full_api_requested(void) {
     return length == 1 && value[0] == '1';
 }
 
-SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherited, bool tuning_only) {
+SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherited,
+                       const char* undo_state, bool tuning_only) {
     const char* problem = verify_host();
     if (problem) return failure(problem);
     void* document = current_document();
@@ -305,10 +306,11 @@ SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherit
     HostStringHolder* holder = NULL;
     uint8_t* env = NULL;
     const char* filter = tuning_only && !full_api_requested() ? "true" : "false";
-    if (buffer_append_text(&script, "local SOURCE, OUT, ARGS, INHERITED, FILTER = ") && buffer_append_lua_string(&script, source)
+    if (buffer_append_text(&script, "local SOURCE, OUT, ARGS, INHERITED, UNDO_STATE, FILTER = ") && buffer_append_lua_string(&script, source)
         && buffer_append_text(&script, ", ") && buffer_append_lua_string(&script, path_ansi)
         && buffer_append_text(&script, ", ") && append_optional_string(&script, args)
         && buffer_append_text(&script, ", ") && append_optional_string(&script, inherited)
+        && buffer_append_text(&script, ", ") && append_optional_string(&script, undo_state)
         && buffer_append_text(&script, ", ") && buffer_append_text(&script, filter)
         && buffer_append_text(&script, "\n") && buffer_append_text(&script, sv_lua_wrapper_body)) {
         holder = malloc(sizeof(HostStringHolder) + script.length + 1);

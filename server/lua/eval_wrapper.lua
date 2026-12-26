@@ -679,6 +679,8 @@ local ok, text
 local args_ok, args = true, nil
 if ARGS then args_ok, args = pcall(decode, ARGS, "sv_eval args") end
 SVMCP.args = args_ok and args or nil
+-- Captured before execution, not a live counter or a command to undo.
+SVMCP.undoState = UNDO_STATE and decode(UNDO_STATE, "undo state") or nil
 if INHERITED then
   local snapshot_ok, snapshot = pcall(snapshot_inherited)
   inherited_at_start = snapshot_ok and snapshot or nil

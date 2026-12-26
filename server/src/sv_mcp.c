@@ -441,7 +441,9 @@ static void lua_call_on_ui(void* param) {
     LuaCall* call = (LuaCall*)param;
     /* Read every group's vocalModeInherited in the same UI-thread turn, just before the script runs. */
     char* inherited = sv_voice_inheritance_snapshot();
-    call->result = sv_lua_run(call->source, call->args, inherited, true);
+    char undo_state[64];
+    const char* stamp = sv_project_undo_state(undo_state, sizeof(undo_state));
+    call->result = sv_lua_run(call->source, call->args, inherited, stamp, true);
     free(inherited);
     if (!call->result.deferred) return;
     /* SVMCP.setVocalModeInherited: applied right after the script, on the same UI-thread turn, so the
@@ -481,7 +483,7 @@ typedef struct {
 /* 同一次 UI 派发里取得轨道、组和宿主解析的路径，文件系统检查留给 HTTP 线程。 */
 static void project_overview_on_ui(void* param) {
     ProjectOverview* call = param;
-    call->result = sv_lua_run(sv_lua_project_overview, NULL, NULL, false);
+    call->result = sv_lua_run(sv_lua_project_overview, NULL, NULL, NULL, false);
     if (!call->result.ok) return;
     yyjson_doc* parsed = yyjson_read(call->result.text, strlen(call->result.text), 0);
     yyjson_mut_doc* doc = yyjson_doc_mut_copy(parsed, NULL);

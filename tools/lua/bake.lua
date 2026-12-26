@@ -14,7 +14,7 @@ for ti = 1, p:getNumTracks() do
     end
 end
 local step = SVMCP.beats(1/160)
-local preview = {path=p:getFileName(), step=step, groups={}}
+local preview = {path=p:getFileName(), undo=SVMCP.undoState, step=step, groups={}}
 local jobs = {}
 for _, target in ipairs(a.targets) do
     local ref = SVMCP.group(target.track, target.group)
@@ -52,11 +52,12 @@ for _, target in ipairs(a.targets) do
     end
     for _, n in ipairs(notes) do assert(n.voiced > 0, "Note without voiced pitch. Wait or isolate the phrase.") end
     local row = {track=target.track, group=target.group, id=id, offset=offset, shift=shift, notes=notes,
-        mode=curve:getInterpolationMethod(), previous=previous, points=points}
+        first=ref:getOnset(), last=ref:getEnd(), mode=curve:getInterpolationMethod(), previous=previous, points=points}
     preview.groups[#preview.groups+1] = row
     jobs[#jobs+1] = {curve=curve, row=row}
 end
 if not a.apply then return preview end
+assert(preview.undo, "Cannot verify undo state; refresh the host DLL and preview")
 assert(type(a.sourcePath) == "string" and a.sourcePath ~= "" and preview.path ~= ""
     and a.copyPath == preview.path and a.sourcePath:gsub("/", "\\"):lower() ~= preview.path:gsub("/", "\\"):lower(),
     "Open the separately saved conversion copy first")

@@ -26,6 +26,8 @@
 #include <wctype.h>
 #include "yyjson.h"
 #include "sv_lua.h"
+#include "sv_layout.h"
+#include "sv_host_string.h"
 #include "sv_voice.h"
 #include "sv_project.h"
 #include "sv_render.h"
@@ -37,8 +39,6 @@
 #define RVA_DOCUMENT_SAVE          0x00885a40u
 /* File* recoveryFolder(File* out): the first call in Document::save; references "recovery". */
 #define RVA_RECOVERY_FOLDER        0x00899930u
-/* operator delete: what Document::save calls when a juce::String reference count drops below zero. */
-#define RVA_HOST_FREE              0x010cdff0u
 /* void importAudio(Document** closure, String* file): the worker the Import Audio menu and the file-drop handler
    call once the format is accepted (MP3 only after its convert prompt). It consumes the String. Found as the
    non-MP3 branch of the function comparing the file against ".mp3". */
@@ -107,7 +107,6 @@
 #define RVA_EXTRACT_ONE            0x0152bc98u
 
 /* ---- Verified 2.3.1.0 object offsets ---- */
-#define DOCUMENT_FIELD_PROJECT     0x2ae8
 /* juce::File (one juce::String fullPath) of the project; Save As swaps this pointer, then calls save. */
 #define PROJECT_FIELD_FILE         0x0188
 #define AUDIO_APP_FIELD_FORMATS    0x0008
@@ -130,8 +129,6 @@ static const uint8_t BYTES_DOCUMENT_SAVE[] = {
     0x8b,0xb9,0xe8,0x2a,0x00,0x00 };
 static const uint8_t BYTES_RECOVERY_FOLDER[] = {
     0x48,0x89,0x4c,0x24,0x08,0x53,0x56,0x57,0x48,0x83,0xec,0x30,0x48,0x8b,0xd9,0xc7 };
-/* A `jmp rel32` thunk; both ends are inside the image, so the bytes do not depend on the load address. */
-static const uint8_t BYTES_HOST_FREE[] = { 0xe9,0x6b,0x83,0xd1,0xff };
 /* Prologue through `mov rbx, [rax+DOCUMENT_FIELD_PROJECT]` (the closure's first field is the Document). */
 static const uint8_t BYTES_IMPORT_AUDIO[] = {
     0x48,0x89,0x54,0x24,0x10,0x53,0x56,0x57,0x48,0x83,0xec,0x20,0x48,0x8b,0xf2,0x48,
@@ -230,12 +227,10 @@ static const uint8_t BYTES_EXTRACT_SENSITIVITY[] = {
     0xe7,0xf9,0x9f,0x00,0xf2,0x0f,0x10,0x05,0xf7,0xf5,0x9f,0x00,0xf2,0x0f,0x5c,0xc1,
     0xf2,0x0f,0x11,0x44 };
 
-#define STRING_HEADER_BYTES 16      /* juce::String text points 16 bytes past {int refCount; size_t capacity} */
 #define PATH_MAX_UTF8       SV_PATH_CHARS
 
 typedef void (*DocumentSaveFn)(void* document);
 typedef const char** (*RecoveryFolderFn)(const char** out_file);
-typedef void (*HostFreeFn)(void* block);
 typedef void (*ImportAudioFn)(void** document_closure, const char** file);
 typedef void (*OpenFileFn)(void* document, const char** file, void* unused, bool flag);
 typedef uint8_t* (*AudioAppFn)(void);
@@ -259,7 +254,6 @@ static const char* verify_project_host(void) {
     if (done) return project_problem;
     if (!project_bytes_match(RVA_DOCUMENT_SAVE, BYTES_DOCUMENT_SAVE, sizeof(BYTES_DOCUMENT_SAVE))
         || !project_bytes_match(RVA_RECOVERY_FOLDER, BYTES_RECOVERY_FOLDER, sizeof(BYTES_RECOVERY_FOLDER))
-        || !project_bytes_match(RVA_HOST_FREE, BYTES_HOST_FREE, sizeof(BYTES_HOST_FREE))
         || !project_bytes_match(RVA_IMPORT_AUDIO, BYTES_IMPORT_AUDIO, sizeof(BYTES_IMPORT_AUDIO))
         || !project_bytes_match(RVA_AUDIO_APP, BYTES_AUDIO_APP, sizeof(BYTES_AUDIO_APP))
         || !project_bytes_match(RVA_FIND_FORMAT_FOR_EXT, BYTES_FIND_FORMAT_FOR_EXT, sizeof(BYTES_FIND_FORMAT_FOR_EXT))
@@ -271,17 +265,6 @@ static const char* verify_project_host(void) {
     }
     done = true;
     return project_problem;
-}
-
-/* Drop one reference to a host juce::String, the way the host's inlined String destructor does. */
-static void host_string_release(const char* text) {
-    if (!text || text == sv_host_empty_string()) return;
-    volatile LONG* count = (volatile LONG*)(text - STRING_HEADER_BYTES);
-    if (InterlockedDecrement(count) == -1) ((HostFreeFn)(sv_host_base() + RVA_HOST_FREE))((void*)count);
-}
-
-void sv_host_string_release(const char* text) {
-    if (!verify_project_host()) host_string_release(text);
 }
 
 /* Copy a host string as wide text; false when unreadable or longer than cap. */
@@ -348,12 +331,12 @@ static bool audio_path(int index, const char*** field, wchar_t* absolute) {
     if (!source) return true;
     if (!sv_host_readable(source, AUDIO_SOURCE_FIELD_PATH + sizeof(void*))) return false;
     *field = (const char**)(source + AUDIO_SOURCE_FIELD_PATH);
-    if (!**field || !sv_host_readable(**field - STRING_HEADER_BYTES, STRING_HEADER_BYTES + 2)) return false;
+    if (!sv_host_string_readable(**field, 2)) return false;
     const char* file = NULL;
     ((RefAudioFileFn)(sv_host_base() + RVA_REF_AUDIO_FILE))(ref, &file);
-    if (!file || !sv_host_readable(file - STRING_HEADER_BYTES, STRING_HEADER_BYTES + 1)) return false;
+    if (!sv_host_string_readable(file, 1)) return false;
     bool ok = host_string_to_wide(file, absolute, PATH_MAX_UTF8);
-    host_string_release(file);
+    sv_host_string_release(file);
     return ok;
 }
 
@@ -374,7 +357,7 @@ static void swap_audio_paths(AudioPathChange* changes, int count) {
 }
 
 static void free_audio_paths(AudioPathChange* changes, int count) {
-    for (int i = 0; i < count; ++i) host_string_release(changes[i].value);
+    for (int i = 0; i < count; ++i) sv_host_string_release(changes[i].value);
     free(changes);
 }
 
@@ -481,7 +464,7 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
     const char* recovery = sv_host_empty_string();
     ((RecoveryFolderFn)(sv_host_base() + RVA_RECOVERY_FOLDER))(&recovery);
     bool recovery_read = host_string_to_wide(recovery, scratch, cap);
-    host_string_release(recovery);
+    sv_host_string_release(recovery);
     if (!recovery_read) return project_error("Could not read the host's recovery folder path.");
     if (path_inside(target, scratch)) {
         return project_error("The host does not save projects inside its recovery folder; choose another folder.");
@@ -522,7 +505,7 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
                 const char* error = plan_audio_paths(target, scratch, &changes, &change_count, &track);
                 if (error) {
                     free_audio_paths(changes, change_count);
-                    host_string_release(assigned);
+                    sv_host_string_release(assigned);
                     free(target_utf8);
                     if (!track) return project_error(error);
                     char message[256];
@@ -545,13 +528,13 @@ static SvProjectResult save_checked(void* doc, const char** file_field, const ch
     if (!written) {
         if (save_as && *file_field == assigned) {
             InterlockedExchangePointer((void* volatile*)file_field, (void*)previous);
-            host_string_release(assigned);
+            sv_host_string_release(assigned);
         }
         free(target_utf8);
         return project_error("The host did not write the file; it may show a \"Save Failed\" message with the reason. "
                              "The project keeps its previous file path.");
     }
-    if (save_as) host_string_release(previous);
+    if (save_as) sv_host_string_release(previous);
 
     yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
     yyjson_mut_val* root = yyjson_mut_obj(out);
@@ -612,13 +595,13 @@ static bool host_reads_extension(const char* extension) {
     const char* ext = sv_host_string_from_utf8(extension);
     if (!ext) return false;
     void* format = ((FindFormatFn)(sv_host_base() + RVA_FIND_FORMAT_FOR_EXT))(app + AUDIO_APP_FIELD_FORMATS, &ext);
-    host_string_release(ext);
+    sv_host_string_release(ext);
     return format != NULL;
 }
 
 /* Run a short Lua snippet and parse its JSON result; NULL (with *ran set) on failure. */
 static yyjson_doc* run_lua_json(const char* source, bool* ran) {
-    SvLuaResult lua = sv_lua_run(source, NULL, NULL, false);
+    SvLuaResult lua = sv_lua_run(source, NULL, NULL, NULL, false);
     *ran = *ran || lua.executed;
     free(lua.deferred);
     yyjson_doc* parsed = lua.ok && lua.text ? yyjson_read(lua.text, strlen(lua.text), 0) : NULL;
@@ -889,15 +872,20 @@ static bool host_dialog_shown(char* title) {
 
 /* The current undo entry's mark (its juce::UndoManager transaction time), or 0 when there is none; false when the
    undo history cannot be read. Document::save stores this value as the saved mark. */
-static bool current_undo_mark(const uint8_t* doc, uintptr_t* mark) {
+static bool current_undo_mark(const uint8_t* doc, uintptr_t* mark, int* position) {
     if (!sv_host_readable(doc, DOCUMENT_FIELD_SAVED_MARK + sizeof(uintptr_t))) return false;
     int32_t next = *(const int32_t*)(doc + DOCUMENT_FIELD_UNDO_NEXT);
     uint32_t count = *(const uint32_t*)(doc + DOCUMENT_FIELD_UNDO_COUNT);
     *mark = 0;
-    if ((uint32_t)(next - 1) < count) {
+    if (position) {
+        if (next < 0 || (uint32_t)next > count) return false;
+        *position = next;
+    }
+    if (next > 0 && (uint32_t)next <= count) {
         const uint8_t* const* items = *(const uint8_t* const* const*)(doc + DOCUMENT_FIELD_UNDO_ITEMS);
         if (!sv_host_readable(items + (next - 1), sizeof(void*))) return false;
         const uint8_t* entry = items[next - 1];
+        if (!entry && position) return false;
         if (entry) {
             if (!sv_host_readable(entry + UNDO_ENTRY_FIELD_MARK, sizeof(uintptr_t))) return false;
             *mark = *(const uintptr_t*)(entry + UNDO_ENTRY_FIELD_MARK);
@@ -906,9 +894,19 @@ static bool current_undo_mark(const uint8_t* doc, uintptr_t* mark) {
     return true;
 }
 
+const char* sv_project_undo_state(char* out, size_t capacity) {
+    if (verify_project_host()) return NULL;
+    const uint8_t* doc = open_document();
+    uintptr_t mark;
+    int position;
+    if (!doc || !current_undo_mark(doc, &mark, &position)) return NULL;
+    int n = snprintf(out, capacity, "{\"position\":%d,\"mark\":\"%llu\"}", position, (unsigned long long)mark);
+    return n > 0 && (size_t)n < capacity ? out : NULL;
+}
+
 static bool project_modified(const uint8_t* doc, bool* modified) {
     uintptr_t mark;
-    if (!current_undo_mark(doc, &mark)) return false;
+    if (!current_undo_mark(doc, &mark, NULL)) return false;
     *modified = mark != *(const uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK);
     return true;
 }
@@ -1076,7 +1074,7 @@ static SvProjectResult open_finish(SvProjectOpenWait* wait, bool* done) {
     LONG cleanup_listed = wait->note_cleanup == SV_NOTE_CLEANUP_ASK ? 0 : InterlockedCompareExchange(&cleanup_groups, 0, 0);
     bool cleaned = cleanup_listed > 0 && wait->note_cleanup == SV_NOTE_CLEANUP_CLEAN;
     uintptr_t mark;
-    if (same && current_undo_mark(doc, &mark)) *(uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK) = cleaned ? ~mark : mark;
+    if (same && current_undo_mark(doc, &mark, NULL)) *(uintptr_t*)(doc + DOCUMENT_FIELD_SAVED_MARK) = cleaned ? ~mark : mark;
 
     yyjson_mut_doc* out = yyjson_mut_doc_new(NULL);
     yyjson_mut_val* root = yyjson_mut_obj(out);
@@ -1363,7 +1361,7 @@ SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_trac
         "offsetSeconds = axis:getSecondsFromBlick(r:getTimeOffset())} end "
         "out[#out + 1] = {trackIndex = i, trackName = t:getName(), groups = groups} end "
         "return {tracks = out, audioOffsetSeconds = axis:getSecondsFromBlick(shift)}", source_track, tracks_before + 1);
-    SvLuaResult lua = sv_lua_run(source, NULL, NULL, false);
+    SvLuaResult lua = sv_lua_run(source, NULL, NULL, NULL, false);
     free(lua.deferred);
     SvProjectResult r = { lua.text, lua.ok, lua.executed };
     if (!lua.ok && !lua.text) r.text = _strdup("The host added a track, but it could not be described through Lua.");

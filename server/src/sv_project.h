@@ -28,6 +28,10 @@ typedef struct {
 } SvProjectStatus;
 SvProjectStatus sv_project_status(void);
 
+/** UI thread: write the current undo position and transaction mark as JSON.
+    Returns out on success, NULL if the document or history cannot be verified. */
+const char* sv_project_undo_state(char* out, size_t capacity);
+
 /** Resolved audio file name on the UI thread, or NULL if unknown. Caller frees the result. */
 char* sv_project_audio_path(int track_index);
 
@@ -67,12 +71,6 @@ SvProjectResult sv_project_extract_notes(int track_index, const char* language, 
     the appended tracks (or an error). The host places the notes as if the audio started at the project start, so the
     new groups are moved later by source_track's audio offset (one more undo step). Must run on UI thread. */
 SvProjectResult sv_project_extract_notes_poll(int tracks_before, int source_track);
-
-/**
- * Drop one reference to a host juce::String (such as one from sv_host_string_from_utf8). Does nothing when the
- * host is not verified. UI thread.
- */
-void sv_host_string_release(const char* text);
 
 /** How to answer the host's question about groups with many short silences or overlapping notes, which it asks
     while loading a file. The values are the host's own answer codes. */

@@ -98,10 +98,12 @@ for gi, z in ipairs(plan.groups) do
     seen[id] = true
     local inherited = SVMCP.getVocalModeInherited(ref)
     local before = {id=id, offset=offset, first=ref:getOnset(), last=ref:getEnd(), voice=ref:getVoice(),
-        inherited=inherited, trackVoice=main and main:getVoice(), notes={}, curves={}}
+        pitchOffset=ref:getPitchOffset(), inherited=inherited, trackVoice=main and main:getVoice(),
+        notes={}, readings={}, curves={}}
     for i = 1, g:getNumNotes() do
         local n = g:getNote(i)
-        before.notes[i] = {n:getOnset(), n:getDuration(), n:getPitch(), n:getLyrics(), n:getPhonemes(), n:getAttributes()}
+        before.notes[i] = {n:getOnset(), n:getDuration(), n:getPitch(), n:getLyrics(), n:getPhonemes(),
+                           n:getAttributes(), n:getDetune()}
     end
     local job = {where=where, ref=ref, g=g, notes={}, curves={}}
     local row = {track=z.track, group=z.group, id=id, offset=offset}
@@ -120,15 +122,18 @@ for gi, z in ipairs(plan.groups) do
         assert(e.lyrics == n:getLyrics(), at .. ": lyrics are " .. n:getLyrics())
         assert(n:getOnset() + offset >= before.first and n:getEnd() + offset <= before.last, at .. ": outside the reference")
         local slots = n:getAttributes().phonemes or {}
-        local symbols = {}
+        computed = computed or SV:getComputedAttributesForGroup(ref)
+        assert(#computed == #before.notes, where .. ": computed phonemes are not ready")
+        local reading, symbols = {}, {}
+        for i, phone in ipairs(computed[e.index].phonemes) do
+            reading[i] = {symbol=phone.symbol, language=phone.language}
+            if e.phonemes == nil then symbols[i] = phone.symbol end
+        end
+        before.readings[tostring(e.index)] = reading
         if e.phonemes ~= nil then
             assert(type(e.phonemes) == "string" and e.phonemes:find("%S") and not e.phonemes:find("%z"), at .. ": empty phonemes")
             assert(#slots == 0, at .. ": existing per-phone edits would need re-mapping")
             for s in e.phonemes:gmatch("%S+") do symbols[#symbols+1] = s end
-        else
-            computed = computed or SV:getComputedAttributesForGroup(ref)
-            assert(#computed == #before.notes, where .. ": computed phonemes are not ready")
-            for i, phone in ipairs(computed[e.index].phonemes) do symbols[i] = phone.symbol end
         end
         assert(#slots <= #symbols, at .. ": saved phoneme slots no longer match this reading")
         local used = {}
@@ -210,7 +215,6 @@ for gi, z in ipairs(plan.groups) do
             lane.points = lane.old
             lanes[c.param] = lane
             job.curves[#job.curves+1] = lane
-            before.curves[c.param] = {lane.method, lane.old}
         else
             assert(c.window and lane.last, at .. ": listed twice, only separate windows can share a curve")
         end
@@ -255,6 +259,10 @@ for gi, z in ipairs(plan.groups) do
         row.curves = row.curves or {}
         row.curves[ci] = {param=c.param, window=c.window, points=#points, before=#lane.old, after=#lane.points, interpolation=lane.target}
     end
+    -- 相同的工程秒在变速后可能落到不同的组内位置。绑定最终实际写入的点（含窗口两端）。
+    for _, lane in ipairs(job.curves) do
+        before.curves[lane.param] = {lane.method, lane.old, lane.target, lane.points}
+    end
     assert(#job.notes > 0 or job.voice or #job.curves > 0, where .. ": nothing to change")
     jobs[gi], rows[gi], state[gi] = job, row, before
 end
@@ -265,9 +273,10 @@ local function digest(text)
     for i = 1, #text do h = (h ~ text:byte(i)) * 0x100000001b3 end
     return string.format("%016x", h)
 end
-local preview = {path=p:getFileName(), groups=rows,
+local preview = {path=p:getFileName(), undo=SVMCP.undoState, groups=rows,
     state=digest(SVMCP.encodeJson({state, plan.groups, plan.modes or {}}))}
 if not a.apply then return preview end
+assert(preview.undo, "Cannot verify undo state; refresh the host DLL and preview")
 assert(preview.path ~= "" and SVMCP.encodeJson(a.expected) == SVMCP.encodeJson(preview),
     "Missing or stale preview. Read the plan's targets again.")
 assert(SV:getPlayback():getStatus() == "stopped", "Stop playback before writing")

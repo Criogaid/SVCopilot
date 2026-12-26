@@ -5,7 +5,7 @@ local track = SVMCP.track(a.track)
 local ref = SVMCP.group(track, a.group)
 assert(not ref:isMain() and not ref:isInstrumental(), "Expected a non-main vocal reference")
 local g, offset = ref:getTarget(), ref:getTimeOffset()
-local row = {path=p:getFileName(), track=a.track, group=a.group, id=g:getUUID(), offset=offset,
+local row = {path=p:getFileName(), undo=SVMCP.undoState, track=a.track, group=a.group, id=g:getUUID(), offset=offset,
     pitchOffset=ref:getPitchOffset(), first=ref:getOnset(), last=ref:getEnd(), count=g:getNumNotes(),
     field=a.field, inherited=SVMCP.getVocalModeInherited(ref), voice=ref:getVoice()}
 local function finite(n) return type(n) == "number" and math.abs(n) < math.huge end
@@ -21,6 +21,7 @@ local function single_target()
 end
 local function apply()
     if not a.apply then return false end
+    assert(row.undo, "Cannot verify undo state; refresh the host DLL and preview")
     assert(a.apply == true and row.path ~= "" and same(a.expected, row),
         "Save a working copy and refresh the complete preview")
     assert(SV:getPlayback():getStatus() == "stopped", "Stop playback before writing")

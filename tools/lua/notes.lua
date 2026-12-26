@@ -52,7 +52,7 @@ local function glide(symbols, slot)
     return table.concat(result, " ")
 end
 
-local report = {path=p:getFileName(), field=a.field, edits={}}
+local report = {path=p:getFileName(), undo=SVMCP.undoState, field=a.field, edits={}}
 local jobs, seen = {}, {}
 for _, t in ipairs(a.targets) do
     local ref = resolve(t)
@@ -68,7 +68,7 @@ for _, t in ipairs(a.targets) do
         if index < 1 or index > g:getNumNotes() then return nil end
         local note = g:getNote(index)
         return {onset=note:getOnset(), duration=note:getDuration(), pitch=note:getPitch(), lyrics=note:getLyrics(),
-            override=note:getPhonemes(), attributes=note:getAttributes()}
+            detune=note:getDetune(), override=note:getPhonemes(), attributes=note:getAttributes()}
     end
     local before = snapshot(i)
     local row = {track=t.track, group=t.group, id=g:getUUID(), offset=ref:getTimeOffset(),
@@ -128,6 +128,7 @@ for _, t in ipairs(a.targets) do
 end
 
 if not a.apply then return report end
+assert(report.undo, "Cannot verify undo state; refresh the host DLL and preview")
 assert(report.path ~= "" and SVMCP.encodeJson(a.expected) == SVMCP.encodeJson(report),
     "Missing or stale preview. Read the target batch again.")
 assert(SV:getPlayback():getStatus() == "stopped", "Stop playback before writing")

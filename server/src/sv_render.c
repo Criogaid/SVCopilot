@@ -37,7 +37,8 @@
 #include <wctype.h>
 #include "yyjson.h"
 #include "sv_lua.h"
-#include "sv_project.h"
+#include "sv_layout.h"
+#include "sv_host_string.h"
 #include "sv_render.h"
 #include "sv_voice.h"
 
@@ -71,7 +72,6 @@
 #define RVA_HEAP_FREE             0x010d4d80u   /* void (void*): juce HeapBlock free */
 #define RVA_BOUNCE_THREAD_STOP    0x00e7da20u   /* (thread, double ms) */
 
-#define DOCUMENT_FIELD_PROJECT    0x2ae8
 #define DOCUMENT_FIELD_AUDIO      0x2a68
 #define AUDIO_FIELD_ENGINE        0x01c8
 #define PROJECT_FIELD_RENDER_DIR  0x0100
@@ -88,8 +88,6 @@
 #define ENGINE_FIELD_END          0x2e508
 #define SYNTH_FIELD_RATE          0x01f8
 #define SYNTH_FIELD_PROJECT       0x01d8      /* the project the output listing and prepare read */
-#define PROJECT_FIELD_TRACK_ARRAY 0x00c0
-#define PROJECT_FIELD_TRACK_COUNT 0x00cc
 #define PROJECT_FIELD_CHANNELS    0x0110      /* int: channels per stream, before any separate aspiration */
 #define PROJECT_FIELD_BIT_DEPTH   0x0118
 #define PROJECT_FIELD_SAMPLE_RATE 0x011c

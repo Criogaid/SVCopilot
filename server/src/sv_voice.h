@@ -75,13 +75,4 @@ typedef struct {
 SvVoiceResult sv_voice_phoneme_timing(const SvTimingTarget* targets, int count, bool batch,
                                       const SvTimingRange* range);
 
-/** The host's shared empty juce::String text, or NULL when the host string helpers are not verified. */
-const char* sv_host_empty_string(void);
-
-/**
- * New host juce::String text holding a copy of the UTF-8 text (the shared empty text for ""), owned by the
- * caller as one reference, or NULL when the host string helpers are not verified. UI thread.
- */
-const char* sv_host_string_from_utf8(const char* text);
-
 #endif

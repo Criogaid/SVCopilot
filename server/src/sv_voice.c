@@ -22,11 +22,11 @@
 #include <string.h>
 #include "yyjson.h"
 #include "sv_lua.h"
+#include "sv_layout.h"
+#include "sv_host_string.h"
 #include "sv_voice.h"
 
 /* ---- Verified 2.3.1.0 RVAs ---- */
-#define RVA_EMPTY_STRING_TEXT       0x017a34e0u
-#define RVA_STRING_FROM_UTF8        0x00e5c100u
 #define RVA_DB_INFO_DTOR            0x00876ea0u
 #define RVA_REF_RESOLVE_DB          0x00ae8300u
 #define RVA_REF_SET_DB              0x00ae84f0u
@@ -45,9 +45,6 @@
 #define RVA_NOTE_PHONEME_TEXT_BODY  0x0096f77fu   /* the binding's per-note helper: first syllable's phoneme list */
 
 /* ---- Verified 2.3.1.0 object offsets ---- */
-#define DOCUMENT_FIELD_PROJECT      0x2ae8
-#define PROJECT_FIELD_TRACK_ARRAY   0x00c0
-#define PROJECT_FIELD_TRACK_COUNT   0x00cc
 #define TRACK_FIELD_NAME            0x0038
 #define TRACK_FIELD_MAIN_REF        0x0428
 #define TRACK_FIELD_EXTRA_REFS      0x0638
@@ -116,8 +113,6 @@ static const uint8_t BYTES_VOCAL_MODES[] = {
     0x42,0x08,0x44,0x8b,0x41,0x7c,0x48,0x8b,0x51,0x70,0x48,0x8b,0xcb };
 static const uint8_t BYTES_DB_DTOR[] = {
     0x48,0x89,0x5c,0x24,0x08,0x48,0x89,0x74,0x24,0x10,0x57,0x48,0x83,0xec,0x20,0x48 };
-static const uint8_t BYTES_STRING_UTF8[] = {
-    0x48,0x89,0x5c,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x48,0x89,0x7c,0x24,0x20,0x41 };
 static const uint8_t BYTES_NEW_UNDO_RECORD[] = {
     0x48,0x8b,0x49,0x28,0x48,0x85,0xc9,0x74,0x07,0x48,0x8b,0x01,0x48,0xff,0x60,0x40 };
 static const uint8_t BYTES_BEGIN_REF_EDIT[] = {
@@ -140,7 +135,6 @@ typedef struct { uintptr_t object, control; } HostSharedPair;
 typedef struct { uintptr_t begin, end, capacity; } HostVectorRange;
 typedef struct { int32_t major; char tag; char pad[3]; int32_t minor; } HostVersionKey;
 
-typedef void (*StringFromUtf8Fn)(const char** out, const char* utf8, size_t length);
 typedef void (*DbInfoDtorFn)(HostDbInfo* info);
 typedef HostDbInfo* (*RefResolveDbFn)(void* ref, HostDbInfo* out);
 typedef void (*RefSetDbFn)(void* ref, HostDbInfo* in_consumed, uint8_t undo_flag);
@@ -178,7 +172,7 @@ static const char* verify_voice_host(void) {
         || !voice_bytes_match(RVA_DB_VERSION_POPULATE_DB, BYTES_POPULATE_DB, sizeof(BYTES_POPULATE_DB))
         || !voice_bytes_match(RVA_DB_VERSION_VOCAL_MODES, BYTES_VOCAL_MODES, sizeof(BYTES_VOCAL_MODES))
         || !voice_bytes_match(RVA_DB_INFO_DTOR, BYTES_DB_DTOR, sizeof(BYTES_DB_DTOR))
-        || !voice_bytes_match(RVA_STRING_FROM_UTF8, BYTES_STRING_UTF8, sizeof(BYTES_STRING_UTF8))
+        || !sv_host_empty_string()
         || !voice_bytes_match(RVA_DB_SCAN_FLAG_SITE, BYTES_DB_SCAN_FLAG_SITE, sizeof(BYTES_DB_SCAN_FLAG_SITE))) {
         voice_problem = "Host code at a voice-database location does not match verified 2.3.1.0 bytes.";
     }
@@ -186,12 +180,8 @@ static const char* verify_voice_host(void) {
     return voice_problem;
 }
 
-static const char* host_empty_string(void) {
-    return (const char*)(sv_host_base() + RVA_EMPTY_STRING_TEXT);
-}
-
 static void db_info_init_empty(HostDbInfo* info) {
-    const char* empty = host_empty_string();
+    const char* empty = sv_host_empty_string();
     info->name = empty;
     info->language = empty;
     info->language_override = empty;
@@ -201,21 +191,6 @@ static void db_info_init_empty(HostDbInfo* info) {
 
 static void db_info_destroy(HostDbInfo* info) {
     ((DbInfoDtorFn)(sv_host_base() + RVA_DB_INFO_DTOR))(info);
-}
-
-static const char* host_string_from_utf8(const char* text) {
-    if (!text || !text[0]) return host_empty_string();
-    const char* out = host_empty_string();
-    ((StringFromUtf8Fn)(sv_host_base() + RVA_STRING_FROM_UTF8))(&out, text, strlen(text));
-    return out;
-}
-
-const char* sv_host_empty_string(void) {
-    return verify_voice_host() ? NULL : host_empty_string();
-}
-
-const char* sv_host_string_from_utf8(const char* text) {
-    return verify_voice_host() ? NULL : host_string_from_utf8(text);
 }
 
 /* Safely copy a NUL-terminated host string into a bounded buffer. */
@@ -514,7 +489,7 @@ SvVoiceResult sv_voice_set_singer(int track_index, int group_index, const char* 
 
     if (has_language_override) {
         const char* old_override = desc.language_override;
-        desc.language_override = host_string_from_utf8(language_override);
+        desc.language_override = sv_host_string_from_utf8(language_override);
         HostDbInfo tmp;
         db_info_init_empty(&tmp);
         tmp.name = old_override;
