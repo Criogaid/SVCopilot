@@ -60,6 +60,24 @@ HTTP 每个连接一个线程，工具调用用两把锁排队。`g_toolMutex` �
 
 `sv_project_overview` 的轨道数组仍按工程索引排列，`displayOrder` 是从 1 起算的界面顺序。`instrumental=true` 的轨道另给出宿主解析的绝对路径 `audioPath` 和文件是否存在 `audioExists`。无法确认的字段为 `null`。文件检查在 UI 线程外进行，只确认文件存在，能否解码、是否出声仍需渲染核验。
 
+## 原生所有权与依赖方向
+
+下表按谁能解释布局、谁交还资源划分。`sv_project → sv_render → sv_voice` 单向依赖：保存检查临时声道，打开检查导出忙碌，渲染只向 voice 查询轨道，不再调用工程模块释放字符串。`sv_synth` 向 render 借引擎、向 voice 查轨道与引用。所有借用仅限已核验的 UI 线程访问，不能把宿主对象交给 HTTP 线程解引用。
+
+| 所有者 | 布局、借用与释放 | 锁或时机 |
+|---|---|---|
+| `sv_mcp.c` | 只派发，不持有宿主布局。工具结果中的 CRT 文本由调用方释放；Lua 延后操作在同一次 UI 派发里消费并释放 | `g_dispatchLock` 保护派发，`g_hostLock` 串行化宿主操作，轮询等待时让出后者 |
+| `sv_lua.c` | PE、应用窗口、Document 定位、LuaEnv。借用文档；脚本缓冲和钉住的字符串由本模块分配，不交宿主释放。正常构造的环境先用宿主析构（不释放），再由本模块释放；构造结果异常时不猜析构方式 | `sv_host_verify` 校验版本和关键字节，`sv_host_readable` 检查待访问范围 |
+| `sv_layout.h` | 只定义 Document 的工程字段、工程的轨道数组与数量。数组和元素归宿主；三处使用者不再各存一份偏移 | 保存与渲染分别定位工程字段，输出列表和渲染准备交叉核对轨道布局 |
+| `sv_host_string.c` | 统一验证空串、UTF-8 构造与宿主释放入口。共享空串不释放；普通新串持有一个引用，交给消费方或用 `sv_host_string_release` 归还一次。不能用 CRT `free` 或渲染器的堆释放函数替代 | UI 线程核对字符串头；原子递减，最后一个引用由宿主释放。校验不全时不提供半套接口 |
+| `sv_voice.c` | 轨道、组引用、声库和音素结果。解析出的 DBInfo 交宿主析构，移交给 set DB 的五个字段全部被消费，不再析构；只复制合成时间 | 声库管理器使用 `TryEnterCriticalSection`，退出前解锁。继承标记在引用编辑深度为零时开始、通知并结束编辑；延后提交不另开撤销 |
+| `sv_project.c` | 文件、音频引用、保存标记与撤销条目。另存先保留旧路径，成功归还旧串，失败恢复并归还新串；打开和导入消耗传入字符串。打开等待状态由完成或 `sv_project_open_abandon` 收尾 | UI 线程在脚本前只复制撤销位置和事务标记，不暴露条目地址；有临时声道覆盖不保存，导出忙碌不打开 |
+| `sv_render.c` | 渲染设置、引擎、输出列表和范围音频源。宿主数组先清元素再释放宿主堆块；复制给调用方的路径由 CRT 释放。临时轨道选择由启动路径恢复，范围回调恢复源，空闲后恢复声道 | UI 线程准备和轮询，宿主引擎负责导出和释放回调 |
+| `sv_synth.c` | 合成器、条目、缓存和控制块。复制缓存引用后再取块，取完以 `release_cache` 归还；`sv_synth_mark` 接管完成的扫描，替换或遗忘时释放 | 依次试取合成器锁、轨道条目锁，逆序释放；缓存状态单独试锁。HTTP 线程只对复制块算摘要 |
+| `sv_audio.c` | 不访问宿主对象，只复用工程模块的路径函数；转换结果由调用方 `sv_audio_release`，导入失败时按约定丢弃新副本 | HTTP 线程处理解码，不占 UI |
+
+升级核对按定义文件归属，不按找到它的调用点归属。`tools/reverify_host.py` 保留共享字段的各处证据，缺项、重复定义、定位冲突或无对应定义都要先解决；`--write` 不会把同一偏移分别回写到多个消费者。只核对已定位的常量，不代表其余布局自动适配未来版本。
+
 ## 构建与检查
 
 将 x64 MinGW GCC 和 Python 3 加入 `PATH`，在仓库根目录运行：
@@ -67,12 +85,15 @@ HTTP 每个连接一个线程，工具调用用两把锁排队。`g_toolMutex` �
 ```powershell
 cmd /c "cd server && build.bat"
 python -X utf8 server/tests/test_mcp.py
+python -B -X utf8 -m unittest tools.tests.test_reverify_host
+lua tools/tests/test_perform.lua
 ```
 
 构建产物为 `server/dwmapi.dll`。离线检查会启动假宿主验证 MCP 握手、工具目录、版本校验与错误处理；运行前请确保 `127.0.0.1:28765` 端口空闲。
 
 ## 实机检查与文档
 
-- 串行实机检查（需先关闭现有 SynthV 进程）：`python -X utf8 server/tests/live_check.py`
+- `python -X utf8 server/tests/live_check.py` 串行使用两个专用宿主（普通启动、保留原始导入代码），无需关闭用户宿主。需要时先安装当前 DLL。
+- 加 `--architecture` 可在第二个专用宿主上同时核对升级锚点并用临时示例检查预览、实际撤销位置和重开。需要星尘与 AVER AI 2。只比较短测试工程的撤销位置，不操作桌面 Undo，不把游标差当成任意长工程的撤销计数。上面的离线 Lua 测试也可以用文件开头的现有 `.venv` 命令运行。
 - 崩溃记录：环境变量 `SVMCP_CRASH_DIR` 指向一个已存在的文件夹时，DLL 会装一个顶层未处理异常过滤器。宿主崩溃时，它在该文件夹写入异常摘要 `synthv-<pid>-<时间>.txt` 和小型转储 `.dmp`，然后交回原来的过滤器。摘要包括异常码、出错地址和沿栈回溯的模块+偏移。`tools/host_session.py` 启动专用宿主时默认设成仓库的 `output/crash/`。这台机器关闭了 Windows 错误报告，不设这个变量时，宿主崩溃不会留下任何记录。转储里有宿主进程的内存，只留在本机，不外传。
 - 官方 `SV.*` Lua API 速查：[../docs/sv-lua-api.md](../docs/sv-lua-api.md)

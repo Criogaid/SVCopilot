@@ -16,6 +16,7 @@
 |---|---|
 | `server/src/sv_mcp.c` | `dwmapi.dll` 导出转发、宿主 UI 线程派发、本机 HTTP/JSON-RPC MCP 协议与工具分发（监听 28765 起第一个空闲端口，在 `%LOCALAPPDATA%\sv2-mcp\instances` 登记 pid、端口与启动者）；设置 `SVMCP_CRASH_DIR` 时记录宿主崩溃（异常摘要与小型转储）。**严禁出现任何宿主 RVA 或对象偏移**。 |
 | `server/src/sv_lua.{h,c}` | 宿主 PE 版本核对、文档对象定位、Lua 环境构造/执行/销毁；向原生模块提供 `sv_host_verify`、`sv_host_base`、`sv_host_readable`、`sv_host_document`。 |
+| `server/src/sv_layout.h`、`sv_host_string.{h,c}` | 仅前者定义跨模块的 Document → Project、轨道数组与数量偏移；后者统一核对宿主空串、构造和释放入口，管理单个 juce::String 引用。升级时保留独立定位依据，共享定义只改在所有者处。见 [原生所有权表](server/README.md#原生所有权与依赖方向)。 |
 | `server/src/sv_voice.{h,c}` | 2.3.1.0 原生 `VoiceDbManager` 枚举（含各声库的声线模式名列表）、`NoteGroupReference` 5 字段 `DBInfo` 读写与 `vocalModeInherited` 读写（均带撤销），以及从宿主合成结果只读取出各音素的合成起止时间。 |
 | `server/src/sv_project.{h,c}` | 2.3.1.0 原生保存、打开、音频导入与 Voice-to-MIDI。保存：调用宿主自己的 `Document::save`（菜单 File > Save）；另存时先像宿主的 Save As 回调一样替换工程的文件路径。拒绝恢复目录、非 `.svp` 与未授权覆盖，宿主没写出文件时恢复原路径。打开：调用菜单 Open Recent 的加载函数，按宿主自己的已保存标记判断未保存修改；宿主询问短停顿/重叠音符是否清理时，由跳板钩子按 `noteCleanup` 代答，其余询问轮询等待用户在宿主窗口作答，宿主另有窗口未关时拒绝。导入：先用宿主的 `findFormatForFileExtension` 检查格式，经官方 Lua `newUndoRecord()` 开一步撤销，再调用菜单 Import Audio 的导入函数在末尾新建音频轨。Voice-to-MIDI：跳过对话框，用只含目标音频轨主引用的数组和对话框同款设置直接调用其确定按钮所调的转换入口，等宿主新建结果轨后按音频偏移后移新组。启动时（宿主建出首个窗口后）改写宿主的两处询问，让用户自己打开、导入的文件也保持原样：短停顿/重叠音符一律答“手动处理”，MP3 不转 WAV 直接导入；`SVMCP_KEEP_HOST_CODE` 存在时不改写。 |
 | `server/src/sv_render.{h,c}` | 2.3.1.0 原生音频导出，重现 Render 面板“导出到文件”：按工程的渲染设置列出输出文件并检查已有文件，调用宿主导出准备函数后置引擎的等待/导出中标记，由宿主引擎自己完成写出；按时间范围导出时临时换掉引擎音频源虚表的总长度与 `releaseResources` 槽位并定位读位置，导出结束时由 `releaseResources` 槽位换回；另提供进度查询与中止。导出进行中 `sv_project` 拒绝打开工程。 |
@@ -47,6 +48,7 @@
 - 严格区分 **group-local 坐标**与 `NoteGroupReference:getTimeOffset()` / `getPitchOffset()`；Lua 索引均为 1-based。
 - 不要对轨道自带的 `main` 组调用 `addNote`；新建 `NoteGroup`、加入工程库并通过 `NoteGroupReference` 挂到轨道。
 - 修改工程前调用一次 `SV:getProject():newUndoRecord()`，保证单次操作对应一步撤销。
+- `notes.lua`、`expression.lua`、`perform.lua`、`bake.lua` 先预览，再将完整结果原样作为 `expected` 提交。撤销状态或目标有变化就重新读取；缺少 `SVMCP.undoState` 时不应用。撤销位置不能代替目标核对，也不能授予编辑权限。
 - 仅返回可 JSON 编码的值（`nil`、布尔、有限数、UTF-8 字符串、纯数组或字符串键表）；禁止使用 `SV:setTimeout` 或 `*Async` 回调。
 - 耗时计算放在宿主外完成，保持“一次读 → 外部算 → 一次写”。宿主与外部工具之间用 `SVMCP.writeJson` / `SVMCP.readJson` 交换 JSON 数据文件，不要由外部脚本生成 Lua 源码。
 - 按名字定位轨道与组（`SVMCP.track` / `SVMCP.group`），编辑循环前先用 `SVMCP.refs` 收集引用，不要依赖跨编辑的 `getTrack(i)` / `getGroupReference(i)` 下标。

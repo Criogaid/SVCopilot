@@ -42,6 +42,8 @@
 
    接入方式、工具注解与各工具的完整说明见 [docs/mcp-tools.md](docs/mcp-tools.md)。
 
+   使用批量预览脚本时，先确认宿主已加载本次构建的 DLL。`sv_eval` 现在提供 [`SVMCP.undoState`](docs/sv-lua-api.md#execution-contract)；旧 DLL 仍可预览，但不能用新版脚本应用。升级后重新预览，不沿用之前的 `expected`。
+
 ## 宿主试验与窗口核对
 
 从仓库根目录运行，均使用 Python 标准库。
@@ -102,7 +104,7 @@ Python 工具按用途分层。读 JSON、处理工程秒或配对音素时直�
 | [tools/json_records.py](tools/json_records.py)、[tools/production_files.py](tools/production_files.py) | JSON 重复字段检查和版本摘要；制作目录边界、单轮文件读取与材料摘要 |
 | [tools/phrase_captions.py](tools/phrase_captions.py)、[tools/phrase_audio.py](tools/phrase_audio.py) | 谱面与音素按原索引配对；48 kHz 采样定位与分轨测量 |
 | [tools/studio_plan.py](tools/studio_plan.py)、[tools/production.py](tools/production.py)、[tools/studio_post.py](tools/studio_post.py) | 分别核对编配计划、制作轮次和后期交接；[工作室入口](tools/studio.py)输出制作单 |
-| [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
+| [tools/reverify_host.py](tools/reverify_host.py) | 按[原生所有权表](server/README.md#原生所有权与依赖方向)核对升级锚点，显式 `--write` 才更新定义、构建与验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
 | [tools/host.py](tools/host.py)、[tools/session.py](tools/session.py) | 可跨步骤复用的专用宿主，以及带日志和核对的工程操作 |
 | [tools/project.py](tools/project.py)、[tools/lua/](tools/lua) | 建谱、采集，以及供 `sv_eval` 使用的编辑脚本，示例分唱表在 [tools/examples/](tools/examples) |

@@ -62,6 +62,8 @@ Read the project open in Synthesizer V: its file name and, for each track, the n
 
 ## `sv_eval`
 
+**撤销状态。** `SVMCP.undoState` 是本次 Lua 执行前由 UI 线程读取的 `{position, mark}`，无法核实时为 `nil`。`position` 是当前撤销位置，`mark` 是事务标记的十进制字符串；两者都不是撤销命令。无需新参数，不改变工具列表、返回信封和脚本原有的返回值。见[批量预览约定](sv-lua-api.md#execution-contract)。
+
 **新增：`file`。** 与 `source` 二选一：绝对路径下的 UTF-8 Lua 文件（必须是合法 UTF-8，开头的 BOM 会去掉，最大 16 MiB，不能含 NUL）。可与 `args` 同用，让脚本不必先读进上下文再整段粘贴。服务端在宿主外读文件，脚本的报错位置仍以 `source:行号` 显示。
 
 **新增：报错提示。** 过滤开启时，脚本调用了不存在或被隐藏的方法（“attempt to call a nil value (method 'X')”），报错后面会附上白名单里名字相近的方法，最多 5 个；没有相近的就提示查看 `docs/sv-lua-api.md`。提示只从开放的方法里挑。
