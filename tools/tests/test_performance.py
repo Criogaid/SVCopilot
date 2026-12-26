@@ -1,10 +1,11 @@
 """Same synthetic round through the CLI, production review and read-only design."""
 
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 
 from tools import performance, production, vocal_design
-from tools.phrase_review import read
+from tools.json_records import read
 from tools.tests.test_production import EXAMPLE, TUNING, ProductionFixture
 
 
@@ -63,13 +64,14 @@ class ReviewMatrix(ProductionFixture):
         self.put("studio.json", read(EXAMPLE / "studio.json"))
         self.baseline()
         self.check()
-        with (patch.object(production, "read", wraps=read) as opened,
+        # Count actual file opens, including any reader outside the shared round.
+        with (patch.object(Path, "open", autospec=True, side_effect=Path.open) as opened,
               patch("runpy.run_path", side_effect=AssertionError("not a module import"))):
             info, blocked = self.design("r00", source="studio")
         self.assertEqual(info["studioStage"], "DIRECTED")
         self.assertFalse(blocked)
         self.assertCountEqual([c.args[0].name for c in opened.call_args_list],
-                              ["production.json", "performance.json", "studio.json"])
+                              ["production.json", "performance.json", "studio.json", "r00.svp"])
 
     def test_selected_take_is_not_the_main_version(self):
         self.comp()
