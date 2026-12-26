@@ -1,0 +1,310 @@
+"""Read one phrase. Never generate automation, change the project or mark a listening pass."""
+
+import argparse
+import json
+from hashlib import sha256
+from pathlib import Path
+
+from tools import f0_gestures, score, vocal_events, vocal_response
+from tools.phrase_review import captions, fields, read, seconds
+from tools.pitch import finite, project_seconds, require
+
+
+def context(root, job, blocks):
+    """Consume existing records, not their control flow. No migrations or inferred authorization."""
+    sources = [k for k in ("studio", "production", "performance") if k in job]
+    require(len(sources) <= 1, "只指定一个制作入口")
+    frozen = set(job.get("frozen", []))
+    pid = job.get("phrase")
+    info = dict(phrase=pid, intent=job.get("intent"), style=job.get("style"), source="job")
+    window = job.get("window")
+    if sources:
+        require(pid, "使用制作记录需要 phrase")
+        path = root / job[sources[0]]
+        if "studio" in job:
+            studio = read(path)
+            info["card"] = studio.get("cards", {}).get(pid)
+            path = path.parent / studio["production"]
+        if "performance" not in job:
+            production = read(path)
+            if "lock" in production:
+                blocks.append("制作已锁：" + str(production["lock"].get("version")))
+            path = path.parent / production["main"]
+        plan = read(path)
+        scope = [row["window"] for row in plan["scope"] if row["id"] == pid]
+        sections = [s for s in plan["sections"] if pid in s["phrases"]]
+        require(len(scope) == len(sections) == 1, "乐句或遍次不存在或不唯一")
+        if window is not None and window != scope[0]:
+            blocks.append("选区与制作记录不一致")
+        window = scope[0]
+        frozen.update(plan["frozen"])
+        if plan.get("version", plan.get("initial_version")) != job["version"]:
+            blocks.append("制作记录版本未核对")
+        row = plan["phrases"].get(pid, {})
+        info.update(section=sections[0], arc=plan["arc"], peak=plan["peak"], reserve=plan["reserve"],
+                    decisions=row.get("decisions"), recordedIntent=row.get("intent"))
+        if not info["intent"]:
+            info.update(intent=row.get("intent", sections[0]["intent"]), source=str(path))
+    require(isinstance(window, list) and len(window) == 2 and seconds(window[0]) < seconds(window[1]), "需要乐句工程秒窗")
+    if info["style"] is None and info["intent"] in ("试探", "坚定"):
+        info["style"] = info["intent"]
+    require(info["style"] in (None, "试探", "坚定"), "style 只接受试探或坚定，其他句意写 intent")
+    if job.get("locked"):
+        blocks.append("工程已锁")
+    info["frozen"] = sorted(frozen)
+    return window, info
+
+
+def evidence(root, job, doc, warnings):
+    phones, audio = {}, None
+    for key in ("phones", "audio"):
+        item = job.get(key)
+        if item is None:
+            warnings.append("缺音素时间表" if key == "phones" else "未提供单轨干声 F0")
+            continue
+        if (item.get("version"), item.get("track")) != (job["version"], job["track"]):
+            warnings.append(key + " 版本或轨道不符")
+            continue
+        if key == "phones":
+            phones = captions(doc, read(root / item["file"])).get(item["track"], {})
+            if not phones:
+                warnings.append("所选轨没有音素边界")
+        elif item.get("source") == "dry":
+            audio = f0_gestures.dry(read(root / item["file"]), item["origin"],
+                                    item.get("step", .01), item.get("threshold", .35))
+        else:
+            warnings.append("不能将混音、叠唱或分离残留当作独唱")
+    return phones, audio
+
+
+def milestones(doc, parts, p, job, info, window):
+    n = p.note
+    after = next((q for q in parts if q.note.onset > n.onset), None)
+    entry, end = (p.vowels[0][1], p.vowels[-1][2]) if p.vowels else n.seconds
+    stops = [end, window[1]]
+    if "answer" in job:
+        stops.append(seconds(job["answer"]))
+    if after:
+        stops.append(after.vowels[0][1] if after.vowels else after.note.seconds[0])
+    deadline = min(stops)
+    beat = n.seconds[0]
+    if n.early:
+        beat = project_seconds(doc, [score.Meter(doc["meter"], doc["quarter"]).crossed(n.onset, n.end)])[0]
+    anchor = max(entry, beat)
+    space = deadline-anchor
+    short = space < .20 or len(p.vowels) > 1
+    path = "从前一元音准备上行" if (n.leap or 0) >= 4 else "沿原音程进入"
+    if p.ornament:
+        path = "沿同元音换音，不另起字"
+    style = info["style"]
+    if short:
+        hold, leave = "只保承重元音，省去滑入、尾颤", "给下一口气和接话让位"
+    elif style == "试探":
+        hold, leave = "先站稳本音，后半松开支撑", "在回答前撤力，不强压低音高"
+    elif style == "坚定":
+        hold, leave = "站稳本音，保持支撑到尾段", "干净收住，不加尾坠"
+    else:
+        hold, leave = "回到本音中心，保留已有动势", "保留下一个起声空间"
+    if after and n.end == after.note.onset and after.line == p.line and p.line >= 0:
+        leave = "接向下一音，不另作句尾" + ("；解决音让轻" if p.tension else "")
+    goal = job.get("goal")
+    if goal:
+        fields(goal, ("metric", "range"))
+        lo, hi = goal["range"]
+        require(goal["metric"] in vocal_response.UNITS and finite(lo) and finite(hi) and lo <= hi, "不支持此目标或范围")
+        require(goal["metric"] not in ("settleMs", "peakToPeakCents") or lo >= 0, "时间或深度不能为负")
+    support_end = deadline
+    if not short and style == "试探":
+        support_end = anchor + space/2
+    return dict(onset=n.onset, entry=path + ("，提前承重一次" if n.early else "，保留元音落点"),
+                hold=hold, exit=leave, anchor=anchor, noteStart=n.seconds[0], deadline=deadline,
+                support=[anchor, support_end] if space > 0 else None,
+                window=[entry, deadline] if space > 0 else None, short=short,
+                basis="元音" if p.vowels else "仅谱面", goal=goal, dimension=job.get("dimension", "F0"))
+
+
+def decision(job, info, p, target, report, profile, profile_error):
+    blocked = report["blocks"]
+    data = report["observed"]["notes"]
+    result = dict(current=None, gap=None, prediction=None,
+                  retract="若偏离本音、挤掉下一元音、误动邻字或同窗复测不支持，撤回",
+                  question="请听承重是否只发生一次，收尾有没有抢下一句？")
+
+    def finish(status, reason):
+        result.update(status=status, reason=reason)
+        return result
+
+    if not p:
+        return finish("受限" if blocked else "保留", "；".join(blocked) or report["why"])
+    item = next(r for r in data if r["onset"] == p.note.onset)
+    obs = item["dry"]
+    result["current"] = {k: obs[k] for k in ("centerCents", "startCents", "endCents", "settleMs",
+                                             "entry", "release", "valid", "total")} if obs else None
+    if target["dimension"] != "F0":
+        result["transfer"] = dict(dimension=target["dimension"], window=target["window"],
+                                  cue=info["intent"] or target["hold"])
+    if blocked:
+        return finish("受限", "；".join(blocked))
+    if "transfer" in result:
+        return finish("保留", f'保留音高，转交{target["dimension"]}：{result["transfer"]["cue"]}')
+    if not obs or obs["centerCents"] is None:
+        return finish("待测", "需要同版干声及连续稳定元音，不能用 SV 帧补测")
+    centers = [r["dry"]["centerCents"] for r in data if r["dry"] and r["dry"]["centerCents"] is not None
+               and r["onset"] in report["sameRef"]]
+    if len(centers) >= 2 and (min(centers) > 25 or max(centers) < -25):
+        return finish("待测", "所见同组中心同向偏移，先核对调音、移调和时钟，不逐字补偿")
+    if abs(obs["centerCents"]) > 25:
+        return finish("待测", "先核对稳定中心与谱音差异")
+    if target["short"]:
+        return finish("保留", "空间有限，保护元音及回答，省去附加动作")
+    goal = target["goal"]
+    if obs["valid"] != obs["total"] or len(obs["islands"]) != 1:
+        return finish("待测", "元音内有缺测或多个有效岛")
+    if not goal:
+        if info["style"] == "坚定" and obs["release"] == "フォール候选":
+            return finish("待测", "现有尾坠与干净收声有分歧；先核实是否需要保留这个下行")
+        return finish("保留", "已有落稳依据，未指定可验证的额外 F0 差距；支撑和语气留待听审")
+    metric = goal["metric"]
+    val = ((obs["vibrato"] or {}).get("peak_to_peak_cents") if metric == "peakToPeakCents" else obs[metric])
+    if val is None:
+        return finish("待测", "目标区间未覆盖、周期不足或已归入音间连接")
+    lo, hi = goal["range"]
+    gap = min(max(val, lo), hi)-val
+    result.update(measured=val, gap=gap, unit=vocal_response.UNITS[metric])
+    if abs(gap) < 1e-6:
+        return finish("保留", "已有动作在目标内，不重复叠加")
+    if metric == "settleMs" and lo > 1000*(target["deadline"]-target["window"][0]):
+        return finish("受限", "回稳晚于让位时间")
+    result["question"] = f"同一元音的 {metric} 能否在不改变中心和下一起声的情况下靠近目标？"
+    if not profile:
+        return finish("待测", profile_error or "缺同版同条件响应")
+    if job.get("reference") != p.ref or job.get("exclusive") is not True or job.get("locked") is not False:
+        return finish("受限", "先核对目标引用、未采样轨的共享关系及制作锁")
+    try:
+        result["prediction"] = vocal_response.predict(job["voice"], profile, p, metric, val, gap)
+    except (ValueError, KeyError, TypeError, AttributeError, OSError) as err:
+        return finish("待测", f"核对声库响应：{err}")
+    return finish("建议", "只验证一个局部因素；不是已合成或已听审的结果")
+
+
+def analyze(path):
+    root, job = path.parent, read(path)
+    fields(job, ("capture", "track", "version"),
+           ("window", "phrase", "performance", "production", "studio", "intent", "style", "words",
+            "chart", "conflicts", "phones", "vowels", "audio", "answer", "goal", "dimension",
+            "voice", "reference", "frozen", "locked", "exclusive"))
+    require(all(isinstance(job[k], str) and job[k].strip() for k in ("track", "version")), "轨名和版本不能为空")
+    require(job.get("dimension", "F0") in ("F0", "咬字", "声线", "力度", "气息"), "表达维度无效")
+    blocks, warnings = [], []
+    window, info = context(root, job, blocks)
+    doc = read(root / job["capture"])
+    if doc.get("version", job["version"]) != job["version"]:
+        blocks.append("采集版本与请求不符")
+    phones, audio = evidence(root, job, doc, warnings)
+    parts = vocal_events.locate(doc, job["track"], phones, job.get("vowels", list("aeiou")))
+    meter = score.Meter(doc["meter"], doc["quarter"])
+    chords, keys = score.chart(root / job["chart"], meter) if "chart" in job else ([], [])
+    conflicts = list(job.get("conflicts", []))
+    vocal_events.annotate(parts, meter, chords, keys, conflicts)
+    words = job.get("words", [])
+    stress = (info.get("decisions") or {}).get("stress")
+    exact = [p for p in parts if p.note.lyric == stress and not p.silent and not p.ornament
+             and window[0] <= p.note.seconds[0] < window[1]]
+    if not words and len(exact) == 1:
+        words = [dict(onset=exact[0].note.onset, stress="制作记录：" + stress)]
+    selected = vocal_events.select(parts, window, words, meter, keys, bool(phones))
+    silent = {e["id"] for e in selected["events"] if e["language"].get("unvoiced")}
+    for part in parts:
+        if part.event in silent:
+            part.vowels.clear()
+    blocks.extend(vocal_events.guards(doc, parts, window, info["frozen"]))
+    if conflicts:
+        warnings.append("拍位或和声冲突，停用相关推断：" + "；".join(conflicts))
+    if not chords:
+        warnings.append("无和弦表，不猜和声功能")
+    obs = f0_gestures.measure(doc, parts, audio)
+    main = next((e for e in selected["events"] if e["id"] == selected["main"]), None)
+    p = next(q for q in parts if q.note.onset == main["anchor"]) if main else None
+    target = milestones(doc, parts, p, job, info, window) if p else None
+    if p:
+        if "reference" in job and p.ref != job["reference"]:
+            blocks.append(f"选错引用，当前为 {p.ref}")
+        if (not target["window"] or target["window"][0] < window[0] or
+                p.vowels and p.vowels[-1][2] > target["deadline"]+1e-6 or
+                "answer" in job and job["answer"] < p.note.seconds[1]-1e-6):
+            blocks.append("承重音与选区、换气或回答空间冲突")
+        if target["goal"]:
+            lane = "vibratoEnv" if target["goal"]["metric"] == "peakToPeakCents" else "pitchDelta"
+            if lane in info["frozen"] or p.group.get("curves", {}).get(lane, {}).get("points"):
+                blocks.append(lane + " 冻结或已有曲线")
+    pin, profile, error = job.get("voice"), None, None
+    if pin:
+        try:
+            profile = read(root / pin["profile"])
+        except (OSError, ValueError, KeyError) as err:
+            error = f"固定修订不可用：{err}"
+    inputs = [job, doc, info, window, blocks, profile, str(chords), str(keys), str(phones), vars(audio) if audio else None]
+    digest = sha256(json.dumps(inputs, sort_keys=True, allow_nan=False).encode()).hexdigest()
+    report = dict(selected, schema="sv2-vocal-design/v1", fingerprint=digest, version=job["version"],
+                  track=job["track"], window=window, emotion=info, observed=obs, target=target,
+                  sources={k: job[k] for k in ("capture", "phones", "audio", "chart", "production", "performance",
+                                               "studio", "voice") if k in job},
+                  blocks=blocks, warnings=warnings, heard=False,
+                  sameRef=[q.note.onset for q in parts if p and q.group is p.group and q.event is not None],
+                  invalidatedBy="换工程、选区、歌手、语义、时钟、帧、控制或响应修订后，按引用重新核对")
+    report["decision"] = decision(job, info, p, target, report, profile, error)
+    return report
+
+
+def show(report):
+    d, target, info = report["decision"], report["target"], report["emotion"]
+    lines = [f'{report["version"]} / {report["track"]} / {report["window"]} s / {info["phrase"] or "选句"}']
+    if target:
+        e = next(e for e in report["events"] if e["id"] == report["main"])
+        note = next(n for n in e["music"] if n["onset"] == target["onset"])
+        lines.append(f'第 {note["bar"]} 小节 {note["beat"]} 拍「{e["lyric"]}」：{report["why"]}')
+        if note["chord"]:
+            lines.append(f'承重点：{note["chord"]} / {note["role"]}，{note["kind"]}')
+        if info["intent"] and info["style"]:
+            lines.append("句意：" + info["intent"])
+        obs = next(n for n in report["observed"]["notes"] if n["onset"] == note["onset"])
+        for key, name in (("sv", "SV 计算"), ("dry", "干声")):
+            x = obs[key]
+            detail = "缺测"
+            if x:
+                detail = f'{x["valid"]}/{x["total"]} 帧，' + "；".join(x["issues"])
+                if x["centerCents"] is not None:
+                    detail += f' 中心相对谱面 {x["centerCents"]:+.1f} ct，{x["entry"] or "入口未定"}，{x["release"] or "收声未定"}'
+                if x["vibrato"]:
+                    detail += f' {x["vibrato"]["hz"]:.2f} Hz，峰峰 {x["vibrato"]["peak_to_peak_cents"]:.1f} ct'
+            lines.append(f"{name}：{detail}")
+            for bridge in report["observed"]["transitions"][key]:
+                if bridge["right"] == note["onset"]:
+                    lines.append(f'{bridge["owner"]}，{bridge["direction"]} 10–90% 用时 {bridge["rise_ms"]:.1f} ms')
+        lines.append(f'{info["style"] or info["intent"] or "目标"}：{target["entry"]}；{target["hold"]}；'
+                     f'{target["exit"]}，最迟 {target["deadline"]:.3f} s。')
+    lines.extend(report["warnings"])
+    lines.append(f'{d["status"]}：{d["reason"]}')
+    if d["gap"] is not None:
+        lines.append(f'{target["goal"]["metric"]}：实测 {d["measured"]:.2f}，距目标 {d["gap"]:+.2f} {d["unit"]}')
+    if d["prediction"]:
+        pred = d["prediction"]
+        lines.append(f'{pred["evidence"]}：{pred["factor"]} 只试相对变化 {pred["change"]:+.3g} {pred["unit"]}；{pred["check"]}')
+    lines.extend((d["retract"], "未听审：" + d["question"]))
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("job", type=Path)
+    parser.add_argument("--text", action="store_true")
+    args = parser.parse_args()
+    try:
+        report = analyze(args.job)
+        print(show(report) if args.text else json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2))
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as err:
+        parser.error(str(err))
+
+
+if __name__ == "__main__":
+    main()
