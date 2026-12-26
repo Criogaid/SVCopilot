@@ -326,12 +326,16 @@ def spans(before: list[Note], line: list[Note], meter: Meter) -> list[dict]:
     whole = Counter(round(x) % size for x in late).most_common(1)[0][0]
     rows = []
     for (_, i), x in zip(pairs, late):
-        x = round((x - whole + size / 2) % size - size / 2, 2)
+        x = (x - whole + size / 2) % size - size / 2
+        # 先筛再合并，否则不到门槛的音会把后面超过门槛的音一起带走。
+        if abs(x) < LATE - 1e-9:
+            continue
+        x = round(x, 2)
         if rows and rows[-1]["notes"][1] == i and abs(rows[-1]["beats"] - x) < LATE / 2:
             rows[-1]["notes"][1] = i + 1
         else:
             rows.append({"notes": [i + 1, i + 1], "start": line[i].seconds[0], "beats": x})
-    return [row for row in rows if abs(row["beats"]) >= LATE]
+    return rows
 
 
 def rhythm(lines: list[list[Note]], i: int, meter: Meter) -> dict | None:
@@ -375,7 +379,7 @@ def offbeats(onsets: list[int], meter: Meter, weights: list[float] | None = None
         if len(off) < 8:
             continue
         place, low, high = median(off), off[len(off) // 4], off[len(off) * 3 // 4]
-        result[kind] = {"place": round(place, 3) if high - low <= MIXED else None,
+        result[kind] = {"place": round(place, 3) if high - low <= MIXED + 1e-9 else None,
                         "middleHalf": [round(low, 3), round(high, 3)], "count": len(off)}
         # 八分本身是三连音时，三连音的第二个音会被当成摇摆的十六分。
         if kind == "eighth" and place > 0.58:
