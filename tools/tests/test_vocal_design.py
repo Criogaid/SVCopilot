@@ -11,6 +11,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from tools import vocal_design
+from tools.performance import review
 from tools.phrase_review import read
 
 
@@ -342,6 +343,35 @@ class Acceptance(Fixture):
         self.put("score.json", self.doc)
         self.assertEqual(self.analyze(answer=2.1)["decision"]["status"], "受限")
 
+    def test_frozen_dimensions_do_not_create_repair_handoffs(self):
+        self.response()
+        for axis, freeze in (("咬字", "phonemes"), ("力度", "dB"), ("声线", "tone"), ("气息", "tone")):
+            with self.subTest(axis=axis):
+                decision = self.analyze(dimension=axis, frozen=[freeze])["decision"]
+                self.assertEqual(decision["status"], "受限")
+                self.assertNotIn("transfer", decision)
+                self.assertIsNone(decision["prediction"])
+        self.assertEqual(self.analyze(frozen=["score"])["decision"]["status"], "建议")
+
+    def test_producer_rejection_blocks_an_otherwise_calibrated_prediction(self):
+        self.response()
+        folder = Path(__file__).resolve().parents[1] / "examples/production"
+        plan, doc = read(folder / "performance.json"), read(folder / "production.json")
+        doc.pop("studio")
+        plan.update(initial_version="v3", scope=[dict(id="P02", window=self.job["window"])], cues=[])
+        plan["sections"][0]["phrases"] = ["P02"]
+        self.put(doc["main"], plan)
+        self.put("production.json", doc)
+        self.job.update(production="production.json", phrase="P02")
+        self.assertEqual(self.analyze()["decision"]["status"], "建议")
+        doc["comp"] = [dict(phrases=["P02"], take="BASE", key="stale", why="test")]
+        self.put("production.json", doc)
+        result = self.analyze()
+        self.assertEqual(result["decision"]["status"], "受限")
+        self.assertIsNone(result["decision"]["prediction"])
+        self.assertFalse(result["heard"])
+        self.assertTrue(result["observed"]["notes"])
+
     def test_production_read_only_and_cli(self):
         self.signal()
         self.put("performance.json", dict(scope=[dict(id="p2", window=self.job["window"])],
@@ -393,7 +423,6 @@ class Acceptance(Fixture):
 
     def test_current_version_replays_real_choices_without_final_version(self):
         self.response()
-        review = vocal_design.performance_rules()["review"]
         example = Path(__file__).resolve().parents[2] / ".agents/skills/sv-vocal-tuning/references/example.json"
         plan = read(example)
         plan.update(initial_version="v3", scope=[dict(id="P01", window=self.job["window"])],

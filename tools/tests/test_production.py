@@ -119,7 +119,9 @@ class ProductionFixture(unittest.TestCase):
         self.edited()
         self.doc["lock"] = {"version": "c1", "key": self.check()["lock_key"],
                             "user_confirmation": "模拟确认：本轮 c1 人声定稿"}
-        self.assertEqual(self.check()["stage"], "VOCAL_LOCK")
+        locked = self.check()
+        self.assertEqual(locked["stage"], "VOCAL_LOCK")
+        return locked
 
 
 class ProductionTests(ProductionFixture):
@@ -235,7 +237,7 @@ class ProductionTests(ProductionFixture):
         self.check("来源有变化")
 
     def test_third_round_cannot_revive_first_round_asset(self):
-        self.locked()
+        approved = self.locked()["approved_key"]
         self.put("round1.json", self.doc)
         for n in (2, 3):
             base = f"c{n-1}"
@@ -244,7 +246,7 @@ class ProductionTests(ProductionFixture):
             self.main.pop("reopened")
             self.doc = {"title": f"返工 {n}", "brief": self.doc["brief"], "main": f"main{n}.json",
                         "projects": {base: base + ".svp"},
-                        "rework": {"from": f"round{n-1}.json", "key": self.doc["lock"]["key"],
+                        "rework": {"from": f"round{n-1}.json", "key": approved,
                                    "reason": "重唱两句", "scope": ["P01", "P02"]}}
             self.put(self.doc["main"], self.main)
             if n == 2:
@@ -255,6 +257,7 @@ class ProductionTests(ProductionFixture):
                                          "summary": "模拟第二轮"}
                 self.doc["lock"] = {"key": self.check()["lock_key"], "version": "c2",
                                     "user_confirmation": "模拟确认"}
+                approved = self.check()["approved_key"]
                 self.put("round2.json", self.doc)
         self.assertEqual(self.check()["stage"], "DIRECTED")
         self.doc["projects"]["new"] = "s1.svp"
@@ -354,10 +357,10 @@ class ProductionTests(ProductionFixture):
         self.check("选段未完成")
 
     def test_rework_preserves_previous_lock_and_restricts_scope(self):
-        self.locked()
+        approved = self.locked()["approved_key"]
         old = self.root / "production.json"
         original = old.read_bytes()
-        rework = {"from": old.name, "key": self.doc["lock"]["key"], "reason": "只重唱挽留", "scope": ["P02"]}
+        rework = {"from": old.name, "key": approved, "reason": "只重唱挽留", "scope": ["P02"]}
         new = {"title": "第二轮", "brief": self.doc["brief"], "main": "round2.json",
                "projects": {"c1": "c1.svp"}, "rework": rework}
         plan = json.loads((self.root / "soft.json").read_text(encoding="utf-8"))

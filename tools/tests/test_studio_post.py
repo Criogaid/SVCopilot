@@ -5,6 +5,7 @@ import unittest
 from importlib.util import find_spec
 from typing import TYPE_CHECKING
 
+from tools.performance import revision
 from tools.production import digest
 from tools.studio_post import wav
 from tools.tests import test_production as p0
@@ -214,6 +215,41 @@ class StudioChain(p0.ProductionFixture):
         self.assertEqual(self.status()["stage"], "MIX_APPROVED")
         self.signal("mix01", .28)
         self.status("前一版")
+
+    def test_vocal_confirmation_is_part_of_handoff_not_mix_approval(self):
+        post = self.first_mix()
+        mixing = self.status()
+        self.assertNotIn("approved_key", mixing)
+        self.assertIn("approved_key", mixing["vocal"])
+        post["approval"] = {"key": mixing["vocal"]["approved_key"], "user_confirmation": "测试"}
+        self.status("混音批准")
+        post["approval"]["key"] = mixing["mix_key"]
+        confirmed = self.status()
+        self.assertNotEqual(confirmed["approved_key"], confirmed["vocal"]["approved_key"])
+        self.doc["lock"]["user_confirmation"] += " revised"
+        self.check()
+        self.status("来源或前一版")
+        self.studio.pop("post")
+        self.assertNotEqual(self.status()["handoff_key"], mixing["handoff_key"])
+
+    def test_old_handoff_can_only_be_replayed_and_cannot_supply_approval_keys(self):
+        post = self.first_mix()
+        self.studio["post"] = None
+        self.status("需要字段")
+        self.studio["post"] = post
+        vocal = self.check()
+        rough = self.studio["rough"]
+        mix = post["mixes"][0]
+        mix["source_key"] = revision([vocal["lock_key"], self.studio["session"], self.studio["cards"],
+                                      rough, digest(self.root / rough["report"]), self.studio["mix_plan"]])
+        post["approval"] = {"key": revision([mix, wav(self.root / mix["file"])]), "user_confirmation": "旧确认"}
+        self.status("--history")
+        replay = self.cli(self.path, "--studio", "--history")
+        self.assertEqual(replay["stage"], "MIX_APPROVED")
+        self.assertTrue(replay["history"])
+        self.assertFalse(any(k.endswith("_key") for row in (replay, replay["vocal"]) for k in row))
+        self.signal("mix01", .26)
+        self.cli(self.path, "--studio", "--history", error="混音批准")
 
     def test_master_target_delivery_receipt_and_replacement(self):
         post = self.first_mix()
