@@ -2,21 +2,62 @@
 
 import hashlib
 import io
+import json
 import os
 import subprocess
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr
+from contextvars import Context, ContextVar, copy_context
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import ANY, Mock, call, patch
 
 from tools import host_session as host
 
-USER = {"pid": 41, "port": 28766, "owner": "user", "url": "http://127.0.0.1:28766/mcp"}
-AGENT = {"pid": 42, "port": 28769, "owner": "agent", "url": "http://127.0.0.1:28769/mcp"}
+USER = {"pid": 41, "port": 28766, "owner": "user", "startedAt": 11, "url": "http://127.0.0.1:28766/mcp"}
+AGENT = {"pid": 42, "port": 28769, "owner": "agent", "startedAt": 22, "url": "http://127.0.0.1:28769/mcp"}
 
 
 class ToolCallTests(unittest.TestCase):
+    def test_exit_saves_only_on_the_child_and_restores_the_callers_target(self):
+        calls = []
+
+        def respond(request, timeout):
+            name = json.loads(request.data)["params"]["name"]
+            calls.append((request.full_url, name))
+            info = AGENT if request.full_url == AGENT["url"] else USER
+            return io.BytesIO(json.dumps({"result": {"isError": False,
+                                                     "content": [{"text": json.dumps(info)}]}}).encode())
+
+        child = Mock(pid=42, sv_identity=host.sv_instances.Identity.from_entry(AGENT))
+        child.poll.return_value = None
+        with (patch.object(host.sv_instances, "live_instances", return_value=[USER, AGENT]),
+              patch.object(host, "MCP_URL", USER["url"]), patch.object(host, "titled_windows", return_value=[]),
+              patch.object(host, "_default", ContextVar("default", default=None)),
+              patch("urllib.request.urlopen", side_effect=respond), redirect_stderr(io.StringIO())):
+            host.use_instance(41)
+            self.assertIsNone(host.stop_host(child))
+            host.call_tool("sv_host_info")
+        self.assertEqual(calls, [(AGENT["url"], "sv_host_info"), (AGENT["url"], "sv_save_project"),
+                                 (USER["url"], "sv_host_info")])
+
+    def test_unbound_worker_never_guesses_a_host_and_explicit_context_survives_handoff(self):
+        with (patch.object(host.sv_instances, "live_instances", return_value=[USER, AGENT]),
+              patch("urllib.request.urlopen") as send, patch.object(host, "MCP_URL", USER["url"]),
+              patch.object(host, "_default", ContextVar("default", default=None)), ThreadPoolExecutor(1) as pool):
+            send.return_value.__enter__.return_value.read.return_value = b"{}"
+            host.use_instance(42)
+            with self.assertRaisesRegex(RuntimeError, "绑定"):
+                pool.submit(Context().run, host.rpc, "ping").result(timeout=5)
+            send.assert_not_called()
+            worker = copy_context()
+            host.use_instance(41)
+            pool.submit(worker.run, host.rpc, "ping").result(timeout=5)
+            self.assertEqual(send.call_args.args[0].full_url, AGENT["url"])
+            host.rpc("ping")
+            self.assertEqual(send.call_args.args[0].full_url, USER["url"])
+
     def test_synth_changes_timeout_allows_for_synthesis_and_readback(self):
         reply = {"result": {"isError": False, "content": [{"text": "{}"}]}}
         with patch.object(host, "rpc", return_value=reply) as rpc:
@@ -30,11 +71,13 @@ class HostSessionTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"LOCALAPPDATA": str(self.root), "TEMP": str(self.root)}))
         self.enterContext(patch.object(host, "HOST_EXE", str(self.root / host.HOST_IMAGE)))
         self.enterContext(patch.object(host, "MCP_URL", USER["url"]))
+        self.enterContext(patch.object(host, "_default", ContextVar("default", default=None)))
         self.processes = self.enterContext(patch.object(host, "host_processes", return_value=[USER["pid"]]))
         self.live = self.enterContext(patch.object(host.sv_instances, "live_instances", return_value=[USER, AGENT]))
         self.popen = self.enterContext(patch.object(host.subprocess, "Popen"))
         self.process = self.popen.return_value
         self.process.pid = AGENT["pid"]
+        self.process.sv_identity = host.sv_instances.Identity.from_entry(AGENT)
         self.process.poll.return_value = None
         self.call = self.enterContext(patch.object(host, "call_tool"))
         self.windows = self.enterContext(patch.object(host, "titled_windows", return_value=[]))
@@ -66,7 +109,8 @@ class HostSessionTests(unittest.TestCase):
 
         def reply(name, timeout):
             self.assertEqual(name, "sv_host_info")
-            self.assertEqual(host.MCP_URL, AGENT["url"])
+            self.assertEqual(host._bound.get().url, AGENT["url"])
+            self.assertEqual(host.MCP_URL, USER["url"])
             return {"pid": 42}
 
         self.call.side_effect = reply
@@ -78,18 +122,47 @@ class HostSessionTests(unittest.TestCase):
         self.assertEqual(info, {"pid": 42})
         self.assertEqual(host.MCP_URL, AGENT["url"])
 
-    def test_start_host_disables_a_mismatched_endpoint_before_stopping_its_child(self):
+    def test_start_host_never_binds_a_mismatched_endpoint_before_stopping_its_child(self):
         self.call.return_value = {"pid": 41}
 
         def stop(process):
             self.assertIs(process, self.process)
-            self.assertEqual(host.MCP_URL, host.sv_instances.url_of(0))
+            self.assertEqual(host.MCP_URL, USER["url"])
+            self.assertIsNone(process.sv_identity)
 
         with patch.object(host, "stop_host", side_effect=stop) as stop_host:
             with self.assertRaisesRegex(RuntimeError, "pid 41.*pid 42"):
                 host.start_host(extra_env={"SVMCP_CRASH_DIR": ""})
         stop_host.assert_called_once()
         self.call.assert_called_once_with("sv_host_info", timeout=40)
+
+    def test_registration_error_only_closes_own_child_without_saving(self):
+        error = OSError("registration failed")
+        self.live.side_effect = error
+        self.windows.return_value = [123]
+        self.process.wait.return_value = 0
+        with patch("ctypes.windll", create=True), self.assertRaises(OSError) as caught:
+            host.start_host(extra_env={"SVMCP_CRASH_DIR": ""})
+        self.assertIs(caught.exception, error)
+        self.call.assert_not_called()
+        self.windows.assert_called_once_with(42)
+        self.process.wait.assert_called_once()
+
+    def test_startup_error_survives_cleanup_error(self):
+        self.live.side_effect = ValueError("registration failed")
+        with (patch.object(host, "stop_host", side_effect=OSError("no window")) as close,
+              redirect_stderr(io.StringIO()) as errors, self.assertRaisesRegex(ValueError, "registration failed")):
+            host.start_host(extra_env={"SVMCP_CRASH_DIR": ""})
+        close.assert_called_once_with(self.process)
+        self.assertIn("no window", errors.getvalue())
+        self.assertIn("42", errors.getvalue())
+
+    def test_stopping_rejects_a_reused_agent_pid(self):
+        self.live.return_value = [dict(AGENT, startedAt=99)]
+        with self.assertRaises(ConnectionError):
+            host.stop_host(self.process)
+        self.windows.assert_not_called()
+        self.call.assert_not_called()
 
     def test_stop_host_waits_for_the_project_before_saving_and_requesting_exit(self):
         pending = {"pid": 42, "project": None}
@@ -144,7 +217,7 @@ class HostSessionTests(unittest.TestCase):
             self.assertIsNone(host.stop_host(self.process, close_seconds=2))
         self.assertEqual(self.call.call_args_list, [
             call("sv_host_info", timeout=10),
-            call("sv_save_project", {"path": str(self.root / "sv2-host-session-exit.svp"), "overwrite": True},
+            call("sv_save_project", {"path": str(self.root / "sv2-host-session-exit-42.svp"), "overwrite": True},
                  timeout=30),
         ])
         self.windows.assert_called_once_with(42)
@@ -160,6 +233,7 @@ class HostSessionTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()):
             self.assertIsNone(host.stop_host(self.process))
         self.call.assert_called_once_with("sv_host_info", timeout=10)
+        self.windows.assert_not_called()
         self.process.terminate.assert_not_called()
         self.process.kill.assert_not_called()
 

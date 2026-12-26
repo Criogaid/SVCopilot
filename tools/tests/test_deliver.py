@@ -7,6 +7,7 @@ from contextlib import contextmanager, redirect_stderr
 from functools import cached_property, partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, call, patch
 
@@ -18,6 +19,7 @@ if TYPE_CHECKING or AUDIO:
     import soundfile as sf
 
     from tools.audio import deliver
+    from tools.host_session import ToolError, at_instance
     from tools.session import Session
 
 
@@ -128,7 +130,7 @@ class DeliveryTests(AudioCase):
 
     @cached_property
     def host(self) -> Mock:
-        return self.enterContext(patch.object(deliver, "host", spec=True))
+        return self.enterContext(patch.object(deliver.host, "host", spec=True))
 
     @cached_property
     def create(self) -> Mock:
@@ -139,8 +141,13 @@ class DeliveryTests(AudioCase):
         return self.create.return_value
 
     def setUp(self):
-        self.host.start.side_effect = Path.touch
-        self.host.stop.side_effect = Path.unlink
+        self.identity = deliver.host.Identity(42, 30042, "agent", 42)
+        self.process = SimpleNamespace(pid=42, sv_identity=self.identity)
+        self.host.at_instance = at_instance
+        self.host.ToolError = ToolError
+        self.host.start_host.return_value = self.process, {"productVersion": "2.3.1.0"}
+        self.host.call_tool.return_value = {"catalog": "ready"}
+        self.host.close_owned.return_value = 0
         self.exporter.render.side_effect = self.render
 
     @cached_property
@@ -172,8 +179,8 @@ class DeliveryTests(AudioCase):
                                old_audio=(self.work, "take 1") if old else None)
 
     def assert_no_export_host(self):
-        self.host.start.assert_not_called()
-        self.host.stop.assert_not_called()
+        self.host.start_host.assert_not_called()
+        self.host.close_owned.assert_not_called()
         self.create.assert_not_called()
 
     def assert_delivery_error(self, error: RuntimeError):
@@ -189,11 +196,12 @@ class DeliveryTests(AudioCase):
         report = self.run_delivery(save=True)
         self.assertEqual(events.mock_calls, [
             call.working.save_as(self.target), call.working.open_project(self.target), call.working.overview(),
-            call.host.start(self.export_pid), call.Session(self.export_pid, self.session.log),
+            call.host.start_host(bind=False), call.host.call_tool("sv_list_singers"),
+            call.Session(self.export_pid, self.session.log, expected=self.identity),
             call.Session().open_project(self.target),
             call.Session().render(self.folder, "take 2", tracks=["Lead Vocal", "伴奏"], mixdown=True,
                                   bit_depth=32, channels=2, sample_rate=RATE),
-            call.host.stop(self.export_pid),
+            call.host.close_owned(self.process),
         ])
         self.assertEqual(report["project"], str(self.target))
         self.assertEqual(report["binding"]["origin"], 0)
@@ -210,16 +218,17 @@ class DeliveryTests(AudioCase):
         self.exporter.open_project.side_effect = error
         self.assert_delivery_error(error)
         self.exporter.render.assert_not_called()
-        self.host.stop.assert_called_once_with(self.export_pid)
+        self.host.close_owned.assert_called_once_with(self.process)
 
     def test_render_failure_is_preserved_even_if_stopping_the_export_host_fails(self):
         error = RuntimeError("render failed")
         self.exporter.render.side_effect = error
-        self.host.stop.side_effect = RuntimeError("still running")
+        self.host.close_owned.return_value = None
         with redirect_stderr(io.StringIO()) as errors:
             self.assert_delivery_error(error)
-        self.host.stop.assert_called_once_with(self.export_pid)
-        self.assertIn("still running", errors.getvalue())
+        self.host.close_owned.assert_called_once_with(self.process)
+        self.assertIn("42", errors.getvalue())
+        self.assertEqual(deliver.host.read_identity(self.export_pid), self.identity)
 
     @contextmanager
     def assert_other_export_untouched(self) -> Iterator[None]:
@@ -227,42 +236,49 @@ class DeliveryTests(AudioCase):
         _ = other.write_bytes(b"41")
         with patch.object(Path, "open", autospec=True, side_effect=Path.open) as opened:
             yield
-        self.host.start.assert_called_once_with(self.export_pid)
+        self.host.start_host.assert_called_once_with(bind=False)
         self.assertNotIn(other, [entry.args[0] for entry in opened.call_args_list])
         self.assertEqual(other.read_bytes(), b"41")
 
     def test_successful_export_ignores_another_process_pid_file(self):
         with self.assert_other_export_untouched():
             _ = self.run_delivery(save=True)
-        self.create.assert_called_once_with(self.export_pid, self.session.log)
-        self.host.stop.assert_called_once_with(self.export_pid)
+        self.create.assert_called_once_with(self.export_pid, self.session.log, expected=self.identity)
+        self.host.close_owned.assert_called_once_with(self.process)
+        self.assertFalse(self.export_pid.exists())
 
     def test_start_failure_after_recording_pid_stops_export_host(self):
         error = RuntimeError("catalog timeout")
 
-        def start(pid_file: Path):
-            _ = pid_file.write_text("42", encoding="ascii")
-            raise error
-
-        self.host.start.side_effect = start
+        self.host.call_tool.side_effect = error
         with self.assert_other_export_untouched():
             self.assert_delivery_error(error)
         self.create.assert_not_called()
-        self.host.stop.assert_called_once_with(self.export_pid)
+        self.host.close_owned.assert_called_once_with(self.process)
+        self.assertFalse(self.export_pid.exists())
 
     def test_start_failure_without_pid_skips_stop(self):
         error = RuntimeError("launch failed")
-        self.host.start.side_effect = error
+        self.host.start_host.side_effect = error
         with self.assert_other_export_untouched():
             self.assert_delivery_error(error)
         self.create.assert_not_called()
-        self.host.stop.assert_not_called()
+        self.host.close_owned.assert_not_called()
+        self.assertFalse(self.export_pid.exists())
+
+    def test_existing_export_record_does_not_authorize_cleanup(self):
+        self.export_pid.write_bytes(b"41")
+        with self.assertRaises(FileExistsError):
+            self.run_delivery(save=True)
+        self.assert_no_export_host()
+        self.assertEqual(self.export_pid.read_bytes(), b"41")
 
     def test_stop_failure_warns_on_stderr_and_returns_the_report(self):
-        self.host.stop.side_effect = RuntimeError("still running")
+        self.host.close_owned.return_value = None
         with redirect_stderr(io.StringIO()) as errors:
             report = self.run_delivery(save=True)
-        self.assertIn("still running", errors.getvalue())
+        self.assertIn("42", errors.getvalue())
+        self.assertEqual(deliver.host.read_identity(self.export_pid), self.identity)
         self.assertEqual(report["mixMinusStems"], {"peakDb": -120, "at": 0})
 
     def test_existing_export_blocks_save_and_render_for_spaces_and_underscores(self):

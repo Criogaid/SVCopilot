@@ -13,6 +13,7 @@ import time
 import wave
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import contextmanager
+from contextvars import copy_context
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
@@ -1363,12 +1364,14 @@ def check_render_timeout(action: str, **options: object):
 def check_wait_and_abort(project: Path):
     # 先让 wait 进入轮询，再让两个会访问工程的工具排队。用同一个 30 秒等待验证查询和中止。
     with ThreadPoolExecutor(max_workers=3) as pool:
-        waiting = pool.submit(call_tool, "sv_render", {"action": "wait", "timeoutSeconds": 30}, timeout=40)
+        # 每个线程单独继承这次验收的宿主绑定；不能在工作线程里重新选择宿主。
+        waiting = pool.submit(copy_context().run, call_tool, "sv_render",
+                              {"action": "wait", "timeoutSeconds": 30}, timeout=40)
         try:
             assert not wait([waiting], timeout=0.3).done, waiting.result()
             script = {"source": "return SV:getProject():getFileName()"}
-            evaluation = pool.submit(call_tool, "sv_eval", script, timeout=40)
-            overview = pool.submit(call_tool, "sv_project_overview", timeout=40)
+            evaluation = pool.submit(copy_context().run, call_tool, "sv_eval", script, timeout=40)
+            overview = pool.submit(copy_context().run, call_tool, "sv_project_overview", timeout=40)
             calls = {waiting: "wait", evaluation: "sv_eval", overview: "sv_project_overview"}
             done, _ = wait(calls, timeout=0.5, return_when=FIRST_COMPLETED)
             assert not done, {calls[f]: f.result() for f in done}

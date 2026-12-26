@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -230,23 +231,50 @@ class DiscoveryTests(unittest.TestCase):
         url = self.register(11, 31011)
         for failure in (OSError("offline"), ValueError("bad JSON"), KeyError("result")):
             with self.subTest(failure=failure), patch.object(proxy, "host_info", side_effect=failure) as info:
-                self.assertEqual(self.call("sv_eval", error=True), [proxy.MISMATCH.format(pid=11, port=31011)])
+                error, = self.call("sv_eval", error=True)
+                self.assertIn("Cannot verify host pid 11", error)
+                self.assertIn(str(failure), error)
                 info.assert_called_once_with(url)
         self.post.assert_not_called()
 
-    def test_exit_switches_to_only_remaining_host_with_a_one_time_notice(self):
+    def test_transient_probe_failure_blocks_this_call_but_preserves_the_binding(self):
+        first = self.register(11, 31011)
+        self.call("sv_eval")
+        self.register(22, 31022)
+        self.post.reset_mock()
+        with patch.object(proxy, "host_info", side_effect=TimeoutError("busy")):
+            self.assertIn("busy", self.call("sv_eval", error=True)[0])
+        self.post.assert_not_called()
+        self.assertEqual(self.call("sv_eval"), [first])
+
+    def test_concurrent_first_calls_agreeing_on_one_target_both_succeed(self):
+        first = self.register(11, 31011)
+        barrier = threading.Barrier(2, timeout=5)
+
+        def probe(url):
+            barrier.wait()
+            return self.hosts[url]
+
+        with patch.object(proxy, "host_info", side_effect=probe), ThreadPoolExecutor(2) as pool:
+            calls = [pool.submit(self.call, "sv_eval") for _ in range(2)]
+            self.assertEqual([request.result(timeout=6) for request in calls], [[first], [first]])
+
+    def test_exit_requires_reselection_even_for_a_single_remaining_host(self):
         self.register(11, 31011)
         remaining = self.register(22, 31022)
         self.call("sv_select_instance", {"pid": 11})
         self.live.remove(11)
-        note, forwarded = self.call("sv_eval")
-        self.assertTrue(note.startswith("Note: the selected Synthesizer V host (pid 11) has exited"), note)
-        self.assertIn("pid 22", note)
-        self.assertEqual(forwarded, remaining)
+        self.post.reset_mock()
+        for name in ("sv_save_project", "sv_eval"):
+            self.assertIn(proxy.GONE.format(pid=11), self.call(name, error=True)[0])
+        proxy.handle(LIST)
+        self.post.assert_not_called()
+        self.assertIsNone(json.loads(self.call("sv_instances")[0])["selected"])
+        self.call("sv_select_instance", {"pid": 22})
         self.register(33, 31033)
         self.assertEqual(self.call("sv_eval"), [remaining])
 
-    def test_exit_with_a_mismatched_remaining_host_clears_selection_without_forwarding(self):
+    def test_failed_reselection_does_not_allow_implicit_fallback(self):
         self.register(11, 31011)
         self.call("sv_eval")
         self.live.remove(11)
@@ -255,9 +283,9 @@ class DiscoveryTests(unittest.TestCase):
         self.post.reset_mock()
         gone, = self.call("sv_eval", error=True)
         self.assertTrue(gone.startswith(proxy.GONE.format(pid=11)), gone)
-        self.assertEqual(self.call("sv_eval", error=True), [proxy.MISMATCH.format(pid=22, port=31022)])
-        self.assertEqual([c.args[0]["params"]["name"] for c in self.post.call_args_list],
-                         ["sv_host_info", "sv_host_info"])
+        self.call("sv_select_instance", {"pid": 22}, error=True)
+        self.assertEqual(self.call("sv_eval", error=True), [gone])
+        self.assertEqual([c.args[0]["params"]["name"] for c in self.post.call_args_list], ["sv_host_info"])
 
     def test_exit_with_several_remaining_clears_selection_and_refuses_to_forward(self):
         self.register(11, 31011)
@@ -270,15 +298,95 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn(proxy.GONE.format(pid=11), gone)
         self.assertIn("pid 22", gone)
         self.assertIn("pid 33", gone)
-        self.assertIn("Several Synthesizer V hosts", self.call("sv_eval", error=True)[0])
+        self.assertEqual(self.call("sv_eval", error=True), [gone])
         self.post.assert_not_called()
 
-    def test_exit_with_none_remaining_reports_the_lost_selection_once(self):
+    def test_exit_without_replacement_stays_lost_even_if_the_entry_returns(self):
         self.register(11, 31011)
         self.call("sv_eval")
         self.live.clear()
         self.assertEqual(self.call("sv_eval", error=True), [proxy.GONE.format(pid=11)])
-        self.assertIn("no registered host", self.call("sv_eval", error=True)[0])
+        self.register(11, 31011)
+        self.assertIn(proxy.GONE.format(pid=11), self.call("sv_eval", error=True)[0])
+
+    def test_pid_reuse_or_registration_change_is_not_a_selection(self):
+        self.register(11, 31011)
+        path = self.registry / "11.json"
+        original = json.loads(path.read_text())
+        for change in ({"startedAt": 99}, {"port": 31022}, {"owner": "agent"}, {"startedAt": None}):
+            with self.subTest(change=change):
+                path.write_text(json.dumps(original))
+                self.call("sv_select_instance", {"pid": 11})
+                path.write_text(json.dumps({**original, **change}))
+                self.post.reset_mock()
+                self.assertIn(proxy.GONE.format(pid=11), self.call("sv_eval", error=True)[0])
+                self.post.assert_not_called()
+
+    def test_listing_observes_loss_and_does_not_restore_the_binding(self):
+        self.register(11, 31011)
+        self.call("sv_eval")
+        self.live.clear()
+        self.assertIsNone(json.loads(self.call("sv_instances")[0])["selected"])
+        self.register(11, 31011)
+        self.call("sv_eval", error=True)
+
+    def test_endpoint_mismatch_during_listing_requires_reselection(self):
+        url = self.register(11, 31011)
+        self.call("sv_eval")
+        self.hosts[url]["pid"] = 22
+        listing = json.loads(self.call("sv_instances")[0])
+        self.assertIsNone(listing["selected"])
+        self.assertFalse(listing["instances"][0]["selected"])
+        self.hosts[url]["pid"] = 11
+        self.post.reset_mock()
+        self.assertIn(proxy.GONE.format(pid=11), self.call("sv_eval", error=True)[0])
+        self.post.assert_not_called()
+
+    def test_slow_auto_probe_cannot_replace_an_explicit_selection(self):
+        first = self.register(11, 31011)
+        entered, release = threading.Event(), threading.Event()
+
+        def probe(url):
+            if url == first:
+                entered.set()
+                self.assertTrue(release.wait(5))
+            return self.hosts[url]
+
+        with patch.object(proxy, "host_info", side_effect=probe), ThreadPoolExecutor(1) as worker:
+            request = worker.submit(proxy.handle, CALL)
+            try:
+                self.assertTrue(entered.wait(5))
+                second = self.register(22, 31022)
+                self.call("sv_select_instance", {"pid": 22})
+            finally:
+                release.set()
+            self.assertTrue(request.result(timeout=5)["result"]["isError"])
+            self.post.assert_not_called()
+            self.assertEqual(self.call("sv_eval"), [second])
+
+    def test_listing_cannot_mix_two_selections_during_a_slow_probe(self):
+        first = self.register(11, 31011)
+        self.register(22, 31022)
+        self.call("sv_select_instance", {"pid": 11})
+        entered, release = threading.Event(), threading.Event()
+
+        def probe(url):
+            if url == first:
+                entered.set()
+                self.assertTrue(release.wait(5))
+            return self.hosts[url]
+
+        with patch.object(proxy, "host_info", side_effect=probe), ThreadPoolExecutor(1) as worker:
+            request = worker.submit(proxy.list_instances)
+            try:
+                self.assertTrue(entered.wait(5))
+                self.call("sv_select_instance", {"pid": 22})
+            finally:
+                release.set()
+            listing = request.result(timeout=5)
+            self.assertEqual(listing["selected"], 11)
+            self.assertEqual([i["pid"] for i in listing["instances"] if i["selected"]], [11])
+            self.assertEqual(proxy.list_instances()["selected"], 22)
 
     def test_instances_includes_selection_and_each_hosts_info_or_error(self):
         first = self.register(11, 31011)

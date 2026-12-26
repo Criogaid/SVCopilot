@@ -1,5 +1,6 @@
 """Offline checks for Session using a temporary PID record, log, and export directory."""
 
+import io
 import json
 import unittest
 from functools import cached_property
@@ -23,6 +24,87 @@ def finished(*paths: Path, written: bool = True, aborted: bool = False):
     return {"state": "idle", "lastExport": {"aborted": aborted, "files": files}}
 
 
+class BoundTransportTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.live = [{"pid": pid, "port": port, "owner": "agent", "startedAt": pid,
+                      "url": host_session.sv_instances.url_of(port)}
+                     for pid, port in [(42, 31042), (43, 31043)]]
+        self.enterContext(patch.object(host_session.sv_instances, "live_instances", return_value=self.live))
+        self.enterContext(patch.object(host_session, "MCP_URL", self.live[1]["url"]))
+        self.enterContext(patch.object(session, "host_alive", return_value=True))
+        self.enterContext(patch("urllib.request.urlopen", side_effect=self.send))
+        self.calls = []
+        self.client = self.make_session(42)
+        self.other = self.make_session(43)
+        self.mix = self.root / "v_MixDown.wav"
+        self.mix.write_bytes(b"test")
+
+    def make_session(self, pid):
+        path = self.root / f"{pid}.pid"
+        path.write_text(str(pid))
+        identity = next(row.copy() for row in self.live if row["pid"] == pid)
+        del identity["url"]
+        path.with_suffix(".pid.json").write_text(json.dumps(identity))
+        return session.Session(path, path.with_suffix(".log"))
+
+    def send(self, request, timeout):
+        params = json.loads(request.data)["params"]
+        name, args = params["name"], params["arguments"]
+        pid = next(row["pid"] for row in self.live if row["url"] == request.full_url)
+        self.calls.append((pid, args.get("action", name)))
+        result = self.respond(pid, name, args)
+        return io.BytesIO(json.dumps({"result": {"content": [{"text": json.dumps(result)}],
+                                                "isError": False}}).encode())
+
+    def respond(self, pid, name, args):
+        if name == "sv_host_info":
+            return {"pid": pid}
+        if args["action"] == "start":
+            self.other.check_host()
+            return started(self.mix)
+        return finished(self.mix)
+
+    def test_nested_session_does_not_redirect_render_wait(self):
+        self.client.render(self.root, "v")
+        self.assertEqual(self.calls, [(42, "sv_host_info"), (42, "start"), (43, "sv_host_info"), (42, "wait")])
+
+    def test_reused_pid_is_rejected_before_the_next_request(self):
+        self.client.check_host()
+        self.live[0]["startedAt"] += 1
+        with self.assertRaisesRegex(ConnectionError, "登记"):
+            self.client.wait_synthesis()
+        self.assertEqual(self.calls, [(42, "sv_host_info")])
+
+    def test_phoneme_batches_stay_on_one_host_during_an_interleaved_capture(self):
+        from tools.tests.test_phrase_capture import ROWS, index, timing
+
+        def respond(pid, name, args):
+            if name == "sv_host_info":
+                return {"pid": pid, "project": {"fileName": "song.svp"}}
+            if name == "sv_eval" and "file" in args:
+                target = Path(args["args"]["output"])
+                groups = [dict(g, notes=[dict(lyrics="に", onset=g["offset"], duration=9, phonemes="n i")])
+                          for g in ROWS]
+                target.write_text(json.dumps({"path": "song.svp", "groups": groups}), encoding="utf-8")
+            elif name == "sv_eval":
+                return index()
+            elif name == "sv_phoneme_timing":
+                group, = args["groups"]
+                if group["groupIndex"] == 3:
+                    self.other.check_host()
+                return {"groups": [{**group, **timing(group["groupIndex"])}]}
+            return {"ready": True}
+
+        self.respond = respond
+        with patch("tools.phrase_capture.BATCH_SIZE", 1):
+            _, phones = self.client.capture(["和声"], self.root / "take")
+        self.assertTrue(phones.exists())
+        self.assertEqual([pid for pid, name in self.calls if name == "sv_phoneme_timing"], [42, 42])
+        self.assertEqual([name for pid, name in self.calls if pid == 43], ["sv_host_info"])
+        self.assertIsNone(host_session._bound.get())
+
+
 class SessionTests(unittest.TestCase):
     @cached_property
     def root(self) -> Path:
@@ -44,6 +126,8 @@ class SessionTests(unittest.TestCase):
     def client(self) -> session.Session:
         pid_file = self.root / "host.pid"
         pid_file.write_text("42", encoding="ascii")
+        (self.root / "host.pid.json").write_text(json.dumps(
+            {"pid": 42, "port": 31042, "owner": "agent", "startedAt": 42}))
         return session.Session(pid_file, self.root / "calls.jsonl")
 
     def events(self):
@@ -72,14 +156,14 @@ class SessionTests(unittest.TestCase):
         (self.root / "host.pid").write_text("43", encoding="ascii")
         with self.assertRaisesRegex(RuntimeError, "42.*43"):
             self.client.wait_synthesis()
-        self.api.use_instance.assert_called_once_with(42)
+        self.api.use_instance.assert_not_called()
         self.api.call_tool.assert_called_once_with("sv_host_info", {})
 
     def test_mismatched_endpoint_never_receives_the_project(self):
         self.api.call_tool.return_value = {"pid": 43}
         with self.assertRaisesRegex(RuntimeError, "42.*43"):
             self.client.open_project(self.root / "demo.svp")
-        self.api.use_instance.assert_called_once_with(42)
+        self.api.use_instance.assert_not_called()
         self.api.call_tool.assert_called_once_with("sv_host_info", {})
 
     def refused_connection(self, error: OSError) -> str:
