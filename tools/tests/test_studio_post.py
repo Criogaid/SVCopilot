@@ -127,8 +127,11 @@ class StudioChain(p0.ProductionFixture):
         self.main["cues"][0]["window"] = [6.9, 7.2]
         self.prepare()
         from unittest.mock import patch
-        with patch.object(studio.masking, "measure", wraps=studio.masking.measure) as calls:
+        with (patch.object(studio.masking, "measure", wraps=studio.masking.measure) as calls,
+              patch.object(studio, "load", wraps=studio.load) as opened):
             report = self.analyze(mask=True)
+        self.assertEqual([c.args for c in opened.call_args_list if c.args[0] == self.paths["mix"]],
+                         [(self.paths["mix"],)])
         self.assertEqual(report["maskReference"]["levelDbSpl"], 75)
         self.assertEqual(calls.call_count, 6)
         self.assertEqual(len({c.args[3] for c in calls.call_args_list}), 1)

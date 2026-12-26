@@ -109,7 +109,7 @@ class VocalCase(AudioCase):
         cls.addClassCleanup(np.random.set_state, np.random.get_state())  # Voice seeds the global RNG.
         cls.pitches = {}
 
-        def track(path: Path, start: float, end: float, *, leaps: bool = False):
+        def track(path: Path, start: float, end: float, *, leaps: bool = False, window=None):
             return [[i / 100, cls.pitches[path], 1.0] for i in range(round(start * 100), round(end * 100))]
 
         _ = cls.enterClassContext(patch.object(voice_features, "crepe_pitch", track))
