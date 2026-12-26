@@ -28,7 +28,7 @@ class Syllable:
         return self.phones[-1][2]
 
 
-def wav_layout(stream: BinaryIO) -> tuple[tuple[int, int, int, int], int]:
+def wav_layout(stream: BinaryIO, *, exact_bits: bool = False) -> tuple[tuple[int, int, int, int], int]:
     """返回（格式、声道数、采样率、位深）和 data 块的字节数，读取位置停在音频数据开头。
 
     标准库的 wave 不读浮点 WAV，所以这里自己找 fmt 与 data 块。
@@ -47,9 +47,14 @@ def wav_layout(stream: BinaryIO) -> tuple[tuple[int, int, int, int], int]:
             body = stream.read(size + size % 2)
             if size < 16 or len(body) < size:
                 raise ValueError("WAV 的 fmt 块不完整")
-            kind, channels, rate, _, _, bits = struct.unpack_from("<HHIIHH", body)
+            kind, channels, rate, byte_rate, align, bits = struct.unpack_from("<HHIIHH", body)
+            if exact_bits and (align * 8 != channels * bits or byte_rate != rate * align):
+                raise ValueError("WAV 帧宽或字节率与格式不符")
             if kind == EXTENSIBLE and size >= 40:
-                kind = struct.unpack_from("<H", body, 24)[0]
+                extra, valid = struct.unpack_from("<HH", body, 16)
+                if exact_bits and (extra < 22 or valid != bits):
+                    raise ValueError("WAV 有效位深与容器不符")
+                kind = struct.unpack_from("<I" if exact_bits else "<H", body, 24)[0]
             layout = kind, channels, rate, bits
         else:
             stream.seek(size + size % 2, 1)

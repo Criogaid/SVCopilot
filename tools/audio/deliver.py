@@ -26,6 +26,7 @@ from tools import host
 from tools.audio.changes import compare
 from tools.audio.common import RATE, db, load, write
 from tools.project_diff import Project, diff
+from tools.production import digest
 from tools.session import Session
 
 # 改一个字时，宿主常把前后一两秒一起重新合成。
@@ -146,6 +147,7 @@ def deliver(session: Session, project: Path, folder: Path, name: str, *, save: b
     if lost := [t["name"] for t in overview["tracks"] if t["instrumental"] and not t["audioExists"]]:
         raise FileNotFoundError(f"找不到这些轨的音频文件：{', '.join(lost)}")
     saved = Project(project)
+    saved_hash = digest(project)
     tracks = saved.audible()
     if not tracks:
         raise ValueError("工程里没有会出声的轨道")
@@ -153,8 +155,12 @@ def deliver(session: Session, project: Path, folder: Path, name: str, *, save: b
     with uncached_host(session) as exporter:
         exporter.open_project(project)
         files = exporter.render(folder, name, tracks=tracks, mixdown=True, bit_depth=32, channels=2, sample_rate=RATE)
+    if digest(project) != saved_hash:
+        raise RuntimeError("工程在导出期间发生变化，不能作为同版交接依据")
     report: dict[str, object] = {
         "project": str(project), "opened": {k: v for k, v in opened.items() if k != "path"}, "media": media,
+        "binding": {"origin": 0, "project": saved_hash,
+                    "files": {name: digest(path) for name, path in files.items()}},
         "silencedTracks": [n for n in saved.tracks if n not in tracks], **survey(files)}
     if before:
         report["versusOld"] = {"project": str(before.path), **versus(before, saved, old_files, files)}

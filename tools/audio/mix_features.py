@@ -50,17 +50,17 @@ def loudness(samples: np.ndarray) -> dict[str, float | None]:
             "rangeLu": round(float(np.percentile(levels, 95) - np.percentile(levels, 10)), 2) if len(levels) else None}
 
 
-def peaks(clip: Clip) -> dict[str, object]:
+def peaks(clip: Clip, *, rate: int = RATE) -> dict[str, object]:
     """采样峰值与 4 倍过采样的真峰值。overs 为达到或超过满刻度的采样数。"""
     samples = clip.samples
-    size, pad, best, at = 10 * RATE, 256, 0.0, 0.0
+    size, pad, best, at = 10 * rate, 256, 0.0, 0.0
     for first in range(0, len(samples), size):
         begin = max(0, first - pad)
         over = np.abs(resample_poly(samples[begin:first + size + pad], 4, 1, axis=0)).max(axis=1)
         over = over[4 * (first - begin):][:4 * size]
         index = int(np.argmax(over))
         if over[index] > best:
-            best, at = float(over[index]), clip.start + (first + index / 4) / RATE
+            best, at = float(over[index]), clip.start + (first + index / 4) / rate
     return {"samplePeakDb": db(float(np.max(samples ** 2, initial=0))), "truePeakDb": db(best ** 2),
             "seconds": round(at, 3), "overs": int(np.sum(np.abs(samples) >= 1))}
 

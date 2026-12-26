@@ -83,7 +83,7 @@ def match_levels(clips: dict[str, bytes], layout: tuple[int, int, int, int]) -> 
     return gains
 
 
-def pack(a: Path, b: Path, out: Path, origin: float, start: float, end: float, repeat: bool, match_rms: bool):
+def pair(a: Path, b: Path, origin: float, start: float, end: float):
     if not 0 <= origin <= start < end <= 86400:
         raise ValueError("工程秒需满足 0 <= origin <= start < end <= 86400")
     if a.samefile(b):
@@ -92,7 +92,17 @@ def pack(a: Path, b: Path, out: Path, origin: float, start: float, end: float, r
     other, right = read_segment(b, origin, start, end)
     if fmt != other:
         raise ValueError("A、B 的声道、位深和采样率必须一致")
-    clips = {"A": left, "B": right}
+    return fmt, {"A": left, "B": right}
+
+
+def private_destination(out):
+    # Each pack contains a private key. Never nest it in an earlier listener copy.
+    if any(parent.name.casefold() == "public" for parent in (out.resolve(), *out.resolve().parents)):
+        raise ValueError("不能在 public 听者目录内生成含答案的盲听包")
+
+
+def save(a, b, out, origin, start, end, repeat, match_rms, fmt, clips):
+    private_destination(out)
     gains = match_levels(clips, fmt) if match_rms else {"A": 0, "B": 0}
     order = list(clips)
     rng = secrets.SystemRandom()
@@ -125,6 +135,29 @@ def pack(a: Path, b: Path, out: Path, origin: float, start: float, end: float, r
         )
 
 
+def pack(a: Path, b: Path, out: Path, origin: float, start: float, end: float, repeat: bool, match_rms: bool):
+    save(a, b, out, origin, start, end, repeat, match_rms, *pair(a, b, origin, start, end))
+
+
+def comparison(a, b, mix_a, mix_b, out, origin, start, end, repeat):
+    """Validate all pairs and gain adjustment before creating the first pack."""
+    private_destination(out)
+    fmt, vocals = pair(a, b, origin, start, end)
+    layout, mixes = pair(mix_a, mix_b, origin, start, end)
+    if fmt[2] != layout[2] or any(v.samefile(m) for v in (a, b) for m in (mix_a, mix_b)):
+        raise ValueError("人声与合听需同采样率、不同文件")
+    for info, clips in ((fmt, vocals), (layout, mixes)):
+        for data in clips.values():
+            valid = 0 < max(map(abs, samples(data, info))) <= 1 if info[0] == FLOAT else any(data)
+            if not valid:
+                raise ValueError("对照片段静音或超过满刻度，先核对原始导出与电平")
+    match_levels(vocals.copy(), fmt)
+    out.mkdir()
+    save(a, b, out / "vocal", origin, start, end, repeat, False, fmt, vocals)
+    save(a, b, out / "matched", origin, start, end, repeat, True, fmt, vocals.copy())
+    save(mix_a, mix_b, out / "mix", origin, start, end, repeat, False, layout, mixes)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("a", type=Path)
@@ -136,10 +169,17 @@ def main():
     )
     parser.add_argument("--repeat", action="store_true", help="随机重复一份相同片段 作为听辨对照")
     parser.add_argument("--match-rms", action="store_true", help="仅衰减较响的试听副本，按整段所有声道匹配 RMS")
+    parser.add_argument("--mix-pair", type=Path, nargs=2, metavar=("MIX_A", "MIX_B"),
+                        help="另给同伴奏同起点的 A/B 合听，分三包比较原人声、等响人声与原合听")
     args = parser.parse_args()
     try:
         start, end = args.range
-        pack(args.a, args.b, args.out, args.origin, start, end, args.repeat, args.match_rms)
+        if args.mix_pair:
+            if args.match_rms:
+                parser.error("--mix-pair 已包含等响人声，合听不做等响")
+            comparison(args.a, args.b, *args.mix_pair, args.out, args.origin, start, end, args.repeat)
+        else:
+            pack(args.a, args.b, args.out, args.origin, start, end, args.repeat, args.match_rms)
     except (OSError, ValueError) as error:
         parser.error(str(error) or "WAV 文件不完整")
 
