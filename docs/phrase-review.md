@@ -92,6 +92,7 @@
 
    ```powershell
    python -X utf8 -m tools.phrase_capture 目录/capture.json 目录/phones.json
+   # 多宿主时必须加 --pid 实际PID；先核对是生成 capture.json 的那个宿主。
    ```
 
    采集程序只读当前工程。它先用 `sv_render` 的 `waitSynthesis` 等合成稳定，按轨名查引用，再按每批最多 256 个组引用且合计不超过 1,048,576 个音符调用 `sv_phoneme_timing`，核对返回数量和引用顺序、宿主、工程路径、组身份、歌词、音符数量、位置与发音，拒绝未完成的合成和已有输出文件。音素表的值是各组返回的 `notes` 数组。键使用唯一组名，重名时使用 `UUID:offset`。离线测量也接受只覆盖部分声部的已有时间表，选中的每条轨必须完整。

@@ -38,7 +38,7 @@
    http://127.0.0.1:28765/mcp
    ```
 
-   本机可同时运行多个 SV2：每个监听 28765 起的空闲端口。代理只有一个宿主时自动连它；有多个时用代理的 `sv_instances` 列出、`sv_select_instance` 选定（类似 `adb devices` / `adb -s`）。宿主只能正常退出，强关会丢失在线授权、需要重新登录。
+   本机可同时运行多个 SV2：每个监听 28765 起的空闲端口。首次只有一个宿主时代理自动连接；有多个或所选宿主退出、重启后，先用 `sv_instances` 列出，再用 `sv_select_instance` 明确选定。即使只剩一个也不会自动切换。专用宿主请保留 `PIDFILE` 和 `PIDFILE.json`，见[多宿主与迁移](docs/mcp-tools.md#多个宿主)。宿主只能正常退出，强关会丢失在线授权、需要重新登录。
 
    接入方式、工具注解与各工具的完整说明见 [docs/mcp-tools.md](docs/mcp-tools.md)。
 

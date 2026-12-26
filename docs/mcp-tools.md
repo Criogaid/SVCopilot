@@ -18,9 +18,13 @@
 - `sv_instances`：列出各宿主的 pid、端口、`owner`、版本、工程（文件名与未保存标记）、窗口状态，以及本会话的调用发往哪个（`selected`）。
 - `sv_select_instance {pid}`：把本会话之后的调用发往该宿主，直到它退出。
 
-选择规则：只有一个宿主时自动选中它，之后即使又开了别的宿主，也继续发往它。选中的宿主退出后，若只剩一个宿主就改用那一个，并在结果前加一句说明；还有多个时报错并列出它们。从没选过且有多个宿主时，调用报错并要求先选。设了 `SVMCP_URL` 或 `--url` 时只连那个地址，没有这两个工具。
+从未绑定时，有且仅有一个宿主才自动选中。之后同时核对 `pid`、`port`、`startedAt`、`owner`，不跟随其他宿主。每次转发前先用 `sv_host_info` 核实端点（最长 10 秒）；探测超时只拒绝本次调用。登记消失、身份变更或端点明确不符时，代理持续拒绝转发，**即使只剩一个宿主也要重新选择**。先 `sv_instances` 核对工程与启动者，再 `sv_select_instance {pid}`。工具清单和列举不会代替选定。设了 `SVMCP_URL` 或 `--url` 时只直连固定地址，没有这两个工具，也不提供实例绑定。
 
 用户打开的宿主可以在用户请求涉及它时直接编辑和保存，但不要关闭它；试验另起专用宿主，一项任务内反复复用同一个（`host_session.use_instance(pid)`），任务结束再关。宿主只能正常退出（`host_session.stop_host`），强关会让宿主丢失在线授权，用户必须重新登录。
+
+**跨步骤复用**：`python -X utf8 -m tools.host start PIDFILE` 同时创建数字 PIDFILE 与身份记录 `PIDFILE.json`，两份一起保留。用 `Session(PIDFILE, LOG)` 连接，结束时运行 `python -X utf8 -m tools.host stop PIDFILE`。同一路径的启停互斥。声库就绪超时或未能正常退出时保留完整记录，按提示核对窗口；不要手造或修改 PID 文件。升级前仍在运行、只有旧版数字记录的任务，请先用启动它的原版本正常退出或在该窗口自行处理，再用新版启动。已退出的旧记录仍可清理。
+
+**脚本调用**：独立 Python 上下文必须先 `host_session.use_instance(pid)` 或 `start_host()` 才能直接调用 `rpc` / `call_tool`，不再默认投向 28765。`Session` 固定自己的目标，不改变脚本默认宿主。向线程池提交直接调用时，每个任务单独用 `pool.submit(copy_context().run, call_tool, ...)`（`contextvars.copy_context`），不能让工作线程猜目标。临时导出只回收本次取得的进程，不按发现的 PID 文件接管其他导出。绑定证明的是实例，不是工程内容，编辑前仍需核对路径与预览。
 
 Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/plugins/sv2/mcp_config.json`，两份都包含 `sv2` 和逆向分析用的 `ida`（需本机装有 IDA）。Pi 使用不入库的 `.pi/mcp.json`。其他客户端把命令写成 `uv run --script <仓库>/tools/sv_mcp_proxy.py`，没有 `uv` 时用 `python` 直接运行该脚本。
 
