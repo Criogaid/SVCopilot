@@ -1,7 +1,9 @@
 """Offline delivery checks with small float WAVs and separate working and export sessions."""
 
 import io
-from contextlib import redirect_stderr
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager, redirect_stderr
 from functools import cached_property, partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -122,7 +124,7 @@ class DeliveryTests(AudioCase):
 
     @property
     def export_pid(self) -> Path:
-        return self.work / "host.export.pid"
+        return self.work / f"host.export-{os.getpid()}.pid"
 
     @cached_property
     def host(self) -> Mock:
@@ -216,6 +218,22 @@ class DeliveryTests(AudioCase):
         self.host.stop.assert_called_once_with(self.export_pid)
         self.assertIn("still running", errors.getvalue())
 
+    @contextmanager
+    def assert_other_export_untouched(self) -> Iterator[None]:
+        other = self.work / f"host.export-{os.getpid() + 1}.pid"
+        _ = other.write_bytes(b"41")
+        with patch.object(Path, "open", autospec=True, side_effect=Path.open) as opened:
+            yield
+        self.host.start.assert_called_once_with(self.export_pid)
+        self.assertNotIn(other, [entry.args[0] for entry in opened.call_args_list])
+        self.assertEqual(other.read_bytes(), b"41")
+
+    def test_successful_export_ignores_another_process_pid_file(self):
+        with self.assert_other_export_untouched():
+            _ = self.run_delivery(save=True)
+        self.create.assert_called_once_with(self.export_pid, self.session.log)
+        self.host.stop.assert_called_once_with(self.export_pid)
+
     def test_start_failure_after_recording_pid_stops_export_host(self):
         error = RuntimeError("catalog timeout")
 
@@ -224,22 +242,18 @@ class DeliveryTests(AudioCase):
             raise error
 
         self.host.start.side_effect = start
-        self.assert_delivery_error(error)
+        with self.assert_other_export_untouched():
+            self.assert_delivery_error(error)
         self.create.assert_not_called()
         self.host.stop.assert_called_once_with(self.export_pid)
 
     def test_start_failure_without_pid_skips_stop(self):
         error = RuntimeError("launch failed")
         self.host.start.side_effect = error
-        self.assert_delivery_error(error)
+        with self.assert_other_export_untouched():
+            self.assert_delivery_error(error)
+        self.create.assert_not_called()
         self.host.stop.assert_not_called()
-
-    def test_existing_export_pid_is_preserved_without_starting_or_stopping_a_host(self):
-        _ = self.export_pid.write_text("41", encoding="ascii")
-        with self.assertRaises(FileExistsError):
-            _ = self.run_delivery(save=True)
-        self.assert_no_export_host()
-        self.assertEqual(self.export_pid.read_text(encoding="ascii"), "41")
 
     def test_stop_failure_warns_on_stderr_and_returns_the_report(self):
         self.host.stop.side_effect = RuntimeError("still running")
