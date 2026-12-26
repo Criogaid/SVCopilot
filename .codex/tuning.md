@@ -90,6 +90,9 @@ Use only this repository's `.agents/skills/` for skill discovery and invocation.
 
 Read the matching skill in full, once per task. Load references at the step that needs them. A skill name selects expertise, not write permission. Use the request, not the presence of an editable project, to route the work:
 
+- `.agents/skills/sv2-production/SKILL.md`: optional producer brief, virtual takes, comp selection, vocal lock and rework. It cannot edit the project. Respect existing locks even on small requests; do not require a production record for ordinary tuning.
+- `.agents/skills/sv2-vocal-arrangement/SKILL.md`: design parts by section and phrase before tuning; distinguish doubles, harmony and replies. No project edits.
+- `.agents/skills/sv2-mix-prep/SKILL.md`: review existing layers, mix handoff, revisions and release evidence. No host changes, mix approval or publishing.
 - `.agents/skills/sv-vocal-tuning/SKILL.md`: **sole coordinator for authorized tuning edits**, even one word, a named specialist, a retry or a resumed job. Pass it the scope and any completed analysis once. It delegates individual changes; never restart it from a delegated step.
 - `.agents/skills/sv2-tune/SKILL.md`: design a performance from the score or feedback; musical decisions, not execution.
 - `.agents/skills/sv2-diction/SKILL.md`: diagnose pronunciation, vowel timing, closures and breaths; propose a correction.

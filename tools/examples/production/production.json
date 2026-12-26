@@ -1,0 +1,11 @@
+{
+  "title": "门口的两句话（虚构示例）",
+  "brief": {
+    "singer": "示例主唱",
+    "address": "对正要离开的人，第二句才敢挽留",
+    "roles": "前两句只有主唱，末句后有另一轨的回答",
+    "protect": "第一句不能唱成结束；给后面的回答留出空间。保留原谱和声部。"
+  },
+  "main": "performance.json",
+  "studio": "studio.json"
+}

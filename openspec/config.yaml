@@ -1,0 +1,10 @@
+schema: spec-driven
+
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  SV2 是 Synthesizer V Studio 2 Pro 的进程内 MCP 服务。遵守根目录 AGENTS.md。
+  OpenSpec 管理仓库变更，不代替 output/ 下的歌曲记录，也不授予宿主操作权限。
+  工作区仅从 .agents/skills/ 发现技能。优先复用已有流程、Lua 能力和 Python 标准库工具。

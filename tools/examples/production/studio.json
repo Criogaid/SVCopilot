@@ -1,0 +1,34 @@
+{
+  "production": "production.json",
+  "session": {
+    "scope": "仅 P01–P02 及回答，不代表全曲",
+    "materials": "虚构两句，谱与素材均待委托；示例不含录音",
+    "style": "像在门口说话，留住停顿，不叠满人声",
+    "clock": "示例 4/4，速度与伴奏第一拍待核；工程秒从零起",
+    "harmony": "前句保持悬念，末句低音进入；具体和弦待谱确认",
+    "register": "待核实音域与换声点，不为长音擅自改调",
+    "reference": "无参考，用两种挽留方式对照"
+  },
+  "cards": {
+    "P02": {
+      "subtext": "我希望你别走",
+      "body": "上句只用半口气，到这里才敢直视对方",
+      "cue": "把声音撑到长元音中段再决定是否收回。",
+      "reject": "末字断掉或挡住对方开口",
+      "question": "哪次听起来更像差一点没说出口？",
+      "alternatives": {"hold": "认真把话说完", "release": "说到一半怕被听见，先松口气"}
+    }
+  },
+  "parts": [
+    {"track":"主唱","role":"lead","phrases":["P01","P02"],"performance":"solo","task":"从解释到挽留","sync":"元音落拍，末尾待回答"},
+    {"track":"回答","role":"call","phrases":["P02"],"performance":"answer","task":"另一人接话","sync":"在末字收声后进入，不与主唱齐唱"}
+  ],
+  "backing": [{"track":"钢琴","source":"示例立体声伴奏","offset":1.25}],
+  "mix_plan": {
+    "buses": {"主唱":"Lead","回答":"BGV","钢琴":"Music"},
+    "balance":"先立主唱中心，再摆回答，保留琴声留白。",
+    "dynamics":"检查辅音与琴声冲突，再决定是否减齿音或整理动态。",
+    "space":"主唱近，回答稍远；先听尾音，再决定混响时长。",
+    "moves":[{"phrase":"P02","target":"Lead","aim":"回答起声前收短尾音的延迟发送"}]
+  }
+}

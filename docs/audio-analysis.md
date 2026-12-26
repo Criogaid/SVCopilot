@@ -30,6 +30,8 @@
 
 ## deliver：交付前核对
 
+用于[工作室混音交接](studio.md)时，`binding` 记录完整导出的工程零点及保存工程、各分轨和总混的文件摘要。已有报告缺少该字段仍可单独查阅，但不作为新工作室的同版绑定。已有整批导出可用 `tools.audio.studio rough` 按声部和乐句离线核对；母带测量用 `tools.audio.studio meter`，二者均不启动宿主。
+
 ```powershell
 python -X utf8 -m tools.host start output/song/host.pid
 .venv/Scripts/python.exe -X utf8 -m tools.audio.deliver output/song/host.pid output/song/新版.svp output/song/renders/新版 新版 --old output/song/旧版.svp --old-audio output/song/renders/旧版 旧版 -o output/song/新版.deliver.json

@@ -1,0 +1,85 @@
+# 制作记录（P0）
+
+使用一个 UTF-8 制作索引，把各次演唱的意图和音乐取舍串起来。每一条链仍按[演唱记录](../../sv-vocal-tuning/references/performance.md)核验。检查器只读本地资料，不进入宿主，不自动建档、写工程、渲染或决定艺术好坏。
+
+## 从一句指示开始
+
+从仓库根验证虚构的[制作单](../../../../tools/examples/production/production.json)和[整合主记录](../../../../tools/examples/production/performance.json)：
+
+```powershell
+python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production tools/examples/production/production.json
+```
+
+期望 `DIRECTED`，重心在 P02，先保留 P01 的余气。示例没有真实歌手、工程或测量记录。实际制作把路径换成 `output/歌名/production.json`；索引里的路径以索引所在的歌曲目录为基准，不越出该目录。试唱前先核对实际工程，替换全部示例内容。
+
+- 仅有 `{"title":"制作名"}` 是 `DRAFT`。补齐 `brief` 的歌手、对谁唱、现有声部职责和须保护的音乐细节；`main` 指向整合链的演唱记录。主记录含 `initial_version`、范围与段落，`phrases` 可以先留空。检查器据此展示方向，绝不把计划当成已经唱过。
+- 按时间把每个可单独判断的完整乐句放入主记录的 `scope`，同词不同遍用不同 ID。未获准修改的中间段用 `separate` 与两端的 `cues`。不要为了选一个好字，把一个呼吸单元切成几十个 ID。
+- 单独制作人声不必建工作室。要按声部表正式交接时，技术复核前就让本轮索引加上例中的 `studio` 字段，指向同目录反向引用本轮的工作室记录。前期、录音卡、编配及伴奏变动后旧技术复核失效；纯混音计划不改变人声定稿。
+
+## 独立试唱（TAKES）
+
+例如只拿 P02 比较“挽留到底”和“临时改口”。以下为分步加入索引的字段片段，文件名、版本和标识都要换成实际值。
+
+```json
+{
+  "projects": {"r00":"r00.svp","hold01":"takes/hold01.svp","release01":"takes/release01.svp"},
+  "takes": [
+    {"id":"hold","intent":"长音撑到最后才松开，仍要让回答进来","performance":"takes/hold.json"},
+    {"id":"release","intent":"长音唱到一半像改了主意，收声不能变成断字","performance":"takes/release.json"}
+  ]
+}
+```
+
+- 由唯一执行者核对并保存共同起点 `r00`，在 `projects` 列出它。每完成一次另存，补入真实版本 ID 和路径，落选候选也保留；不要提前登记不存在的文件。不同 ID 不复用工程。只沿用主记录定义的范围和保护，不照抄它的选择和证据。
+- 每个 Take 用独立的演唱记录。例：`hold.json` 也从 `r00` 开始，范围只保留原 P02 和工程秒，重排段落、代表句和两侧接句。改唱法意图，不扩大冻结与调谱权限。切换 Take 时确认没有未保存编辑，安全回到共同基线；不用 hold 的结果继续做 release。
+- 按原命令逐链检查各自的 `performance.json`（无 `--production`），完成单项 A/B、同会话 A2 检查及重开实测。制作流程内各条链的 `measured.report` 路径也从**制作索引所在目录**起算。证据须真实、非空且能定位。无可用模式时 `decisions.voice` 应为 `blocked` 并说明原因。
+- 再查制作索引。看 `sources` 中每条的版本、未完成项、实测和待听。只有另有选定版且重开实测覆盖本 Take 的乐句与接缝，才返回该来源的 `key`。没有改进选回基线时直接选 `BASE`。不为了获得标识编造实测。
+- 每次已决定的 A/B 都核验候选工程内容。中间版改变也会使选段或整合复核失效。不同链不能用改名副本当独立候选，落选的也不例外。各链各存自己的测量报告；复制同一报告、换个文件名不算独立复核。返工会追溯全部旧轮，而不只上一轮。
+
+## 按呼吸单元选段（COMPED）
+
+```json
+{
+  "comp": [
+    {"phrases":["P01"],"take":"BASE","key":"实际的 sources.BASE.key","why":"保留原来接下句的余气"},
+    {"phrases":["P02"],"take":"release","key":"实际的 sources.release.key","why":"暂选中途收回；回答是否自然待用户听"}
+  ]
+}
+```
+
+按实际演唱顺序记录。一次可选连续几句，不能跨 `separate`。少选时看 `unselected`，来源变化先复核，不把旧理由机械挂到新标识。整段同唱可以只用一个来源；没有必要多录时允许明确选 `BASE`。
+
+选齐只得到选段表，**不是完成整合**。由调声执行者从共同基线沿 `main` 独立实施，使用全新候选 ID 和真实工程；可以把选中的音乐动作带过来，不能复制候选的验收记录或拼接 WAV 当作 SVP。沿整段检查声库上下文；如需换来源，保留原轮，从受影响处重新核对。未改处的理由照实记在主记录。
+
+## 整合复核与定稿
+
+1. 将整合版路径加入 `projects`。按[导出与验收](../../sv-render-review/SKILL.md)核实工程、歌手、差异与保护项，重开同版，在原增益合听里查全部授权句、交界和回答；按主记录自己的 `mix_key` 填实测证据。每句各测一遍不一定覆盖接缝。查 `measurement_coverage.missing/joins`；`unheard`、`joins`、`measured_trials` 仍是未实听项。
+2. 实测齐才有 `review_key`。核对实际工程、选段落地、未改轨、漏字、截尾与过载，确认阻断问题已处理。仅在技术复核通过后加 `technical`（下例第一项）。`report` 指真实复核报告，`summary` 写结果与限制。重查得到 `EDITED` 及 `lock_key`。不把测量改写成听过来追求原检查器的 `complete`。
+3. 给用户具体版本、原增益合听、风险与一个听辨问题。**仅用户明确确认此范围、此版本人声定稿后**才加 `lock`（下例第二项），记录原话。偏好某个 Take、同意方案、没回复都不算。确认整版不替代逐句听审。重查应为 `VOCAL_LOCK`。
+
+```json
+{
+  "technical":{"key":"本次 review_key","report":"review/c1.json","summary":"填写本轮实际复核结果和未听部分"},
+  "lock":{"version":"c1","key":"本次 lock_key","user_confirmation":"仅填用户针对 c1 的明确确认原话"}
+}
+```
+
+检查器只核记录关系、版本与相关文件内容变化，不解析 SVP，也不能鉴定主观结论、报告内容和用户原话。签名失效或文件缺失时先查来源，不直接换标识、删锁或改名重试。定稿仍引用原轮的实测报告、候选与主记录，请保留。
+
+## 写前检查与返工
+
+即使只改一字，涉及已有制作也先核实用户指定轮次、真实路径和当前版本。对相关索引执行：
+
+```powershell
+python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production --check-edit output/歌名/production.json
+```
+
+已锁或无效记录非零退出，停止本轮写入。检查不授予权限，不替代宿主保护，也不阻止另一个软件保存。只读复查去掉 `--check-edit`。
+
+用户明确要求某处返工时，保留 `production.json` 及原文件，同目录新建如 `production.r02.json`，不按文件名排序。新主记录从旧定稿 ID 和同一保存路径出发，只列原范围内获准的乐句并补两端接句；其余候选、证据和记录用新路径。索引新增例如：
+
+```json
+{"rework":{"from":"production.json","key":"原轮 lock_key","reason":"用户要求末句别过早松开","scope":["P02"]}}
+```
+
+重新核对新轮，先由执行者安全另存新的工作副本再动笔；旧版只作源，不覆盖。新轮不带旧 `technical`、`lock` 或选段，按新范围重新验收。局部通过不声称整曲重新定稿。涉及新谱、额外声部或范围扩大时另议。

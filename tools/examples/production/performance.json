@@ -1,0 +1,27 @@
+{
+  "initial_version": "r00",
+  "scope": [
+    {"id": "P01", "window": [2, 4]},
+    {"id": "P02", "window": [4.2, 7]}
+  ],
+  "arc": "先解释，后挽留",
+  "peak": "P02",
+  "reserve": "P01 留着余气，不在末字落定",
+  "frozen": ["score"],
+  "modes": [],
+  "sections": [
+    {
+      "id": "C1", "role": "第一次副歌", "phrases": ["P01", "P02"],
+      "backing": "琴声留白后低音进入，回答在长音后出现",
+      "intent": "第二句长元音才承认自己舍不得",
+      "entry": "借上一拍的余气", "exit": "在回答之前松开",
+      "contrast": "比较长音撑住和中途收回，检查回答入口",
+      "voice": "保持主唱身份，比较收声而不是整段推响",
+      "modes": [], "pilot": "P02"
+    }
+  ],
+  "cues": [
+    {"phrase": "P02", "window": [6.6, 7.7], "listen_for": "末音给另一轨回答让位"}
+  ],
+  "phrases": {}
+}

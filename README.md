@@ -50,6 +50,24 @@
 - 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用；有多个宿主时加 `--pid`。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
 - 运行离线检查用 `python -X utf8 -m unittest discover -s tools/tests`。
 
+## 虚拟人声制作（可选）
+
+要比较整段唱法、选 Take 或续做定稿时，见 [sv2-production](.agents/skills/sv2-production/SKILL.md) 和[制作记录](.agents/skills/sv2-production/references/record.md)。普通调声仍从 [sv-vocal-tuning](.agents/skills/sv-vocal-tuning/SKILL.md) 进入，无需迁移旧歌。离线查看一份未录音的虚构方案：
+
+```powershell
+python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production tools/examples/production/production.json
+```
+
+实际制作索引放在 `output/歌名/production.json`。每条演唱保留独立的逐句记录。选齐不等于整合通过，技术复核不等于用户定稿。加 `--check-edit` 做写前检查，不能代替宿主保护或用户授权。
+
+从立项、声部编配、盲听到粗混、返修与交付，见[工作室流程与命令](docs/studio.md)、[虚构制作单](tools/examples/production/PRODUCTION.md)、[人声编配](.agents/skills/sv2-vocal-arrangement/SKILL.md)与[混音交接](.agents/skills/sv2-mix-prep/SKILL.md)。查看示例，不开宿主：
+
+```powershell
+python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --studio tools/examples/production/studio.json --sheet
+```
+
+仓库变更用 [OpenSpec](openspec/config.yaml) 管理，和每首歌的制作进度分开。未安装 CLI 时可临时用 `npx.cmd --yes --package=@fission-ai/openspec@2.4.2 -- openspec list`；将 `list` 换成 `validate --all --strict` 可验证规格。SV2 运行与上述 Python 检查均不依赖 OpenSpec。
+
 ## 按乐句核对导出
 
 逐轨测量改动前后两次导出的电平与差异，以及声部起音偏移，可加一份基线重复导出作对照。只输出数值。已有渲染和音素表时，测量与出图都可以离线完成。
