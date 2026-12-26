@@ -10,7 +10,7 @@ import argparse
 import difflib
 import json
 from bisect import bisect_left
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from itertools import groupby, pairwise
 from pathlib import Path
@@ -19,7 +19,7 @@ from typing import NamedTuple
 from tools.kana import moras
 from tools.project_diff import QUARTER, Project
 
-# 与主唱成小二度、大七度或三全音（含加八度），同响至少 1/4 拍才算冲突。和声之间的三全音是属七和弦的常态，不算。
+# 与主唱成小二度、大七度或三全音（含加八度），同响至少 1/4 拍才算冲突，容许 1 blick 的取整误差。和声之间的三全音是属七和弦的常态，不算。
 HARSH = {1, 6, 11}
 HARSH_INSIDE = {1, 11}
 HELD = QUARTER / 4
@@ -69,6 +69,11 @@ def sung(project: Project, tracks: list[str]) -> list[Note]:
 
 def shared(a: Note, b: Note) -> int:
     return min(a.end, b.end) - max(a.onset, b.onset)
+
+
+def after(a: float, b: float) -> float:
+    """a 比 b 晚多少秒，去掉浮点误差，免得正好在门槛上的判错。"""
+    return round(a - b, 6)
 
 
 def meetings(line: list[Note], other: list[Note]) -> Iterator[tuple[Note, Note]]:
@@ -121,7 +126,7 @@ def words(lead: list[Note], line: list[Note]) -> list[list]:
                   for notes, other in ((lead, line), (line, lead)))
     phrases: list[list[Note]] = []
     for note in line:
-        if not phrases or note.start - phrases[-1][-1].stop >= GAP:
+        if not phrases or after(note.start, phrases[-1][-1].stop) >= GAP:
             phrases.append([])
         phrases[-1].append(note)
     rows = []
@@ -153,13 +158,13 @@ def holes(lead: list[Note], line: list[Note]) -> list[list]:
     together = Counter()
     for note, with_ in meetings(lead, line):
         together[note] += shared(note, with_)
-    covered = [together[n] > (n.end - n.onset) / 4 for n in lead]
+    covered = [together[n] >= (n.end - n.onset) / 4 for n in lead]
     rows, i = [], 0
     while i < len(lead):
         j = i
         while j < len(lead) and not covered[j]:
             j += 1
-        if 0 < i < j < len(lead) and j - i <= HOLE and all(b.start - a.stop < GAP for a, b in pairwise(lead[i - 1:j + 1])):
+        if 0 < i < j < len(lead) and j - i <= HOLE and all(after(b.start, a.stop) < GAP for a, b in pairwise(lead[i - 1:j + 1])):
             rows.append([round(lead[i].start, 2), "".join(n.lyric for n in lead[i:j])])
         i = j + 1
     return rows
@@ -167,36 +172,37 @@ def holes(lead: list[Note], line: list[Note]) -> list[list]:
 
 def ends(lead: list[Note], line: list[Note]) -> list[list]:
     """两边同时起音、又都是句尾的音，收音差 TOGETHER 秒以上的。"""
-    last, close = ({a for a, b in pairwise(notes) if b.start - a.stop >= GAP} | set(notes[-1:]) for notes in (lead, line))
+    last, close = ({a for a, b in pairwise(notes) if after(b.start, a.stop) >= GAP} | set(notes[-1:]) for notes in (lead, line))
     return [[round(with_.start, 2), with_.lyric, round(with_.stop - with_.start, 2), round(1000 * (note.stop - with_.stop))]
             for note, with_ in meetings(line, lead)
-            if note in close and with_ in last and abs(note.start - with_.start) < TOGETHER <= abs(note.stop - with_.stop)]
+            if note in close and with_ in last and abs(after(note.start, with_.start)) < TOGETHER <= abs(after(note.stop, with_.stop))]
 
 
 def compare(lead: list[Note], line: list[Note], others: list[Note]) -> dict[str, object]:
     """others 是其他和声轨，只用来找和声之间的冲突。"""
-    apart, covered, clashes, late = Counter(), Counter(), {}, []
-    heard = Counter()
+    apart, covered, heard = (defaultdict[object, float](float) for _ in range(3))
+    clashes, late = {}, []
     for note, with_ in meetings(line, lead):
-        time = shared(note, with_)
+        time = min(note.stop, with_.stop) - max(note.start, with_.start)
         apart[note.pitch - with_.pitch] += time
         heard[note] += time
         covered[with_] += time
-        if sounds(note) == sounds(with_) and LATE[0] <= abs(note.start - with_.start) < LATE[1]:
+        if sounds(note) == sounds(with_) and LATE[0] <= abs(after(note.start, with_.start)) < LATE[1]:
             late.append([round(with_.start, 2), note.lyric, round(1000 * (note.start - with_.start))])
     for notes, harsh in ((lead, HARSH), (others, HARSH_INSIDE)):
         for note, with_ in meetings(line, notes):
             if shared(note, with_) >= HELD - 1 and abs(note.pitch - with_.pitch) % 12 in harsh:
-                clashes.setdefault((note.onset, with_.pitch), [
+                clashes.setdefault((note.onset, with_.onset, with_.pitch), [
                     round(max(note.start, with_.start), 2), with_.track, f"{with_.lyric}/{note.lyric}", note.pitch - with_.pitch,
                     round(min(note.stop, with_.stop) - max(note.start, with_.start), 2)])
     total = sum(apart.values())
 
-    def share(part: Counter, notes: list[Note]) -> float:
-        return round(sum(min(part[n], n.end - n.onset) for n in notes) / sum(n.end - n.onset for n in notes), 2)
+    def share(part: dict[object, float], notes: list[Note]) -> float:
+        return round(sum(min(part[n], n.stop - n.start) for n in notes) / sum(n.stop - n.start for n in notes), 2)
 
     return {"notes": len(line), "covered": share(covered, lead), "alone": round(1 - share(heard, line), 2),
-            "intervals": {f"{k:+d}" if k else "0": round(v / total, 2) for k, v in apart.most_common() if v / total >= 0.02},
+            "intervals": {f"{k:+d}" if k else "0": round(v / total, 2) for k, v in sorted(apart.items(), key=lambda x: -x[1])
+                          if after(v / total, 0.02) >= 0},
             "clashes": sorted(clashes.values()), "holes": holes(lead, line), "words": words(lead, line), "late": late, "ends": ends(lead, line)}
 
 
