@@ -83,7 +83,7 @@ def describe(notes: list[Note], breaths: list[Breath], dropped: list[list]) -> d
     }
     if breaths:
         following = [min(ahead) for b in breaths
-                     if (ahead := [gap for n in notes if n.stop > b.stop and (gap := after(n.start, b.stop)) < NEXT])]
+                     if (ahead := [gap for n in notes if n.start > b.start and n.stop > b.stop and (gap := after(n.start, b.stop)) < NEXT])]
         filled = sum(any(b.start < after_.start and b.stop > before.stop for b in breaths) for before, after_ in rests)
         row["breaths"] = {"count": len(breaths), "median": round(median(b.stop - b.start for b in breaths), 2),
                           "beforeNext": round(1000 * median(following)) if following else None,
