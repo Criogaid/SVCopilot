@@ -13,6 +13,7 @@
 """
 
 import argparse
+import os
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -115,9 +116,8 @@ def versus(old: Project, new: Project, old_files: dict[str, Path], files: dict[s
 @contextmanager
 def uncached_host(working: Session) -> Iterator[Session]:
     """另起一个宿主，用完正常关闭。working 须一直开着要导出的工程，否则新宿主会接手那份缓存。"""
-    pid_file = working.pid_file.with_suffix(".export.pid")
-    if pid_file.exists():
-        raise FileExistsError(f"已有导出用宿主的记录 {pid_file}：可能另一次核对还在进行；确认没有后用 tools.host stop 清理")
+    # 每次运行用自己的记录，同时进行的两次核对才不会关掉对方的宿主。
+    pid_file = working.pid_file.with_suffix(f".export-{os.getpid()}.pid")
     try:
         host.start(pid_file)
         yield Session(pid_file, working.log)
