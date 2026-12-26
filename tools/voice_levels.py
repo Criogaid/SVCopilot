@@ -1,15 +1,17 @@
-"""列出 .svp 里每条轨（或每组）的张力、气声、响度、声线模式等实际用了多少、起伏多大。只读文件。
+"""列出 .svp 里每条轨（或每组）的张力、气声、响度、声线模式等实际用了多少，手绘音高画了多少音、多深。只读文件。
 
   python -X utf8 -m tools.voice_levels 我们的.svp 参考.svp --track 主唱
   python -X utf8 -m tools.voice_levels 我们的.svp --track 主唱 --groups
 
 每行一条 JSON。levels 的每一项是 [平均, 低, 高, 占比]，按音符时长统计：低和高是第 10 和第 90 百分位，
 占比是离开默认值的时长比例，用来区分整段都抬高和只在几处用。
+pitch 只看手绘的音高偏差和音高控件，不含宿主自动唱出的音高：drawn 是画过的音占多少，cents 是这些音
+偏离幅度的第 25、50、75 百分位，under50 是其中不到 50 音分的比例，controls 是音高控件个数。
 """
 
 import argparse
 import json
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -20,6 +22,9 @@ PLACES = (0.1, 0.3, 0.5, 0.7, 0.9)
 # 音高类曲线不属于声音状态。
 SKIPPED = {"pitchDelta", "vibratoEnv"}
 DEFAULTS = {"voicing": 1.0}
+# 音高每个音取这几个位置。偏离不到 DRAWN 音分的当作没画。
+PITCH_PLACES = (0.02, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98)
+DRAWN = 5.0
 BASES = {"paramLoudness": "loudness", "paramTension": "tension", "paramBreathiness": "breathiness",
          "paramGender": "gender", "paramToneShift": "toneShift"}
 Samples = dict[str, list[tuple[float, float]]]
@@ -55,6 +60,30 @@ def samples(ref: dict, group: dict, main: dict) -> Samples:
             for name in base.keys() | curves.keys()}
 
 
+def depths(group: dict) -> list[float]:
+    """每个音的手绘音高离开原位多少音分，上下两边相加。偏差曲线相对自动音高，音高控件相对谱面音高。"""
+    curve = group["parameters"].get("pitchDelta", {}).get("points", [])
+    anchors = sorted((c["pos"] + x, c["pitch"] + y) for c in group.get("pitchControls") or []
+                     for x, y in zip((c.get("points") or [0, 0])[::2], (c.get("points") or [0, 0])[1::2]))
+    result = []
+    for n in group["notes"]:
+        away = [0.0, *(value(curve, n["onset"] + n["duration"] * place, 0.0) for place in PITCH_PLACES)]
+        first = bisect_left(anchors, (n["onset"],))
+        last = bisect_left(anchors, (n["onset"] + n["duration"],))
+        away += [100 * (pitch - n["pitch"]) for _, pitch in anchors[first:last]]
+        result.append(max(away) - min(away))
+    return result
+
+
+def drawing(found: list[float], controls: int) -> dict[str, object] | None:
+    """手绘音高的用量，没画过就是 None。"""
+    drawn = [(x, 1.0) for x in found if x >= DRAWN]
+    if not drawn:
+        return None
+    return {"drawn": round(len(drawn) / len(found), 2), "cents": [round(quantile(drawn, q)) for q in (0.25, 0.5, 0.75)],
+            "under50": round(sum(x < 50 for x, _ in drawn) / len(drawn), 2), "controls": controls}
+
+
 def quantile(pairs: list[tuple[float, float]], share: float) -> float:
     left = share * sum(w for _, w in pairs)
     for x, weight in sorted(pairs):
@@ -85,24 +114,30 @@ def report(project: Project, track: str | None, by_group: bool) -> Iterator[dict
         main = project.tracks[name]["mainRef"]
         parts = sorted(((project.seconds(g["notes"][0]["onset"] + r["blickOffset"]),
                          project.seconds(max(n["onset"] + n["duration"] for n in g["notes"]) + r["blickOffset"]),
-                         g["name"], len(g["notes"]), samples(r, g, main))
+                         g["name"], len(g["notes"]), samples(r, g, main), depths(g),
+                         len(g.get("pitchControls") or []))
                         for r, g in project.references(project.tracks[name]).values()
                         if g["notes"] and not r.get("mute") and not r["isInstrumental"]), key=lambda p: p[:2])
         if not parts:
             continue
         head: dict[str, object] = {"file": project.path.name, "track": name}
         if by_group:
-            for start, end, group, notes, found in parts:
-                yield {**head, "group": group, "seconds": [round(start, 2), round(end, 2)], "notes": notes,
+            for start, end, group, notes, found, away, controls in parts:
+                row = {**head, "group": group, "seconds": [round(start, 2), round(end, 2)], "notes": notes,
                        "levels": levels(found)}
+                if pitch := drawing(away, controls):
+                    row["pitch"] = pitch
+                yield row
             continue
         whole: Samples = {}
         for key in {k for p in parts for k in p[4]}:
             # 某组没有的声线模式就是 0。
             whole[key] = [pair for p in parts for pair in
                           p[4].get(key) or [(DEFAULTS.get(key, 0.0), w) for _, w in next(iter(p[4].values()))]]
-        row: dict[str, object] = {**head, "singer": main["database"].get("name", ""),
-                                  "notes": sum(p[3] for p in parts), "levels": levels(whole)}
+        row = {**head, "singer": main["database"].get("name", ""),
+               "notes": sum(p[3] for p in parts), "levels": levels(whole)}
+        if pitch := drawing([x for p in parts for x in p[5]], sum(p[6] for p in parts)):
+            row["pitch"] = pitch
         if own := {BASES[k]: round(v, 2) for k, v in main["voice"].items() if k in BASES and v}:
             row["trackVoice"] = own
         yield row
