@@ -70,6 +70,7 @@ python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.pn
 | [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
 | [tools/probe.py](tools/probe.py)、[tools/host_window.py](tools/host_window.py) | 独立宿主试验与只读窗口截图 |
 | [tools/score.py](tools/score.py) | 从采集快照列出拍位、和弦内外音、乐句与再现，见 [docs/score-analysis.md](docs/score-analysis.md) |
+| [tools/harmony.py](tools/harmony.py) | 对照主唱列出和声的音程、冲突、漏音、读音和收音，见[说明](docs/score-analysis.md#harmony和声与主唱的关系) |
 | [tools/phrase_capture.py](tools/phrase_capture.py)、[tools/phrase_review.py](tools/phrase_review.py) | 音素采集、分轨差异测量与乐句图 |
 | [tools/reverify_host.py](tools/reverify_host.py) | SynthV 升级后自动重定位 `sv_lua.c` / `sv_voice.c` / `sv_project.c` RVA 并构建验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
