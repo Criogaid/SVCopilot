@@ -44,6 +44,17 @@
 
    使用批量预览脚本时，先确认宿主已加载本次构建的 DLL。`sv_eval` 现在提供 [`SVMCP.undoState`](docs/sv-lua-api.md#execution-contract)；旧 DLL 仍可预览，但不能用新版脚本应用。升级后重新预览，不沿用之前的 `expected`。
 
+## 分层验收
+
+在仓库根目录按需要运行。第一层不要求安装 SV2、第三方 Python 包或模型。跳过的项目单列，不算通过。
+
+| 范围 | 命令和前提 |
+|---|---|
+| 离线回归 | `python -B -E -S -X utf8 -m tools.check_offline`。核对 MCP 表与快照、文档工具名、技能入口及本地链接，再运行含依赖图的标准库测试。失败时返回非零。解析器只覆盖当前 C 工具表约定，不代替编译后的检查。 |
+| Windows 假宿主 | 先运行上面的 `build.bat`，再给离线入口加 `--mcp`，核对编译后的协议、快照和拒绝路径。不安装 DLL。 |
+| 可选音频与 Lua 环境 | `.venv/Scripts/python.exe -B -X utf8 -m unittest discover -s tools/tests`；四个批量脚本另跑 `lua tools/tests/test_perform.lua`。模型成本实测见[音频窗口与复测](docs/audio-analysis.md#音频窗口与复测)。 |
+| 实机 | 见[专用宿主验收](server/README.md#实机检查与文档)。另用 `python -B -X utf8 -m tools.tests.live_binding --live` 检查同一代理在原目标退出后的拒绝与显式重选。后者要求已安装 DLL 且无已有登记，依次启停两个专用空白实例，不会接管用户宿主。 |
+
 ## 宿主试验与窗口核对
 
 从仓库根目录运行，均使用 Python 标准库。
