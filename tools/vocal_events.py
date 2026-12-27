@@ -81,6 +81,10 @@ def locate(doc, track, phones, vowels, *, capture=None):
         return (0 < i < len(parts) and parts[i].ornament and not parts[i].silent
                 and parts[i-1].note.end == parts[i].note.onset and parts[i].note.onset not in phones)
 
+    def without_vowel(neighbour):
+        row = phones.get(neighbour.note.onset)
+        return not neighbour.silent and not (row and any(s in vowels and a < b for s, a, b in row.phones))
+
     sustained = []
     for i, p in enumerate(parts):
         syllable = phones.get(p.note.onset)
@@ -94,10 +98,10 @@ def locate(doc, track, phones, vowels, *, capture=None):
         for symbol, a, b in sustained:
             lo = max(a, p.sounding[0] if inherits(i) else start)
             hi = min(b, p.sounding[1] if inherits(i+1) else stop)
-            # A neighbour without its own phones may share this vowel even without a tie marker.
+            # A neighbouring stop alone cannot account for the rest of its sung note.
             if (lo > a+1e-9 or hi < b-1e-9 or
-                    i > 0 and a < parts[i-1].sounding[1]-1e-9 and parts[i-1].note.onset not in phones or
-                    i+1 < len(parts) and b > parts[i+1].sounding[0]+1e-9 and parts[i+1].note.onset not in phones):
+                    i > 0 and a < parts[i-1].sounding[1]-1e-9 and without_vowel(parts[i-1]) or
+                    i+1 < len(parts) and b > parts[i+1].sounding[0]+1e-9 and without_vowel(parts[i+1])):
                 p.partial_vowel = True
             if lo < hi:
                 p.vowels.append((symbol, lo, hi))
@@ -260,7 +264,7 @@ def select(parts, window, words, meter, keys, timed):
                 baseline=[{"id": e["id"], "score": sum(e["baseline"].values())} for e in baseline])
 
 
-def guards(doc, parts, window, frozen):
+def guards(doc, parts, window, frozen, *, pitch_target=True):
     refs = defaultdict(list)
     for g in doc["groups"]:
         refs[g["id"]].append({k: g[k] for k in ("track", "offset", "first", "last")})
@@ -280,10 +284,12 @@ def guards(doc, parts, window, frozen):
             reasons.append(f"{n.onset}：音符超出引用裁剪")
         if len(refs[g["id"]]) > 1:
             reasons.append(f'{g["id"]} 共享引用：{refs[g["id"]]}')
+        if not pitch_target:
+            continue
         if g.get("controls") or g.get("points") or p.raw.get("delta0") or (p.raw.get("attr") or {}).get("dF0VbrMod"):
             reasons.append(f'{g["id"]} 已有音高控件或曲线')
         if not p.silent and p.raw.get("auto") is False:
             reasons.append(f"{n.onset}：保留手动音高状态")
-    if set(frozen) & {"pitch", "all"}:
+    if pitch_target and set(frozen) & {"pitch", "all"}:
         reasons.append("音高冻结")
     return list(dict.fromkeys(reasons))

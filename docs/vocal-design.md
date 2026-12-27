@@ -16,12 +16,12 @@ python -X utf8 -m tools.vocal_design docs/examples/vocal-design/job.json --text
 
 - 必需 capture 是 [capture.lua](../tools/lua/capture.lua) 的采集 JSON，track 是准确的轨名，version 是本次版本标识。直接给 window（工程秒，左闭右开）；保留选区外的音符作上下文。不要只截取关键词。重叠音、同轨重复起点和错配音素不能作为独唱。
 - 也可以给 phrase 和 performance、production、studio **其中一个**记录路径。用 [performance](../tools/performance.py) 重放 A/B；未登记最终版不意味着仍在初版。单链设计按该记录目录核对实测报告；使用制作索引时按索引目录核对，含选段、工程、编配、技术复核、锁和返工来源。不要用单链绕过整轮检查。
-- production / studio 默认看整合主链。例：P02 选了 `soft` 的 s1 但尚未整合，主链仍是 r00。要研究试唱，在作业中明确给 `"take":"soft","phrase":"P02","version":"s1"`，不把选段当作切换工程。核对范围与版本后再叠加本次冻结项，不回写历史。失效、已锁或目标控制受限时不提供控制量或返修转交；能读出的音乐上下文仍可用于诊断。
+- production / studio 默认看整合主链。P02 选了 `soft` 的 s1、尚未整合时，主链仍是 r00。查试唱时指定 `"take":"soft","phrase":"P02","version":"s1"`。工作室编配、父轮授权与本轮范围取交集。另给更窄的 window 只读该窗，不按整句预测。持久保护始终有效，`trial_frozen` 只约束当前动作。档案列有某个模式不会扩大允许范围。
 - `emotion.recordKey` 使设计指纹随记录和实测文件变化，不是审批键。`vocalStage`、`vocalApproved` 指整合轮次，不代表单个 Take 被选中或混音获批。`unheard`、`joins`、`measured_trials` 和 `measurement_coverage` 是目标链的记录，不表示此设计工具听过录音。无制作记录仍可直接用 window；设计不是写入授权。
 - chart 用[谱面分析](score-analysis.md)的文本格式；没有谱表不猜和声。若拍点、估计和弦与谱面冲突，给 conflicts 字符串数组，禁用强弱和和声断言。功能仅提示调内主、下属和属倾向，不强行解释借用和弦或推断解决。
 - words 数组每条以字头 **工程 onset blick** 定位，可给 word、stress 或 contrast 的文字依据、weak 或 unvoiced 布尔值。不按单个假名猜词性。没有 words 时，旧记录的 stress 只有完整匹配唯一字头才参与排序，长句说明原样保留。intent 记录潜台词；可选 style 为“试探”或“坚定”，其他句意不自动映射固定唱法。answer 是不得侵占的下一入口工程秒。若问题不在音高，dimension 可选“咬字”“声线”“气息”“力度”。
 - events 保留每个音节内的谱音、1 起组内索引、组 UUID、轨名、引用偏移和裁剪。先按原索引配对，再忽略完全裁掉的音；跨界音保留原 seconds，只在实际 sounding 范围测谱窗并标受限。连续的 -、+ 不另起字；同音延续不推迟倚音重心。延音有自己的音素时沿用真实发声边界，只有共用一个元音才按谱界分割。闭塞、吸气、清化不承重。
-- baseline 按原拍位、时值、跳进和明确轻读排序。主事件另看指定转折、词重音、强不协和及解决、提前跨拍与和弦支撑；经过与辅助音让轻。reasons 和 against 并列。只读上下文不能选作修改对象。
+- `main` 是待核的重音候选。`baseline` 仅按拍位、时值、跳进和明确轻读作对照。候选另看指定转折、词重音、强不协和及解决、提前跨拍与和弦支撑。对照 `reasons` 和 `against`，换声部或相同词再现时，先看谁在回应、重音由哪个元音接住。人声响度峰和谱面强位都不能单独决定词义。必要时另查 `changes --focus`，结合字腹、伴奏和下一个入口再决定。
 
 ## 核对已有动作
 
@@ -37,6 +37,7 @@ python -X utf8 -m tools.vocal_design docs/examples/vocal-design/job.json --text
 ~~~
 
 - dry 必须是已核实的同版单人干声。总混、叠唱、未排除残留的分离声或错版只留警告，实唱栏为空。帧是 [WAV 内秒, MIDI 或 null, 周期性]；origin 为实际导出 range.start。CREPE 已包含其 --start，不要再加一次。step 为秒，周期性必须严格大于门限。vowels 默认上例的精确音素；按语种补齐，清化、闭塞和气口不要列入。
+- 推荐用 `crepe_pitch --bound` 并在 `audio` 里加 `"wav":"Solo.wav"`。`audioBinding` 记录实际文件摘要是否匹配和可用范围。完整 10 ms 格以外的尾帧不当作有声支持。没有摘要的旧表保留作诊断，未核实的项目、分轨与时钟不能支撑写入。
 - observed.notes 的 midi 是含引用移调的谱音再加 detune/100；SV 使用采集秒，缺省按速度图分段积分。sv 与 dry 永不互补。scoreWindowMedianMidi 只描述谱窗，不等于稳定中心。未提供音素时不猜字头或回稳。comparison 按最近半个干声步长一对一匹配，报告共同帧、各自单侧帧和实唱减 SV 的中位音分差。
 - 有效岛内保留工程秒、周期性、步长、覆盖和缺项。total 是整个元音窗应有的帧数（SV 按变速网格、干声按声明步长）；received 是收到的帧数，valid 是其中可信的帧数。干声缺时间戳、截掉头尾或有低可信帧时不推算控制量。例：1 秒元音只收到末尾 80 ms，10 ms 步长时为 8/100，不是 8/8。
 - SV 零、低可信帧、音素断口、超过 1.5 个步长或 40 ms 的空洞切断连续性。至少 60 ms 的稳定段才给 centerCents（相对谱音），startCents、endCents 则相对该中心。无平台只报走向。多音同向偏先核对调音，不逐字抵消。
@@ -79,7 +80,11 @@ python -B -X utf8 -m tools.vocal_design docs/examples/vocal-design/entry.json --
 
 ## 从差距到一条待验建议
 
-target 给出元音或谱面依据、承重点、支撑区间、离开和最迟让位时间。短音先省去次要装饰。若有独立数值依据，可加例如：
+`target` 标明元音或谱面依据、承重点、支撑区间和最迟让位时间。短音也能传递反问或催促。检查已有的转折和气息，已有动作达到目标就保留。短音有差距时，可试一处字头或收口，不用长音响应推控制量。连续滑行没有平台时依各段 `trajectory` 判方向，断帧处留空。跨字元音归属未清，先核整个元音。
+
+`decision.pitchContext` 给出原 `pitchDelta` 插值、谱音组内 blick 窗、含端点的点数与相邻点。先核实原值、移动方向和窗外形状，原线完整保留作 A。原有音高线不妨碍核对获准的力度和咬字。咬字转交的 `phoneWindow` 显示完整音素，`window` 才是本次核对范围。提前辅音超出范围时，越界部分只作参照。
+
+只有已确定需要比较的实唱动作，才填写数值目标。下面的区间只是输入格式示例。
 
 ~~~json
 {"goal": {"metric": "endCents", "range": [-60, -40]}}
@@ -89,7 +94,7 @@ target 给出元音或谱面依据、承重点、支撑区间、离开和最迟�
 
 | 结论 | 下一步 |
 |---|---|
-| 保留 | 已达目标、证据同分、空间有限或应转交其他表现维度；不叠加动作。 |
+| 保留 | 已达目标，或暂不能判定唯一重心，或只需核对其他维度。保留当前音高。 |
 | 待测 | 缺可靠平台、指标、同版响应或出现调音疑点；核对 decision.question。 |
 | 受限 | 选区、共享、锁、已有控件、冻结或相邻起声有风险。先查 blocks，不清线、不换组。 |
 | 建议 | 一个同条件、局部、可撤回的验证假设。不是可执行点列或已验证的听感。 |
