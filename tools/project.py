@@ -1,6 +1,7 @@
 """从分唱表在专用宿主里新建工程，或采集已有工程的分组、音高和音素。"""
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -57,15 +58,28 @@ def session() -> Iterator[int]:
             print(message, file=sys.stderr)
 
 
-def build(plan: dict[str, object], destination: Path, backing: Path | None) -> dict[str, object]:
+def _blank_identity(copy: Path) -> tuple[int, str, bytes]:
+    """只核对已经打开的专用空白工作副本，不根据分唱表切换工程。"""
+    info = host.call_tool("sv_host_info")
+    current, window = info["project"], info["window"]
+    if (info["owner"] != "agent" or not current or current["modified"] is not False
+            or not window or not window["enabled"] or window["otherWindows"]
+            or not copy.is_file() or copy.is_symlink() or copy.suffix.lower() != ".svp"
+            or Path(current["fileName"]) != copy.absolute()):
+        raise RuntimeError("请核对专用宿主、已打开的空白副本路径、保存状态与窗口")
+    return info["pid"], current["fileName"], hashlib.sha256(copy.read_bytes()).digest()
+
+
+def build(plan: dict[str, object], destination: Path, backing: Path | None, *,
+          blank_copy: Path | None = None) -> dict[str, object]:
     target = fresh(destination, ".svp")
     if backing is not None and not backing.is_file():
         raise ValueError(f"找不到伴奏 {backing}")
     if not isinstance(plan, dict):
         raise TypeError("分唱表需要 JSON 对象")
     tracks = plan.get("tracks")
-    if not isinstance(tracks, list) or "blankId" in plan:
-        raise ValueError("分唱表需要 tracks 数组，blankId 由空白工程提供")
+    if not isinstance(tracks, list) or plan.keys() & {"blankId", "blankPath", "expected"}:
+        raise ValueError("分唱表需要 tracks 数组，不得提供预检信息或空白副本路径")
     if "tempo" in plan and not isinstance(plan["tempo"], list):
         raise TypeError("tempo 需要后续变速点数组")
     for t in tracks:
@@ -73,41 +87,59 @@ def build(plan: dict[str, object], destination: Path, backing: Path | None) -> d
             raise TypeError("每条轨道需要 groups 数组")
         if not all(isinstance(g, dict) and isinstance(g.get("notes"), list) for g in t["groups"]):
             raise ValueError("每个分组需要 notes 数组")
+    identity = _blank_identity(blank_copy) if blank_copy is not None else None
+    if identity:
+        plan = {**plan, "blankPath": identity[1]}
     summary = lua("build.lua", plan)
     catalog = host.call_tool("sv_list_singers")
     singers = {s["name"] for s in catalog["installed"]}
     for track in tracks:
         if track["singer"] not in singers:
             raise ValueError(f"当前可用声库中没有 {track['singer']}，请按 sv_list_singers 的结果选用")
+    if blank_copy is not None:
+        if _blank_identity(blank_copy) != identity:
+            raise RuntimeError("专用宿主或空白副本已变化，请重新预检")
+        plan = {**plan, "expected": summary}
     created = lua("build.lua", {**plan, "blankId": summary["blankId"]})
     if created != {**summary, "applied": True}:
-        raise RuntimeError("实际写入数量与预检不一致")
-    overview = host.call_tool("sv_project_overview")
-    order = {t["name"]: i for i, t in enumerate(overview["tracks"], 1)}
+        raise RuntimeError("实际写入结果与预检不一致")
+
+    def working_overview():
+        current = host.call_tool("sv_project_overview")
+        if identity and current["fileName"] != identity[1]:
+            raise RuntimeError("当前工程已切换，停止处理空白副本")
+        return current
+
     for t in tracks:
+        order = {row["name"]: i for i, row in enumerate(working_overview()["tracks"], 1)}
         bound = host.call_tool(
             "sv_set_singer", {"trackIndex": order[t["name"]], "singer": t["singer"], "languageOverride": t["language"]}
         )
         if bound["database"]["name"] != t["singer"]:
             raise RuntimeError(f"声库绑定未生效，请检查 {t['name']}")
     if backing:
+        if identity:
+            working_overview()
         # 宿主处理不好的格式（MP3 等）会转成旁边的 WAV 再导入，以返回的路径为准。
         imported = Path(host.call_tool("sv_add_audio_track", {"path": str(backing.resolve())})["path"])
     host.call_tool("sv_render", {"action": "waitSynthesis"})
 
-    def checked_overview():
-        current = host.call_tool("sv_project_overview")
+    def check_media(current):
         if backing:
             audio = [t for t in current["tracks"] if t["instrumental"]]
             if len(audio) != 1 or not audio[0]["audioExists"] or Path(audio[0]["audioPath"]) != imported:
                 raise RuntimeError("伴奏路径复核失败")
-        return current
 
-    if backing:
-        checked_overview()
-    host.call_tool("sv_save_project", {"path": str(target)})
-    host.call_tool("sv_open_project", {"path": str(target)})
-    observed = checked_overview()
+    if backing or identity:
+        check_media(working_overview())
+    saved = host.call_tool("sv_save_project", {"path": str(target)})
+    if Path(saved["path"]) != target:
+        raise RuntimeError("另存后的工程路径不一致")
+    opened = host.call_tool("sv_open_project", {"path": str(target)})
+    if Path(opened["path"]) != target:
+        raise RuntimeError("重新打开的工程路径不一致")
+    observed = host.call_tool("sv_project_overview")
+    check_media(observed)
     bindings = {t["trackName"]: t["database"] for t in host.call_tool("sv_list_singers")["tracks"]}
     vocals = sorted((t for t in observed["tracks"] if not t["instrumental"]), key=lambda t: t["displayOrder"])
     if len(vocals) != len(tracks) or Path(observed["fileName"]) != target:

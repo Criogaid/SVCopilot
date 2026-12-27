@@ -68,6 +68,25 @@
 - 测量分轨只需 `audio`。测量音头只需 `groups`、`phones` 和 `timing`。两者可以一起用。相对路径从 `job.json` 所在目录解析，每份清单中的 WAV 路径则相对清单所在目录。
 - 每个 `timing` 对按工程音符起点、歌词和首音素配对。若任一边的首音素落在区间内，就测量该音头。`deltaMs` 为配唱减主唱，负值是配唱先唱。不同词或不同音符起点的卡农不宜这样配对。
 
+## 在同一专用宿主从空白副本建谱
+
+`tools.project build` 仍从新开的空白宿主开始。如果已经在一台专用宿主中试过声部，可从本轮预留的空白模板另存一份新的工作副本，用 `project.build(..., blank_copy=...)` 建新谱。只对自己保存的空白模板使用。先核对 PID、owner、路径、无未保存修改、空白模板来源和预期的拍号、混音设置。不要用现有歌曲或删除音符后的文件当空白模板。
+
+`s` 为已核验的 `Session`，`folder` 是本轮的 Path，`plan` 是已复核的分唱表对象。模板、工作用空白副本与输出三份路径不同。示例里的两个新文件必须不存在。
+
+```python
+from tools import host_session, project
+
+# 先核实可换工程，保留原模板和每次使用的工作副本。
+s.open_project(folder / "blank.svp")
+copy = folder / "blank-for-take.svp"
+s.save_as(copy)
+with host_session.at_instance(s.identity):
+    result = project.build(plan, folder / "take.svp", None, blank_copy=copy)
+```
+
+`blank_copy` 只核对当前已打开的工作副本，不负责打开它。要使用伴奏时，第三个参数传给定伴奏的 Path。必须为 agent 宿主、已保存、单条人声轨、仅空主组、空工程库、仅一个起始速度标记。预检与提交之间复核宿主、文件、空白主组和撤销状态。停播后才提交。分唱表不得携带 `blankPath`、`blankId` 或 `expected`。失败时先看当前工程及实际生成的文件，不自动覆盖副本或重放。另存完成后核对新路径、轨道、组、歌手、语言和媒体，再按谱、音素与实际渲染复验。
+
 ## 准备材料
 
 1. 导出未改动的基线，记为 `before`，再导出候选 `after`。宿主会缓存合成结果，同一会话里重复导出同一版通常逐采样相同，所以 `repeat`（基线的第二次导出）只需在会话开始时导一次，用来确认这一点。每次用同一条 `sv_render` 请求取总混和所需分轨，等写完再用。文件需为 48 kHz 双声道 WAV，24 位 PCM 或 32 位浮点均可，选一种即可。浮点会保留超过 0 dBFS 的采样。保留原始电平和两个声道，别用转码或归一化后的文件。

@@ -12,6 +12,13 @@ end
 checkNames("tracks", args.tracks)
 assert(#args.tracks > 0, "tracks must contain at least one track name")
 checkNames("params", args.params)
+-- On 2.3.1 the first lookup of a missing vocal mode creates an empty lane.
+-- Keep both lookups (sampling and metadata) off the live target.
+local regular, modes = {}, {}
+for _, name in ipairs(args.params) do
+  if name:lower():match("^vocalmode_") then modes[name] = true
+  else regular[#regular+1] = name end
+end
 assert(type(args.stepSeconds) == "number" and args.stepSeconds > 0, "stepSeconds must be positive")
 assert(type(args.output) == "string" and args.output:lower():match("%.json$"), "output must be a .json path")
 
@@ -40,13 +47,21 @@ local function readGroup(track, ref, group, state)
   local key = id .. ":" .. offset
   assert(not seen[key], "duplicate group UUID and offset: " .. key)
   seen[key] = true
-  local frames = SVMCP.pitchFrames(ref, step, args.params)
+  local frames = SVMCP.pitchFrames(ref, step, regular)
+  local copy = next(modes) and assert(group:clone())
   local seconds = {}
   for i = 1, frames.count do seconds[i] = axis:getSecondsFromBlick((frames.frame + i - 1) * step) end
   local curves = {}
   for _, name in ipairs(args.params) do
-    local curve = group:getParameter(name)
-    curves[name] = {mode=curve:getInterpolationMethod(), points=curve:getAllPoints(), samples=frames[name]}
+    local curve = (modes[name] and copy or group):getParameter(name)
+    local samples = frames[name]
+    if modes[name] then
+      samples = {}
+      for i = 1, frames.count do
+        samples[i] = curve:get((frames.frame + i - 1) * frames.step - offset)
+      end
+    end
+    curves[name] = {mode=curve:getInterpolationMethod(), points=curve:getAllPoints(), samples=samples}
   end
   -- 音符用工程坐标，自动化原点保留在组内。
   local delta = group:getParameter("pitchDelta")

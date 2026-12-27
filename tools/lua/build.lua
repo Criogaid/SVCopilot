@@ -4,7 +4,14 @@ local p = SV:getProject()
 local axis = p:getTimeAxis()
 local original = p:getTrack(1)
 local main = original:getGroupReference(1)
-assert(p:getFileName() == "" and p:getNumTracks() == 1 and p:getNumNoteGroupsInLibrary() == 0
+local saved = a.blankPath ~= nil
+if saved then
+    assert(type(a.blankPath) == "string" and a.blankPath ~= "" and p:getFileName() == a.blankPath,
+        "Expected the named blank working copy")
+else
+    assert(p:getFileName() == "" and a.expected == nil, "Expected a fresh blank project")
+end
+assert(p:getNumTracks() == 1 and p:getNumNoteGroupsInLibrary() == 0
     and original:getNumGroups() == 1 and not main:isInstrumental() and main:getTarget():getNumNotes() == 0,
     "Expected a fresh blank project")
 local tempo = axis:getAllTempoMarks()
@@ -16,7 +23,7 @@ local function fields(row, allowed)
         assert(allowed[key], "Unrecognized plan field " .. tostring(key))
     end
 end
-fields(a, {tracks=true, bpm=true, tempo=true, blankId=true})
+fields(a, {tracks=true, bpm=true, tempo=true, blankId=true, blankPath=true, expected=true})
 assert(number(a.bpm) and a.bpm >= 20 and a.bpm <= 400, "bpm must be in 20..400")
 if a.tempo ~= nil then
     assert(type(a.tempo) == "table" and a.tempo ~= SVMCP.null, "tempo must be an array")
@@ -58,8 +65,17 @@ for _, t in ipairs(a.tracks) do
 end
 local id = main:getTarget():getUUID()
 local report = {blankId=id, tracks=#a.tracks, groups=groups, notes=notes, applied=false}
+if saved then
+    report.blankPath, report.undo = a.blankPath, SVMCP.undoState
+    report.plan = {bpm=a.bpm, tempo=a.tempo, tracks=a.tracks}
+end
 if a.blankId == nil then return report end
 assert(id == a.blankId, "The blank project changed after preflight")
+if saved then
+    assert(report.undo and SVMCP.encodeJson(a.expected) == SVMCP.encodeJson(report),
+        "Missing or stale blank copy preview")
+    assert(SV:getPlayback():getStatus() == "stopped", "Stop playback before writing")
+end
 
 p:newUndoRecord()
 assert(axis:removeTempoMark(0), "Cannot remove initial tempo")

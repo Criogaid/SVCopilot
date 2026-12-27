@@ -153,7 +153,9 @@ else
     assert(lanes[a.field], "Unknown automation lane")
 end
 assert(a.value == nil, "Use points, not value, for a local window")
-local curve = assert(g:getParameter(a.field), "Missing automation")
+-- The first mode lookup can create a lane. Even apply must validate on a copy.
+local source = mode and assert(g:clone()) or g
+local curve = assert(source:getParameter(a.field), "Missing automation")
 row.range = curve:getDefinition().range
 local first, last = a.first, a.last
 assert(math.type(first) == "integer" and math.type(last) == "integer" and first < last
@@ -220,6 +222,7 @@ points[#points + 1] = {last, curve:get(last)}
 assert(changed, "No value changes in this window")
 row.insert = points
 if not apply() then return row end
+if mode then curve = g:getParameter(a.field) end
 if row.mode ~= "linear" then curve:setInterpolationMethod("Linear") end
 for _, pt in ipairs(points) do curve:add(pt[1], pt[2]) end
 assert(curve:getInterpolationMethod() == "linear", "Unexpected interpolation")

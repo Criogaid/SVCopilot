@@ -29,6 +29,56 @@ end
 local main = reference(SV:create("NoteGroup"), 0, Q)
 main.main, main.group.uuid = true, "blank"
 
+-- A named empty copy needs an exact, stopped, fresh preview in addition to its main UUID.
+do
+    local path, playing = "copy.svp", false
+    function project:getFileName() return path end
+    function SV:getPlayback() return {getStatus=function() return playing and "playing" or "stopped" end} end
+    local plan = [[{"bpm":120,"blankPath":"copy.svp","tracks":[{"name":"V","singer":"S","language":"english",
+                    "groups":[{"name":"Test","notes":[{"pitch":64,"lyrics":"la","onset":1,"duration":1}]}]}]}]]
+    local function reject(args)
+        local ok = pcall(evaluate, build, args)
+        assert(not ok and project.undo == 0 and #project.groups == 0 and #lead.refs == 1)
+    end
+    reject((plan:gsub('"blankPath":"copy.svp",', '')))
+    reject((plan:gsub("copy.svp", "other.svp")))
+    UNDO_STATE = '{"position":0,"mark":"0"}'
+    local preview = evaluate(build, plan)
+    assert(not preview.applied and preview.blankPath == path and preview.undo.position == 0)
+    local args = SVMCP.decodeJson(plan)
+    args.blankId = preview.blankId
+    reject(SVMCP.encodeJson(args))
+    args.expected = preview
+    local commit = SVMCP.encodeJson(args)
+    args.bpm = 112
+    reject(SVMCP.encodeJson(args))
+    args.bpm = 120
+    args.tracks[1].groups[1].notes[1].lyrics = "mi"
+    reject(SVMCP.encodeJson(args))
+    path = "another.svp"
+    reject(commit)
+    path = "copy.svp"
+    main.group.uuid = "replacement"
+    reject(commit)
+    main.group.uuid = "blank"
+    UNDO_STATE = nil
+    reject(commit)
+    UNDO_STATE = '{"position":1,"mark":"1"}'
+    reject(commit)
+    UNDO_STATE = '{"position":0,"mark":"0"}'
+    playing = true
+    reject(commit)
+    playing = false
+    main.group:addNote(SV:create("Note"))
+    reject(commit)
+    main.group.notes = {}
+    local written = evaluate(build, commit)
+    assert(written.applied and project.undo == 1 and lead.refs[2].group.notes[1].lyrics == "la")
+    -- Reset only this in-memory fixture for the original unsaved-project test.
+    project.groups, project.undo, lead.refs = {}, 0, {main}
+    path, UNDO_STATE = "", nil
+end
+
 local report = evaluate(build, [[{
     "blankId":"blank", "bpm":120, "tempo":[{"beat":4,"bpm":60}],
     "tracks":[{"name":"Lead", "singer":"Singer", "language":"english", "groups":[

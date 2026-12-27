@@ -210,7 +210,9 @@ for gi, z in ipairs(plan.groups) do
         end
         local lane = lanes[c.param]
         if not lane then
-            local curve = g:getParameter(c.param)
+            -- Looking up a missing vocal mode creates it. Keep previews off the live group.
+            if mode and not job.modeCopy then job.modeCopy = assert(g:clone()) end
+            local curve = (mode and job.modeCopy or g):getParameter(c.param)
             lane = {param=c.param, curve=curve, old=curve:getAllPoints(), method=curve:getInterpolationMethod()}
             lane.points = lane.old
             lanes[c.param] = lane
@@ -295,6 +297,7 @@ for _, job in ipairs(jobs) do
         count.voices = count.voices + 1
     end
     for _, lane in ipairs(job.curves) do
+        if lane.param:match("^vocalMode_") then lane.curve = job.g:getParameter(lane.param) end
         local want = {}
         for _, pt in ipairs(lane.points) do want[pt[1]] = pt[2] end
         for _, pt in ipairs(lane.old) do if want[pt[1]] == nil then lane.curve:remove(pt[1]) end end

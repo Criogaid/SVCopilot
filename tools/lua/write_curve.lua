@@ -13,7 +13,10 @@ for i = 1, p:getNumTracks() do
 end
 assert(uses == 1, "Several references share this group, so the curve would change all of them")
 
-local curve = assert(g:getParameter(a.param), "Unknown parameter")
+-- A mode lookup can create an empty lane even if validation below rejects the request.
+local isMode = type(a.param) == "string" and a.param:lower():match("^vocalmode_")
+local source = isMode and assert(g:clone()) or g
+local curve = assert(source:getParameter(a.param), "Unknown parameter")
 local limits = curve:getDefinition().range
 local mode = a.interpolation or "linear"
 assert(({linear=true, cosine=true, cubic=true})[mode], "interpolation must be linear, cosine or cubic")
@@ -29,6 +32,7 @@ for i, pt in ipairs(a.points) do
 end
 
 p:newUndoRecord()
+if isMode then curve = g:getParameter(a.param) end
 local replaced = #curve:getAllPoints()
 curve:removeAll()
 curve:setInterpolationMethod(mode)

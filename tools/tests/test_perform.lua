@@ -95,12 +95,23 @@ function Group:getUUID() return self.id end
 function Group:getName() return self.name end
 function Group:getNumNotes() return #self.notes end
 function Group:getNote(i) return self.notes[i] end
-function Group:getParameter(name) return assert(self.curves[name], name) end
+-- The host materializes even a missing mode lane on the first read.
+function Group:getParameter(name)
+    if name:match("^vocalMode_") and not self.curves[name] then
+        self.curves[name] = setmetatable({method="cubic", points={}, range={-150,150}}, {__index=Curve})
+    end
+    return assert(self.curves[name], name)
+end
+function Group:clone()
+    local other = setmetatable(copy(self), {__index=Group})
+    for _, curve in pairs(other.curves) do setmetatable(curve, {__index=Curve}) end
+    return other
+end
 function Ref:getVoice() return copy(self.voice) end
 function Ref:setVoice(value) for k, v in pairs(value) do self.voice[k] = copy(v) end end
 function Curve:getDefinition() return {range=self.range} end
 function Curve:getInterpolationMethod() return self.method end
-function Curve:setInterpolationMethod(method) self.method = method end
+function Curve:setInterpolationMethod(method) self.method = method:lower() end
 function Curve:getAllPoints() return copy(self.points) end
 function Curve:remove(b)
     for i, point in ipairs(self.points) do if point[1] == b then table.remove(self.points, i); return end end
@@ -309,4 +320,85 @@ end)
 assert(os.remove(path))
 assert(ok, fromFile)
 assert(direct == fromFile, "File and inline plans produced different projects")
+-- A speculative mode read must not create an empty lane, including on a failed apply.
+local mode = "vocalMode_Powerful"
+local modes = copy(plan)
+modes.groups[1].curves = {{param=mode, window={1.13,2.03}, points={{1.53,35}}}}
+reset()
+local broken = copy(modes)
+broken.groups[2].group = "Missing"
+reject(broken, "no matching vocal group")
+local changed = batch("perform", modes, transpose, stale)
+same(changed.group.curves[mode].points, {{0,0},{40*cs,35},{90*cs,0}})
+
+local write = read("tools/lua/write_curve.lua")
+local a = reset()
+reject({track="Lead", group="A", param=mode, points={{1.53,999}}}, "Value outside", write)
+function Curve:removeAll() self.points = {} end
+local start = encode(state)
+evaluate(write, {track="Lead", group="A", param=mode, points={{1.53,65}}})
+assert(state.undo == 1 and undoStart == start)
+same(a.group.curves[mode].points, {{40*cs,65}})
+
+local function check_modes(saved)
+    local db = {name="Singer", version="205", language="japanese", backendType="SVR3"}
+    local a, b = reset()
+    a.inherited = false
+    function project:getFileName() return saved end
+    SVMCP.writeJson(saved, {tracks={{name="Lead", mainRef={database=db},
+        groups={{groupID="A", blickOffset=a.offset, pitchOffset=0, database=db, voice={vocalModeInherited=false}}}}}})
+    local expr = read("tools/lua/expression.lua")
+    db.vocalModes = {"Powerful"}
+    local row = {track="Lead", group="A", field=mode, first=0, last=90*cs, singer=db,
+        project={fileName=saved, modified=false}, threshold=5}
+    reject(row, "explicit point coverage", expr)
+    row.threshold, row.newLinear, row.points = nil, true, {{40*cs,80}}
+    local original = encode(state)
+    local shown = evaluate(expr, row)
+    assert(encode(state) == original)
+    row.expected, row.apply = {}, true
+    reject(row, "refresh the complete preview", expr)
+    row.expected = shown
+    evaluate(expr, row)
+    assert(state.undo == 1 and undoStart == original)
+    same(a.group.curves[mode].points, {{0,0},{40*cs,80},{90*cs,0}})
+
+    -- Read the committed lane in A and an absent one in B, including a partial first frame.
+    function project:getDuration() return b:getEnd() end
+    function axis:getAllMeasureMarks() return {} end
+    function axis:getAllTempoMarks() return {} end
+    function track:getMixer() return self end
+    function track:isMuted() return false end
+    function track:isSolo() return false end
+    function Ref:isMuted() return false end
+    function Group:getNumPitchControls() return 0 end
+    function Note:getPitchAutoMode() return true end
+    function Note:getMusicalType() return "sing" end
+    function SV:getPhonemesForGroup(r)
+        local names = {}
+        for i, n in ipairs(r.group.notes) do names[i] = n.lyrics end
+        return names
+    end
+    for _, ref in ipairs({a,b}) do ref.group.curves.tension = ref.group.curves.loudness end
+    original = encode(state)
+    local out = saved .. ".json"
+    evaluate(read("tools/lua/capture.lua"), {path=saved, tracks={"Lead"}, output=out,
+        stepSeconds=0.1, params={mode,"pitchDelta","vocalMode_Soft"}})
+    local snapshot = SVMCP.readJson(out)
+    assert(os.remove(out))
+    assert(encode(state) == original, "Capture materialized a missing mode")
+    local first, second = table.unpack(snapshot.groups)
+    same(first.curves[mode].points, a.group.curves[mode].points)
+    assert(first.curves[mode].mode == "linear" and first.f0[1] == 60.25)
+    assert(first.frame == 11 and first.count == 10 and first.curves[mode].samples[5] == 74)
+    same(first.samples, first.curves.pitchDelta.samples)
+    for _, lane in ipairs({first.curves.vocalMode_Soft,second.curves[mode]}) do
+        assert(#lane.points == 0 and lane.mode == "cubic" and #lane.samples > 0)
+        for _, v in ipairs(lane.samples) do assert(v == 0) end
+    end
+end
+local saved = os.tmpname()
+local completed, reason = pcall(check_modes, saved)
+assert(os.remove(saved))
+assert(completed, reason)
 print("perform.lua offline checks passed")
