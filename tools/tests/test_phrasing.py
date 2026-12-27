@@ -58,7 +58,7 @@ class PhrasingTests(unittest.TestCase):
             {**note("b", length=2), "lyrics": " br "}, {**note("a", 1), "lyrics": "唱"},
         ]}]
         self.assertEqual(scan(Project(self.save(data)), "主唱"), (
-            [(1, 2), (3, 4)], [[1.5, "br/唱", 500.0], [3.5, "br/唱", 500.0]],
+            [Breath(1, 2), Breath(3, 4)], [[1.5, "br/唱", 500.0], [3.5, "br/唱", 500.0]],
         ))
 
     def test_scan_applies_reference_offset_before_converting_both_ends_across_tempo_change(self):
@@ -71,7 +71,78 @@ class PhrasingTests(unittest.TestCase):
         ]}]
         # The breath spans beats 3–6. Beat 4 is at 2 s and each subsequent beat lasts 1 s.
         # The next note starts 1/7 s after beat 5, leaving 6/7 s of overlap.
-        self.assertEqual(scan(Project(self.save(data)), "主唱"), ([(1.5, 4)], [[3.14, "br/歌", 857.1]]))
+        self.assertEqual(scan(Project(self.save(data)), "主唱"), ([Breath(1.5, 4)], [[3.14, "br/歌", 857.1]]))
+
+    def test_hidden_breaths_do_not_split_a_run_or_cause_overlap_diagnostics(self):
+        lead = track("主唱")
+        lead["groups"] = [dict(reference("g", 2, end_blick=5 * Q), blickAbsoluteBegin=3 * Q)]
+        data = project(lead)
+        data["library"] = [{"uuid": "g", "notes": [
+            dict(note("before"), lyrics="br"), note("a", 1),
+            dict(note("silent", 1), lyrics="br", onset=Q + Q // 2, attributes={"muted": True}),
+            note("b", 2), dict(note("after", 3), lyrics="br"), note("outside", 3),
+        ]}]
+        result = self.run_cli(self.save(data), "--track", "主唱")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        row = json.loads(result.stdout)
+        self.assertEqual((row["notes"], row["runs"]["count"], row["runs"]["max"]), (2, 1, 1))
+        self.assertEqual((row["breaths"], row["dropped"]), ({"count": 0}, []))
+
+    def test_visible_breath_and_overlap_are_bounded_by_the_same_reference(self):
+        lead = track("主唱")
+        lead["groups"] = [dict(reference("g", 2, end_blick=3 * Q + Q // 2),
+                               blickAbsoluteBegin=2 * Q + Q // 2)]
+        data = project(lead)
+        data["library"] = [{"uuid": "g", "notes": [
+            dict(note("breath", length=2), lyrics="br"), dict(note("sung", 1), lyrics="歌"),
+        ]}]
+        source = Project(self.save(data))
+        self.assertEqual(scan(source, "主唱"), ([Breath(1.25, 1.75)], [[1.5, "br/歌", 250.0]]))
+
+    def test_cli_adjacent_repeats_are_one_run_only_for_the_same_singer(self):
+        lead = track("主唱")
+        lead["mainRef"]["database"] = {"name": "A"}
+        answer = dict(reference("g", 8), database={"name": "B"}, voice={"vocalModeInherited": True})
+        lead["groups"] = [answer, reference("g"), dict(reference("g", 16), database={"name": "C"}, mute=True),
+                          dict(reference("g", 24, end_blick=24 * Q), database={"name": "D"})]
+        data = project(lead)
+        data["library"] = [{"uuid": "g", "notes": [note(str(i), i) for i in range(8)]}]
+        result = self.run_cli(self.save(data), "--track", "主唱")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        row = json.loads(result.stdout)
+        self.assertEqual((row["singers"], row["notes"], row["longRuns"]), (["A", "B"], 16, []))
+        self.assertEqual((row["runs"]["count"], row["runs"]["max"], row["long"]), (2, 4, 0))
+        answer["database"]["name"] = ""
+        saved = Project(self.save(data))
+        row = describe(sung(saved, ["主唱"]), *scan(saved, "主唱"))
+        self.assertNotIn("singers", row)
+        self.assertEqual((row["runs"]["count"], row["runs"]["max"], row["long"]), (1, 8, 1))
+
+    def test_another_singers_breath_cannot_break_a_run_fill_a_rest_or_anticipate_a_word(self):
+        lead = track("主唱", note("a"), note("b", 1), note("c", 3))
+        lead["mainRef"]["database"] = {"name": "A"}
+        lead["groups"] = [dict(reference("g"), database={"name": "B"})]
+        data = project(lead)
+        data["library"] = [{"uuid": "g", "notes": [
+            dict(note("first"), lyrics="br", onset=3 * Q // 5, duration=Q // 5),
+            dict(note("second", 2), lyrics="br"),
+        ]}]
+        for name, count, before, filled in (("B", 2, None, 0), ("A", 3, 50, 1)):
+            lead["groups"][0]["database"]["name"] = name
+            saved = Project(self.save(data))
+            row = describe(sung(saved, ["主唱"]), *scan(saved, "主唱"))
+            self.assertEqual(row["runs"]["count"], count)
+            self.assertEqual(row["breaths"], {"count": 2, "median": 0.3, "beforeNext": before, "rests": filled})
+
+    def test_singer_handoff_is_not_a_tiny_gap_and_does_not_break_a_held_line(self):
+        lead = track("主唱", note("a", length=2), note("b", 2))
+        lead["groups"] = [dict(reference("g", 1), database={"name": "B"})]
+        data = project(lead)
+        data["library"] = [{"uuid": "g", "notes": [dict(note("reply"), duration=Q - Q // 50)]}]
+        saved = Project(self.save(data))
+        row = describe(sung(saved, ["主唱"]), *scan(saved, "主唱"))
+        self.assertEqual((row["singers"], row["tinyGaps"]), (["", "B"], []))
+        self.assertEqual((row["runs"]["count"], row["runs"]["max"]), (2, 1.5))
 
     def test_cut_tails_uses_the_reference_margin_but_measures_from_the_note_end(self):
         blicks_per_ms = Q // 500  # 120 BPM
@@ -125,6 +196,18 @@ class PhrasingTests(unittest.TestCase):
         ]}]
         # Beat 4 is at 2 s. The held note ends 1/7 s before beat 8 (6 s), the later note at 5.5 s.
         self.assertEqual(cut_tails(Project(self.save(data)), "主唱"), [[6, "长", 143]])
+
+    def test_cut_tails_ignore_muted_tail_and_distinguish_an_intentional_crop(self):
+        tail = dict(note("tail"), duration=4 * Q // 5, lyrics="尾")
+        muted = dict(note("silent", 1), lyrics="br", attributes={"muted": True})
+        lead = track("主唱", tail, muted)
+        data = project(lead)
+        for stop, expected in ((tail["duration"], [[0.5, "尾", 100]]), (tail["duration"] - 1, [])):
+            lead["mainRef"]["blickAbsoluteEnd"] = stop
+            self.assertEqual(cut_tails(Project(self.save(data)), "主唱"), expected)
+        tail["attributes"] = {"muted": True}
+        lead["mainRef"]["blickAbsoluteEnd"] = tail["duration"]
+        self.assertEqual(cut_tails(Project(self.save(data)), "主唱"), [])
 
     def test_lua_build_add_and_extend_group_tails_across_a_tempo_change(self):
         scripts = Path(__file__).parents[1] / "lua"

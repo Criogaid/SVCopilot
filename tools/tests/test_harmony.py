@@ -230,6 +230,55 @@ class HarmonyProjectTests(unittest.TestCase):
             Note(5 * Q, 6 * Q, 3, 4, 60, "あ", "", "甲"),
         ])
 
+    def test_harmony_excludes_muted_and_trimmed_clashes_and_clips_across_tempo_change(self):
+        lead = track("主唱", note("lead", 3, 2))
+        harmony = track("和声")
+        harmony["groups"] = [dict(reference("g", 2, end_blick=4 * Q + Q // 2),
+                                  blickAbsoluteBegin=3 * Q + Q // 2)]
+        data = project(lead, harmony)
+        data["time"]["tempo"].append({"position": 4 * Q, "bpm": 60})
+        data["library"] = [{"uuid": "g", "notes": [
+            dict(note("outside", 1, pitch=61), duration=Q // 2),
+            note("third", 1, pitch=64),
+            dict(note("silent", 2, pitch=61), attributes={"muted": True}),
+            note("fifth", 2, pitch=67),
+            dict(note("after", 2, pitch=61), onset=2 * Q + Q // 2),
+        ]}]
+        path = self.save(data)
+        line = sung(Project(path), ["和声"])
+        self.assertEqual([(n.start, n.stop, n.pitch) for n in line], [(1.75, 2, 64), (2, 2.5, 67)])
+        result = self.run_cli(path, "--lead", "主唱")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        row = json.loads(result.stdout)
+        self.assertEqual((row["notes"], row["clashes"], row["covered"]), (2, [], 0.5))
+        self.assertEqual(row["intervals"], {"+4": 0.33, "+7": 0.67})
+
+    def test_crop_edges_cannot_become_attacks_or_releases_but_still_contribute_pitch(self):
+        lead = track("主唱", dict(note("lead", length=2), lyrics="か"))
+        harmony = track("和声")
+        data = project(lead, harmony)
+        data["library"] = [{"uuid": "g", "notes": [dict(note("part", length=2, pitch=61), lyrics="か")]}]
+        for first, last in ((Q // 5, 2 * Q), (0, 2 * Q - Q // 5)):
+            harmony["groups"] = [dict(reference("g", end_blick=last), blickAbsoluteBegin=first)]
+            saved = Project(self.save(data))
+            full, part = sung(saved, ["主唱"]), sung(saved, ["和声"])
+            for a, b in ((full, part), (part, full)):
+                row = compare(a, b, [])
+                self.assertEqual((row["late"], row["ends"]), ([], []))
+                self.assertEqual(row["clashes"][0][-1], 0.9)
+            self.assertEqual(compare(full, part, [])["covered"], 0.9)
+
+    def test_incomplete_lyrics_do_not_claim_a_difference_or_hide_the_next_whole_word(self):
+        for edge in ("attack_cut", "release_cut"):
+            lead = beats("かさ")
+            line = beats("たな")
+            line[0] = line[0]._replace(**{edge: True})
+            self.assertEqual(compare(lead, line, [])["words"], [[0.5, "さ", "な"]])
+            self.assertEqual(compare(line, lead, [])["words"], [[0.5, "な", "さ"]])
+        # A genuine attack offset remains measurable if only the release was trimmed.
+        late = tone("か", 0.1, 0.3)._replace(release_cut=True)
+        self.assertEqual(compare([tone("か")], [late], [])["late"], [[0, "か", 100]])
+
     def compare_across_tempo_change(self, lead: Track, line: Track) -> dict[str, object]:
         # The first beat lasts 0.5 seconds and the second lasts 1 second.
         data = project(lead, line)

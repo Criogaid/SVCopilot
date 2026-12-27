@@ -4,7 +4,7 @@ from tools.capture import Capture
 from tools.json_records import require
 from tools.phrase_captions import captions, group_keys
 from tools.project_clock import TIME_EPS, ProjectClock, finite_seconds
-from tools.project_diff import QUARTER, Project
+from tools.project_diff import QUARTER, Project, reference_bounds
 
 
 def _check_group(ref, group, row, label):
@@ -15,14 +15,9 @@ def _check_group(ref, group, row, label):
     muted = ref.get("mute", False)
     require(row.get("muted", muted) == muted, f"{label} 引用静音状态与工程不符")
     view = dict(row, muted=muted)
-    # 引用边界是绝对位置。人声的 -1 表示自动结束，终点由末音和组偏移决定。
-    end = ref.get("blickAbsoluteEnd")
-    if end == -1:
-        end = shift + max(n["onset"] + n["duration"] for n in notes)
-    for edge, value in (("first", ref.get("blickAbsoluteBegin")), ("last", end)):
-        if value is not None:
-            require(row.get(edge, value) == value, f"{label} 引用裁剪 {edge} 与工程不符")
-            view[edge] = value
+    for edge, value in reference_bounds(ref, group).items():
+        require(row.get(edge, value) == value, f"{label} 引用裁剪 {edge} 与工程不符")
+        view[edge] = value
     for index, (saved, note) in enumerate(zip(notes, row["notes"]), 1):
         where = f"{label} #{index}"
         require((note["onset"], note["duration"], note["pitch"], note["lyrics"]) ==

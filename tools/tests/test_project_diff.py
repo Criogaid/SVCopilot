@@ -9,7 +9,7 @@ from functools import cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from tools.project_diff import Project, diff
+from tools.project_diff import Project, diff, singer, visible_notes
 from tools.tests.project_fixtures import Q, note, project, reference, track, write_project
 
 
@@ -92,6 +92,28 @@ class ProjectDiffTests(unittest.TestCase):
         self.assertEqual(Project(write_project(self.path, data)).audible(), ["主唱", "主组", "伴奏"])
         lead["mixer"]["solo"] = backing["mixer"]["solo"] = True
         self.assertEqual(Project(write_project(self.path, data)).audible(), ["主唱", "伴奏"])
+
+    def test_singer_uses_database_override_independently_of_mode_inheritance(self):
+        main = dict(database=dict(name="A"))
+        self.assertEqual(singer(main), "A")
+        for ref in ({}, dict(database=None), dict(database={}), dict(database=dict(name=""))):
+            self.assertEqual(singer(ref), "")
+            self.assertEqual(singer(ref, main), "A")
+        self.assertEqual(singer(dict(database=dict(name="B"), voice=dict(vocalModeInherited=True)), main), "B")
+
+    def test_visible_notes_keep_source_objects_through_crops_and_independent_repeats(self):
+        breath = dict(note("breath", 1), lyrics="br")
+        first, last = note("first"), note("last", 2)
+        group = {"notes": [last, first, breath, dict(note("silent", 1), attributes={"muted": True})]}
+        cut = dict(reference("g", 3, end_blick=5 * Q), blickAbsoluteBegin=3 * Q + Q // 2)
+        rows = list(visible_notes(cut, group))
+        self.assertEqual(rows, [(first, 3 * Q + Q // 2, 4 * Q), (breath, 4 * Q, 5 * Q)])
+        self.assertIs(rows[0][0], first)
+        self.assertEqual(first, note("first"))
+        self.assertEqual(list(visible_notes(reference("g", 8), group)),
+                         [(last, 10 * Q, 11 * Q), (first, 8 * Q, 9 * Q), (breath, 9 * Q, 10 * Q)])
+        for hidden in (dict(mute=True), dict(isInstrumental=True), dict(blickAbsoluteBegin=5 * Q)):
+            self.assertEqual(list(visible_notes({**cut, **hidden}, group)), [])
 
     def test_audio_paths_are_relative_to_each_project(self):
         revision = self.root / "修订"

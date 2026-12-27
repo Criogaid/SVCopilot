@@ -69,6 +69,8 @@ python -X utf8 -m tools.score r06.groups.json --track 主唱 --chords chords.txt
 
 ## harmony：和声与主唱的关系
 
+和声与断句均按各次引用的可见部分统计。排除静音的音符、引用及完全裁掉的音。先核引用边界，裁掉的字头和字尾不提供原本演唱的进字与收声时刻。可见谱面区间也不代表实际元音时刻。
+
 ```powershell
 python -X utf8 -m tools.harmony 我们的.svp --lead 主唱
 python -X utf8 -m tools.harmony 我们的.svp --lead 主唱·主歌 --lead 主唱·副歌 --harmony 和声
@@ -109,6 +111,8 @@ python -X utf8 -m tools.harmony 我们的.svp --lead 主唱·主歌 --lead 主�
 
 ## phrasing：断句与换气
 
+同一轨可以有多个歌手。混用时看 `singers`，连唱和短隙按实际引用上的歌手名分别查。名字相同不保证是同一声库版本，仍需核对当前歌手。若有多人同名或同一人分轨，再看逐组使用和实际接话。
+
 ```powershell
 python -X utf8 -m tools.phrasing 我们的.svp --track 主唱
 ```
@@ -123,7 +127,7 @@ python -X utf8 -m tools.phrasing 我们的.svp --track 主唱
 | `tinyGaps` | 不到 50 毫秒的空隙：`[秒, 前字/后字, 毫秒]`。听不出停顿，多半是取整或拖动留下的 |
 | `breaths` | 换气音的个数、时长中位、到下一个音的毫秒数中位（1 秒内有音的才算），`rests` 为 0.3 秒以上的空隙里放了换气音的比例 |
 | `dropped` | 同一组里重叠的音：`[秒, 前字/后字, 重叠毫秒]`。宿主会把**两个音都丢掉**，不报错，导出里没有声音。只差 1 blick 时毫秒数显示为 0 |
-| `cutTails` | 会被宿主切断的分组末尾：`[切断处的秒, 最后一个字, 音结束后多少毫秒]`。毫秒数越小切得越响，超过 200 的听不出，不列。用 `sv_eval` 运行 `tools/lua/group_tails.lua` 把分组结束位置延后 0.25 秒即可，音符和曲线不变 |
+| `cutTails` | 可能截短的组尾，列切断位置的工程秒、最后一个字、距音尾的毫秒数。结合实唱尾音与回答再判断。`tools/lua/group_tails.lua` 一次会处理多组，省略轨道时覆盖全工程。只读检查不运行写入脚本。局部修复先由 `sv-vocal-tuning` 核对目标引用和授权边界，避免批量改动 |
 
 用《無限灰》核对过：用户说后半段“基本上都是连着唱没有断句”的那一版，`long` 是 33%，从后半段开头起有一段连唱 18.4 秒、102 个音，跨了好几句词；随后重新断句的一版没有超过 6 秒的段。`dropped` 和 `cutTails` 与宿主实测一致（AVER AI 2，日语），见 [sv-lua-api.md](sv-lua-api.md)：三首歌 211 个分组里 `cutTails` 列出 33 处，把分组延长后再导出，其中 12 处丢掉的尾音高于 −60 dBFS，6 处在 −60 到 −70 之间，其余更轻；没列出的分组都没有 −70 以上的损失。
 

@@ -7,27 +7,19 @@ from tools.curve_scope import changed_spans
 from tools.json_records import require
 from tools.performance import LANES, VOICE, group_target
 from tools.project_clock import finite
-from tools.project_diff import Project, control_changes, control_span, unplaced_changes
+from tools.project_diff import Project, control_changes, control_span, unplaced_changes, visible_notes
 
 
 def note_windows(project, ref, group, *, audible=False):
     """Written notes per placement. For roster inference only, exclude silenced notes and references."""
-    if not group["notes"] or audible and (ref.get("mute") or ref.get("isInstrumental")):
+    if audible:
+        for _, start, stop in visible_notes(ref, group):
+            yield project.seconds(start), project.seconds(stop)
         return
-    shift = ref["blickOffset"]
+    # A silent or cropped note is still protected user material.
     for note in group["notes"]:
-        start = shift + note["onset"]
-        stop = start + note["duration"]
-        if audible:
-            if note.get("attributes", {}).get("muted"):
-                continue
-            start = max(start, ref.get("blickAbsoluteBegin", start))
-            end = ref.get("blickAbsoluteEnd", -1)
-            if end >= 0:
-                stop = min(stop, end)
-            if start >= stop:
-                continue
-        yield project.seconds(start), project.seconds(stop)
+        start = ref["blickOffset"] + note["onset"]
+        yield project.seconds(start), project.seconds(start + note["duration"])
 
 
 def vocal_tracks(project, within=None):

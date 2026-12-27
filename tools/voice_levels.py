@@ -1,21 +1,26 @@
-"""列出 .svp 里每条轨（或每组）的张力、气声、响度、声线模式等实际用了多少，手绘音高画了多少音、多深。只读文件。
+"""只读 .svp，按轨或组列出保存的声音设置与手绘音高。只统计引用内未静音的谱面音符（含 br），不证明实际发声。
 
   python -X utf8 -m tools.voice_levels 我们的.svp 参考.svp --track 主唱
   python -X utf8 -m tools.voice_levels 我们的.svp --track 主唱 --groups
 
-每行一条 JSON。levels 的每一项是 [平均, 低, 高, 占比]，按音符时长统计：低和高是第 10 和第 90 百分位，
+每行一条 JSON。singer 是组内指定或继承的歌手名，留空表示未指定或整轨有多位（另列 singers）。
+与主引用不一致或混用时，整轨另列 trackSinger。名字不区分声库版本，绑定前还须核对同版保存引用和 sv_list_singers。
+levels 的每一项是 [平均, 低, 高, 占比]，按可见时长加权，低和高是第 10 和第 90 百分位，
 占比是离开默认值的时长比例，用来区分整段都抬高和只在几处用。
 pitch 只看手绘的音高偏差和音高控件，不含宿主自动唱出的音高：drawn 是画过的音占多少，cents 是这些音
-偏离幅度的第 25、50、75 百分位，under50 是其中不到 50 音分的比例，controls 是音高控件个数。
+偏离幅度的第 25、50、75 百分位，under50 是其中不到 50 音分的比例。
+pitch.controls 是每次引用的整组已存控件个数，含可见音外的控件。未测到手绘深度时另列非零的 storedControls。
 """
 
 import argparse
 import json
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
+from dataclasses import dataclass
+from math import fsum, isclose
 from pathlib import Path
 
-from tools.project_diff import Project
+from tools.project_diff import Project, singer, visible_notes
 
 # 每个音取这几个位置的曲线值。
 PLACES = (0.1, 0.3, 0.5, 0.7, 0.9)
@@ -43,26 +48,26 @@ def value(points: list[float], at: float, default: float) -> float:
 
 def bases(ref: dict, main: dict) -> dict[str, float]:
     """组级设置。声线模式取音色轴，继承时用轨道的表。"""
-    voice = ref["voice"]
-    modes = (main["voice"] if voice.get("vocalModeInherited") else voice).get("vocalModeParams") or {}
+    voice = ref.get("voice") or {}
+    source = (main.get("voice") or {}) if voice.get("vocalModeInherited") else voice
+    modes = source.get("vocalModeParams") or {}
     return {name: voice.get(key, 0.0) for key, name in BASES.items()} | {
         f"vocalMode_{name}": axes.get("timbre", 0.0) for name, axes in modes.items()}
 
 
-def samples(ref: dict, group: dict, main: dict) -> Samples:
-    """{参数: [(组级值加曲线值, 权重)]}，权重是音符时长。"""
+def samples(ref: dict, group: dict, main: dict, positions: list[tuple[int, float]]) -> Samples:
+    """positions 为组内采样位置和该音可见时长（秒）。保留窗外曲线点对窗内插值的影响。"""
     base = bases(ref, main)
-    curves = {k: c.get("points", []) for k, c in group["parameters"].items() if k not in SKIPPED}
+    curves = {k: c.get("points", []) for k, c in group.get("parameters", {}).items() if k not in SKIPPED}
     curves |= {f"vocalMode_{k}": c.get("points", []) for k, c in (group.get("vocalModes") or {}).items()}
-    return {name: [(base.get(name, 0.0) + value(curves.get(name, []), n["onset"] + n["duration"] * place,
-                                              DEFAULTS.get(name, 0.0)), n["duration"])
-                   for n in group["notes"] for place in PLACES]
+    return {name: [(base.get(name, 0.0) + value(curves.get(name, []), at, DEFAULTS.get(name, 0.0)), duration)
+                   for at, duration in positions]
             for name in base.keys() | curves.keys()}
 
 
 def depths(group: dict) -> list[float]:
     """每个音的手绘音高离开原位多少音分，上下两边相加。偏差曲线相对自动音高，音高控件相对谱面音高。"""
-    curve = group["parameters"].get("pitchDelta", {}).get("points", [])
+    curve = group.get("parameters", {}).get("pitchDelta", {}).get("points", [])
     anchors = sorted((c["pos"] + x, c["pitch"] + y) for c in group.get("pitchControls") or []
                      for x, y in zip((c.get("points") or [0, 0])[::2], (c.get("points") or [0, 0])[1::2]))
     result = []
@@ -85,10 +90,12 @@ def drawing(found: list[float], controls: int) -> dict[str, object] | None:
 
 
 def quantile(pairs: list[tuple[float, float]], share: float) -> float:
-    left = share * sum(w for _, w in pairs)
+    target = share * fsum(w for _, w in pairs)
+    seen = 0.0
     for x, weight in sorted(pairs):
-        left -= weight
-        if left <= 0:
+        seen += weight
+        # 工程秒相减和累加都有舍入误差，恰好到达分位时仍取当前值。
+        if seen >= target or isclose(seen, target, rel_tol=1e-12):
             return x
     return max(pairs)[0]
 
@@ -98,13 +105,64 @@ def levels(found: Samples) -> dict[str, list[float]]:
     result = {}
     for name in sorted(found):
         pairs = found[name]
-        total = sum(w for _, w in pairs)
-        moved = sum(w for x, w in pairs if abs(x - DEFAULTS.get(name, 0.0)) >= 0.005) / total
+        total = fsum(w for _, w in pairs)
+        moved = fsum(w for x, w in pairs if abs(x - DEFAULTS.get(name, 0.0)) >= 0.005) / total
         if moved:
-            mean = sum(x * w for x, w in pairs) / total
+            mean = fsum(x * w for x, w in pairs) / total
             # 加 0.0 把 -0.0 变成 0.0。
             result[name] = [round(x, 2) + 0.0 for x in (mean, quantile(pairs, 0.1), quantile(pairs, 0.9), moved)]
     return result
+
+
+@dataclass
+class Part:
+    group: str
+    seconds: tuple[float, float]
+    singer: str
+    found: Samples
+    away: list[float]
+    controls: int
+
+
+def track_parts(project: Project, track: dict) -> Iterator[Part]:
+    main = track["mainRef"]
+    for ref, group in project.references(track).values():
+        windows = list(visible_notes(ref, group))
+        if not windows:
+            continue
+        notes, positions = [], []
+        offset = ref["blickOffset"]
+        for note, first, last in windows:
+            notes.append({**note, "onset": first - offset, "duration": last - first})
+            start, end = project.seconds(first), project.seconds(last)
+            # 在工程秒中等分，再回到组内取曲线值。极短的裁剪窗也不能舍入到右端之外。
+            for place in PLACES:
+                at = project.clock.blick(start + (end - start) * place)
+                positions.append((max(first, min(at, last - 1)) - offset, end - start))
+        bounds = (project.seconds(min(first for _, first, _ in windows)),
+                  project.seconds(max(last for _, _, last in windows)))
+        yield Part(group["name"], bounds, singer(ref, main), samples(ref, group, main, positions),
+                   depths({**group, "notes": notes}), len(group.get("pitchControls") or []))
+
+
+def summary(parts: list[Part]) -> dict[str, object]:
+    whole: Samples = {}
+    for key in {k for p in parts for k in p.found}:
+        # 某组没有的声线模式就是 0，仍需计入这一组的时长。
+        whole[key] = [pair for p in parts for pair in
+                      p.found.get(key) or [(DEFAULTS.get(key, 0.0), w) for _, w in next(iter(p.found.values()))]]
+    singers = list(dict.fromkeys(p.singer for p in parts))
+    away = [x for p in parts for x in p.away]
+    controls = sum(p.controls for p in parts)
+    row: dict[str, object] = {"singer": singers[0] if len(singers) == 1 else "",
+                              "notes": len(away), "levels": levels(whole)}
+    if len(singers) > 1:
+        row["singers"] = singers
+    if pitch := drawing(away, controls):
+        row["pitch"] = pitch
+    elif controls:
+        row["storedControls"] = controls
+    return row
 
 
 def report(project: Project, track: str | None, by_group: bool) -> Iterator[dict[str, object]]:
@@ -112,33 +170,18 @@ def report(project: Project, track: str | None, by_group: bool) -> Iterator[dict
         raise ValueError(f"{project.path.name} 没有轨道 {track}，现有：{'、'.join(project.tracks)}")
     for name in [track] if track is not None else project.audible():
         main = project.tracks[name]["mainRef"]
-        parts = sorted(((project.seconds(g["notes"][0]["onset"] + r["blickOffset"]),
-                         project.seconds(max(n["onset"] + n["duration"] for n in g["notes"]) + r["blickOffset"]),
-                         g["name"], len(g["notes"]), samples(r, g, main), depths(g),
-                         len(g.get("pitchControls") or []))
-                        for r, g in project.references(project.tracks[name]).values()
-                        if g["notes"] and not r.get("mute") and not r["isInstrumental"]), key=lambda p: p[:2])
+        parts = sorted(track_parts(project, project.tracks[name]), key=lambda p: p.seconds)
         if not parts:
             continue
         head: dict[str, object] = {"file": project.path.name, "track": name}
         if by_group:
-            for start, end, group, notes, found, away, controls in parts:
-                row = {**head, "group": group, "seconds": [round(start, 2), round(end, 2)], "notes": notes,
-                       "levels": levels(found)}
-                if pitch := drawing(away, controls):
-                    row["pitch"] = pitch
-                yield row
+            for part in parts:
+                yield {**head, "group": part.group, "seconds": [round(t, 6) for t in part.seconds], **summary([part])}
             continue
-        whole: Samples = {}
-        for key in {k for p in parts for k in p[4]}:
-            # 某组没有的声线模式就是 0。
-            whole[key] = [pair for p in parts for pair in
-                          p[4].get(key) or [(DEFAULTS.get(key, 0.0), w) for _, w in next(iter(p[4].values()))]]
-        row = {**head, "singer": main["database"].get("name", ""),
-               "notes": sum(p[3] for p in parts), "levels": levels(whole)}
-        if pitch := drawing([x for p in parts for x in p[5]], sum(p[6] for p in parts)):
-            row["pitch"] = pitch
-        if own := {BASES[k]: round(v, 2) for k, v in main["voice"].items() if k in BASES and v}:
+        row = {**head, **summary(parts)}
+        if "singers" in row or row["singer"] != singer(main):
+            row["trackSinger"] = singer(main)
+        if own := {BASES[k]: round(v, 2) for k, v in (main.get("voice") or {}).items() if k in BASES and v}:
             row["trackVoice"] = own
         yield row
 
@@ -146,7 +189,7 @@ def report(project: Project, track: str | None, by_group: bool) -> Iterator[dict
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("projects", type=Path, nargs="+", metavar="SVP")
-    parser.add_argument("--track", help="只看这条轨，省略则列出所有会出声的轨")
+    parser.add_argument("--track", help="指定一条轨（含静音轨），省略则按轨道独奏和静音筛选")
     parser.add_argument("--groups", action="store_true", help="逐组列出，而不是整条轨合计")
     args = parser.parse_args()
     try:

@@ -220,8 +220,7 @@ class DesignContext(Fixture):
         self.assertEqual(self.analyze(dimension="声线", availableModes=["Powerful"],
                                       frozen=["vocalMode_Powerful"])["decision"]["status"], "受限")
 
-    def test_current_catalogue_can_narrow_but_not_expand_a_recorded_section(self):
-        self.signal()
+    def recorded_voice(self):
         plan = cut_plan()
         plan["scope"][0].update(window=self.job["window"], tracks=["Solo"])
         plan["cues"][0]["window"] = [1.35, 2.95]
@@ -229,12 +228,58 @@ class DesignContext(Fixture):
         plan["sections"][0].update(modes=["Soft"], pilot="word")
         self.put("take.json", plan)
         self.job.update(performance="take.json", phrase="word", dimension="声线")
+
+    def test_current_catalogue_can_narrow_but_not_expand_a_recorded_section(self):
+        self.signal()
+        self.recorded_voice()
         for opts in ({}, {"availableModes": ["Soft"]}):
             self.assertEqual(self.analyze(**opts)["decision"]["transfer"]["dimension"], "声线")
         for roster in ([], ["Powerful"], ["BrandNew"]):
             d = self.analyze(availableModes=roster)["decision"]
             self.assertEqual(d["status"], "受限")
             self.assertNotIn("transfer", d)
+
+    def test_recorded_roster_checks_inheritance_and_active_modes_even_without_a_fresh_list(self):
+        self.signal()
+        self.recorded_voice()
+        active = dict(vocalModeParams={"Powerful": {"pitch": 50}})
+        unknown = dict(vocalModeParams={"Unknown": {"pronunciation": 5}})
+        self.g.update(vocalModeInherited=True, voice=unknown)
+        self.put("score.json", self.doc)
+        missing = self.analyze()["decision"]
+        self.assertIn("继承", missing["reason"])
+        self.assertNotIn("transfer", missing)
+        self.doc["tracks"] = [dict(name="Solo", mainVoice=active)]
+        self.put("score.json", self.doc)
+        # Powerful is active, although the section only plans to try Soft.
+        valid = self.analyze()
+        self.assertEqual(valid["decision"]["transfer"]["dimension"], "声线")
+        self.assertNotIn("availableModes", valid["sources"])
+        narrow = self.analyze(availableModes=["Soft"])["decision"]
+        self.assertIn("Powerful", narrow["reason"])
+        self.assertNotIn("transfer", narrow)
+        for inherited in (False, True):
+            self.g.update(vocalModeInherited=inherited, voice=active if inherited else unknown)
+            self.doc["tracks"][0]["mainVoice"] = unknown if inherited else active
+            self.put("score.json", self.doc)
+            r = self.analyze()
+            self.assertEqual(r["observed"], valid["observed"])
+            self.assertIn("Unknown", r["decision"]["reason"])
+            self.assertNotIn("transfer", r["decision"])
+
+    def test_recorded_roster_checks_local_points_and_samples_before_transfer_and_prediction(self):
+        self.response()
+        self.recorded_voice()
+        for points, samples, active in (([], [0], False), ([[0, 10]], [], True), ([], [0, -2], True)):
+            self.g["curves"] = {"vocalMode_Unknown": dict(points=points, samples=samples)}
+            self.put("score.json", self.doc)
+            voice = self.analyze()["decision"]
+            pitch = self.analyze(dimension="F0")["decision"]
+            self.assertEqual("transfer" in voice, not active)
+            self.assertEqual(pitch["prediction"] is not None, not active)
+            if active:
+                self.assertIn("Unknown", voice["reason"])
+                self.assertIn("Unknown", pitch["reason"])
 
     def test_diction_shows_the_whole_phone_but_keeps_work_inside_the_phrase(self):
         self.response()

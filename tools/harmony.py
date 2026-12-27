@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from tools.kana import moras
-from tools.project_diff import QUARTER, Project
+from tools.project_diff import QUARTER, Project, singer, visible_notes
 
 # 与主唱成小二度、大七度或三全音（含加八度），同响至少 1/4 拍才算冲突，容许 1 blick 的取整误差。和声之间的三全音是属七和弦的常态，不算。
 HARSH = {1, 6, 11}
@@ -49,21 +49,28 @@ class Note(NamedTuple):
     lyric: str
     phonemes: str
     track: str
+    singer: str = ""
+    attack_cut: bool = False
+    release_cut: bool = False
+
+    @property
+    def complete(self) -> bool:
+        return not (self.attack_cut or self.release_cut)
 
 
 def sung(project: Project, tracks: list[str]) -> list[Note]:
     found = []
     for name in tracks:
-        for ref, group in project.references(project.tracks[name]).values():
-            if ref.get("mute") or ref["isInstrumental"]:
-                continue
-            for n in group["notes"]:
+        track = project.tracks[name]
+        for ref, group in project.references(track).values():
+            voice = singer(ref, track["mainRef"])
+            for n, onset, end in visible_notes(ref, group):
                 if n["lyrics"].strip() == "br":
                     continue
-                onset = n["onset"] + ref["blickOffset"]
-                end = onset + n["duration"]
+                original = n["onset"] + ref["blickOffset"]
                 found.append(Note(onset, end, project.seconds(onset), project.seconds(end), n["pitch"] + ref.get("pitchOffset", 0),
-                                  n["lyrics"].strip(), (n.get("phonemes") or "").strip(), name))
+                                  n["lyrics"].strip(), (n.get("phonemes") or "").strip(), name, voice,
+                                  onset > original, end < original + n["duration"]))
     return sorted(found)
 
 
@@ -121,6 +128,8 @@ def spoken(notes: list[Note]) -> list[tuple[str, int]]:
 
 def words(lead: list[Note], line: list[Note]) -> list[list]:
     """两边同时唱着、但读音不同的字。拆音方式和写法不同不算。"""
+    # 只有整字的谱面读音，无法从裁剪点推断还剩哪些音素。先排除，再配对双方。
+    lead, line = ([n for n in notes if n.complete] for notes in (lead, line))
     # 一边早收时长音只有一小段重合，所以按两音中较短的一个算。
     lead, line = ([n for n, _ in groupby(a for a, b in meetings(notes, other) if shared(a, b) > min(a.end - a.onset, b.end - b.onset) / 4)]
                   for notes, other in ((lead, line), (line, lead)))
@@ -175,7 +184,8 @@ def ends(lead: list[Note], line: list[Note]) -> list[list]:
     last, close = ({a for a, b in pairwise(notes) if after(b.start, a.stop) >= GAP} | set(notes[-1:]) for notes in (lead, line))
     return [[round(with_.start, 2), with_.lyric, round(with_.stop - with_.start, 2), round(1000 * (note.stop - with_.stop))]
             for note, with_ in meetings(line, lead)
-            if note in close and with_ in last and abs(after(note.start, with_.start)) < TOGETHER <= abs(after(note.stop, with_.stop))]
+            if note.complete and with_.complete and note in close and with_ in last
+            and abs(after(note.start, with_.start)) < TOGETHER <= abs(after(note.stop, with_.stop))]
 
 
 def compare(lead: list[Note], line: list[Note], others: list[Note]) -> dict[str, object]:
@@ -187,7 +197,8 @@ def compare(lead: list[Note], line: list[Note], others: list[Note]) -> dict[str,
         apart[note.pitch - with_.pitch] += time
         heard[note] += time
         covered[with_] += time
-        if sounds(note) == sounds(with_) and LATE[0] <= abs(after(note.start, with_.start)) < LATE[1]:
+        if (not note.attack_cut and not with_.attack_cut and sounds(note) == sounds(with_)
+                and LATE[0] <= abs(after(note.start, with_.start)) < LATE[1]):
             late.append([round(with_.start, 2), note.lyric, round(1000 * (note.start - with_.start))])
     for notes, harsh in ((lead, HARSH), (others, HARSH_INSIDE)):
         for note, with_ in meetings(line, notes):

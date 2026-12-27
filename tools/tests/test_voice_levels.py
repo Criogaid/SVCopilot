@@ -115,6 +115,108 @@ class VoiceReportTests(unittest.TestCase):
         row, = report(Project(self.save()), None, True)
         return row["levels"]
 
+    def test_empty_main_group_does_not_own_a_visible_override(self):
+        self.lead["groups"][0].update(database={"name": "B"}, blickAbsoluteEnd=2 * Q)
+        self.group["notes"] = [
+            note("one"), dict(note("breath", 1), lyrics="br", attributes={"muted": True}), note("out", 3),
+        ]
+        self.group["parameters"] = {
+            "tension": {"points": [0, 0, Q, 0, Q + 1, 0.75]},
+            "pitchDelta": {"points": [0, 0, Q, 0, Q + 1, 80]},
+        }
+        saved = Project(self.save())
+        whole, = report(saved, None, False)
+        group, = report(saved, None, True)
+        for row in whole, group:
+            self.assertEqual((row["singer"], row["notes"], row["levels"]), ("B", 1, {}))
+            self.assertNotIn("pitch", row)
+        self.assertEqual(whole["trackSinger"], "A")
+        self.assertEqual(group["seconds"], [0.0, 0.5])
+
+    def test_mix_resolves_each_occurrence_and_does_not_count_silent_singers(self):
+        self.lead["groups"] = [
+            {**reference("g", 3), "voice": {}, "database": {"name": ""}},
+            {**reference("g"), "voice": {"vocalModeInherited": True}, "database": {"name": "B"}},
+            {**reference("g", 2), "voice": {}, "database": {"name": "B"}},
+            {**reference("g", 4, end_blick=4 * Q), "voice": {}, "database": {"name": "C"}},
+            {**reference("g", 5), "voice": {}, "database": {"name": "D"}, "mute": True},
+        ]
+        saved = Project(self.save())
+        whole, = report(saved, None, False)
+        self.assertEqual((whole["singer"], whole["singers"], whole["trackSinger"]), ("", ["B", "A"], "A"))
+        self.assertEqual([row["singer"] for row in report(saved, None, True)], ["B", "B", "A"])
+
+    def test_unset_singer_stays_unknown_even_next_to_a_resolved_occurrence(self):
+        self.lead["mainRef"].pop("database")
+        saved = Project(self.save())
+        for groups in False, True:
+            row, = report(saved, None, groups)
+            self.assertEqual(row["singer"], "")
+        self.lead["groups"].append({**reference("g", 2), "voice": {}, "database": {"name": "B"}})
+        whole, = report(Project(self.save()), None, False)
+        self.assertEqual((whole["singer"], whole["singers"]), ("", ["", "B"]))
+
+    def test_no_row_if_every_note_is_muted_or_outside_the_reference(self):
+        self.lead["groups"][0]["blickAbsoluteEnd"] = Q
+        self.group["notes"] = [dict(note("muted"), attributes={"muted": True}), note("out", 1)]
+        self.group["pitchControls"] = [{"type": "point", "pos": 0, "pitch": 59}]
+        saved = Project(self.save())
+        for groups in False, True:
+            for name in None, "主唱":
+                self.assertEqual(list(report(saved, name, groups)), [])
+
+    def test_equal_notes_keep_quantiles_when_repeated_at_nonintegral_seconds(self):
+        self.data["time"]["tempo"] = [{"position": 0, "bpm": 115}]
+        self.group["notes"] = [note(str(i), i) for i in range(10)]
+        self.group["parameters"] = {"tension": {"points": [0, 0, 9 * Q - 1, 0, 9 * Q, 1]}}
+        self.lead["groups"] = [{**reference("g", pos), "voice": {}} for pos in (0, 17, 250)]
+        # Exactly nine of ten equal quarters are at zero. The 90th percentile is zero at any offset.
+        saved = Project(self.save())
+        for row in [*report(saved, None, True), *report(saved, None, False)]:
+            self.assertEqual(row["levels"], {"tension": [0.1, 0, 0, 0.1]})
+        # One real extra blick breaks the tie, even at the last occurrence.
+        self.group["notes"][-1]["duration"] += 1
+        for row in report(Project(self.save()), None, True):
+            self.assertEqual(row["levels"], {"tension": [0.1, 0, 1, 0.1]})
+
+    def test_within_note_tempo_change_samples_in_elapsed_time(self):
+        self.data["time"]["tempo"].append({"position": 3 * Q, "bpm": 60})
+        self.lead["groups"][0]["blickOffset"] = 2 * Q
+        self.group["notes"] = [note("long", 0, 2)]
+        self.group["parameters"] = {"loudness": {"points": [0, 0, 2 * Q, 2]}}
+        # At 10, 30, 50, 70 and 90% of 1.5 seconds, local quarters are .3, .9, 1.25, 1.55 and 1.85.
+        self.assertEqual(self.group_levels(), {"loudness": [1.17, 0.3, 1.85, 1]})
+
+    def test_unmuted_breath_and_subcentisecond_clip_keep_their_score_coordinates(self):
+        self.lead["groups"][0].update(blickOffset=3 * Q, blickAbsoluteEnd=4 * Q + Q // 125)
+        self.group["notes"] = [dict(note("breath", 1), lyrics="br"), note("first")]
+        row, = report(Project(self.save()), None, True)
+        self.assertEqual((row["seconds"], row["notes"]), ([1.5, 2.004], 2))
+
+    def test_partial_reference_uses_project_seconds_but_samples_local_controls(self):
+        self.data["time"]["tempo"].append({"position": 4 * Q, "bpm": 60})
+        self.lead["groups"][0].update(blickOffset=2 * Q, blickAbsoluteBegin=3 * Q, blickAbsoluteEnd=5 * Q)
+        self.group["notes"] = [note("first", 0, 2), note("last", 2, 2)]
+        self.group["parameters"] = {
+            "tension": {"points": [Q, 0, 2 * Q - 1, 0, 2 * Q, 0.6, 3 * Q, 0.6, 4 * Q, 1]},
+            "pitchDelta": {"points": [0, 200, Q, 0, 3 * Q, 0, 4 * Q, 100]},
+        }
+        self.group["pitchControls"] = [
+            {"type": "point", "pos": Q - 1, "pitch": 58},
+            {"type": "point", "pos": 3 * Q, "pitch": 62},
+        ]
+        saved = Project(self.save())
+        row, = report(saved, None, True)
+        self.assertEqual((row["seconds"], row["notes"]), ([1.5, 3], 2))
+        # The two visible quarters last 0.5 s and 1 s. Both saved controls lie just outside.
+        self.assertEqual(row["levels"], {"tension": [0.4, 0, 0.6, 0.67]})
+        self.assertNotIn("pitch", row)
+        self.assertEqual(row["storedControls"], 2)
+        self.group["pitchControls"].append({"type": "point", "pos": Q, "pitch": 60.25})
+        changed, = report(Project(self.save()), None, True)
+        self.assertEqual(changed["pitch"], {"drawn": 0.5, "cents": [25, 25, 25], "under50": 1, "controls": 3})
+        self.assertEqual(row, next(report(saved, None, True)))
+
     def test_five_samples_add_group_bases_to_curves_and_skip_pitch_parameters(self):
         self.lead["groups"][0]["voice"] = {"paramTension": 0.25, "vocalModeParams": {"Soft": {"timbre": 20}}}
         self.group["notes"] = [note("n", 1, 10)]
@@ -265,10 +367,12 @@ class VoiceReportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         # Quarters 3..5 cross the tempo change at 2 s. Quarters 8..9 and 11..13 are at 60 BPM.
         self.assertEqual([json.loads(line) for line in result.stdout.splitlines()], [
-            {"file": "工程.svp", "track": "主唱", "group": "起", "seconds": [1.5, 3], "notes": 2,
+            {"file": "工程.svp", "track": "主唱", "group": "起", "singer": "A", "seconds": [1.5, 3], "notes": 2,
              "levels": {"loudness": [-2, -2, -2, 1]}},
-            {"file": "工程.svp", "track": "主唱", "group": "歌", "seconds": [6, 7], "notes": 1, "levels": {}},
-            {"file": "工程.svp", "track": "主唱", "group": "起", "seconds": [9, 11], "notes": 2, "levels": {}},
+            {"file": "工程.svp", "track": "主唱", "group": "歌", "singer": "A", "seconds": [6, 7], "notes": 1,
+             "levels": {}},
+            {"file": "工程.svp", "track": "主唱", "group": "起", "singer": "A", "seconds": [9, 11], "notes": 2,
+             "levels": {}},
         ])
 
     def test_cli_emits_one_json_line_per_track_in_project_order(self):

@@ -13,6 +13,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from tools.capture import visible_bounds
 from tools.json_records import unique
 from tools.project_clock import ProjectClock
 
@@ -40,6 +41,34 @@ def saved_data(path: Path, *, normalize=False) -> dict:
                 if audio.get("filename"):
                     audio["filename"] = str((path.parent / audio["filename"]).resolve())
     return data
+
+
+def singer(ref: dict, main: dict | None = None) -> str:
+    """保存的歌手名。组未指定时沿用轨道主引用，名称不能证明声库版本或后端。"""
+    for source in (ref, main):
+        if source and (name := (source.get("database") or {}).get("name")):
+            return name
+    return ""
+
+
+def reference_bounds(ref: dict, group: dict) -> dict[str, int]:
+    """保存引用的绝对工程边界，与采集表的 first/last 同坐标。-1 表示自动结束。"""
+    first, last = ref.get("blickAbsoluteBegin"), ref.get("blickAbsoluteEnd")
+    if last == -1:
+        last = ref["blickOffset"] + max((n["onset"] + n["duration"] for n in group["notes"]), default=0)
+    return {k: v for k, v in (("first", first), ("last", last)) if v is not None}
+
+
+def visible_notes(ref: dict, group: dict) -> Iterator[tuple[dict, int, int]]:
+    """原音符及裁剪后的工程 blick 半开窗。包括 br，保留源组次序和坐标。轨道混音另核。"""
+    if ref.get("mute") or ref.get("isInstrumental") or not group["notes"]:
+        return
+    bounds = reference_bounds(ref, group)
+    for note in group["notes"]:
+        placed = {"onset": ref["blickOffset"] + note["onset"], "duration": note["duration"],
+                  "attr": note.get("attributes")}
+        if window := visible_bounds(bounds, placed):
+            yield note, *window
 
 
 class Project:

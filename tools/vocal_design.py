@@ -117,7 +117,7 @@ def context(root, job, blocks):
         frozen.update(trial)
         modes = plan.get("modes", [])
         row = plan["phrases"].get(pid, {})
-        info.update(section=sections[0], arc=plan["arc"], peak=plan["peak"], reserve=plan["reserve"],
+        info.update(section=sections[0], recordModes=modes, arc=plan["arc"], peak=plan["peak"], reserve=plan["reserve"],
                     decisions=row.get("decisions"), recordedIntent=row.get("intent"))
         if not info["intent"]:
             info.update(intent=row.get("intent", sections[0]["intent"]), source=str(path))
@@ -365,9 +365,12 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
         return finish("待测", "元音跨音或被裁，先核对归属与整段延音，保留各段轨迹，不按单字推算或转交")
     if info.get("modeListMissing"):
         return finish("待测", "保留音高，先核实际歌手、可用模式与继承，再判断声线。诊断无需校准档")
-    if "availableModes" in job and target["dimension"] == "声线":
+    # Check active settings against the full singer roster. The section's
+    # shortlist and freezes already limit the trial separately in context().
+    catalogue = job.get("availableModes", info.get("recordModes"))
+    if catalogue is not None and target["dimension"] == "声线":
         try:
-            check_catalogue(doc, p, job["availableModes"])
+            check_catalogue(doc, p, catalogue)
         except ValueError as exc:
             return finish("待测", str(exc))
     if target["dimension"] != "F0":
@@ -438,8 +441,8 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
     if job.get("reference") != p.ref or job.get("exclusive") is not True or job.get("locked") is not False:
         return finish("受限", "先核对目标引用、未采样轨的共享关系及制作锁")
     try:
-        if "availableModes" in job:
-            check_catalogue(doc, p, job["availableModes"])
+        if catalogue is not None:
+            check_catalogue(doc, p, catalogue)
         result["prediction"] = vocal_response.predict(job["voice"], profile, p, metric, val, gap, doc)
     except (ValueError, KeyError, TypeError, AttributeError, OSError) as err:
         return finish("待测", f"核对声库响应：{err}")

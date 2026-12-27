@@ -2,7 +2,7 @@
 
   python -X utf8 -m tools.phrasing 我们的.svp --track 主唱
 
-每条轨一行 JSON，时间都是工程秒。
+每条轨一行 JSON，时间都是工程秒。同轨混用多位歌手时列出 singers，连唱和换气先按歌手名分开判断。
 """
 
 import argparse
@@ -14,7 +14,7 @@ from statistics import median
 from typing import NamedTuple
 
 from tools.harmony import Note, after, sung
-from tools.project_diff import Project
+from tools.project_diff import Project, singer, visible_notes
 
 # 空隙不到 BREAK 秒的音算连着唱；换气音总会断开。连唱超过 LONG 秒的列出歌词。
 BREAK = 0.1
@@ -34,20 +34,18 @@ TAIL = 0.2
 class Breath(NamedTuple):
     start: float
     stop: float
+    singer: str = ""
 
 
 def scan(project: Project, track: str) -> tuple[list[Breath], list[list]]:
     """换气音，以及同一组里互相重叠的音。跨组的重叠宿主照常合成，不列。"""
     breaths, dropped = [], []
-    for ref, group in project.references(project.tracks[track]).values():
-        if ref.get("mute") or ref["isInstrumental"]:
-            continue
+    source = project.tracks[track]
+    for ref, group in project.references(source).values():
         last = None
-        for n in sorted(group["notes"], key=lambda n: n["onset"]):
-            onset = n["onset"] + ref["blickOffset"]
-            end = onset + n["duration"]
+        for n, onset, end in sorted(visible_notes(ref, group), key=lambda row: row[0]["onset"]):
             if n["lyrics"].strip() == "br":
-                breaths.append(Breath(project.seconds(onset), project.seconds(end)))
+                breaths.append(Breath(project.seconds(onset), project.seconds(end), singer(ref, source["mainRef"])))
             if last and onset < last[0]:
                 over = project.seconds(min(last[0], end)) - project.seconds(onset)
                 dropped.append([round(project.seconds(onset), 2), f"{last[1]}/{n['lyrics'].strip()}", round(1000 * over, 1)])
@@ -60,10 +58,14 @@ def cut_tails(project: Project, track: str) -> list[list]:
     """宿主会切断的分组末尾：[切断处的秒, 最后一个字, 音结束后多少毫秒]。"""
     cuts = []
     for ref, group in project.references(project.tracks[track]).values():
-        stop = ref["blickAbsoluteEnd"]
-        if ref.get("mute") or ref["isInstrumental"] or stop < 0 or not group["notes"]:
+        stop = ref.get("blickAbsoluteEnd", -1)
+        if stop < 0:
             continue
-        note = max(group["notes"], key=lambda n: n["onset"] + n["duration"])
+        # 用原始末音时值识别专门裁短的引用，不能把裁剪后贴着边界的音当完整收尾。
+        note = max((n for n, _, _ in visible_notes(ref, group)),
+                   key=lambda n: n["onset"] + n["duration"], default=None)
+        if note is None:
+            continue
         end = note["onset"] + note["duration"] + ref["blickOffset"]
         if stop < end:  # 分组比音符短，是有意截短的
             continue
@@ -74,16 +76,20 @@ def cut_tails(project: Project, track: str) -> list[list]:
 
 
 def runs(notes: list[Note], breaths: list[Breath]) -> list[list[Note]]:
-    """中间没有断开也没有换气音的一串音。"""
+    """同一位歌手中间没有断开也没有换气音的一串音。允许同轨另一人穿插。"""
     found: list[list[Note]] = []
-    stop = 0.0
+    current: dict[str, list[Note]] = {}
+    stop: dict[str, float] = {}
     for note in notes:
-        if (not found or after(note.start, stop) >= BREAK
-                or any(after(b.start, found[-1][-1].start) > 0 and after(note.start, b.start) > 0 for b in breaths)):
-            found.append([])
-            stop = note.stop
-        found[-1].append(note)
-        stop = max(stop, note.stop)
+        voice = note.singer
+        if (voice not in current or after(note.start, stop[voice]) >= BREAK
+                or any(b.singer == voice and after(b.start, current[voice][-1].start) > 0
+                       and after(note.start, b.start) > 0 for b in breaths)):
+            current[voice] = []
+            found.append(current[voice])
+            stop[voice] = note.stop
+        current[voice].append(note)
+        stop[voice] = max(stop[voice], note.stop)
     return found
 
 
@@ -92,7 +98,10 @@ def describe(notes: list[Note], breaths: list[Breath], dropped: list[list]) -> d
     lengths = [max(n.stop for n in phrase) - phrase[0].start for phrase in phrases]
     ranked = sorted(lengths)
     long = [(phrase, length) for phrase, length in zip(phrases, lengths) if after(length, LONG) > 0]
-    gaps = [(a, b, after(b.start, a.stop)) for a, b in pairwise(notes)]
+    lines: dict[str, list[Note]] = {}
+    for n in notes:
+        lines.setdefault(n.singer, []).append(n)
+    gaps = sorted((a, b, after(b.start, a.stop)) for line in lines.values() for a, b in pairwise(line))
     rests = [(a, b) for a, b, gap in gaps if gap >= REST]
     row: dict[str, object] = {
         "notes": len(notes),
@@ -104,10 +113,15 @@ def describe(notes: list[Note], breaths: list[Breath], dropped: list[list]) -> d
         "breaths": {"count": len(breaths)},
         "dropped": dropped,
     }
+    singers = list(dict.fromkeys(n.singer for n in sorted([*notes, *breaths], key=lambda n: n.start)))
+    if len(singers) > 1:
+        row["singers"] = singers
     if breaths:
         following = [min(ahead) for b in breaths
-                     if (ahead := [gap for n in notes if n.start > b.start and n.stop > b.stop and (gap := after(n.start, b.stop)) < NEXT])]
-        filled = sum(any(b.start < after_.start and b.stop > before.stop for b in breaths) for before, after_ in rests)
+                     if (ahead := [gap for n in lines.get(b.singer, []) if n.start > b.start and n.stop > b.stop
+                                   and (gap := after(n.start, b.stop)) < NEXT])]
+        filled = sum(any(b.singer == before.singer and b.start < after_.start and b.stop > before.stop
+                         for b in breaths) for before, after_ in rests)
         row["breaths"] = {"count": len(breaths), "median": round(median(b.stop - b.start for b in breaths), 2),
                           "beforeNext": round(1000 * median(following)) if following else None,
                           "rests": round(filled / len(rests), 2) if rests else None}
