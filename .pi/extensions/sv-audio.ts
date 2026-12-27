@@ -52,6 +52,32 @@ function seconds(stamp: string) {
 	return parts.reduce((time, part) => time * 60 + Number(part), 0);
 }
 
+const words = new Intl.Segmenter("ja", { granularity: "word" });
+const units = new Set([
+	"ns", "μs", "us", "ms", "msec", "s", "sec", "m", "min", "h", "hr",
+	"nanosecond", "microsecond", "millisecond", "second", "minute", "hour",
+	"frame", "sample", "beat", "bar", "measure", "bpm", "hz", "khz", "db", "dbfs",
+	"分", "時", "时", "帧", "幀", "拍", "小節", "小节",
+]);
+
+// Both forms accept the same final argument: plain prose, optionally headed by
+// a verse label. Never interpret another quantity as part of the question.
+function plainQuestion(text: string) {
+	if (!text) return true;
+	const prose = text.normalize("NFKC").replace(/\p{Cf}/gu, "").trim();
+	if (!/^(?:\p{Nd}+番の|第\p{Nd}+[句段])?[^\p{N}]+$/u.test(prose) || !/\p{L}/u.test(prose)) return false;
+	if (/\.(?:wav|mp3|flac|m4a|aac|ogg|opus)/i.test(prose)) return false;
+	// A unit still belongs to the range after whitespace or an opening bracket.
+	// Use the first word so 拍だけ starts with a unit, but 拍子 and 分析 do not.
+	const head = prose.match(/\p{L}+/u)?.[0] ?? "";
+	const first = words.segment(head).containing(0)?.segment.toLowerCase() ?? "";
+	if (units.has(first) || units.has(first.replace(/s$/, ""))) return false;
+	// A written-out duration can still narrow the requested excerpt.
+	return !/秒|分[钟鐘間半]|[一二两兩三四五六七八九十半](?:分|拍|[个個]?小[節节])|^(?:nan|infinity)\b/iu.test(prose)
+		&& !/\b(?:minutes?|seconds|m?secs?|(?:a|one|half) second)\b|\b(?:start|end|range)\s*[:=]/i.test(prose)
+		&& !/\b(?:first|last|only)\s+\w+\s+(?:bars?|beats?|measures?)\b/i.test(prose);
+}
+
 function parse(text: string): { clip: Clip; question: string } | undefined {
 	// Windows Terminal pastes quoted paths when they contain spaces.
 	const match = /^(?:"([^"]+)"|'([^']+)'|(.+?\.(?:wav|mp3|flac|m4a|aac|ogg|opus)))(?:\s+([\s\S]*))?$/i.exec(
@@ -62,23 +88,14 @@ function parse(text: string): { clip: Clip; question: string } | undefined {
 	if (match[3] && /\p{Quotation_Mark}/u.test(match[3])) return;
 	const path = match[1] ?? match[2] ?? match[3].replace(/^@/, "");
 	if (!/\.(?:wav|mp3|flac|m4a|aac|ogg|opus)$/i.test(path)) return;
-	const question = match[4]?.trim() ?? "";
-	// Normalize only for ambiguity checks. More than one possible file needs a quoted path.
-	const hint = question.normalize("NFKC").replace(/\p{Cf}/gu, "");
-	if (/\.(?:wav|mp3|flac|m4a|aac|ogg|opus)/i.test(hint)) return;
-	const range = /^((?:\d+:){0,2}\d+(?:\.\d+)?)\s*[\p{Pd}−]\s*((?:\d+:){0,2}\d+(?:\.\d+)?)(?:\s+([\s\S]*))?$/u.exec(question);
-	if (!range) {
-		// Whole-file prose can refer to a numbered verse or beat. Ambiguous numbers
-		// elsewhere can be times in any notation, including two bare timestamps.
-		const prose = hint.replace(/\p{N}+(?=番|拍|小[節节]|段|句|度)/gu, "");
-		const timeHint = /\p{N}|秒|分[钟鐘間半]|[一二两兩三四五六七八九十半]分|^(?:nan|infinity)\b/iu;
-		if (question && (!/\p{L}/u.test(hint) || timeHint.test(prose)
-			|| /\b(?:minutes?|seconds|m?secs?|(?:a|one|half) second)\b|\b(?:start|end|range)\s*[:=]/i.test(prose))) return;
-		return { clip: { path }, question };
-	}
+	const tail = match[4]?.trim() ?? "";
+	const range = /^((?:\d+:){0,2}\d+(?:\.\d+)?)\s*[\p{Pd}−]\s*((?:\d+:){0,2}\d+(?:\.\d+)?)(?:\s+([\s\S]*))?$/u.exec(tail);
+	const question = range ? range[3] ?? "" : tail;
+	if (!plainQuestion(question)) return;
+	if (!range) return { clip: { path }, question };
 	const startSeconds = seconds(range[1]), endSeconds = seconds(range[2]);
 	if (!(endSeconds > startSeconds && endSeconds - startSeconds <= limit + 1e-9)) return;
-	return { clip: { path, startSeconds, endSeconds }, question: range[3] ?? "" };
+	return { clip: { path, startSeconds, endSeconds }, question };
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -212,6 +229,7 @@ export default function audio(pi: ExtensionAPI) {
 			const tool = entry.type === "message";
 			// Older /audio cards defaulted to keep=true without an explicit request. Never replay them.
 			if (message.details.keep ? !tool : answered) continue;
+			if (!tool && !plainQuestion(message.details.question)) continue;
 			const content = message.content;
 			const text = typeof content === "string" ? content : content.find((c) => c.type === "text")?.text;
 			const marker = markerOf(text);
@@ -385,7 +403,7 @@ export default function audio(pi: ExtensionAPI) {
 		async handler(args, ctx) {
 			const request = parse(args);
 			if (request) await manual(ctx, request);
-			else ctx.ui.notify('Nothing sent. Quote one path and put the range immediately after it, as in /audio "file.wav" 2.55-3.92 [question] or 2:38-2:42.', "warning");
+			else ctx.ui.notify('Nothing sent. Use one range in seconds or m:ss with no unit suffix, as in /audio "file.wav" 0-0.030 [question] for 30 ms. Convert bars and beats to file times first.', "warning");
 		},
 	});
 }

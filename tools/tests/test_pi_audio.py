@@ -68,6 +68,12 @@ async function run(test) {
         await handler(test.args, ctx);
     }
     if (!message) return {calls, notices};
+    if (test.oldQuestion) {
+        // Reopen an unanswered manual card that an older command parser accepted.
+        message.content = message.content.slice(0, -message.details.question.length) + test.oldQuestion;
+        message.details.question = test.oldQuestion;
+        activate(pi);
+    }
     message.id = "origin";
     branch.push({type: "compaction"}, answer, message);
     const item = test.tool ? {type: "function_call_output", output: message.message.content[0].text}
@@ -143,6 +149,36 @@ class ManualAudioTests(unittest.TestCase):
                 self.assertFalse(row["calls"])
                 self.assertNotIn("pending", row)
                 self.assertIn("/audio", row["notices"][0])
+
+    def test_units_or_another_interval_cannot_be_swallowed_by_the_question(self):
+        tails = ["ms", "毫秒", "msec 听听", "milliseconds", "㎳", "(ms) Is this clear?", "m\u200bs", "s",
+                 "sec", "秒", "min", "分钟", "hours", "samples", "frames", "拍", "小節", "40-50",
+                 "拍だけ", "小节请听", "分だけ", "μs", "ms这里是吸气吗？", "ms.听听", "Hz", "dB",
+                 "和 0:45–0:50", "再听 2.55 3.92", "只听前2小节", "只听3拍-4拍", "前2拍だけ"]
+        cases = [f"a.wav 0-30 {tail}" for tail in tails] + ["a.wav 0:00–0:30\tms 这一句呢？"]
+        cases.extend(f"a.wav {part}" for part in ("只听前2小节", "只听3拍-4拍", "前2拍だけ", "2拍", "第2小節から",
+                                                  "前二拍だけ", "只听前两个小节", "first two bars", "the last four beats"))
+        for arg, row in zip(cases, self.invoke(*cases), strict=True):
+            with self.subTest(arg=arg):
+                self.assertEqual(row["calls"], [])
+                self.assertNotIn("pending", row)
+                self.assertIn("/audio", row["notices"][0])
+
+    def test_plain_prose_with_or_without_an_interval_and_a_short_explicit_range(self):
+        questions = ["2番の歌い方は？", "Is the second word late?", "分析一下尾音", "拍子合吗？", "音色呢"]
+        commands = [f"a.wav {scope}{q}" for scope in ("", "0-0.030 ") for q in questions]
+        rows = self.invoke(*commands)
+        for i, row in enumerate(rows):
+            self.assertEqual(row["calls"][0][1:3], ["0", "" if i < len(questions) else "0.03"])
+            self.assertEqual(row["question"], questions[i % len(questions)])
+            self.assertTrue(row["pending"])
+            self.assertFalse(row["answered"])
+
+    def test_restore_cannot_send_an_old_unanswered_card_with_misparsed_scope(self):
+        rows = self.invoke(dict(args="a.wav 0-30", oldQuestion="ms"), dict(args="a.wav", oldQuestion="只听前2小节"))
+        for row in rows:
+            self.assertFalse(row["pending"])
+            self.assertEqual(len(row["calls"]), 1)
 
     def test_quoted_paths_are_literal_and_incomplete_quotes_fail_closed(self):
         for row in self.invoke('"a.wav', "'a.wav", '“a.wav', '@"a.wav', 'a.wav" copy.wav', "a.wav 'copy.wav"):
