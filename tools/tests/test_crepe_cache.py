@@ -112,6 +112,47 @@ class CrepeCacheTests(AudioCase):
         self.assertEqual(crepe_pitch(path, leaps=True), leaps)
         self.network.assert_not_called()
 
+    def test_viterbi_bin_centers_match_the_selected_path_without_random_pitch(self):
+        path = self.wav("安定.wav", np.tile(harmonic(220), 6))  # Cross a 512-frame Viterbi batch.
+        self.network.side_effect = probabilities
+        selected = []
+        original = torchcrepe.decode.viterbi
+
+        def observe(logits):
+            bins, pitch = original(logits)
+            selected.extend(bins[0].tolist())
+            return bins, pitch
+
+        np.random.seed(1)
+        with patch.object(torchcrepe.decode, "viterbi", observe):
+            legacy = crepe_pitch(path)
+        self.assertGreater(len(selected), 512)
+        after_legacy = np.random.random(8)
+        self.network.reset_mock()
+        # Independent calculation: the published 360 centers, then a three-frame mean in Hz.
+        cents = np.linspace(0, 7180, 360) + 1997.3794084376191
+        hz = 10 * 2 ** (cents[selected] / 1200)
+        expected = np.convolve(hz, np.ones(3), "same") / np.convolve(np.ones(len(hz)), np.ones(3), "same")
+        np.random.seed(1)
+        fixed = crepe_pitch(path, bin_centers=True)
+        np.testing.assert_array_equal(np.random.random(8), after_legacy)
+        np.random.seed(77)
+        self.assertEqual(fixed, crepe_pitch(path, bin_centers=True))
+        self.assertNotEqual(fixed, legacy)
+        self.assertEqual([(t, q, m is None) for t, m, q in fixed], [(t, q, m is None) for t, m, q in legacy])
+        for (_, midi, _), freq in zip(fixed, expected, strict=True):
+            if midi is not None:
+                self.assertAlmostEqual(midi, 69 + 12 * np.log2(freq / 440), delta=0.00055)
+        rejected = crepe_pitch(path, threshold=1, bin_centers=True)
+        self.assertTrue(all(m is None for _, m, _ in rejected))
+        self.network.assert_not_called()
+        np.random.seed(1)
+        self.assertEqual(legacy, crepe_pitch(path))
+
+    def test_bin_centers_require_viterbi(self):
+        with self.assertRaisesRegex(ValueError, "Viterbi"):
+            crepe_pitch(self.root / "absent.wav", leaps=True, bin_centers=True)
+
     def test_overlap_and_edited_file_recompute_only_affected_windows(self):
         samples = np.random.default_rng(2).standard_normal(6 * RATE)
         path = self.wav("原版.wav", samples)

@@ -4,12 +4,12 @@
 """
 
 import argparse
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 
-from tools.audio.common import RATE, Clip, band_power, db, load, power, syllables, write
+from tools.audio.common import RATE, Clip, Window, band_power, db, power, read_window, syllables, write
 from tools.phrase_captions import Syllable
 
 HOP = RATE // 100
@@ -52,12 +52,55 @@ def compare(before: Clip, after: Clip, threshold: float, gap: float, lyrics: lis
     }
 
 
+def repeat_windows(a: Window, b: Window, again: Window, threshold: float, lyrics: list[Syllable]) -> dict:
+    """Pairwise evidence on original samples, before resampling or gap merging."""
+    rate = a.rate
+    origin = a.origin + a.first/rate
+    lengths = {"A": len(a.samples), "A2": len(again.samples), "B": len(b.samples)}
+    count = min(lengths.values())
+    limit = 10 ** (threshold / 20)
+    pairs = (("A/B", a, b), ("A/A2", a, again), ("A2/B", again, b))
+
+    # A threshold is not transitive. Test each pair on each channel before
+    # reducing: three peaks in one frame need not coincide at one sample.
+    flags = np.zeros_like(a.samples[:count], dtype=np.uint8)
+    for i, (_, left, right) in enumerate(pairs):
+        flags[np.abs(left.samples[:count] - right.samples[:count]) > limit] |= 1 << i
+    # A native rate may have a fractional number of samples per 10 ms.
+    # Start each bin at its first sample rather than rounding every hop.
+    hz = min(100, rate)
+    bins = np.arange((count-1)*hz//rate + 1, dtype=np.int64)
+    ticks = (bins*rate + hz-1)//hz
+    codes = np.bitwise_or.reduceat(np.bitwise_or.reduce(flags, axis=1), ticks)
+    joint = np.add.reduceat((flags == 7).any(axis=1), ticks)
+    codes[joint > 0] |= 8  # Split runs when same-channel coincidence starts or stops.
+
+    edges = np.flatnonzero(np.diff(codes, prepend=0, append=0))
+    boundaries = np.append(ticks, count)
+    runs = []
+    for first, last in zip(edges, edges[1:]):
+        code = int(codes[first])
+        if not code:
+            continue
+        start = origin + int(boundaries[first])/rate
+        end = origin + int(boundaries[last])/rate
+        row = {"start": round(start, 9), "end": round(end, 9),
+               "pairs": [name for i, (name, _, _) in enumerate(pairs) if code & (1 << i)],
+               "sameSampleTimes": int(joint[first:last].sum())}
+        if lyrics:
+            row["text"] = "".join(s.lyric for s in lyrics if s.start < end and s.end > start)
+        runs.append(row)
+    return {"range": [round(origin, 9), round(origin + count/rate, 9)], "sampleRate": rate,
+            "tailSamples": {name: n-count for name, n in lengths.items()}, "runs": runs}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("before", type=Path, help="A 版")
     parser.add_argument("after", type=Path, help="B 版，须与 A 从同一工程秒开始")
     parser.add_argument("--range", type=float, nargs=2, metavar=("START", "END"), help="工程秒，省略则比较整个文件")
-    parser.add_argument("--origin", type=float, default=0.0, help="两份音频开头对应的工程秒")
+    parser.add_argument("--repeat", type=Path, help="A 版同设置独立重导 A2，另列三对同时窗差异，不抵消变化")
+    parser.add_argument("--origin", type=float, default=0.0, help="各份音频开头对应的工程秒")
     parser.add_argument("--threshold", type=float, default=-80.0, help="差异峰值超过多少 dBFS 才算变化")
     parser.add_argument("--gap", type=float, default=0.25, help="相隔不超过多少秒的变化合成一段")
     parser.add_argument("--groups", type=Path, help="capture.lua 的分组表")
@@ -68,16 +111,28 @@ def main() -> None:
     timed = (args.groups, args.phones, args.track)
     if any(timed) and not all(timed):
         parser.error("--groups、--phones 和 --track 需要一起给出")
+    if not np.isfinite([args.gap, args.threshold, args.origin, *(args.range or [])]).all():
+        parser.error("比较参数必须为有限数")
     if args.gap < 0 or (args.range and not args.range[0] < args.range[1]):
         parser.error("--gap 不能为负，--range 的终点必须晚于起点")
     try:
-        rates = [sf.info(path).samplerate for path in (args.before, args.after)]
-        if rates[0] != rates[1]:
-            raise ValueError(f"两份音频的采样率不同（{rates[0]} 和 {rates[1]}），无法逐采样比较")
-        before, after = (load(path, args.origin, *(args.range or (None, None))) for path in (args.before, args.after))
+        paths = [args.before, args.after]
+        if args.repeat:
+            paths.append(args.repeat)
+            if any(x.samefile(y) for x, y in combinations(paths, 2)):
+                raise ValueError("--repeat 需要三份独立导出的文件")
+        files = [read_window(path, args.origin, *(args.range or (None, None))) for path in paths]
+        if len({x.rate for x in files}) != 1:
+            raise ValueError(f"音频采样率不同（{'、'.join(str(x.rate) for x in files)}），无法逐采样比较")
+        if args.repeat and len({x.samples.shape[1] for x in files}) != 1:
+            raise ValueError("--repeat 需要三份音频的声道数相同")
+        before, after, *repeat = files
         lyrics = syllables(*timed) if all(timed) else []
-        write(compare(before, after, args.threshold, args.gap, lyrics), args.output)
-    except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
+        result = compare(before.clip(), after.clip(), args.threshold, args.gap, lyrics)
+        if repeat:
+            result["repeat"] = repeat_windows(before, after, repeat[0], args.threshold, lyrics)
+        write(result, args.output)
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError, OverflowError) as exc:
         parser.exit(2, f"输入无效：{exc}\n")
 
 

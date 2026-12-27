@@ -30,6 +30,7 @@ class Report(TypedDict):
 
 if TYPE_CHECKING or AUDIO:
     import numpy as np
+    import soundfile as sf
 
     from tools.audio import changes
 
@@ -163,6 +164,78 @@ class ChangeTests(AudioCase):
                         "--groups", groups, "--phones", phones, "--track", "主唱")
         row, = result["changes"]
         self.assertEqual(row.get("text"), "いう")
+
+    def test_repeat_keeps_the_original_pair_and_unmerged_evidence(self):
+        a = self.silent
+        x = np.zeros(RATE)
+        x[[12000, 16800]] = .125
+        repeat = self.wav("同版自差.wav", x)
+        x[14400] = -.25
+        b = self.wav("中间一个字.wav", x)
+        opts = ("--gap", .2, *timing(self.root))
+        first = report(a, b, *opts)
+        result = cli(changes, a, b, *opts, "--repeat", repeat)
+        extra = result.pop("repeat")
+        self.assertEqual(first, result)
+        self.assertEqual(len(first["changes"]), 1)
+        self.assertEqual([(r["start"], r["pairs"], r["text"]) for r in extra["runs"]], [
+            (.25, ["A/B", "A/A2"], "か"), (.3, ["A/B", "A2/B"], "か"), (.35, ["A/B", "A/A2"], "か")])
+
+    def test_repeat_does_not_assume_threshold_transitivity_or_joint_samples(self):
+        left = np.zeros((RATE, 2))
+        a = self.wav("零点.wav", left)
+        again, after = left.copy(), left.copy()
+        again[0, 0], after[0, 0] = .75, -.75  # Only A2/B exceeds 0 dBFS.
+        again[480, 0], after[480, 1] = .5, .5
+        again[960, 0], after[960, 0] = 1.5, -1.5
+        repeat, b = self.wav("再唱.wav", again), self.wav("新唱.wav", after)
+        first, last = cli(changes, a, b, "--repeat", repeat, "--threshold", 0)["repeat"]["runs"]
+        self.assertEqual((first["pairs"], last["sameSampleTimes"]), (["A2/B"], 1))
+        rows = cli(changes, a, b, "--repeat", repeat)["repeat"]["runs"]
+        self.assertEqual(rows[1]["pairs"], ["A/B", "A/A2", "A2/B"])
+        self.assertEqual((rows[1]["sameSampleTimes"], rows[2]["sameSampleTimes"]), (0, 1))
+
+    def test_repeat_only_covers_the_common_range(self):
+        a = self.silent
+        b = self.wav("独立同PCM.wav", np.zeros(RATE))
+        samples = np.zeros(RATE//2+1)
+        samples[-1] = .5
+        repeat = self.wav("末帧.wav", samples)
+        result = cli(changes, a, b, "--repeat", repeat, "--origin", 2, "--range", 2.3, 2.6)
+        self.assertIs(result["identical"], True)  # Only the original A/B pair.
+        extra = result["repeat"]
+        self.assertEqual(extra["tailSamples"], {"A": 4799, "A2": 0, "B": 4799})
+        row, = extra["runs"]
+        self.assertEqual(row["pairs"], ["A/A2", "A2/B"])
+        self.assertEqual((row["start"], row["end"]), (2.5, extra["range"][1]))
+        self.assertAlmostEqual(row["end"], 2.5+1/RATE, places=8)
+
+    def test_repeat_uses_native_samples_not_resampled_neighbors(self):
+        for rate in (22050, 44100, 96000):
+            with self.subTest(rate=rate):
+                a, b, again = (self.root / f"{rate}-{name}.wav" for name in ("a", "b", "again"))
+                clean = np.zeros((rate, 2))
+                sf.write(a, clean, rate, subtype="FLOAT")
+                clean[501, 1] = .5
+                sf.write(b, clean, rate, subtype="FLOAT")
+                clean[501, 1], clean[500, 1] = 0, .5
+                sf.write(again, clean[:-1], rate, subtype="FLOAT")
+                raw = cli(changes, a, b, "--repeat", again, "--threshold", -60)
+                extra = raw.pop("repeat")
+                self.assertEqual(raw, report(a, b, "--threshold", -60))
+                row, = extra["runs"]
+                self.assertEqual(row["sameSampleTimes"], 0)
+                self.assertEqual(row["pairs"], ["A/B", "A/A2", "A2/B"])
+                self.assertEqual(extra["sampleRate"], rate)
+                self.assertEqual(extra["tailSamples"], {"A": 1, "A2": 0, "B": 1})
+
+    def test_repeat_rejects_file_reuse_and_mismatched_format(self):
+        a, b = self.silent, self.wav("另存.wav", np.zeros(RATE))
+        stereo = self.wav("双声道.wav", np.zeros((RATE, 2)))
+        for original, other, repeat, error in ((a, a, b, "独立"), (a, b, b, "独立"), (a, b, a, "独立"),
+                                                (a, b, stereo, "声道"), (a, b, self.pcm24(0, 44100), "采样率")):
+            with self.subTest(other=other.name, repeat=repeat.name):
+                self.reject(changes, original, other, "--repeat", repeat, hint=error)
 
     def test_invalid_audio_range_or_gap_creates_no_output(self):
         other = self.pcm24(0, rate=44100)

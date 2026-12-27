@@ -6,9 +6,22 @@
 
 `common.load`、`Clip.cut` 与乐句复核先减文件或片段原点，再将左右端点量化到最近的采样（半帧向后），区间左闭右开。读取不对缺失区间补零。分组测量使用[原谱和可见区间](score-analysis.md#采集坐标与工程时钟)；`pitch_gesture` 和 `diction` 不把被裁掉的音头判为延迟，相关 `scoreOffsetMs` 留空。被裁掉的收音也不能作为句尾下滑的依据。
 
-`voice_features`、`voice_timbre`、`pitch_gesture`、`blend` 和 `crepe_pitch` 都用 CREPE 测音高，网络输出按帧缓存在 `.cache/crepe.sqlite`。同一段声音换脚本、换区间，或新版里没改到的部分，都不再重算。首次测量仍然慢，约与音频等长。几个脚本可以同时启动，相同的部分只算一遍。缓存最多约 1 GB，超出时先删最早的，随时可以整个删掉 `.cache/`。
+`voice_features`、`voice_timbre`、`pitch_gesture`、`blend` 和 `crepe_pitch` 都用 CREPE 测音高，网络输出按预处理后的帧缓存在 `.cache/crepe.sqlite`。只复用内容相同的帧。截取位置、片段边缘的补零和重采样都可能改变输入帧。首次测量仍然慢，约与音频等长。几个脚本可以同时启动，相同的部分只算一遍。缓存最多约 1 GB，超出时先删最早的，随时可以整个删掉 `.cache/`。
 
 ## 音频窗口与复测
+
+### 同一字切成两段测，稳窗怎么变了
+
+主判断尽量从同一次解码的整条干声按工程秒取帧。若分开跑，先统一文件、原点、帧格、上下文和周期性门限。以下用同一片段对照通常输出与按音高格中心换算的结果，输出文件另取新名。
+
+```powershell
+.venv/Scripts/python.exe -B -X utf8 -m tools.audio.crepe_pitch Lead.wav usual.json --start 15.36 --end 20.48
+.venv/Scripts/python.exe -B -X utf8 -m tools.audio.crepe_pitch Lead.wav centers.json --start 15.36 --end 20.48 --bin-centers
+```
+
+[torchcrepe 的 Viterbi 解码](https://github.com/maxrmorrison/torchcrepe/blob/master/torchcrepe/decode.py#L53-L78)先选音高格，随后在[换算频率](https://github.com/maxrmorrison/torchcrepe/blob/master/torchcrepe/convert.py#L10-L21)时加入随机抖动。即便固定种子，片段起点不同也会让同一帧用到不同的抖动值。`--bin-centers` 仅把第二步的频率改用 [CREPE 的固定格点](https://github.com/marl/crepe/blob/master/crepe/core.py#L88-L109)，沿用相同的 3 帧频率平滑、周期性中值和门限。JSON 仍为 `[秒, MIDI 或 null, 周期性]` 的数组，需另记使用的模式。Python 接口为 `crepe_pitch(..., bin_centers=True)`，不可与 `leaps=True` 同用。上游仍会消耗随机数。
+
+每格相隔 20 音分，固定格点会产生台阶和看似平稳的段落。只用来查结论对抖动是否敏感；不要按新窗改动旧报告、声库档案或判据。即使输入帧一致，512 帧一批的 Viterbi 路径也可能随两端上下文而变化。偏半帧的两次截取不能直接配对。若两种读数影响是否调某个字，回到同窗看音高走势、辅音与伴奏拍点。
 
 `common.read_window` 保存一次分析所需的原采样率、原声道、只读 float64 数据。`Window.clip()` 在原区间裁过后转 48 kHz 双声道；CREPE 仍从原声道取均值，按文件秒分别 `round` 两端，独立重采样至 16 kHz。若 48 kHz 末端向上取整，多读的尾帧只给音高，不进入片段滤波。母带真峰值和立体声使用原采样率，粗混开启遮蔽时复用全曲总混的切片。需要改采样时自行 `copy()`。
 
@@ -37,6 +50,22 @@
 - 差异峰值超过 `--threshold`（默认 −80 dBFS）才算变化。没改过的部分重复导出也可能留下 −95 dBFS 左右的差异，所以 `identical` 为假不等于有实质变化。
 - 变化段比改动的范围大：改一个字，宿主常把前后一两秒一起重新合成。
 - **波形变了不等于声音变了。** 实测有一句没改过任何参数，重新合成后差异峰值达 −13.5 dBFS，电平却相同，频段差在 0.25 dB 以内。要连 `levelDb` 和 `bandsDeltaDb` 一起看，听感仍由人判断。
+
+### A2：三个文件一起查，不减掉同版差异
+
+~~~powershell
+.venv/Scripts/python.exe -B -X utf8 -m tools.audio.changes A.wav B.wav --repeat A2.wav --groups A.groups.json --phones A.phones.json --track Lead
+~~~
+
+A2 是 **A 的独立重导**，不是 B 的副本。三份文件须同轨、同增益、同原点、同采样率和声道数，先核对各自工程和设置；工具能拒绝复用同一文件，不能证明另存的波形来自哪次合成。默认不自动移位、归一化或扣除差异。若只有 B 的重开版，可把 B 和它的重开版作为 A、A2 对照另一版，注意此时主报告的差值方向也随之改变。
+
+不加 `--repeat` 时仍是两版比较。加上后，顶层所有字段（含 `identical`）仍只描述 A 与 B。另看 `repeat`：
+
+- `range` 是三版实际共同覆盖的工程秒，`sampleRate` 是原采样率。`tailSamples` 分别列出所选范围内各版未参与三方比较的尾长，单位是采样时刻数，不乘声道数；没有比较的部分不能说相同。
+- `runs` 在原始采样上独立检验 `A/B`、`A/A2`、`A2/B`，`pairs` 列出峰差严格超过 `--threshold` 的组合。每 10 ms 一帧，相邻且标志相同才拼起来，**不套用 `--gap`**。区间左闭右开，末帧不补零，非整步按实际采样边界。不同于顶层两版分析使用的 48 kHz 网格，非 48 kHz 文件可能出现不同的阈值结果。
+- `sameSampleTimes` 是同一采样时刻至少有一个**相同声道**三对同时越阈的次数；有无这种重合也会分段。三对都列出但计数为零，可能只是同帧不同采样或左右声道的变化。不能把三组阈值判断当作可传递的相等关系。
+
+例：A 与 B 都和 A2 有差，但 A、B 之间未越阈，不能把 A2 当标准答案。若前后两处仅 A/B、A/A2 越阈，中间还有 A/B、A2/B 越阈的一个字，合段后再做差可能抹掉这个字。先按 `runs` 定位，再看原电平、频段、工程差异与音素；已知短窗可用 [phrase_review](phrase-review.md) 核三对。**同版也出现过，不是忽略候选差异的理由。**
 
 ## deliver：交付前核对
 
