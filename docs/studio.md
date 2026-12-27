@@ -13,7 +13,9 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --studio tool
 python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --studio tools/examples/production/studio.json --sheet
 ```
 
-获准制作后，用歌曲目录下的 [studio.json 示例](../tools/examples/production/studio.json) 关联同目录 [production.json](../.agents/skills/sv2-production/references/record.md)，不要照搬示例唱法和时间。PRODUCTION.md 只作可再生交接快照，每次留新版本；状态仍从记录和实际文件计算。后期状态不解除人声锁。写前仍对原制作索引运行 `--production --check-edit`。文件均在本歌曲目录内，路径从该目录算。
+获准制作后，用歌曲目录下的 [studio.json 示例](../tools/examples/production/studio.json) 关联同目录 [production.json](../.agents/skills/sv2-production/references/record.md)。文件路径从歌曲目录算。`PRODUCTION.md` 是可再生成的制作单，每次留新版本。状态从记录与实际文件计算。后期状态不解除人声锁。
+
+`--production --check-edit INDEX` 只看轮次。写前重读宿主工程路径和未保存状态，加 `--target` 传入当前工程绝对路径。独立试唱加 `--take ID`。核对已获准返工的新轮后，先另存，未登记的工作副本加 `--copy-of` 指向选定来源。核实 `edit_check` 所示链、声部、窗口和单次冻结。`local_scope` 只覆盖列明的局部，不能按整曲交接。见[写前检查与返工](../.agents/skills/sv2-production/references/record.md#写前检查与返工)。
 
 | 推荐目录 | 留存 |
 |---|---|

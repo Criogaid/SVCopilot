@@ -77,7 +77,7 @@
 python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production tools/examples/production/production.json
 ```
 
-实际制作索引放在 `output/歌名/production.json`。每条演唱保留独立的逐句记录。选齐不等于整合通过，技术复核不等于用户定稿。加 `--check-edit` 做写前检查，不能代替宿主保护或用户授权。
+制作索引放在 `output/歌名/production.json`。选段后要核实整合版，定稿需用户明确认可。`--check-edit` 单独使用只核轮次。编辑前先核用户授权与宿主未保存状态，再运行 `review.py --production --check-edit INDEX --target 当前已保存工程绝对路径`。试唱加 `--take ID`。返工从保留的定稿另存，工作副本与局部范围见[写前检查与返工](.agents/skills/sv2-production/references/record.md#写前检查与返工)。
 
 从立项、声部编配、盲听到粗混、返修与交付，见[工作室流程与命令](docs/studio.md)、[虚构制作单](tools/examples/production/PRODUCTION.md)、[人声编配](.agents/skills/sv2-vocal-arrangement/SKILL.md)与[混音交接](.agents/skills/sv2-mix-prep/SKILL.md)。查看示例，不开宿主：
 

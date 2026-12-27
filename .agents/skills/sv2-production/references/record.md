@@ -30,7 +30,7 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production 
 }
 ```
 
-- 由唯一执行者核对并保存共同起点 `r00`，在 `projects` 列出它。每完成一次另存，补入真实版本 ID 和路径，落选候选也保留；不要提前登记不存在的文件。不同 ID 不复用工程。只沿用主记录定义的范围和保护，不照抄它的选择和证据。
+- 执行者核对已保存的共同起点 `r00`，在 `projects` 列出它。每个保存过的候选用独立版本 ID 和路径，落选的也保留。不预登记文件。获准返工时，尚未编辑的临时工作副本不当作新候选。只沿用主记录的范围和保护，选择与证据另核。
 - 每个 Take 用独立的演唱记录。例：`hold.json` 也从 `r00` 开始，范围只保留原 P02 和工程秒，重排段落、代表句和两侧接句。改唱法意图，不扩大冻结与调谱权限。切换 Take 时确认没有未保存编辑，安全回到共同基线；不用 hold 的结果继续做 release。
 - 按原命令逐链检查各自的 `performance.json`（无 `--production`），完成单项 A/B、同会话 A2 检查及重开实测。制作流程内各条链的 `measured.report` 路径也从**制作索引所在目录**起算。证据须真实、非空且能定位。无可用模式时 `decisions.voice` 应为 `blocked` 并说明原因。
 - 再查制作索引。看 `sources` 中每条的版本、未完成项、实测和待听。只有另有选定版且重开实测覆盖本 Take 的乐句与接缝，才返回该来源的 `key`。没有改进选回基线时直接选 `BASE`。不为了获得标识编造实测。
@@ -68,13 +68,13 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production 
 
 ## 写前检查与返工
 
-即使只改一字，涉及已有制作也先核实用户指定轮次、真实路径和当前版本。对相关索引执行：
+涉及已有制作时，从用户指定的歌曲目录和轮次开始。`--production --check-edit INDEX` 只看轮次，输出 `round_only`。实际编辑前从宿主重新读取已保存工程的绝对路径，确认无未保存改动，再核文件与演唱链。
 
 ```powershell
-python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production --check-edit output/歌名/production.json
+python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production --check-edit $index --target $hostProject
 ```
 
-已锁或无效记录非零退出，停止本轮写入。检查不授予权限，不替代宿主保护，也不阻止另一个软件保存。只读复查去掉 `--check-edit`。
+默认核整合链，独立试唱加 `--take hold`。只在选定链的句、时间和声部内工作。检查不授予权限，不能证明宿主内存状态，也不阻止别的软件保存。记录无效、误选工程或已锁时停止写入并核对。切换工程、选版或文件有变后重查。纯复查去掉 `--check-edit` 和目标参数。
 
 用户明确要求某处返工时，保留 `production.json` 及原文件，同目录新建如 `production.r02.json`，不按文件名排序。新主记录从旧定稿 ID 和同一保存路径出发，只列原范围内获准的乐句并补两端接句；其余候选、证据和记录用新路径。索引新增例如：
 
@@ -82,6 +82,18 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production 
 {"rework":{"from":"production.json","key":"原轮人声 approved_key","reason":"用户要求末句别过早松开","scope":["P02"]}}
 ```
 
-重新核对新轮，先由执行者安全另存新的工作副本再动笔；旧版只作源，不覆盖。新轮不带旧 `technical`、`lock` 或选段，按新范围重新验收。局部通过不声称整曲重新定稿。涉及新谱、额外声部或范围扩大时另议。
+整句返工保留原 ID 和工程秒。只改 P02 主唱某字时，可把上例 `scope` 换成下方的子窗。新主记录 `scope` 使用相同的 `id/window/tracks`，不带 `parent`。试听窗 `cues` 跨过两个边界，避免切掉辅音和接话。下方秒数为示例。
+
+```json
+[{"id":"call","parent":"P02","window":[5,5.4],"tracks":["主唱"]}]
+```
+
+每个子窗都要落在父句内，声部只可收窄。分开的窗在后一项标 `separate:true` 并留两侧对照。整组控制须核同一组的所有引用和实际谱音范围。`pending_groups` 要等前序选版再核。谱隙不保证没有发声，另看音素和波形。局部批准只覆盖 `local_scope`，不沿用成整曲验收。
+
+复核新轮 `rework`、用户授权及旧定稿身份后，执行者用宿主另存全新工作副本。核尚未编辑且未登记的副本时用 `--target $new --copy-of $old`，其中 `$old` 是当前选定的来源，两个参数都给绝对路径。原定稿不能当写入目标。另存后即使可见字段相同，也要核实来源。正式候选用新路径、登记并选定后，恢复普通 `--target` 核对。新轮不带旧 `technical`、`lock` 或选段。
+
+看 `edit_check.scope` 内本次试唱的实际声部与句 ID，顶层仍指整合链。`chain_score_edits` 是长期谱面例外，`trial_score_edits` 再扣除各句当前试验的临时保护，`score_edits` 取共同范围。任何字段都不能放宽用户保护。
+
+预检检查歌曲内通往目标、所选版与基线的目录及显式关联，核对文件身份和内容。旧工程无法解析时只能核对原文件和字节摘要。移出 `output/歌名` 后无法自动发现任意上层的自定义定稿索引。确认实际歌目录，写前若有人换过文件就重查。
 
 原来的试唱、选段、技术复核与人声锁无需改写。**仅当旧返工或旧混音交接引用了批准前的键**，用 `review.py --production --history 旧索引.json` 或 `review.py --studio --history 旧工作室.json` 核对历史。回放仍核实原轮锁、材料和范围，但无法证明旧确认文字没变；不返回下一步操作键，不可与 `--check-edit` 合用。继续制作前核实实际原件和确认，另建新轮，不把历史标识直接替换成新标识。
