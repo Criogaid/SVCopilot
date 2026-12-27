@@ -12,6 +12,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.audio_input import RATE, compress, excerpt, preview
 
@@ -37,6 +38,36 @@ class AudioInputTests(unittest.TestCase):
                              + struct.pack("<h", -1024) * (RATE // 4))
         self.assertEqual(path.read_bytes(), original)
         self.assertEqual(excerpt(path, .5, None, 1), excerpt(path, .5, 1.5, 1))
+
+    def test_adjacent_fractional_boundaries_partition_the_same_half_open_samples(self):
+        path = self.source()
+        with wave.open(str(path), "rb") as stream:
+            source = stream.readframes(stream.getnframes())
+
+        def frames(a, b):
+            with wave.open(io.BytesIO(excerpt(path, a / RATE, b / RATE, 1)), "rb") as clip:
+                return clip.readframes(clip.getnframes())
+
+        # Rounding duration separately loses a sample in the first case and doubles one in the second.
+        # Both endpoints at an exact half sample must advance, including ties at even indices.
+        for a, b, c, start, cut, end in (
+            (12000.4, 24001.6, 30001.6, 12000, 24002, 30002),
+            (12000.6, 24001.4, 30001.4, 12001, 24001, 30001),
+            (12000.5, 24000.5, 30000.5, 12001, 24001, 30001),
+        ):
+            with self.subTest(a=a, b=b, c=c):
+                left, right = frames(a, b), frames(b, c)
+                self.assertEqual((len(left), len(right)), (2 * (cut - start), 2 * (end - cut)))
+                self.assertTrue(left + right == source[2 * start:2 * end])
+                self.assertTrue(left + right == frames(a, c))
+
+    def test_too_short_or_empty_windows_are_rejected_before_decoding(self):
+        path = self.source()
+        with patch("tools.audio_input.subprocess.run", side_effect=AssertionError("unexpected decode")):
+            for size in (0.1, 1, 299):
+                with self.subTest(samples=size), self.assertRaisesRegex(ValueError, "12.5 ms"):
+                    excerpt(path, .5, .5 + size / RATE, 1)
+        self.assertEqual(preview(excerpt(path, .5, .5 + 300 / RATE, 1))["duration"], .0125)
 
     def test_preview_follows_selected_samples(self):
         path = self.source()
@@ -67,7 +98,7 @@ class AudioInputTests(unittest.TestCase):
             _ = compress(b"not a WAV")
 
     def test_cli_emits_repeatable_opus_and_digest_for_20_ms(self):
-        cmd = [sys.executable, "-X", "utf8", "-m", "tools.audio_input", self.source(), ".49", ".51", "1"]
+        cmd = [sys.executable, "-B", "-X", "utf8", "-m", "tools.audio_input", self.source(), ".49", ".51", "1"]
         output = subprocess.check_output(cmd)
         self.assertEqual(output, subprocess.check_output(cmd))
         info, payload = output.splitlines()
@@ -85,7 +116,8 @@ class AudioInputTests(unittest.TestCase):
 
     def test_refuses_silent_truncation_and_invalid_windows(self):
         path = self.source()
-        for start, end in [(0, None), (0, 1.1), (-1, .1), (0, 0), (1, 2), (2, None), (0, .001)]:
+        for start, end in [(0, None), (0, 1.1), (-1, .1), (0, 0), (1, 2), (2, None), (0, .001),
+                           (1, 1.5 + 1 / RATE), (1e308, None), (float("nan"), .5), (0, float("inf"))]:
             with self.subTest(start=start, end=end), self.assertRaises(ValueError):
                 _ = excerpt(path, start, end, 1)
 

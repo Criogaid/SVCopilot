@@ -28,7 +28,7 @@ const params = Type.Object(
 	{
 		clips: Type.Array(clip, { minItems: 1, maxItems: 4 }),
 		keep: Type.Optional(
-			Type.Boolean({ description: `Keep attached for repeated reference, at most ${maxKept} s in total. Default false` }),
+			Type.Boolean({ description: `Resend only at the user's explicit request, at most ${maxKept} s kept in total. Default false` }),
 		),
 	},
 	{ additionalProperties: false },
@@ -44,6 +44,13 @@ const cardSchema = Type.Object({
 	keep: Type.Optional(Type.Boolean()),
 });
 type Card = Static<typeof cardSchema>;
+type Original = { id: string; text: string; tool: boolean; card: Card };
+
+function seconds(stamp: string) {
+	const parts = stamp.split(":");
+	if (parts.slice(1).some((s) => !/^[0-5]\d(?:\.\d+)?$/.test(s))) return NaN;
+	return parts.reduce((time, part) => time * 60 + Number(part), 0);
+}
 
 function parse(text: string): { clip: Clip; question: string } | undefined {
 	// Windows Terminal pastes quoted paths when they contain spaces.
@@ -51,15 +58,27 @@ function parse(text: string): { clip: Clip; question: string } | undefined {
 		text.trim(),
 	);
 	if (!match) return;
-	const path = match[1] ?? match[2] ?? match[3];
+	// A malformed quoted path must never fall through to the bare-path alternative.
+	if (match[3] && /\p{Quotation_Mark}/u.test(match[3])) return;
+	const path = match[1] ?? match[2] ?? match[3].replace(/^@/, "");
 	if (!/\.(?:wav|mp3|flac|m4a|aac|ogg|opus)$/i.test(path)) return;
 	const question = match[4]?.trim() ?? "";
-	const range = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)(?:\s+([\s\S]*))?$/.exec(question);
-	if (!range) return { clip: { path }, question };
-	return {
-		clip: { path, startSeconds: Number(range[1]), endSeconds: Number(range[2]) },
-		question: range[3] ?? "",
-	};
+	// Normalize only for ambiguity checks. More than one possible file needs a quoted path.
+	const hint = question.normalize("NFKC").replace(/\p{Cf}/gu, "");
+	if (/\.(?:wav|mp3|flac|m4a|aac|ogg|opus)/i.test(hint)) return;
+	const range = /^((?:\d+:){0,2}\d+(?:\.\d+)?)\s*[\p{Pd}−]\s*((?:\d+:){0,2}\d+(?:\.\d+)?)(?:\s+([\s\S]*))?$/u.exec(question);
+	if (!range) {
+		// Whole-file prose can refer to a numbered verse or beat. Ambiguous numbers
+		// elsewhere can be times in any notation, including two bare timestamps.
+		const prose = hint.replace(/\p{N}+(?=番|拍|小[節节]|段|句|度)/gu, "");
+		const timeHint = /\p{N}|秒|分[钟鐘間半]|[一二两兩三四五六七八九十半]分|^(?:nan|infinity)\b/iu;
+		if (question && (!/\p{L}/u.test(hint) || timeHint.test(prose)
+			|| /\b(?:minutes?|seconds|m?secs?|(?:a|one|half) second)\b|\b(?:start|end|range)\s*[:=]/i.test(prose))) return;
+		return { clip: { path }, question };
+	}
+	const startSeconds = seconds(range[1]), endSeconds = seconds(range[2]);
+	if (!(endSeconds > startSeconds && endSeconds - startSeconds <= limit + 1e-9)) return;
+	return { clip: { path, startSeconds, endSeconds }, question: range[3] ?? "" };
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -88,7 +107,8 @@ function supported(ctx: ExtensionContext) {
 
 function caption(c: Card["clips"][number], i: number, name = basename(c.path)) {
 	const start = c.startSeconds ?? 0;
-	return `${String.fromCharCode(65 + i)}  ${name}  ·  ${start.toFixed(2)}–${(start + c.duration).toFixed(2)} s`;
+	const end = c.endSeconds ?? start + c.duration;
+	return `${String.fromCharCode(65 + i)}  ${name}  ·  ${Number(start.toFixed(6))}–${Number(end.toFixed(6))} s`;
 }
 
 function renderCard(data: unknown, expanded: boolean, theme: Theme, hints: KeybindingHints, pad: number) {
@@ -98,7 +118,7 @@ function renderCard(data: unknown, expanded: boolean, theme: Theme, hints: Keybi
 		theme.fg("accent", c.waveform),
 		...(expanded ? [theme.fg("dim", c.path)] : []),
 	]);
-	if (data.keep) rows.push(theme.fg("dim", "Kept attached"));
+	if (data.keep) rows.push(theme.fg("dim", data.question ? "Legacy /audio card" : "Sent with keep"));
 	if (data.question) rows.push(data.question);
 	if (!expanded) rows.push(theme.fg("dim", hints.keyHint("app.tools.expand", "to show full path")));
 	return new Text(rows.join("\n"), pad, 0);
@@ -107,20 +127,24 @@ function renderCard(data: unknown, expanded: boolean, theme: Theme, hints: Keybi
 export default function audio(pi: ExtensionAPI) {
 	// Pi messages cannot hold audio, so it is attached by marker when a request is sent. By default
 	// only until the model has answered: removing it right away costs almost no prompt cache, while
-	// removing it later would lose the cache of all text written since. Kept audio is never removed.
+	// removing it later would lose the cache of all text written since. Summaries release kept audio.
 	// undefined: the source is gone or changed.
 	const attached = new Map<string, object[] | undefined>();
 	// Seconds of audio the next request will hold: what is kept, plus what was attached since the last one.
 	let keptSeconds = 0;
 	let totalSeconds = 0;
 	const lifetime = new AbortController();
-	pi.on("session_shutdown", () => lifetime.abort());
+	pi.on("session_shutdown", () => {
+		lifetime.abort();
+		attached.clear();
+	});
 	pi.registerMessageRenderer(messageType, (message, options, theme) =>
 		renderCard(message.details, options.expanded, theme, options, options.outputPad),
 	);
 
 	async function load(ctx: ExtensionContext, { path, startSeconds = 0, endSeconds }: Clip, signal: AbortSignal) {
-		const file = resolve(ctx.cwd, path.replace(/^@/, ""));
+		signal.throwIfAborted();
+		const file = resolve(ctx.cwd, path);
 		const result = await pi.exec(
 			"python",
 			[
@@ -164,72 +188,106 @@ export default function audio(pi: ExtensionAPI) {
 			}
 			return toBlocks(data);
 		} catch {
-			return; // The message tells the model to call listen_audio again.
+			return;
 		}
 	}
 
 	function savedCards(ctx: ExtensionContext) {
-		const cards = new Map<string, Card>();
-		for (const entry of ctx.sessionManager.getBranch()) {
-			const message = entry.type === "message" ? entry.message : entry.type === "custom_message" ? entry : undefined;
-			if (!message || !("details" in message) || !Value.Check(cardSchema, message.details)) continue;
+		const cards = new Map<string, Original>();
+		const edited = new Set<string>();
+		let answered = false;
+		// The provider payload may omit an answer or contain user quotations.
+		// Only the current session branch establishes an original card's lifetime.
+		for (const entry of ctx.sessionManager.getBranch().toReversed()) {
+			if (entry.type === "compaction" || entry.type === "branch_summary") break;
+			if (entry.type === "context_edit") {
+				edited.add(entry.targetId);
+				continue;
+			}
+			if (entry.type === "message" && entry.message.role === "assistant") answered = true;
+			const message = entry.type === "custom_message" && entry.customType === messageType ? entry
+				: entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "listen_audio"
+					? entry.message : undefined;
+			if (!message || edited.has(entry.id) || !Value.Check(cardSchema, message.details)) continue;
+			const tool = entry.type === "message";
+			// Older /audio cards defaulted to keep=true without an explicit request. Never replay them.
+			if (message.details.keep ? !tool : answered) continue;
 			const content = message.content;
-			const marker = markerOf(typeof content === "string" ? content : content.find((c) => c.type === "text")?.text);
+			const text = typeof content === "string" ? content : content.find((c) => c.type === "text")?.text;
+			const marker = markerOf(text);
 			// Cards from before hashes were saved cannot be restored.
-			if (marker && message.details.clips.every((c) => c.sha256)) cards.set(marker, message.details);
+			if (marker && text && message.details.clips.every((c) => c.sha256))
+				cards.set(marker, { id: entry.id, text, tool, card: message.details });
 		}
 		return cards;
 	}
 
 	pi.on("before_provider_request", async (event, ctx) => {
 		const body = event.payload;
-		if (!supported(ctx) || !object(body) || !Array.isArray(body.input)) return;
+		if (lifetime.signal.aborted || !supported(ctx) || !object(body) || !Array.isArray(body.input)) return;
 		const lastOutput = body.input.findLastIndex(isModelOutput);
-		const found = body.input.flatMap((item: unknown, index: number) => {
-			let texts: unknown[] = [];
-			if (object(item) && item.type === "function_call_output") texts = [item.output];
-			else if (object(item) && item.role === "user" && Array.isArray(item.content))
-				texts = item.content.map((part: unknown) => (object(part) ? part.text : undefined));
-			return texts.flatMap((text) => {
-				const marker = markerOf(text);
-				return marker ? [{ marker, unanswered: index > lastOutput }] : [];
-			});
+		const found = new Map<string, Original & { unanswered: boolean }>();
+		let cards: Map<string, Original> | undefined;
+		const locate = (text: unknown, tool: boolean, index: number) => {
+			const marker = markerOf(text);
+			if (!marker || found.has(marker)) return;
+			const original = (cards ??= savedCards(ctx)).get(marker);
+			if (original && original.tool === tool && original.text === text)
+				found.set(marker, { ...original, unanswered: index > lastOutput });
+		};
+		body.input.forEach((item: unknown, index: number) => {
+			if (!object(item)) return;
+			if (item.type === "function_call_output") locate(item.output, true, index);
+			else if (item.role === "user" && Array.isArray(item.content))
+				for (const part of item.content)
+					if (object(part) && part.type === "input_text") locate(part.text, false, index);
 		});
-		keptSeconds = 0;
-		const cards = found.length ? savedCards(ctx) : new Map<string, Card>();
 		const active = new Set<string>();
 		const ready = async (marker: string, { clips }: Card) => {
 			if (!attached.has(marker)) attached.set(marker, await restore(ctx, clips));
 			return attached.get(marker) !== undefined;
 		};
 		// Oldest first, so that later messages never change which kept audio is attached.
-		for (const { marker } of found) {
-			const card = cards.get(marker);
-			if (!card?.keep || keptSeconds + duration(card.clips) > maxKept || !(await ready(marker, card))) continue;
+		let kept = 0;
+		for (const [marker, { card }] of found) {
+			if (!card.keep || kept + duration(card.clips) > maxKept || !(await ready(marker, card))) continue;
 			active.add(marker);
-			keptSeconds += duration(card.clips);
+			kept += duration(card.clips);
 		}
 		// Newest first: after aborted replies, several messages can still wait for an answer.
-		totalSeconds = keptSeconds; // Audio heard once is gone by the next request.
-		let total = keptSeconds;
-		for (const { marker, unanswered } of found.toReversed()) {
-			const card = cards.get(marker);
-			if (!card || !unanswered || active.has(marker)) continue;
+		let total = kept;
+		for (const [marker, { card, unanswered }] of Array.from(found).reverse()) {
+			if (card.keep || !unanswered) continue;
 			if (total + duration(card.clips) > maxRequest || !(await ready(marker, card))) continue;
 			active.add(marker);
 			total += duration(card.clips);
 		}
+		// A restore can span an answer, a summary, a branch change, or shutdown.
+		if (lifetime.signal.aborted || !supported(ctx)) return;
+		if (active.size) {
+			const current = savedCards(ctx);
+			for (const [marker, original] of found) {
+				const now = current.get(marker);
+				if (now && now.id === original.id && now.text === original.text && now.tool === original.tool
+					&& now.card.keep === original.card.keep) continue;
+				if (active.delete(marker) && original.card.keep) kept -= duration(original.card.clips);
+			}
+		}
+		totalSeconds = keptSeconds = kept; // One-shot audio is gone by the next request.
 		// Remember failed restores, so that they are not tried again for every request.
 		for (const [marker, blocks] of attached) if (blocks && !active.has(marker)) attached.delete(marker);
 		if (!active.size) return;
-		const blocksFor = (text: unknown) => {
+		const blocksFor = (text: unknown, tool: boolean) => {
 			const marker = markerOf(text);
-			return marker && active.has(marker) ? attached.get(marker) : undefined;
+			if (!marker) return;
+			const original = found.get(marker);
+			if (original && original.tool === tool && original.text === text && active.delete(marker))
+				return attached.get(marker);
 		};
 		const input = body.input.map((item: unknown) => {
 			if (!object(item)) return item;
 			if (item.type === "function_call_output") {
-				const blocks = blocksFor(item.output);
+				const blocks = blocksFor(item.output, true);
 				return blocks ? { ...item, output: [{ type: "input_text", text: item.output }, ...blocks] } : item;
 			}
 			if (item.role !== "user" || !Array.isArray(item.content)) return item;
@@ -237,7 +295,7 @@ export default function audio(pi: ExtensionAPI) {
 				...item,
 				content: item.content.flatMap((part: unknown) => [
 					part,
-					...((object(part) && part.type === "input_text" && blocksFor(part.text)) || []),
+					...((object(part) && part.type === "input_text" && blocksFor(part.text, false)) || []),
 				]),
 			};
 		});
@@ -269,7 +327,7 @@ export default function audio(pi: ExtensionAPI) {
 		attached.set(marker, toBlocks(data));
 		const label = cards.map((c, i) => caption(c, i, c.path)).join("; ");
 		return {
-			text: `${marker} ${label}\n${status} If no audio follows here, you cannot hear it now: call listen_audio again before saying anything new about how it sounds.`,
+			text: `${marker} ${label}\n${status} Only claim listening when this message includes audio.`,
 			details: { clips: cards, keep },
 		};
 	}
@@ -280,11 +338,11 @@ export default function audio(pi: ExtensionAPI) {
 		parameters: params,
 		executionMode: "sequential",
 		exposure: "model-only",
-		description: `Hear one to four local audio excerpts directly. Max ${limit} s each and ${maxRequest} s per request, default start 0, end EOF. Mono 24 kHz, no level matching. You hear them once, in your next reply; call again to hear them again. Set keep only for references you will need many times. Costs about 20 tokens per second.`,
+		description: `Hear one to four authorized local excerpts once. Max ${limit} s each and ${maxRequest} s per request. Times are file seconds, default start 0, end EOF. Mono 24 kHz, no level matching. Costs about 20 tokens per second.`,
 		promptSnippet: "Listen to a local audio file or compare up to four excerpts",
 		promptGuidelines: [
-			"Use listen_audio directly, without asking first, when the user gives an audio file and asks how it sounds. Only report listening if actual audio accompanies the listen_audio result.",
-			"When you hear audio, write down your findings with times in that reply. Put versions to compare in one listen_audio call. Earlier notes can be quoted, but listen again before any new claim about the sound.",
+			"Honor the active audio policy, user restrictions and calibration budget. Listen only on explicit request or for a consequential question measurements cannot resolve. State the question and times first, then use the shortest necessary clip or A/B pair.",
+			"Only credit audio actually attached. Record findings by version and time. Do not reattach after a summary. Use keep only if explicitly requested and permitted.",
 		],
 		renderResult(result, options, theme, context) {
 			return (
@@ -293,7 +351,8 @@ export default function audio(pi: ExtensionAPI) {
 			);
 		},
 		async execute(_id, input, signal, _update, ctx) {
-			const { text, details } = await attach(ctx, input.clips, input.keep ?? false, signal);
+			const clips = input.clips.map((c) => ({ ...c, path: c.path.replace(/^@/, "") }));
+			const { text, details } = await attach(ctx, clips, input.keep ?? false, signal);
 			return { content: [{ type: "text", text }], details: { ...details, question: "" } };
 		},
 	});
@@ -304,8 +363,7 @@ export default function audio(pi: ExtensionAPI) {
 			return;
 		}
 		try {
-			// The user is likely to ask more about it.
-			const { text, details } = await attach(ctx, [clip], true);
+			const { text, details } = await attach(ctx, [clip], false);
 			const prompt = question || "Listen to this audio and describe what you hear.";
 			pi.sendMessage(
 				{
@@ -323,11 +381,11 @@ export default function audio(pi: ExtensionAPI) {
 	}
 
 	pi.registerCommand("audio", {
-		description: 'Send audio: /audio "file path" [start-end seconds] [question]',
+		description: 'Send once with /audio "file path" [start-end in seconds or m:ss] [question]',
 		async handler(args, ctx) {
 			const request = parse(args);
 			if (request) await manual(ctx, request);
-			else ctx.ui.notify('Usage: /audio "file path" 10-16 How does this phrase sound?', "warning");
+			else ctx.ui.notify('Nothing sent. Quote one path and put the range immediately after it, as in /audio "file.wav" 2.55-3.92 [question] or 2:38-2:42.', "warning");
 		},
 	});
 }

@@ -11,7 +11,10 @@ import subprocess
 import sys
 import wave
 
+from tools.project_clock import sample_index
+
 RATE = 24000
+MIN_SAMPLES = RATE // 80  # 12.5 ms
 # Force demuxers: an attachment must not be interpreted as a playlist or another URL.
 FORMATS = {".wav": "wav", ".mp3": "mp3", ".flac": "flac", ".m4a": "mov",
            ".aac": "aac", ".ogg": "ogg", ".opus": "ogg"}
@@ -25,18 +28,25 @@ def find_ffmpeg() -> str:
 
 
 def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
-    if not math.isfinite(start) or start < 0 or not 1 <= limit <= 300:
+    if not math.isfinite(start) or start < 0 or type(limit) is not int or not 1 <= limit <= 300:
         raise ValueError("Start must be a non-negative number of seconds; the limit must be 1-300 seconds.")
     if end is not None and not 0 < end - start <= limit + 1e-9:
         raise ValueError(f"End must be after start, and the excerpt at most {limit} seconds.")
+    if start * RATE > (1 << 63) - 1 - limit * RATE - 1:
+        raise ValueError("Start is outside the decoder's sample range.")
+    # Quantize both absolute edges, so [a, b) and [b, c) share exactly the same boundary.
+    first = sample_index(start, 0, RATE)
+    samples = limit * RATE if end is None else sample_index(end, 0, RATE) - first
+    if samples < MIN_SAMPLES:
+        raise ValueError("The excerpt is shorter than 12.5 ms. Check start and end.")
+    if samples > limit * RATE:
+        raise ValueError(f"Audio is longer than {limit} seconds. Specify start and end.")
     fmt = FORMATS.get(path.suffix.lower())
     if not fmt or path.drive.startswith("\\\\") or not path.is_file():
         raise ValueError("Expected a local audio file: " + ", ".join(FORMATS))
     ffmpeg = find_ffmpeg()
-    # One extra sample distinguishes a complete attachment from an implicit truncation.
-    samples = round(((end - start) if end is not None else limit) * RATE)
     # Decode before trimming: input-side -ss can skip the AAC priming interval twice in M4A.
-    first = round(start * RATE)
+    # One extra sample distinguishes a complete attachment from an implicit truncation.
     stop = first + samples + int(end is None)
     cmd = [ffmpeg, "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file",
            "-f", fmt, "-i", str(path.resolve()), "-map", "0:a:0",
@@ -50,7 +60,7 @@ def excerpt(path: Path, start: float, end: float | None, limit: int) -> bytes:
         raise ValueError("Decoding timed out. Choose a shorter local excerpt.") from exc
     if len(pcm) > samples * 2:
         raise ValueError(f"Audio is longer than {limit} seconds. Specify start and end.")
-    if len(pcm) < RATE // 40:
+    if len(pcm) < MIN_SAMPLES * 2:
         raise ValueError("The excerpt is shorter than 12.5 ms. Check start and end.")
     if end is not None and len(pcm) < samples * 2:
         raise ValueError("End is past the end of the audio. Shorten the range or give only a start.")
