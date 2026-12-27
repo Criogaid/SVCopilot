@@ -71,7 +71,7 @@
   - 一项任务只起一个专用宿主并反复复用：用 `python -X utf8 -m tools.host start PIDFILE` 启动并记下 pid，之后每步用 `host_session.use_instance(pid)` 或 `tools.session.Session` 连回去，不要每步启动再关闭。整项任务结束（或用户要求）时再用 `tools.host stop PIDFILE` 关闭。`tools.probe` 例外，它每次自起自关；`tools.audio.deliver` 会另起一个宿主从零合成并导出，导完即关。
   - 只关闭自己用 `host_session.start_host` 或 `tools.host start` 启动的宿主，且只用 `stop_host` 或 `tools.host stop` 正常退出。**绝不强关**（`terminate`、`taskkill /F`、按进程名查杀）：强关会让宿主丢失在线授权，用户必须重新登录。宿主不肯退出时留着它并告诉用户。
   - 更新 DLL 用 `host_session.install_dll`：运行中的宿主继续用旧版，新启动的宿主加载新版。不使用桌面 UI 自动化。
-- Run unverified Lua API and effect parameter probes only with `python -X utf8 -m tools.probe FILE.lua` from the repo root. Do not run them via a connected `sv_eval` or a hand-written PID file, even on detached objects. The probe starts its own host, so it can run while the user has a host open.
+- Run unverified Lua API probes only with `python -X utf8 -m tools.probe FILE.lua` from the repo root. Do not run them via a connected `sv_eval` or a hand-written PID file, even on detached objects. The probe starts its own host, so it can run while the user has a host open. Spatial effects, EQ and compression are permanently disabled in this workflow, including in isolated probes.
 - For uncertain UI state, capture only the SV2 window with `python -X utf8 -m tools.host_window NEW.png` and inspect the image before any edit. An enabled main window may contain an inline dialog. Never answer a recovery prompt on the user’s behalf.
 - **文档与测试同步**：新增、删除或变更 MCP 工具时，必须同步更新 `server/tests/test_mcp.py`、`server/tests/live_check.py`、`README.md`、`server/README.md`、`docs/mcp-tools.md`，并重新生成 `tools/sv_mcp_snapshot.json`。
 

@@ -40,7 +40,11 @@
 
 `sv_eval` 的脚本环境还提供纯 Lua 辅助函数（同在 `lua/eval_wrapper.lua`，不调用原生代码）：`SVMCP.readJson`/`writeJson`/`encodeJson`/`decodeJson` 与外部工具交换 JSON 数据文件（JSON `null` 解码为 `SVMCP.null`），`SVMCP.track`/`group`/`refs`/`indexOf` 按名字定位轨道与组、求引用的当前下标，`SVMCP.beats`/`toBeats`/`toSeconds`/`fromSeconds` 做时间换算，`SVMCP.pitchFrames(ref, step, params)` 在以工程 0 为原点、间隔 `step` blick 的网格上读取引用范围内的宿主计算音高（可同时按同一网格取 `params` 列出的曲线值，内部减去组偏移），宿主返回的帧数不足时报错而不是返回残缺数组。详见 `docs/sv-lua-api.md`。
 
-`sv_eval` 只向脚本暴露调音相关的 `SV` 方法。包装脚本在用户脚本运行前把 `SV` 换成过滤后的表；宿主对象（无元表的普通 table，宿主只凭 `__ptr__` 与 `isMemoryManaged` 识别对象和所有权）只保留这两个原始字段，白名单内的方法移进元表 `__index`，其余方法遍历不到也调用不到，方法返回的对象与数组里的对象同样处理。宿主对象表里不能放 Lua 函数（宿主转换参数时报 `invalid key to 'next'`），所以方法放在元表里；每个原方法只调用一次（`addNote` 第二次调用时音符已归宿主所有）。被隐藏的有混音台的增益、声像、效果器和静音/独奏写入（`Track:getMixer` 只剩 `isMuted`/`isSolo`；轨道的引用全是导入音频时另有 `getGainDecibel`/`setGainDecibel`，供调伴奏音量）、播放控制（只剩 `getStatus`/`getPlayhead`）、视图导航、编曲视图、对话框、`setTimeout` 与 `*Async`、剪贴板、选区回调、轨道颜色与 `setBounced`、`NoteGroupReference:setMuted`；`SV:create` 只能创建音符、组、引用、曲线、音高控制、轨道与 TimeAxis。`debug`、`package`、`require`、`dofile`、`loadfile` 被移除，否则能取回原方法。白名单在 `lua/eval_wrapper.lua`，宿主升级新增的方法默认隐藏。这是让模型专注调音的护栏，不是安全边界：`io`、`os` 仍可用。`sv_project_overview` 与原生工具内部的脚本不过滤；宿主进程设置 `SVMCP_FULL_API=1` 时也不过滤，`tools.probe` 的专用宿主据此核对未验证的接口与效果参数。
+`sv_eval` 对每个宿主对象做同样的过滤，包括方法返回的对象和数组中的对象。包装脚本保留 `__ptr__`、`isMemoryManaged` 等宿主元数据。将允许的方法放到元表 `__index`，便可保持对象表中没有 Lua 函数，避免宿主转换参数时报 `invalid key to 'next'`。每个原方法只调用一次，`addNote` 等方法会转移对象所有权。
+
+`Track:getMixer()` 在人声、导入音频和混合轨道上都开放增益、声像、静音和独奏的读写。混音台使用独立白名单，`NoteGroupReference:setMuted` 继续隐藏。空间音效（房间与混响）、均衡器、压缩永久禁用，`getFxParams` 和 `setFxParams` 在普通脚本和专用探针中均不可用。既有工程中的设置原样保留。实际使用时只在工程内已挂接的轨道上操作，先核对停播和轨名，一次 `newUndoRecord()`，读回并另存。合成缓存不含推子和声像，须用渲染检查。
+
+常规脚本另隐藏播放控制（仅保留 `getStatus` 和 `getPlayhead`）、视图导航、编曲视图、对话框、剪贴板、选区回调、轨道颜色与 `setBounced`。`SV:create` 只允许音符、组、引用、曲线、音高控制、轨道与 TimeAxis。`debug`、`package`、`require`、`dofile`、`loadfile` 已移除。`lua/eval_wrapper.lua` 中未列出的方法默认隐藏。`tools.probe` 以本次启动票据核实其他同步方法，也受混音台白名单、异步回调和分组静音限制。旧 `SVMCP_FULL_API=1` 开关无效。`sv_project_overview` 等固定内部脚本不受此过滤。Lua 仍有 `io` 和 `os`，只执行可信脚本。
 
 多宿主：DLL 依次试 28765 到 28774，监听第一个空闲端口（`SO_EXCLUSIVEADDRUSE`；环境变量 `SVMCP_PORT` 指定单个端口时只试它），然后写 `%LOCALAPPDATA%\sv2-mcp\instances\<pid>.json`（`{pid, port, owner, startedAt}`），进程正常退出时删除。`owner` 在环境变量 `SVMCP_OWNER=agent`（`host_session.start_host` 设置）时为 `agent`，否则为 `user`；`sv_host_info` 也返回 `port` 与 `owner`。进程被强行结束留下的登记由 `tools/sv_instances.py` 按 pid 是否仍是 `synthv-studio.exe` 清理。不用端口扫描找宿主：Windows 上连接本机未监听的端口要约 2 秒才失败。
 

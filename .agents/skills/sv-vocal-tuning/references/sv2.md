@@ -24,7 +24,7 @@
 ## 一次读、外部算、一次写
 
 1. `sv_eval` 选 `file`（绝对 UTF-8 Lua 文件路径）或 `source` 之一，数据放 `args`。大量数据用 `SVMCP.readJson/writeJson`，不拼接 Lua。先用 `SVMCP.track`、`SVMCP.group` 或 `SVMCP.refs` 收集目标；索引从 1 开始，主组也占下标。整轮按轨名、UUID、偏移、范围和邻音复核。共享组的音符、自动化和音高控件会影响其他引用。
-2. 组内 blick 加 `ref:getTimeOffset()` 才是工程 blick；用 `TimeAxis` 换工程秒。音高先核引用移调、音符 `detune` 和 Voice Panel 的调音，已计入的偏移不重复加。不要对主组 `addNote`。修改前停播，确认已保存的 A 未变。所有前置核对通过后只调一次 `p:newUndoRecord()`，写入、回读并另存新 B。脚本报错不等于自动回滚，先核对已发生的修改。未知 API 或效果参数只能用 `python -B -X utf8 -m tools.probe FILE.lua` 在空白宿主试验。
+2. 组内 blick 加 `ref:getTimeOffset()` 才是工程 blick；用 `TimeAxis` 换工程秒。音高先核引用移调、音符 `detune` 和 Voice Panel 的调音，已计入的偏移不重复加。不要对主组 `addNote`。修改前停播，确认已保存的 A 未变。所有前置核对通过后只调一次 `p:newUndoRecord()`，写入、回读并另存新 B。脚本报错不等于自动回滚，先核对已发生的修改。未验证的同步 API 只能用 `python -B -X utf8 -m tools.probe FILE.lua` 在空白宿主试验。空间音效、均衡器、压缩永久禁用，隔离探针也不例外。
 3. 打开或修改后调用 `sv_render`，参数 `{"action":"waitSynthesis","timeoutSeconds":45}`。冷启动再看 `status.synthesisJobs` 持续为零及帧数；空结果有限重读，不能当成无声。分清合成完成与文件写完。重开前后用同样的目标和时间窗复核。
 
 ## 用 Session 串起一轮

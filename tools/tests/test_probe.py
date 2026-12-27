@@ -56,7 +56,8 @@ class ProbeTests(unittest.TestCase):
         ])
         request = self.call.call_args.args[1]
         ticket = self.start.call_args.kwargs["extra_env"][TICKET_ENV]
-        self.assertTrue(ticket)
+        self.assertRegex(ticket, r"^[0-9a-f]{48}$")
+        self.assertEqual(self.start.call_args.kwargs["extra_env"], {TICKET_ENV: ticket})
         self.assertEqual(request["args"], {"key": TICKET_ENV, "ticket": ticket,
                                            "source": self.script.read_text(encoding="utf-8")})
         # 端点可能在核对 pid 后换人，校验票据和执行脚本必须在同一个 Lua 请求中按序进行。

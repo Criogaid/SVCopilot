@@ -278,13 +278,6 @@ static bool append_optional_string(Buffer* buffer, const char* text) {
     return text ? buffer_append_lua_string(buffer, text) : buffer_append_text(buffer, "nil");
 }
 
-/* 专用试验宿主（tools.probe）设置 SVMCP_FULL_API=1，用完整 API 核对未验证的接口与效果参数。 */
-static bool full_api_requested(void) {
-    char value[4];
-    DWORD length = GetEnvironmentVariableA("SVMCP_FULL_API", value, sizeof(value));
-    return length == 1 && value[0] == '1';
-}
-
 SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherited,
                        const char* undo_state, bool tuning_only) {
     const char* problem = verify_host();
@@ -305,7 +298,7 @@ SvLuaResult sv_lua_run(const char* source, const char* args, const char* inherit
     Buffer script = { 0 };
     HostStringHolder* holder = NULL;
     uint8_t* env = NULL;
-    const char* filter = tuning_only && !full_api_requested() ? "true" : "false";
+    const char* filter = tuning_only ? "true" : "false";
     if (buffer_append_text(&script, "local SOURCE, OUT, ARGS, INHERITED, UNDO_STATE, FILTER = ") && buffer_append_lua_string(&script, source)
         && buffer_append_text(&script, ", ") && buffer_append_lua_string(&script, path_ansi)
         && buffer_append_text(&script, ", ") && append_optional_string(&script, args)

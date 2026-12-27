@@ -939,56 +939,77 @@ return data
 
 MIXER_FILTER_CHECKS = """
 local mixer = track:getMixer()
-assert(type(mixer:isMuted()) == "boolean" and type(mixer:isSolo()) == "boolean", "mixer state")
-for _, name in ipairs({"getPan", "setPan", "setMuted", "setSolo", "getFxParams", "setFxParams"}) do
-    assert(mixer[name] == nil, name .. " exposed")
+for _, name in ipairs({"getPan", "setPan", "isMuted", "setMuted", "isSolo", "setSolo",
+                       "getGainDecibel", "setGainDecibel"}) do
+    assert(type(mixer[name]) == "function", name .. " missing")
+    assert(rawget(mixer, name) == nil, name .. " not wrapped")
 end
+assert(mixer.getFxParams == nil and mixer.setFxParams == nil, "effects API exposed")
+for name in pairs(mixer) do
+    assert(name == "__ptr__" or name == "isMemoryManaged"
+           or (name == "type" and mixer.type == "TrackMixer"), name .. " exposed by pairs")
+end
+assert(track:getGroupReference(1).setMuted == nil, "reference mute exposed")
 """
 
 
-def check_hidden_gain(track_source: str):
-    eval_lua(track_source + MIXER_FILTER_CHECKS + """
-assert(mixer.getGainDecibel == nil and mixer.setGainDecibel == nil, "gain exposed")
-""")
-    for method, argument in (("getGainDecibel", ""), ("setGainDecibel", "-6")):
-        error = expect_tool_error(track_source + f"\nreturn track:getMixer():{method}({argument})")
-        hint = f"({method} is only available on the mixer of a track that holds nothing but imported audio)"
-        assert error.endswith(hint), (track_source, error)
+def check_mixer_filter(track_source: str):
+    eval_lua(track_source + MIXER_FILTER_CHECKS)
 
 
-def check_backing_gain(folder: Path):
+def check_track_mixer(folder: Path):
+    baseline = call_tool("sv_host_info")["project"]["fileName"]
+    tracks = call_tool("sv_project_overview")["tracks"]
+    vocal = next(t["name"] for t in tracks if not t["instrumental"])
+    lead_source = f"local lead = SVMCP.track({json.dumps(vocal, ensure_ascii=False)})\n"
     track_source = 'local track = SVMCP.track("SaveAs BGM")\n'
     gain_db = -6.5
     eval_lua(track_source + MIXER_FILTER_CHECKS + f"""
 assert(track:getNumGroups() == 1 and track:getGroupReference(1):isInstrumental(), "expected imported audio")
-for key in pairs(mixer) do
-    assert(key ~= "getGainDecibel" and key ~= "setGainDecibel", key .. " exposed by pairs")
-end
 local before = mixer:getGainDecibel()
 assert(type(before) == "number" and before ~= {gain_db}, "unexpected initial gain: " .. tostring(before))
 """)
     assert call_tool("sv_host_info")["project"]["modified"] is False
-    eval_lua(track_source + f"""
+    before = eval_lua("return SVMCP.undoState")
+    eval_lua(track_source + lead_source + f"""
+local m = lead:getMixer()
 SV:getProject():newUndoRecord()
 track:getMixer():setGainDecibel({gain_db})
+track:getMixer():setPan(0.25)
+m:setGainDecibel(-3.5)
+m:setPan(-0.25)
+m:setMuted(true)
+assert(m:isMuted() and not m:isSolo())
+m:setMuted(false)
+m:setSolo(true)
 """)
+    after = eval_lua("return SVMCP.undoState")
+    assert after["position"] == before["position"] + 1, (before, after)
     assert call_tool("sv_host_info")["project"]["modified"] is True
-    check_gain = track_source + f"""
+    check_gain = track_source + lead_source + f"""
 local db = track:getMixer():getGainDecibel()
 assert(db == {gain_db}, "expected {gain_db} dB, got " .. tostring(db))
+assert(track:getMixer():getPan() == 0.25)
+local m = lead:getMixer()
+assert(m:getGainDecibel() == -3.5 and m:getPan() == -0.25)
+assert(m:isSolo() and not m:isMuted(), "solo/mute")
 """
     eval_lua(check_gain)
     path = str(folder / "gain.svp")
     assert call_tool("sv_save_project", {"path": path})["savedAs"] is True, path
 
     # Leave a different gain in memory so reopening must restore the saved value.
-    eval_lua(track_source + """
+    eval_lua(track_source + lead_source + """
 local project = SV:getProject()
 local mixer = track:getMixer()
 project:newUndoRecord()
 mixer:setGainDecibel(-30)
 assert(mixer:getGainDecibel() == -24, "lower gain limit")
 mixer:setGainDecibel(30)
+lead:getMixer():setSolo(false)
+lead:getMixer():setMuted(true)
+lead:getMixer():setPan(0)
+lead:getMixer():setGainDecibel(0)
 assert(mixer:getGainDecibel() == 24, "upper gain limit")
 
 local group = SV:create("NoteGroup")
@@ -997,18 +1018,48 @@ local ref = SV:create("NoteGroupReference")
 ref:setTarget(group)
 track:addGroupReference(ref)
 """)
-    check_hidden_gain(track_source + """
+    check_mixer_filter(track_source + """
 assert(track:getNumGroups() == 2 and track:getGroupReference(1):isInstrumental()
        and not track:getGroupReference(2):isInstrumental(), "expected imported audio and a vocal group")
 """)
+    eval_lua(track_source + """
+SV:getProject():newUndoRecord()
+local m = track:getMixer()
+m:setGainDecibel(-9)
+m:setPan(-0.5)
+assert(m:getGainDecibel() == -9 and m:getPan() == -0.5)
+""")
     assert call_tool("sv_open_project", {"path": path, "discardChanges": True})["discardedChanges"] is True, path
     eval_lua(check_gain)
-    print("  backing gain, mixer filter and reopen checks passed")
+    # Exporting a named stem still follows the mixer, including solo on another track.
+    def backing_peak(filename):
+        export = call_tool("sv_render", {"action": "start", "destination": str(folder), "filename": filename,
+                                         "tracks": ["SaveAs BGM"], "mixdown": False, "wait": True,
+                                         "sampleRate": 44100, "channels": 2, "bitDepth": 16})
+        assert not export["status"]["lastExport"]["aborted"], export
+        with wave.open(export["files"][0], "rb") as wav:
+            pcm = wav.readframes(44100)
+            return max(abs(x) for (x,) in struct.iter_unpack("<h", pcm))
+
+    assert backing_peak("solo-other") <= 2
+    eval_lua(track_source + lead_source + """
+SV:getProject():newUndoRecord()
+lead:getMixer():setSolo(false)
+track:getMixer():setMuted(true)
+""")
+    assert backing_peak("muted-track") <= 2
+    eval_lua(track_source + """
+SV:getProject():newUndoRecord()
+track:getMixer():setMuted(false)
+""")
+    assert backing_peak("audible-track") > 1000
+    call_tool("sv_open_project", {"path": baseline, "discardChanges": True})
+    print("  vocal, backing and mixed track mixer filter, undo, reopen and stem checks passed")
 
 
 def check_eval_filter(group_name):
-    check_hidden_gain("local track = SV:getProject():getTrack(1)")
-    check_hidden_gain("""
+    check_mixer_filter("local track = SV:getProject():getTrack(1)")
+    check_mixer_filter("""
 local track = SV:create("Track")
 -- Even a detached track has a non-removable main group.
 local main = track:getGroupReference(1)
@@ -1021,6 +1072,7 @@ for key in pairs(track) do keys[#keys + 1] = key end
 assert(track.setDisplayColor == nil, "track.setDisplayColor exposed")
 local playback = SV:getPlayback()
 assert(SV.getArrangement == nil and playback.play == nil, "arrangement or playback control exposed")
+assert(SV.setTimeout == nil and SV.showMessageBoxAsync == nil, "callbacks exposed")
 assert(playback:getStatus() == "stopped", "playback status")
 assert(debug == nil and require == nil, "debug or require exposed")
 
@@ -1985,10 +2037,12 @@ def main():
             check_render(temp_dir, singer)
             check_phoneme_timing(singer)
             check_relocated_audio(temp_dir)
-            check_backing_gain(temp_dir)
+            check_track_mixer(temp_dir)
             check_initial_tempo()
             check_mp3_import(temp_dir)
-        with live_host(temp_dir, SVMCP_KEEP_HOST_CODE="1") as (host, base):
+        # The former full-API setting cannot restore FX access.
+        with live_host(temp_dir, SVMCP_KEEP_HOST_CODE="1", SVMCP_FULL_API="1") as (host, base):
+            check_mixer_filter("local track = SV:getProject():getTrack(1)")
             check_import_code(host.pid, base, keep_host_code=True)
             if args.architecture:
                 check_architecture(host, base, temp_dir / "architecture")

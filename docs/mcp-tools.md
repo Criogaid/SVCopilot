@@ -30,7 +30,7 @@ Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/p
 
 ## `initialize` 的 `instructions`
 
-服务端在 `initialize` 结果里给出几行使用约定：坐标系、撤销、按名字或 UUID 定位、`sv_eval` 只开放调音 API、编辑后的合成延迟、用 `sv_synth_changes` 查音频变化、只用 `sv_save_project` 保存。客户端可以把它放进模型的系统提示；Claude Code 会截断超过 4,096 字符的部分，所以保持简短。原文见 `server/src/sv_mcp.c` 的 `MCP_INSTRUCTIONS`。
+服务端在 `initialize` 结果里给出几行使用约定：坐标系、撤销、按名字或 UUID 定位、`sv_eval` 的调声和轨道混音范围、编辑后的合成延迟、用 `sv_synth_changes` 查音频变化、只用 `sv_save_project` 保存。客户端可以把它放进模型的系统提示；Claude Code 会截断超过 4,096 字符的部分，所以保持简短。原文见 `server/src/sv_mcp.c` 的 `MCP_INSTRUCTIONS`。
 
 ## 工具注解
 
@@ -68,9 +68,11 @@ Read the project open in Synthesizer V: its file name and, for each track, the n
 
 **新增：报错提示。** 过滤开启时，脚本调用了不存在或被隐藏的方法（“attempt to call a nil value (method 'X')”），报错后面会附上白名单里名字相近的方法，最多 5 个；没有相近的就提示查看 `docs/sv-lua-api.md`。提示只从开放的方法里挑。
 
-原文：
+`sv_eval` 的工具说明如下。
 
-Run Lua source inside Synthesizer V's own script engine and return the value it returns as JSON. The SV scripting API is limited to tuning: notes, lyrics, phonemes, pitch controls, parameter curves, group voice settings, tracks, groups, tempo, selection and computed pitch/phonemes. The mixer only reports isMuted/isSolo and playback only getStatus/getPlayhead. On a track that holds only imported audio (the backing), the mixer also has getGainDecibel/setGainDecibel. Other mixer settings, playback control, view navigation and dialogs are not available. The script can modify the project and read or write files on this computer. The script environment is destroyed when the call returns, so callbacks such as SV:setTimeout must not be used. Optional args (an object) reaches the script as SVMCP.args, so a saved script can be reused with different inputs. The script also gets an SVMCP table: setVocalModeInherited/getVocalModeInherited, readJson/writeJson (exchange data files with outside tools), track/group (find by name), refs/indexOf, pitchFrames (the host's computed pitch on a grid aligned to project time 0) and beats/toBeats/toSeconds/fromSeconds. Replace a tempo mark by removing it before adding at the same position, including beat 0. See docs/sv-lua-api.md.
+Run Lua inside Synthesizer V's script engine and return the script's return value as JSON. Pass source (Lua text) or file (absolute path of a UTF-8 .lua file), and optionally args, an object the script reads as SVMCP.args. Edit notes, lyrics, phonemes, pitch controls, parameter curves, voice settings, tracks, groups, tempo and selection. Read computed pitch/phonemes. On vocal and audio tracks use Track:getMixer() for getGainDecibel/setGainDecibel, getPan/setPan, isMuted/setMuted and isSolo/setSolo. Spatial effects, EQ and compression are always unavailable. Playback only offers getStatus/getPlayhead. The script can modify the project and read or write files. Do not use SV:setTimeout or *Async callbacks. SVMCP helpers: readJson/writeJson, track/group/refs/indexOf, setVocalModeInherited/getVocalModeInherited, pitchFrames, beats/toBeats/toSeconds/fromSeconds. See docs/sv-lua-api.md.
+
+**轨道混音**　人声轨、伴奏轨和含两种引用的轨道均可读写增益、声像、静音、独奏。空间音效、均衡器、压缩永久禁用，普通脚本和隔离探针都不能获取或写入效果参数。保留原工程已有的处理，滤镜不会主动旁路它们。`sv_synth_changes` 仅比较混音前的合成缓存。用 `sv_render` 检查推子和声像，另存重开后再核静音与独奏。见[轨道控制](sv-lua-api.md)。
 
 
 ## `sv_list_singers`

@@ -1,5 +1,5 @@
--- 由 sv_lua.c 拼在 `local SOURCE, OUT, ARGS, INHERITED, FILTER = ...` 之后执行。
--- FILTER 为 true 时只向 SOURCE 暴露调音相关的 SV 方法（见下方“调音 API 过滤”）。
+-- 由 sv_lua.c 拼在 local SOURCE, OUT, ARGS, INHERITED, UNDO_STATE, FILTER = ... 之后执行。
+-- 每次 sv_eval 都经过过滤。内部固定脚本另行执行。
 -- ARGS 是 sv_eval 的 "args" 的 JSON 文本（或 nil），解码后放进 SVMCP.args。
 -- INHERITED 是 DLL 在脚本开始前读出的每个组引用的 vocalModeInherited，"轨道 组 0/1" 每行一条（或 nil）。
 -- 编译并运行 SOURCE，把结果写进 OUT：第一个字节是 "1"（成功，后面是 JSON）或 "0"（失败，后面是错误文本）。
@@ -480,10 +480,10 @@ local function resolve_requests()
   return table.concat(lines, "\n") .. "\n"
 end
 
--- ---- 调音 API 过滤：sv_eval 的脚本只看得到调音相关的 SV 方法 ----
--- FILTER 为 true 时（sv_eval，且宿主未设 SVMCP_FULL_API=1），脚本拿到的每个宿主对象只保留原始字段 __ptr__
--- 与 isMemoryManaged（宿主靠它们识别对象和所有权），允许的方法挪进元表 __index，其余方法（混音台、播放控制、
--- 视图导航、对话框、剪贴板、回调等）既遍历不到也调用不到。宿主对象表里不能放 Lua 函数（宿主转换参数时
+-- ---- sv_eval 的调声和轨道混音 API ----
+-- 宿主只靠 __ptr__ 与 isMemoryManaged 识别对象和所有权。过滤后只留下这两个原始字段，
+-- 允许的方法放进元表 __index。效果器、播放控制、视图导航、对话框、剪贴板、回调等默认隐藏。
+-- 宿主对象表里不能放 Lua 函数（宿主转换参数时
 -- 会报 "invalid key to 'next'"），所以方法放在元表里。debug、package、require 一并移除，否则能取回原方法。
 -- 这是让模型专注调音的护栏，不是安全边界：io 与 os 仍可用。
 
@@ -521,16 +521,27 @@ for name in ([[
   selectPitchControls unselectPitchControls clearPitchControls selectPoints unselectPoints clearAll
   getStatus getPlayhead
 ]]):gmatch("%S+") do ALLOWED[name] = true end
--- Track:getMixer 只为读静音/独奏（判断哪些轨道出声）保留；混音台上的其余方法不在 ALLOWED 里，
--- 声像、效果器、静音/独奏的写入与人声轨的增益都不可见。PlaybackControl 同理只剩 getStatus/getPlayhead。
--- 例外：只装导入音频的轨道（伴奏）可以读写增益，这两个方法由 backing_mixer 单独加上。
-local BACKING_GAIN = { "getGainDecibel", "setGainDecibel" }
+-- setMuted 在分组引用上也存在。混音台的四组控制只放给 TrackMixer。
+local MIXER = {
+  getGainDecibel = true, setGainDecibel = true, getPan = true, setPan = true,
+  isMuted = true, setMuted = true, isSolo = true, setSolo = true,
+}
 
 local CREATABLE = { Note = true, Automation = true, PitchControlPoint = true, PitchControlCurve = true,
   NoteGroup = true, NoteGroupReference = true, Track = true, TimeAxis = true }
 local KEEP_RAW = { __ptr__ = true, isMemoryManaged = true }
 
 local function install_filter()
+  -- tools.probe 能核对未列出的方法，混音台始终使用同一张白名单。
+  local job = SVMCP.args
+  local probe = type(job) == "table" and job.key == "SVMCP_PROBE_TICKET"
+    and type(job.ticket) == "string" and #job.ticket == 48 and os.getenv(job.key) == job.ticket
+  local function allowed(key, mixer)
+    if key == "getFxParams" or key == "setFxParams" then return false end
+    if mixer then return MIXER[key] end
+    if key == "setMuted" or key == "setTimeout" or key:match("Async$") then return false end
+    return ALLOWED[key] or probe
+  end
   local REAL_SV = SV
   local hidden = setmetatable({}, { __mode = "k" })    -- 过滤后的对象 -> 它允许的原方法
   local wrappers = setmetatable({}, { __mode = "k" })  -- 原方法 -> 包装
@@ -553,36 +564,10 @@ local function install_filter()
     return w
   end
 
-  -- 每个引用都是导入音频、没有人声组的轨道。
-  local function is_backing(track)
-    local methods = hidden[track]
-    if not methods or not methods.getNumGroups then return false end
-    local count = methods.getNumGroups(track)
-    for i = 1, count do
-      if not methods.getGroupReference(track, i):isInstrumental() then return false end
-    end
-    return count > 0
-  end
-
-  local function backing_mixer(get_mixer)
-    return function(track, ...)
-      local backing = is_backing(track)
-      local mixer = get_mixer(track, ...)
-      local gain = {}
-      if backing then
-        for _, name in ipairs(BACKING_GAIN) do gain[name] = rawget(mixer, name) end
-      end
-      mixer = shade(mixer, 0)
-      for name, f in pairs(gain) do hidden[mixer][name] = f end
-      return mixer
-    end
-  end
-
   local META = {
     __index = function(object, key)
       local methods = hidden[object]
       local f = methods and methods[key]
-      if f ~= nil and key == "getMixer" then return backing_mixer(f) end
       if f ~= nil then return wrap(f) end
     end,
     __metatable = false,
@@ -597,12 +582,15 @@ local function install_filter()
       end
       return value
     end
+    local mixer = rawget(value, "type") == "TrackMixer"
     local methods, names = {}, {}
     for key, item in pairs(value) do
-      if type(item) == "userdata" and not KEEP_RAW[key] then names[#names + 1] = key end
+      if (type(item) == "userdata" or type(item) == "function") and not KEEP_RAW[key] then
+        names[#names + 1] = key
+      end
     end
     for _, key in ipairs(names) do
-      if ALLOWED[key] then methods[key] = rawget(value, key) end
+      if allowed(key, mixer) then methods[key] = rawget(value, key) end
       rawset(value, key, nil)
     end
     hidden[value] = methods
@@ -611,7 +599,7 @@ local function install_filter()
 
   local filtered = {}
   for key, item in pairs(REAL_SV) do
-    if type(item) ~= "userdata" then
+    if type(item) ~= "userdata" and type(item) ~= "function" then
       filtered[key] = item
     elseif key == "create" then
       filtered.create = function(_, name, ...)
@@ -620,7 +608,7 @@ local function install_filter()
         end
         return shade(item(REAL_SV, name, ...), 0)
       end
-    elseif ALLOWED[key] then
+    elseif allowed(key, false) then
       filtered[key] = function(_, ...) return pass(item(REAL_SV, ...)) end
     end
   end
@@ -650,14 +638,12 @@ local function with_method_hint(message)
   local name = text:match("attempt to call a nil value %(method '([%w_]+)'%)")
     or text:match("attempt to call a nil value %(field '([%w_]+)'%)")
   if not name then return text end
-  for _, gain in ipairs(BACKING_GAIN) do
-    if name == gain then
-      return text .. " (" .. name .. " is only available on the mixer of a track that holds nothing but imported audio)"
-    end
+  if name == "getFxParams" or name == "setFxParams" then
+    return text .. " (spatial effects, EQ and compression are disabled in sv_eval)"
   end
   local wanted, limit = name:lower(), math.max(2, #name // 4)
   local scored = {}
-  for candidate in pairs(ALLOWED) do
+  local function score(candidate)
     local lower = candidate:lower()
     local distance = edit_distance(wanted, lower)
     if #wanted >= 4 and #lower >= 4 and (lower:find(wanted, 1, true) or wanted:find(lower, 1, true)) then
@@ -665,6 +651,8 @@ local function with_method_hint(message)
     end
     if distance <= limit then scored[#scored + 1] = { candidate, distance } end
   end
+  for candidate in pairs(ALLOWED) do score(candidate) end
+  for candidate in pairs(MIXER) do if not ALLOWED[candidate] then score(candidate) end end
   table.sort(scored, function(x, y) return x[2] < y[2] or (x[2] == y[2] and x[1] < y[1]) end)
   local names = {}
   for i = 1, math.min(#scored, 5) do names[i] = scored[i][1] end
