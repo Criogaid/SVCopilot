@@ -4,6 +4,7 @@
 """
 
 import argparse
+from collections.abc import Iterable
 from itertools import combinations
 from pathlib import Path
 
@@ -27,31 +28,47 @@ def spans(changed: np.ndarray, gap: float) -> list[tuple[int, int]]:
 
 
 def compare(before: Clip, after: Clip, threshold: float, gap: float, lyrics: list[Syllable]) -> dict:
+    return compare_windows(before, after, threshold, gap, lyrics, ())[0]
+
+
+def compare_windows(before: Clip, after: Clip, threshold: float, gap: float, lyrics: list[Syllable],
+                    windows: Iterable[tuple[float, float]]) -> tuple[dict, set[tuple[float, float]]]:
+    """从 48 kHz 逐采样差找出超过门限的工程秒窗。仅展示用的变化段按 10 ms 分帧并合并静隙。"""
     count = min(len(before.samples), len(after.samples))
     a, b = before.samples[:count], after.samples[:count]
     difference = np.abs(b - a).max(axis=1)
+    limit = 10 ** (threshold / 20)
+    hits = set()
+    for start, end in windows:
+        first = sample_index(start, before.start, RATE)
+        stop = first + 1 if start == end else sample_index(end, before.start, RATE)
+        if difference[max(0, first):max(0, stop)].max(initial=0.) > limit:
+            hits.add((start, end))
+
     peaks = np.maximum.reduceat(difference, np.arange(0, count, HOP))
-    changed = peaks > 10 ** (threshold / 20)
+    changed = peaks > limit
     rows, outside = [], np.ones(len(peaks), bool)
+    duration = 0
     for first, last in spans(changed, gap):
         outside[first:last] = False
         x, y = (part[first * HOP:last * HOP] for part in (a, b))
+        duration += len(x)
         start, end = before.start + first * HOP / RATE, before.start + min(last * HOP, count) / RATE
         old, new = band_power(x), band_power(y)
         rows.append({
-            "start": round(start, 3), "end": round(end, 3),
+            "start": round(start, 9), "end": round(end, 9),
             **({"text": "".join(s.lyric for s in lyrics if s.start < end and s.end > start)} if lyrics else {}),
             "differencePeakDb": db(float(peaks[first:last].max()) ** 2),
             "levelDb": {"A": db(power(x)), "B": db(power(y))},
             "bandsDeltaDb": {name: round(db(new[name]) - db(old[name]), 2) for name in old},
         })
     return {
-        "seconds": {"A": [round(before.start, 3), round(before.end, 3)], "B": [round(after.start, 3), round(after.end, 3)]},
+        "seconds": {"A": [round(before.start, 9), round(before.end, 9)], "B": [round(after.start, 9), round(after.end, 9)]},
         "identical": len(before.samples) == len(after.samples) and not difference.any(),
-        "changedSeconds": round(sum(r["end"] - r["start"] for r in rows), 3),
+        "changedSeconds": round(duration / RATE, 9),
         "outsidePeakDb": db(float(peaks[outside].max()) ** 2) if outside.any() else None,
         "changes": rows,
-    }
+    }, hits
 
 
 def repeat_windows(a: Window, b: Window, again: Window, threshold: float, lyrics: list[Syllable]) -> dict:

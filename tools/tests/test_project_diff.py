@@ -141,6 +141,17 @@ class ProjectDiffTests(unittest.TestCase):
         spans = [[1.5, 2.5], [4, 4.5]]
         self.assert_group_fields(old, {"notes.onset": spans, "notes.duration": spans, "notes.pitch": spans})
 
+    def test_unrounded_positions_are_opt_in_for_sample_coverage(self):
+        self.data["time"]["tempo"][0]["bpm"] = 115
+        self.lead["groups"][0]["blickOffset"] = 0
+        self.group["notes"] = [note("n", 1)]
+        old = self.snapshot()
+        self.group["notes"][0]["pitch"] = 62
+        new = self.snapshot("新.svp")
+        self.assertEqual(diff(old, new)["edits"][0]["fields"]["notes.pitch"], [[.522, 1.043]])
+        self.assertEqual(diff(old, new, exact=True)["edits"][0]["fields"]["notes.pitch"],
+                         [[60 / 115, 120 / 115]])
+
     def test_unmatched_notes_are_removed_and_added_even_if_one_coordinate_matches(self):
         old = self.snapshot()
         for start, pitch, added in ((1, 62, [1.5, 2]), (5, 60, [3.5, 4])):
@@ -180,6 +191,29 @@ class ProjectDiffTests(unittest.TestCase):
         old = self.snapshot()
         self.lead["groups"][0]["blickOffset"] = 8 * Q
         self.assert_group_fields(old, {"blickOffset": [[1.5, 2.5], [4.5, 5.5]]})
+
+    def test_notes_keep_both_clocks_when_the_reference_moves(self):
+        self.lead["groups"][0]["blickOffset"] = 8 * Q
+        self.group["notes"] = [note("removed", 1), note("changed", 3)]
+        old = self.snapshot()
+        self.lead["groups"][0]["blickOffset"] = 0
+        self.group["notes"] = [note("added", 1, pitch=62), note("changed", 3, pitch=64)]
+        self.assert_group_fields(old, {"blickOffset": [[.5, 2.], [4.5, 6.]],
+                                       "notes.removed": [[4.5, 5.]], "notes.added": [[.5, 1.]],
+                                       "notes.pitch": [[1.5, 2.], [5.5, 6.]]})
+
+    def test_curve_edits_and_pitch_controls_use_their_own_offset_and_tempo(self):
+        self.lead["groups"][0]["blickOffset"] = 8 * Q
+        self.group["parameters"] = {"tension": {"points": [Q, .2]}}
+        self.group["pitchControls"] = [{"pos": Q, "pitch": 61}]
+        old = self.snapshot()
+        self.lead["groups"][0]["blickOffset"] = 0
+        self.data["time"]["tempo"][0]["bpm"] = 60
+        self.group["parameters"] = {"pitchDelta": {"points": [2*Q, 5]}}
+        self.group["pitchControls"] = [{"pos": 2*Q, "pitch": 62}]
+        self.assert_group_fields(old, {"blickOffset": [[1., 3.], [4.5, 5.5]],
+                                       "tension": [[4.5, 5.5]], "pitchDelta": [[1., 3.]],
+                                       "pitchControls": [[2., 2.], [4.5, 4.5]]})
 
     def test_replacing_a_reference_reports_each_groups_own_extent(self):
         self.data["library"] = [self.group, {"uuid": "h", "name": "答", "notes": [note("other", 2)]}]

@@ -12,6 +12,7 @@ class RoundFiles:
         self.history = history
         self._records = {}
         self._hashes = {}
+        self.batches = {}
 
     def read(self, path):
         path = path.resolve()
@@ -41,6 +42,10 @@ def local(root, name):
     require(path.is_relative_to(root), f"文件越出制作目录：{name}")
     require(path.is_file() and path.stat().st_size, f"文件不存在或为空：{name}")
     return path
+
+
+def archived_lock(root, doc):
+    return "lock" in doc and "05_vocallock" in {p.casefold() for p in root.parts}
 
 
 def check_blind_asset(path):

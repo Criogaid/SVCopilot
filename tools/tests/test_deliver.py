@@ -1,6 +1,7 @@
 """Offline delivery checks with small float WAVs and separate working and export sessions."""
 
 import io
+import json
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager, redirect_stderr
@@ -104,6 +105,163 @@ class ExplainTests(AudioCase):
             {"track": "主唱", "group": "歌", "field": "tension", "spans": [[3, 3.5], [8, 9]]},
             {"track": "和声", "group": None, "field": "mixer.pan", "spans": [[1, 2]]},
         ])
+
+    def test_only_the_common_frames_can_support_no_detected_change(self):
+        def score(key, pitch):
+            notes = [note(str(i), start=i, pitch=pitch) for i in (0, 2, 4)]
+            return deliver.Project(write_project(self.root / key, project(track("Solo", *notes))))
+
+        old, new = score("A.svp", 60), score("B.svp", 62)
+        full = np.full((3 * RATE, 2), .1)
+        for short in ("A", "B"):
+            for frames, unchanged, partial, outside in (
+                (RATE, [[0., .5]], [], [[1., 1.5], [2., 2.5]]),
+                (3 * RATE // 2 - 1, [[0., .5]], [[1., 1.5]], [[2., 2.5]]),
+                (3 * RATE // 2, [[0., .5], [1., 1.5]], [], [[2., 2.5]]),
+            ):
+                with self.subTest(short=short, frames=frames):
+                    a = self.wav("A.wav", full[:frames] if short == "A" else full)
+                    b = self.wav("B.wav", full[:frames] if short == "B" else full)
+                    result = deliver.versus(old, new, {"Solo": a}, {"Solo": b})
+                    sound = result["soundChanges"]["Solo"]
+                    self.assertEqual(sound["coverage"]["commonFrames"], frames)
+                    self.assertEqual(sound["coverage"]["frames"][short], frames)
+                    self.assertEqual(sound["coverage"]["sampleRate"], RATE)
+                    # The two ends used to display the same 1.500. Preserve their actual difference.
+                    stop = sound["seconds"][short][1]
+                    self.assertEqual(round(stop, 3), round(frames / RATE, 3))
+                    self.assertAlmostEqual(stop, frames / RATE, places=9)
+                    for key, spans in (("editsWithoutSoundChange", unchanged),
+                                       ("editsPartiallyCompared", partial), ("editsNotCompared", outside)):
+                        self.assertEqual(result[key], [
+                            {"track": "Solo", "group": None, "field": "notes.pitch", "spans": spans}
+                        ] if spans else [])
+
+    def test_partial_changes_stay_partial_and_other_tracks_cannot_fill_coverage(self):
+        edits = [
+            {"track": "lead", "group": "word", "fields": {
+                "level": [[-.2, 0], [-.1, .15], [.5, .6], [.8, 1.2], [1., 1.]],
+                "point": [[0., 0.], [.7, .7]]}},
+            {"track": "reply", "group": None, "fields": {"mute": [[.1, .4]]}},
+        ]
+        sound = {"lead": {"coverage": {"commonFrames": RATE, "sampleRate": RATE},
+                          "changes": [{"start": 0., "end": .1}, {"start": .8, "end": .9}]},
+                 "mix": {"changes": [{"start": 0., "end": 2.}]}}
+        extra = {}
+        silent = deliver.explain(edits, sound, incomplete=extra)
+        self.assertEqual([row["spans"] for row in silent], [[[.5, .6]], [[.7, .7]]])
+        self.assertEqual(extra["editsPartiallyCompared"][0]["spans"], [[-.1, .15], [.8, 1.2]])
+        self.assertEqual([row["spans"] for row in extra["editsNotCompared"]], [[[-.2, 0], [1., 1.]], [[.1, .4]]])
+        self.assertEqual(extra["editsNotCompared"][1]["track"], "reply")
+
+    def test_non_integral_note_end_uses_the_score_time_before_rounding(self):
+        def score(key, pitch):
+            data = project(track("Solo", note("n", start=1, pitch=pitch)))
+            data["time"]["tempo"][0]["bpm"] = 115
+            return deliver.Project(write_project(self.root / key, data))
+
+        old, new = score("old.svp", 60), score("new.svp", 62)
+        wave = np.full((2 * RATE, 2), .1)
+        b = self.wav("new.wav", wave)
+        for frames in (50064, 50086, 50087):
+            with self.subTest(frames=frames):
+                a = self.wav("old.wav", wave[:frames])
+                row = deliver.versus(old, new, {"Solo": a}, {"Solo": b})
+                stop = row["soundChanges"]["Solo"]["seconds"]["A"][1]
+                self.assertEqual(round(stop, 3), 1.043)
+                self.assertAlmostEqual(stop, frames / RATE, places=9)
+                self.assertEqual(row["projectChanges"]["edits"][0]["fields"]["notes.pitch"],
+                                 [[60 / 115, 120 / 115]])
+                complete = frames / RATE >= 120 / 115
+                self.assertEqual(bool(row["editsWithoutSoundChange"]), complete)
+                self.assertEqual(bool(row["editsPartiallyCompared"]), not complete)
+
+    def test_an_interval_shorter_than_one_sample_does_not_become_a_point_edit(self):
+        from tools.tests.project_fixtures import Q
+
+        def score(key, pitch, ticks):
+            item = {**note("n", start=1, pitch=pitch), "duration": ticks}
+            return deliver.Project(write_project(self.root / key, project(track("Solo", item))))
+
+        a, b = [self.wav(k, np.full((RATE, 2), .1)) for k in ("before.wav", "after.wav")]
+        period = 2 * Q // RATE  # 120 BPM
+        for ticks in (1, period - 1, period):
+            with self.subTest(ticks=ticks):
+                old, new = score("old.svp", 60, ticks), score("new.svp", 62, ticks)
+                row = deliver.versus(old, new, {"Solo": a}, {"Solo": b})
+                self.assertEqual(bool(row["editsNotCompared"]), ticks < period)
+                self.assertEqual(bool(row["editsWithoutSoundChange"]), ticks == period)
+
+    def test_final_sample_of_a_changed_note_cannot_be_labelled_unchanged(self):
+        from tools.tests.project_fixtures import Q
+
+        def score(key, pitch, count):
+            item = {**note("n", start=1, pitch=pitch), "duration": count * (2*Q // RATE)}
+            return deliver.Project(write_project(self.root / key, project(track("Solo", item))))
+
+        for count in (1, 24):
+            with self.subTest(tail=count):
+                old, new = score("old.svp", 60, count), score("new.svp", 61, count)
+                samples = np.zeros((RATE // 2 + count, 2))
+                a = self.wav("a.wav", samples)
+                samples[-1, 1] = .25
+                b = self.wav("b.wav", samples)
+                row = deliver.versus(old, new, {"Solo": a}, {"Solo": b})
+                self.assertFalse(row["editsWithoutSoundChange"])
+                self.assertFalse(row["editsPartiallyCompared"])
+                self.assertFalse(row["editsNotCompared"])
+                self.assertGreater(row["soundChanges"]["Solo"]["changes"][0]["end"], .5)
+
+    def test_point_rounded_past_the_final_sample_is_not_evidence_of_no_change(self):
+        last = 1 - 1 / RATE
+        outside = 1 - .25 / RATE
+        sound = {"Solo": {"coverage": {"sampleRate": RATE, "commonFrames": RATE}, "changes": []}}
+        edits = [{"track": "Solo", "group": "v", "fields": {"pitchControls": [[last, last], [outside, outside]]}}]
+        extra = {}
+        silent = deliver.explain(edits, sound, hits={"Solo": set()}, incomplete=extra)
+        self.assertEqual(silent[0]["spans"], [[last, last]])
+        self.assertEqual(extra["editsNotCompared"][0]["spans"], [[outside, outside]])
+
+    def test_a_display_gap_and_an_unchanged_edge_of_a_bin_do_not_hide_silent_edits(self):
+        from tools.tests.project_fixtures import Q
+
+        def score(key, pitch):
+            ms = 2 * Q // 1000
+            notes = [{**note(str(a), pitch=pitch), "onset": a*ms, "duration": (b-a)*ms}
+                     for a, b in ((151, 155), (200, 250), (299, 302))]
+            return deliver.Project(write_project(self.root / key, project(track("Solo", *notes))))
+
+        old, new = score("old.svp", 60), score("new.svp", 61)
+        samples = np.zeros((RATE, 2))
+        a = self.wav("a.wav", samples)
+        samples[[7200, 14400], 0] = .25
+        b = self.wav("b.wav", samples)
+        row = deliver.versus(old, new, {"Solo": a}, {"Solo": b})
+        shown, = row["soundChanges"]["Solo"]["changes"]
+        self.assertEqual([shown["start"], shown["end"]], [.15, .31])
+        unchanged, = row["editsWithoutSoundChange"]
+        self.assertEqual(unchanged["spans"], [[.151, .155], [.2, .25]])
+
+    def test_deletion_belongs_to_the_old_vowel_when_the_reference_also_moves(self):
+        from tools.tests.project_fixtures import reference
+
+        def score(key, offset, notes):
+            lead = track("Solo")
+            lead["groups"] = [reference("verse", offset)]
+            data = project(lead)
+            data["library"] = [{"uuid": "verse", "name": "verse", "notes": notes}]
+            return deliver.Project(write_project(self.root / key, data))
+
+        old = score("old.svp", 8, [note("removed", 1), note("other", 3)])
+        new = score("new.svp", 0, [note("other", 3)])
+        samples = np.zeros((6 * RATE, 2))
+        b = self.wav("b.wav", samples)
+        samples[9 * RATE // 2:5 * RATE, 0] = .25
+        a = self.wav("a.wav", samples)
+        row = deliver.versus(old, new, {"Solo": a}, {"Solo": b})
+        self.assertEqual(row["projectChanges"]["edits"][0]["fields"]["notes.removed"], [[4.5, 5.]])
+        self.assertNotIn("notes.removed", {r["field"] for r in row["editsWithoutSoundChange"]})
+        self.assertIn("notes.removed", row["soundChanges"]["Solo"]["changes"][0]["edits"][0])
 
 
 def song(pitch: int = 60):
@@ -209,6 +367,7 @@ class DeliveryTests(AudioCase):
         self.assertEqual(report["binding"]["files"].keys(), report["files"].keys())
         self.assertEqual(report["opened"], {"tracks": 4})
         self.assertEqual(report["media"], [str(self.work / "backing.wav")])
+        self.assertEqual(report["mediaBinding"], "path-only")
         self.assertEqual(report["silencedTracks"], ["静音", "空轨"])
         self.assertEqual(report["mixMinusStems"], {"peakDb": -120, "at": 0})
         self.assertNotIn("versusOld", report)
@@ -303,6 +462,29 @@ class DeliveryTests(AudioCase):
         self.assertEqual(self.session.method_calls, [])
         self.assert_no_export_host()
 
+    def test_ambiguous_filenames_never_choose_a_take_by_directory_order(self):
+        old = write_project(self.work / "旧版.svp", song())
+        for name in ("take 1_Lead Vocal.wav", "take_1_Lead_Vocal.wav"):
+            (self.work / name).write_bytes(b"preserve")
+        with self.assertRaisesRegex(ValueError, "无法区分"):
+            self.run_delivery(save=True, old=old)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
+        self.assertEqual(deliver.exported(self.work, "take 10"), {})
+
+    def test_unrelated_or_aliased_old_stems_stop_before_save(self):
+        old = write_project(self.work / "旧版.svp", song())
+        (self.work / "take_1_copy_Lead_Vocal.wav").touch()
+        with self.assertRaisesRegex(ValueError, "take 1"):
+            self.run_delivery(save=True, old=old)
+        source = self.work / "take_1_Lead_Vocal.wav"
+        source.touch()
+        (self.work / "take 1_MixDown.wav").hardlink_to(source)
+        with self.assertRaisesRegex(ValueError, "同一份文件"):
+            self.run_delivery(save=True, old=old)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
+
     def test_missing_backing_is_reported_by_track_name_before_render(self):
         _ = write_project(self.target, song())
         self.session.overview.return_value["tracks"][1]["audioExists"] = False
@@ -330,6 +512,14 @@ class DeliveryTests(AudioCase):
         result = report["versusOld"]
         assert isinstance(result, dict)
         self.assertEqual(result["project"], str(old))
+        self.assertEqual(result["projectSha256"], deliver.digest(old))
+        self.assertEqual(result["source"], "declared")
+        self.assertIn("调用者", result["basis"])
+        self.assertEqual(result["origin"], 0)
+        self.assertNotIn("report", result)
+        self.assertEqual(result["files"], {
+            key: {"path": str(self.work / name), "sha256": deliver.digest(self.work / name)}
+            for key, name in (("Lead Vocal", "take_1_Lead Vocal.wav"), ("mix", "take 1_MixDown.wav"))})
         self.assertEqual(result["notCompared"], ["伴奏"])
         self.assertEqual(result["projectChanges"]["edits"], [
             {"track": "Lead Vocal", "group": None, "fields": {"notes.pitch": [[0, 0.5]]}},
@@ -342,6 +532,41 @@ class DeliveryTests(AudioCase):
             self.assertEqual(row["edits"], ["Lead Vocal: notes.pitch"])
             self.assertGreater(row["levelDb"]["B"], row["levelDb"]["A"])
 
+    def test_renamed_voice_cannot_inherit_a_comparison_from_its_file_label(self):
+        old = write_project(self.work / "旧版.svp", song())
+        write_project(self.target, project(track("Lead_Vocal", note("n"))))
+        for name in ("take_1_Lead Vocal.wav", "take_1_MixDown.wav"):
+            self.wav(str(self.work / name), np.zeros((RATE // 2, 2)))
+
+        def renamed(*args, **kwargs):
+            tracks = self.render(*args, **kwargs)
+            return {"Lead_Vocal": tracks["Lead Vocal"], "mix": tracks["mix"]}
+
+        self.exporter.render.side_effect = renamed
+        row = self.run_delivery(old=old)["versusOld"]
+        self.assertEqual(row["notCompared"], ["Lead_Vocal"])
+        self.assertEqual(set(row["soundChanges"]), {"mix"})
+        self.assertEqual(set(row["files"]), {"mix"})
+
+    def test_old_audio_is_protected_from_the_log_and_a_mid_render_replacement(self):
+        old = write_project(self.work / "旧版.svp", song())
+        path = self.wav(str(self.work / "take_1_Lead_Vocal.wav"), np.zeros((RATE // 2, 2)))
+        for alias in (path, old):
+            self.session.log = alias
+            with self.assertRaisesRegex(ValueError, "日志"):
+                self.run_delivery(save=True, old=old)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
+        self.session.log = self.work / "log.jsonl"
+
+        def changed(*args, **kwargs):
+            self.wav(str(path), np.zeros((RATE, 2)))
+            return self.render(*args, **kwargs)
+
+        self.exporter.render.side_effect = changed
+        with self.assertRaisesRegex(ValueError, "改变"):
+            self.run_delivery(save=True, old=old)
+
     def test_old_export_at_a_different_sample_rate_cannot_be_compared(self):
         old = write_project(self.work / "旧版.svp", song())
         _ = write_project(self.target, song())
@@ -349,17 +574,144 @@ class DeliveryTests(AudioCase):
         with self.assertRaisesRegex(ValueError, "采样率"):
             _ = self.run_delivery(old=old)
 
+    def old_report(self, *, capture=False):
+        for name in ("projects", "checks", "previous"):
+            (self.work / name).mkdir()
+        old = self.work / "projects" / "before.svp"
+        if capture:
+            self.capture_project(old)
+        else:
+            write_project(old, song())
+        files = {k: self.wav(str(self.work / "previous" / f"take_{k}.wav"), np.full((RATE // 2, 2), level))
+                 for k, level in (("Lead Vocal", .1), ("伴奏", .2), ("mix", .3))}
+        data = {"project": str(old), "silencedTracks": ["静音", "空轨"],
+                "binding": {"origin": 0, "project": deliver.digest(old),
+                            "files": {k: deliver.digest(p) for k, p in files.items()}},
+                **deliver.survey(files)}
+        if capture:
+            tables = self.capture_files(["Lead Vocal"], self.work / "previous" / "A")
+            data["capture"] = {"tracks": ["Lead Vocal"]}
+            for kind, table in zip(("groups", "phones"), tables, strict=True):
+                data["capture"][kind] = {"path": str(table), "sha256": deliver.digest(table)}
+        path = self.work / "checks" / "before.deliver.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return old, path, files
+
+    def test_cli_reuses_specific_old_report_without_a_filename_search(self):
+        from tools.tests.audio_fixtures import cli
+
+        old, path, files = self.old_report()
+        self.create.side_effect = [self.session, self.exporter]
+        row = cli(deliver, self.session.pid_file, self.target, self.folder, "take 2", "--save",
+                  "--old", old, "--old-report", path)["versusOld"]
+        self.assertEqual(row["source"], "deliver")
+        self.assertEqual(row["origin"], 0)
+        self.assertEqual(row["report"], {"path": str(path), "sha256": deliver.digest(path)})
+        self.assertEqual(row["projectSha256"], deliver.digest(old))
+        self.assertEqual(row["notCompared"], [])
+        self.assertEqual(row["files"], {k: {"path": str(p), "sha256": deliver.digest(p)} for k, p in files.items()})
+
+    def test_sibling_audio_directory_requires_an_explicit_song_root(self):
+        from tools.tests.audio_fixtures import cli
+
+        old, report, files = self.old_report(capture=True)
+        adjacent = old.with_suffix(".json")
+        adjacent.write_bytes(report.read_bytes())
+        for wrong in (None, self.work / "previous", Path(self.work.anchor)):
+            with self.subTest(root=wrong), self.assertRaises(ValueError):
+                deliver.deliver(self.session, self.target, self.folder, "take 2", save=True, old=old,
+                                old_report=adjacent, old_root=wrong)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
+        self.create.side_effect = [self.session, self.exporter]
+        row = cli(deliver, self.session.pid_file, self.target, self.folder, "take 2", "--save",
+                  "--old", old, "--old-report", adjacent, "--old-root", self.work)["versusOld"]
+        self.assertEqual(row["source"], "deliver")
+        self.assertEqual(row["files"]["Lead Vocal"]["sha256"], deliver.digest(files["Lead Vocal"]))
+
+    def test_log_cannot_alias_old_report_or_either_capture_table(self):
+        old, report, _ = self.old_report(capture=True)
+        for path in (report, self.work / "previous/A.groups.json", self.work / "previous/A.phones.json"):
+            alias = path.with_suffix(".jsonl")
+            alias.hardlink_to(path)
+            original = path.read_bytes()
+            for log in (path, alias):
+                with self.subTest(log=log), self.assertRaisesRegex(ValueError, "日志"):
+                    self.session.log = log
+                    deliver.deliver(self.session, self.target, self.folder, "take 2", save=True, old=old,
+                                    old_report=report)
+            self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
+
+    def test_old_tables_are_stable_before_first_call_and_through_render(self):
+        old, report, _ = self.old_report(capture=True)
+        verify = deliver.verify_render
+        groups = self.work / "previous/A.groups.json"
+        phones = self.work / "previous/A.phones.json"
+        original = groups.read_bytes()
+
+        def changed_after_verification(*args):
+            result = verify(*args)
+            groups.write_bytes(original + b" ")
+            return result
+
+        with patch.object(deliver, "verify_render", side_effect=changed_after_verification):
+            with self.assertRaisesRegex(ValueError, "A.groups.json"):
+                deliver.deliver(self.session, self.target, self.folder, "take 2", save=True, old=old, old_report=report)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
+        groups.write_bytes(original)
+
+        def changed_in_render(*args, **kwargs):
+            phones.write_bytes(phones.read_bytes() + b" ")
+            return self.render(*args, **kwargs)
+
+        self.exporter.render.side_effect = changed_in_render
+        with self.assertRaisesRegex(ValueError, "A.phones.json"):
+            deliver.deliver(self.session, self.target, self.folder, "take 2", save=True, old=old, old_report=report)
+
+    def test_old_report_cannot_rebind_another_project_or_stale_export(self):
+        old, path, files = self.old_report()
+        different = write_project(self.work / "copy.svp", song())
+        original = path.read_text(encoding="utf-8")
+        for field in ("project", "origin", "hash", "binding", "missing", "stale"):
+            with self.subTest(field=field):
+                doc = json.loads(original)
+                if field == "project":
+                    doc["project"] = str(different)
+                elif field == "origin":
+                    doc["binding"]["origin"] = 1
+                elif field == "hash":
+                    doc["binding"]["project"] = "bad"
+                elif field == "binding":
+                    del doc["binding"]
+                elif field == "missing":
+                    del doc["binding"]["files"]["Lead Vocal"]
+                    del doc["files"]["Lead Vocal"]
+                else:
+                    self.wav(str(files["Lead Vocal"]), np.full((RATE // 2, 2), .05))
+                path.write_text(json.dumps(doc), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    deliver.deliver(self.session, self.target, self.folder, "take 2", save=True, old=old, old_report=path)
+                self.assertEqual(self.session.method_calls, [])
+                self.assert_no_export_host()
+
     def test_cli_rejects_unpaired_old_inputs_and_existing_output_before_creating_session(self):
         output = self.work / "报告.json"
         _ = output.write_bytes(b"preserve")
         args = (self.work / "host.pid", self.target, self.folder, "take 2")
         self.reject(deliver, *args, "--old", self.work / "旧版.svp", hint="--old-audio")
         self.reject(deliver, *args, "--old-audio", self.work, "take 1", hint="--old")
+        self.reject(deliver, *args, "--old-report", "previous.json", hint="--old")
+        self.reject(deliver, *args, "--old-root", self.work, hint="--old-report")
+        self.reject(deliver, *args, "--old", "previous.svp", "--old-report", "previous.json",
+                    "--old-audio", self.work, "take 1", hint="--old-report")
         self.reject(deliver, *args, "-o", output, hint=output.name)
         self.assert_no_export_host()
         self.assertEqual(output.read_bytes(), b"preserve")
 
-    def capture_project(self):
+    def capture_project(self, target=None):
         from tools.tests.project_fixtures import Q, reference
 
         lead = track("Lead Vocal")
@@ -371,17 +723,16 @@ class DeliveryTests(AudioCase):
                            {"uuid": "empty", "name": "空组", "notes": []},
                            {"uuid": "unused", "name": "不采", "notes": [note("m")]}]
         self.prefix = self.work / "take.2"
-        self.groups = {"path": str(self.target), "groups": [
+        target = target or self.target
+        self.groups = {"path": str(target), "groups": [
             {"track": "Lead Vocal", "id": "verse", "name": "第一句", "offset": Q // 4, "pitchOffset": 3,
              "notes": [{"onset": Q // 4, "duration": Q // 2, "pitch": 63, "lyrics": "あ", "phonemes": "a"}]}]}
         self.phones = {"第一句": [{"onset": 0, "duration": Q // 2,
                                "phonemes": [{"symbol": "a", "start": .125, "end": .375}]}]}
         self.exporter.capture.side_effect = self.capture_files
-        return write_project(self.target, data)
+        return write_project(target, data)
 
     def capture_files(self, tracks, prefix):
-        import json
-
         self.assertEqual(tracks, ["Lead Vocal"])
         self.assertNotEqual(prefix, self.prefix)
         paths = [prefix.with_name(f"{prefix.name}.{kind}.json") for kind in ("groups", "phones")]
@@ -511,6 +862,13 @@ class DeliveryTests(AudioCase):
             self.capture_delivery()
         self.exporter.capture.assert_not_called()
         self.assert_no_export_host()
+
+    def test_capture_rejects_a_different_phone_table_even_with_matching_counts(self):
+        self.capture_project()
+        self.phones["第一句"][0]["phonemes"][0]["symbol"] = "i"
+        with self.assertRaisesRegex(ValueError, "发音不匹配"):
+            self.capture_delivery()
+        self.exporter.render.assert_not_called()
 
     def test_capture_is_not_published_after_a_failed_render(self):
         self.capture_project()

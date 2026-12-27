@@ -287,3 +287,28 @@ class ChangeTests(AudioCase):
     def test_six_ms_tail_stops_at_the_file_boundary(self):
         row, = self.right_channel_tail(6)["changes"]
         self.assertEqual((row["start"], row["end"]), (1, 1.006))
+
+    def test_one_to_twenty_four_samples_at_eof_do_not_collapse_to_zero_ms(self):
+        for count in (1, 2, 23, 24):
+            with self.subTest(tail=count):
+                samples = np.zeros((RATE // 2 + count, 2))
+                samples[-1, 1] = .25
+                result = report(self.silent, self.wav("末尾.wav", samples))
+                row, = result["changes"]
+                self.assertEqual(row["start"], .5)
+                self.assertAlmostEqual(row["end"], .5 + count/RATE, places=9)
+                self.assertEqual(row["end"], result["seconds"]["B"][1])
+                self.assertAlmostEqual(result["changedSeconds"], count/RATE, places=9)
+
+    def test_checked_windows_are_half_open_and_independent_of_binning_or_display_gap(self):
+        a = changes.Clip(np.zeros((RATE, 2)), 5.)
+        b = changes.Clip(a.samples.copy(), 5.)
+        b.samples[[7200, 14400], 1] = 1.5
+        b.samples[9600, 0] = 1.  # Equal to the threshold.
+        windows = [(5.15, 5.15), (5.15, 5.15 + 1/RATE), (5.151, 5.158), (5.2, 5.3), (5.3, 5.31)]
+        for gap in (0, .25):
+            with self.subTest(gap=gap):
+                shown, hits = changes.compare_windows(a, b, 0, gap, [], windows)
+                self.assertEqual(shown, changes.compare(a, b, 0, gap, []))
+                self.assertEqual(len(shown["changes"]), 1 if gap else 2)
+                self.assertEqual(hits, {windows[i] for i in (0, 1, 4)})

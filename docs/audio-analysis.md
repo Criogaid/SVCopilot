@@ -99,10 +99,12 @@ A2 是 **A 的独立重导**，不是 B 的副本。三份文件须同轨、同�
 
 ```powershell
 python -X utf8 -m tools.host start output/song/host.pid
-.venv/Scripts/python.exe -X utf8 -m tools.audio.deliver output/song/host.pid output/song/新版.svp output/song/renders/新版 新版 --old output/song/旧版.svp --old-audio output/song/renders/旧版 旧版 -o output/song/新版.deliver.json
+.venv/Scripts/python.exe -X utf8 -m tools.audio.deliver output/song/host.pid output/song/新版.svp output/song/renders/新版 新版 --old output/song/旧版.svp --old-report output/song/旧版.deliver.json --old-root output/song -o output/song/新版.deliver.json
 ```
 
-一次做完：在专用宿主里重开工程，另起一个宿主从零合成，把出声的轨和总混导成 48 kHz 双声道 32 位浮点 WAV，再读回这些文件，并与旧版对照。导出用的宿主做完即关，给出的那个照常运行。四分钟、十一条轨的歌实测约一分半。加 `--save` 会先把宿主里正打开的工程另存为给出的新路径。宿主有未保存的改动又没加 `--save`、导出目录已有同名文件、伴奏文件丢失时，报错退出，不覆盖任何文件。
+上述命令适用于已获准重开工程的交付复核。在专用宿主中重开指定工程，保持其打开，再由工具另起导出宿主，从零合成并输出 48 kHz 双声道 32 位浮点分轨和总混。导出宿主做完即关，工作宿主仍在。单纯导出没有切换工程或另存授权。`--save` 仅用于获准另存的工作宿主和新路径。不要覆盖已有工程和试听文件。
+
+`--old-report` 核对旧工程、导出零点、实际分轨和已声明的采集表。旧工程与报告公共目录未覆盖所有旧文件时，用 `--old-root` 明确歌曲目录。只有旧导出目录时可把这两项换成 `--old-audio output/song/renders/旧版 旧版`。此时 `source=declared`，需要先核实旧工程、轨名和整曲零点。空格、下划线或大小写冲突时换用明确清单。不要拿局部导出来冒充从零开始。
 
 要查某个字的起滑、弱尾或落拍，可以在同次导出加 `--capture PREFIX`。下面的命令保留前缀中的点号。
 
@@ -120,13 +122,14 @@ python -X utf8 -m tools.host start output/song/host.pid
 | `silencedTracks` | 没有导出的轨道：静音、被独奏盖掉或没有内容 |
 | `mixMinusStems` | 总混减去各分轨之和的残差峰值。总线有处理或漏轨时会变大 |
 | `versusOld.projectChanges` | 工程改了什么：`edits` 按轨道和组列出字段与工程秒，`group` 为 `null` 表示整条轨 |
-| `versusOld.soundChanges` | 各文件的变化段，含义同 `changes`，另有 `edits`：前后 2 秒内的工程改动 |
-| `versusOld.editsWithoutSoundChange` | 改了工程，但那条轨在该处的声音没有变 |
-| `versusOld.notCompared` | 旧导出里没有的轨 |
+| `versusOld.soundChanges` | 同轨共有范围内的变化段、附近工程改动、采样率、A/B 实际帧数和 `commonFrames` |
+| `versusOld.editsWithoutSoundChange` | 同轨两版都覆盖了该工程区间，在比较阈值下未检出波形变化 |
+| `versusOld.editsPartiallyCompared`、`editsNotCompared` | 仅部分覆盖或无法比较，含短到没有可比采样的区间 |
+| `versusOld.notCompared` | 缺旧版对应轨 |
+| `mediaBinding` | `path-only` 只说明原媒体路径。WAV 摘要可核实际导出，不能证明所引伴奏源此后没变 |
 
-- **为什么要从零合成。** 宿主把合成结果[按工程编号缓存在磁盘上](sv-lua-api.md)，在工作宿主里重开、甚至重启后导出，听到的仍可能是改动途中留下的唱法，和别人打开这份文件听到的不同。实测同一份工程有一条轨出过三种结果（波形差异峰值 −12 至 −25 dB，平均电平差 0.1 dB 以内）；从零合成的几次则完全一样。
-- 变化段的 `edits` 为空，说明附近没有工程改动。两版都由 `deliver` 导出时，按误改查。旧版若是在工作宿主里直接导出的，先用 `deliver` 重导旧版再比，否则分不清是误改还是缓存。
-- 旧导出须与 `--old` 是同一版工程，否则两边对不上。
+- 同会话重复导出可能复用缓存。相同波形只证明这次重复一致。要估计合成本身的变化，给同一工程另做独立重合成并标明条件。在相同工程秒和原增益下，比较两份 A 与 B，也看未改声部。一次对照不能定出通用阈值。
+- 变化段的 `edits` 为空，只说明前后 2 秒内找不到已列改动。先核对文件、时钟和工程差异，再比较同版波动。两边都由 `deliver` 导出也不能把差异直接归因于编辑。时间显示或已合并的变化段不能替代逐采样证据。
 - 只看工程差异时不需要宿主：`python -X utf8 -m tools.project_diff 旧.svp 新.svp`。它按轨名和组对应，轨道改名会列成一删一增。
 - 不替代试听，也不检查咬字、断声等瑕疵。逐字检查用 [words](#words整首逐字检查)，咔嗒声和切断的句尾用 `voice_events`。
 
@@ -246,6 +249,7 @@ AVER AI 2 唱《無限灰》副歌时，几版设置、实测音色与用户评�
 
 - 在连续段里找至少 60 ms、全幅不超过 14 ct、首尾差不超过 6 ct 的局部窄窗。检查相邻窗是否仍在同向漂移，跳过与已确认颤音重叠的部分。长时间缓慢下行也可能一度接近谱音。参看 [首个近谱窗与主平台](vocal-design.md)。
 - 两个确认中心相差不到 80 音分、起止裁切、遇到休止或已知清辅音、缺测、直接阶跃，或 10% 到 90% 间没有实际采样时，不报可量的 `transition`。音素集不同或清浊边界有疑问时，核对声谱。
+- 声学检查识别宿主 `xsampa:` 前缀，保留原标签。词内有时长的已知清辅音会截断 F0 连续段，包括短于采样步长的闭塞。`transition` 只用前字末段和新字首段的相接稳音。长字在闭塞后另有元音时，整字 `centerCents` 可能指向较长的后段。不要把两个中心混用。日语识别模型可处理的标签范围不随此前缀扩展。
 - 三帧频率均值能把一次跳变抹成十几毫秒的坡。仅有两个中间帧且正好符合这类平滑结果时，干声不认作可量的滑音。重复的等间隔 CREPE 音高格也可能把一段慢滑伪装成几个短平台。保留原测时刻和极值，结合 SV 计算帧、频谱及邻音判断。
 - `bends` 要有相近高度的稳定段作前后参照，候选离开后回到原中心。连续摆动单看每一个峰不算多次转音。规则颤音另见 `islands[].vibrato`，未识别出周期仍可能有颤动。
 - 浊辅音自带的音高下沉也会算进 `startCents`、`transition` 和 `bends`，不一定是有意的唱法。

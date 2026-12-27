@@ -8,6 +8,7 @@ fields 的每一项是 [起, 止] 列表。曲线改了一个点，影响到两�
 import argparse
 import json
 import math
+from bisect import bisect_left
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -81,16 +82,18 @@ def changed_keys(old: dict, new: dict, skip: Iterable[str] = ()) -> list[str]:
     return sorted(k for k in (old.keys() | new.keys()) - IGNORED - set(skip) if old.get(k) != new.get(k))
 
 
-def curve_spans(old: dict, new: dict, whole: Span) -> list[Span]:
-    """两条曲线不同的组内区间。没有点的曲线和不存在的曲线等价。"""
+def curve_spans(old: dict, new: dict, whole: Span, *, first_only=False) -> list[Span]:
+    """没有点的曲线和不存在的曲线等价。逐版定位时只取本版实际存在的变化点。"""
     a, b = (dict(zip(c.get("points", [])[::2], c.get("points", [])[1::2], strict=True)) for c in (old, new))
     if a and b and old.get("mode") != new.get("mode"):
         return [whole]
     same = sorted(p for p in a.keys() & b.keys() if a[p] == b[p])
     result = []
-    for point in sorted((a.keys() | b.keys()) - set(same)):
-        start = max((p for p in same if p < point), default=min(whole[0], point))
-        end = min((p for p in same if p > point), default=max(whole[1], point))
+    points = a.keys() if first_only else a.keys() | b.keys()
+    for point in sorted(points - set(same)):
+        i = bisect_left(same, point)
+        start = same[i - 1] if i else min(whole[0], point)
+        end = same[i] if i < len(same) else max(whole[1], point)
         result.append((start, end))
     return merge(result)
 
@@ -120,31 +123,42 @@ def control_span(control: dict) -> Span:
     return control["pos"] + min(points), control["pos"] + max(points)
 
 
-def group_fields(old: dict, new: dict) -> dict[str, list[Span]]:
-    """组内容的变化：{字段: 组内 blick 区间}。"""
-    extents = [e for e in (extent(old), extent(new)) if e]
-    whole = (min(e[0] for e in extents), max(e[1] for e in extents)) if extents else (0, 0)
+def group_fields(old: dict, new: dict, *, clocks=None) -> dict[str, list[Span]]:
+    """先在各自的引用和速度图中定位，再合并同一字段。省略 clocks 时返回组内 blick。"""
     fields: dict[str, list[Span]] = {}
+
+    def add(name, side, bounds):
+        if clocks is not None:
+            project, ref = clocks[side]
+            bounds = tuple(project.seconds(t + ref["blickOffset"]) for t in bounds)
+        fields.setdefault(name, []).append(bounds)
+
     for a, b in note_pairs(old["notes"], new["notes"]):
-        spans = [(n["onset"], n["onset"] + n["duration"]) for n in (a, b) if n]
         names = changed_keys(a, b) if a and b else ["removed" if a else "added"]
         for name in names:
-            fields.setdefault(f"notes.{name}", []).extend(spans)
-    for kind, prefix in (("parameters", ""), ("vocalModes", "vocalMode_")):
-        a, b = old.get(kind) or {}, new.get(kind) or {}
-        for name in sorted(a.keys() | b.keys()):
-            if spans := curve_spans(a.get(name) or {}, b.get(name) or {}, whole):
-                fields[prefix + name] = spans
-    a, b = ([{k: v for k, v in c.items() if k != "id"} for c in g.get("pitchControls") or []] for g in (old, new))
-    if spans := [control_span(c) for x, y in ((a, b), (b, a)) for c in x if c not in y]:
-        fields["pitchControls"] = spans
-    known = {"notes", "parameters", "vocalModes", "pitchControls"}
-    fields.update({name: [whole] for name in changed_keys(old, new, known)})
+            for side, n in enumerate((a, b)):
+                if n:
+                    add(f"notes.{name}", side, (n["onset"], n["onset"] + n["duration"]))
+    controls = [[{k: v for k, v in c.items() if k != "id"} for c in g.get("pitchControls") or []] for g in (old, new)]
+    other_fields = changed_keys(old, new, {"notes", "parameters", "vocalModes", "pitchControls"})
+    for side, (group, other) in enumerate(((old, new), (new, old))):
+        whole = extent(group) or (0, 0)
+        for kind, prefix in (("parameters", ""), ("vocalModes", "vocalMode_")):
+            others = other.get(kind) or {}
+            for name, curve in sorted((group.get(kind) or {}).items()):
+                for bounds in curve_spans(curve or {}, others.get(name) or {}, whole, first_only=True):
+                    add(prefix + name, side, bounds)
+        for control in controls[side]:
+            if control not in controls[1 - side]:
+                add("pitchControls", side, control_span(control))
+        for name in other_fields:
+            if name in group:
+                add(name, side, whole)
     return {name: merge(spans) for name, spans in fields.items()}
 
 
-def diff(old: Project, new: Project) -> dict[str, object]:
-    """两份工程的差异。edits 按轨道和组列出，spans 都是工程秒。"""
+def diff(old: Project, new: Project, *, exact: bool = False) -> dict[str, object]:
+    """两份工程的差异。默认显示到毫秒，核对音频覆盖范围时用 exact 保留原工程秒。"""
     def span(project: Project, ref: dict, group: dict) -> list[Span]:
         if ref["isInstrumental"]:
             start = project.seconds(ref["blickOffset"])
@@ -157,7 +171,8 @@ def diff(old: Project, new: Project) -> dict[str, object]:
     def record(track: str, group: str | None, fields: dict[str, list[Span]]):
         if fields:
             edits.append({"track": track, "group": group, "fields": {
-                name: [[round(s, 3), round(e, 3)] for s, e in merge(spans)] for name, spans in fields.items()}})
+                name: [[s, e] if exact else [round(s, 3), round(e, 3)] for s, e in merge(spans)]
+                for name, spans in fields.items()}})
 
     for name, track in new.tracks.items():
         if name not in old.tracks:
@@ -176,8 +191,7 @@ def diff(old: Project, new: Project) -> dict[str, object]:
             fields = {k: whole for k in changed_keys(ref_a, ref_b, {"audio"})}
             if old.audio(ref_a) != new.audio(ref_b):
                 fields["audio"] = whole
-            for field, spans in group_fields(group_a, group_b).items():
-                fields[field] = [tuple(new.seconds(b + ref_b["blickOffset"]) for b in s) for s in spans]
+            fields.update(group_fields(group_a, group_b, clocks=((old, ref_a), (new, ref_b))))
             record(name, None if key[0] == "main" else group_b["name"], fields)
     return {
         "project": [k for k in ("time", "projectMixer") if old.data.get(k) != new.data.get(k)],
