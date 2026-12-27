@@ -199,6 +199,7 @@ AVER AI 2 唱《無限灰》副歌时，几版设置、实测音色与用户评�
 | 字段 | 内容 |
 |---|---|
 | `scoreOffsetMs` | 元音开始减谱面音头，负数为提前 |
+| `f0Coverage` | 元音到音尾 10 ms 网格总帧数 `frames`、补测后的有声帧数 `voiced`、首尾连续缺测帧数 `headMissing`、`tailMissing`。全无声时首尾计数均为总帧数，不能相加。总有声不足 8 帧仍报覆盖，中心留空。首端或尾端连续缺 3 帧以上时，对应起音或收音的偏差和时间留空 |
 | `centerCents` | 实际中心减谱面音高 |
 | `startCents`、`settleMs` | 起音离中心多远，多久后稳定。负数为从下方滑入 |
 | `endCents`、`leaveMs` | 音尾离中心多远，提前多久离开中心。负数为滑落 |
@@ -217,6 +218,10 @@ AVER AI 2 唱《無限灰》副歌时，几版设置、实测音色与用户评�
 ```
 
 必须给出分组表和音素表，只支持日语音素。
+
+`diction`、`words` 和 `reference_prep phonemes` 按日语识别模型的词表对齐。SV2 把同一音符内的「ん」写作可选韵尾 `-N`，识别时只将这个精确符号映射到 `N`。例如「めんね」的 `m e -N n e` 按 `m e N n e` 评分，后面的辅音 `n` 另占一个位置。采集数据、`diction` 的原音素拼写和时值保持原样。参见 [SV2 音素表](https://resource.dreamtonics.com/sv230b1_phoneme_changes.html) 与 [识别模型词表说明](https://huggingface.co/air-air/japanese-hubert-base-phoneme-ctc-v4-ONNX)。
+
+同一个模型标签无法区分独立成拍的 `N` 和依附元音的 `-N`，时长需查音素边界。原先跳字的句子恢复连句评分后，邻字的分数也可能变化。对照时用同一版本工具重测两边。其他未知音素仍会让 `diction` 拒绝该请求，`words` 则跳过所在的字。
 
 | 字段 | 内容 |
 |---|---|
@@ -423,8 +428,12 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 
 - `separate` 用本地 htdemucs 分出 `_vocals.wav` 和 `_backing.wav`（32 位浮点），两份相加等于原曲。`--range` 是原文件内的秒数，返回的 `origin` 是输出开头对应的原文件秒。
 - `split` 把人声再分成 `_lead.wav`（主唱）和 `_harmony.wav`（其余声部），两份相加等于输入。只用 CPU 时约为音频时长的 1.5 倍。主唱叠唱自己的部分可能分到任意一边。
-- `align` 求 `参考秒 = offset + rate × 工程秒`。逐个窗口找最像的位置，再取多数窗口共同支持的一条直线。`used` 是支持它的窗口数，`matches` 列出各窗口的残差。支持的窗口太少或只集中在一段时，结果不可靠。变速或剪辑过的参考只能分段对齐。
+- `weakLead` 提示需要回查的区间。在原采样率上每 20 ms 分声道计算功率再取均值。输入至少 −50 dBFS 且 `lead` 比输入低至少 18 dB，连续达到 60 ms 才列出。`range` 已包含截取起点，单位是输入文件秒。`inputDb` 和 `leadDb` 表示区间电平，全零主唱为 `null`。合唱、和声独唱和残留也可被标记。对照合并人声、两条分轨和伴奏，不能据此改认声部，未列出也不保证分离正确。
+- `align` 求 `参考秒 = offset + rate × 工程秒`。逐个窗口找最像的位置，再取多数窗口共同支持的一条直线。`used` 是入选拟合的窗口数，`withinTolerance` 是其中拟合后仍在 50 ms 内的数量。`matches` 列出各窗口的残差。至少三窗且中心跨度达到两倍窗长才同时拟合速率和起点（`fitMode=affine`），否则只拟合偏移（`offset`），不能排除漂移。支持太少、只集中在一段、相关性低或复核时丢窗，先查时间关系。变速或剪辑过的参考只能分段对齐。
+- 只有一段副歌时，相关再高也可能对上了另一遍。`alternative` 列出能用**另一组峰**覆盖主映射所有已用窗口的已搜索候选中支持度最高的一条，沿用相同的 `offset`、`rate` 和残差单位。`relativeSupport` 是第二组与第一组相关系数总和之比，不是概率。数值接近 1 时，先把独有的前奏、过门或尾奏纳入对齐，确认遍次再逐字比较。工具不移动任何工程素材。
+- 每窗只搜索相隔约 0.3 秒以上的前三个峰。至少两个已用窗口各自找到不同的峰，且另一条映射拟合后各窗残差不超过 50 ms，才返回第二个候选。`null` 也可能是窗口不足、部分重复、候选被截断或短窗没有试到合适的偏移，不能据此断定匹配唯一。
 - `phonemes` 用本地模型听出日语音素。有音素表时列出与预期不同之处：`expected` 是预期、`heard` 是听到的，为空表示漏听或多听。整句、两段、三段各听一遍，取差异最少的一遍。
+  无谱时每次最多识别 20 秒，通常前进 18 秒，最后一段向前多取上下文。每个非末窗的最后 1 秒交给下一窗识别，同一 20 ms 帧只使用一次，先去除文件和选区外的补零帧，再跨窗合并连续的相同符号。即使尾段短于 100 ms 也送入识别。`seconds` 是检测帧中心对应的工程秒，不能当作完整音素的边界。通常显示到毫秒，末点舍入会越界时保留六位小数。比首帧中心还短的片段可能没有检测结果。短尾仍可能漏读或错读，需另取带前文的窗口核实。
 
 模型会漏听连续重复的词和长音，差异只是候选，不能证明唱错。两版用同一方法比较，才看得出某处是否变清楚。
 
@@ -436,6 +445,7 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 .venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis chords 原曲_backing.wav --bpm 126 --downbeat 0.28 --chart chords.txt -o chords.json
 .venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis notes 原曲_vocals_lead.wav --again 原曲_vocals.wav -o lead.json
 .venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis notes 原曲_vocals_harmony.wav --lead 原曲_vocals_lead.wav -o harmony.json
+.venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis notes 原曲_vocals_harmony.wav --lead 原曲_vocals_lead.wav --backing 独立伴奏.wav -o checked.json
 .venv/Scripts/python.exe -X utf8 -m tools.audio.song_analysis compare lead.json 谱.groups.json --track 主旋律
 ```
 
@@ -450,6 +460,10 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 | `chords[].alternative` | 有两成以上的模型时间认成另一个和弦时列出 |
 | `chords[].inChord` | 和弦音占上方音级强度的比例，含义同 `backing_features` |
 
+保留首次转谱的 JSON。复查同一份录音时，可以从第一次起给 `notes` 加 `--seed 73217`（任意 0 到 2147483647 的整数）。结果记录 `gameSeed` 和 `onnxruntime` 版本。保持音源、截取范围、语言、模型文件、运行环境和调用次序相同，在独立命令行进程里复测。省略时沿用原行为。
+
+[GAME](https://github.com/openvpi/GAME/blob/main/ALGORITHMS.md) 的断音过程涉及随机取样。[ONNX Runtime 的 CPU 随机算子](https://github.com/microsoft/onnxruntime/blob/main/onnxruntime/core/providers/cpu/generator/random.cc)维护内部状态。程序在新建 GAME 会话前设置本进程的随机种子，一条命令只设一次。`--again` 和 `--lead` 等后续步骤顺序消耗这个序列。固定种子只为追踪变化来源，不保证跨机器、跨版本、其他模型完全一致，也不说明音符更准确。
+
 `notes` 转出 `seconds`、整数 `pitch` 和未取整的 `midi`。`tuningCents` 是整段的音准偏差，取整前已扣除。`doubts` 列出可疑的原因：
 
 | 标记 | 含义 |
@@ -460,6 +474,12 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 | `unheard` | 能同时听几个声部的 M0TET 在这个音的一半时间里没听到它 |
 
 转和声时给出 `--lead`，漏进和声轨的主唱音会被剔除，`leadNotesDropped` 是剔除的数量，`overLeadDb` 是该音比主唱响多少。
+
+**检查伴奏残留。** 两次转谱一致也可能是同一个合成器声部漏进了两份输入。若有独立的同版纯伴奏，可给 `notes` 加 `--backing`。先核对版本、遍次和时间轴。两文件必须从同一工程秒开始，`--origin` 同时适用于两者。工具不做变速或自动对齐。不要把用同一段人声相减得到的伴奏当成独立证据。
+
+每个原有候选多一项 `backingMatch`。在该音内，取转谱用的中置分量 `mid`（左右和的一半）；只从声道差转出的音用 `side`（左右差的一半）。从人声窗两端各留 10 ms 供微移，在等长、去直流的窗口内测量。`zeroShare` 是不移位时，伴奏乘单一增益可解释的人声候选能量比例。`bestShare` 是在 ±10 ms 搜索下的最大值，采用[标量投影](https://arxiv.org/abs/1811.02508)计算，两项都在 0 到 1 之间。`gain` 是最强匹配的有符号倍数，`lagMs` 为正表示伴奏的匹配片段在文件里更晚。纯周期声音可有多个同分位置，数值打平时取离零最近的一个。该偏移不能作为移动整轨的依据。
+
+输入没有覆盖整窗、音符短于 30 ms（裁去两端后不足 10 ms）、该分量为静音或无有效变化时报告 `null`。优先核查比例高且独立伴奏里也有完整起收的音。相同节奏或同音齐唱也能得到高值，滤波和不同母带则会把值拉低。这个选项不改变原有 `doubts`、主唱泄漏规则、音符或音频，不能单独证明谁在唱。两次独立转谱的边界可能不同，比较相似度时务必使用同一份候选及秒窗。
 
 `compare` 自动求 `offsetSeconds`（加到录音秒数上得到谱的秒数）和 `semitones`（加到录音音高上得到谱的音高），再列出音高不同、只在谱上和只在录音里的音。它能发现谱与录音不同调。
 

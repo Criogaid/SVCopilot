@@ -77,10 +77,15 @@ def refill(voice: Voice, start: float, end: float) -> None:
                 voice.midi[i] = known[near][0][1]
 
 
-def contour(voice: Voice, note: Note, limit: float) -> tuple[np.ndarray, np.ndarray] | None:
+def contour(voice: Voice, note: Note, limit: float, *, coverage=None) -> tuple[np.ndarray, np.ndarray] | None:
     times, midi = voice.pitched(note.onset, limit)
     known = np.isfinite(midi)
-    return (times[known], 100 * midi[known]) if known.sum() >= 8 else None
+    valid = int(known.sum())
+    if coverage is not None:
+        coverage.update(frames=len(times), voiced=valid,
+                        headMissing=int(known.argmax()) if valid else len(times),
+                        tailMissing=int(known[::-1].argmax()) if valid else len(times))
+    return (times[known], 100 * midi[known]) if valid >= 8 else None
 
 
 def bends(times: np.ndarray, away: np.ndarray, margin: float) -> list[dict[str, float]]:
@@ -137,7 +142,9 @@ def gesture(voice: Voice, note: Note, before: Note | None, after: Note | None) -
     row: dict[str, object] = {"lyric": note.lyric, "phones": [p[0] for p in note.phones],
                               "seconds": [round(note.onset, 3), round(limit, 3)],
                               "scoreOffsetMs": None if note.attack_cut else round(1000 * (note.onset - note.score))}
-    curve = contour(voice, note, limit)
+    coverage: dict[str, int] = {}
+    curve = contour(voice, note, limit, coverage=coverage)
+    row["f0Coverage"] = coverage
     if curve is None:
         return {**row, "centerCents": None}
     times, cents = curve
@@ -153,9 +160,10 @@ def gesture(voice: Voice, note: Note, before: Note | None, after: Note | None) -
             "leaveMs": None if left is None else round(1000 * float(times[-1] - times[left])),
             "joined": bool(after and after.start - note.end <= JOIN),
             "bends": bends(times[settled:left + 1], away[settled:left + 1], margin) if held.size else []}
-    if note.attack_cut:
+    # An edge gap long enough to need a second pass cannot be refilled from a single side.
+    if note.attack_cut or coverage["headMissing"] >= 3:
         row["startCents"] = row["settleMs"] = None
-    if note.release_cut:
+    if note.release_cut or coverage["tailMissing"] >= 3:
         row["endCents"] = row["leaveMs"] = None
     if before and not before.release_cut and not note.attack_cut and note.start - before.end <= JOIN:
         earlier = contour(voice, before, min(before.end, note.start))

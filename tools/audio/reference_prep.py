@@ -15,7 +15,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import correlate, resample_poly
 
-from tools.audio.common import RATE, load, phrases, syllables, write
+from tools.audio.common import RATE, db, load, phrases, syllables, write
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKPOINTS = ROOT / "models/torch/hub/checkpoints"
@@ -28,8 +28,35 @@ KARAOKE_SHAPE = {"dim": 384, "depth": 6, "stereo": True, "num_stems": 2, "time_t
                  "mask_estimator_depth": 2}
 CHUNK = 485100  # 模型训练时每段 11 秒
 FRAME = 0.01
+MATCH_TOLERANCE = 0.05  # 同一时间映射的最大偏差，单位为秒。
 LOW, HIGH = 16000, 0.02  # 识别模型的采样率与每帧秒数
 LEAD = 0.0125 - 0.2  # 识别前在两端各补了 0.2 秒静音
+
+
+def weak_lead(vocals: np.ndarray, lead: np.ndarray, rate: int, first: int) -> list[dict[str, object]]:
+    """Flag windows to recheck in both stems. Low lead energy does not identify the singer."""
+    width = max(1, round(.02 * rate))
+    edges = np.append(np.arange(0, len(vocals), width), len(vocals))
+    sizes = np.diff(edges)
+
+    def energy(samples):
+        # Average channel powers, not the waveform. Side-only material matters here.
+        power = np.einsum("ij,ij->i", samples, samples, dtype=np.float64) / samples.shape[1]
+        return np.add.reduceat(power, edges[:-1])
+
+    full, solo = energy(vocals), energy(lead)
+    low = (full >= sizes * 1e-5) & (solo <= full * 10**(-18/10))
+    bounds = np.flatnonzero(np.diff(low, prepend=False, append=False))
+    spans = []
+    for i, j in bounds.reshape(-1, 2):
+        count = int(edges[j] - edges[i])
+        if count < .06 * rate:
+            continue
+        interval = [round((first + int(k)) / rate, 6) for k in (edges[i], edges[j])]
+        part = float(solo[i:j].sum()) / count
+        spans.append({"range": interval, "inputDb": db(float(full[i:j].sum()) / count),
+                      "leadDb": db(part) if part else None})
+    return spans
 
 
 class Source:
@@ -65,8 +92,11 @@ class Source:
         for target, data in zip(self.targets.values(), (part, self.samples - part), strict=True):
             with target.open("xb") as stream:
                 sf.write(stream, data, self.rate, format="WAV", subtype="FLOAT")
-        return {"origin": round(self.first / self.rate, 6), "sampleRate": self.rate,
-                "files": {k: str(v) for k, v in self.targets.items()}}
+        result: dict[str, object] = {"origin": round(self.first / self.rate, 6), "sampleRate": self.rate,
+                                     "files": {k: str(v) for k, v in self.targets.items()}}
+        if "lead" in self.targets:
+            result["weakLead"] = weak_lead(self.samples, part, self.rate, self.first)
+        return result
 
 
 def separate(path: Path, folder: Path, start: float | None, end: float | None) -> dict[str, object]:
@@ -147,10 +177,47 @@ def search(part: np.ndarray, whole: np.ndarray, count: int = 3) -> list[tuple[fl
     return found
 
 
+def _refine(used: np.ndarray, window: float) -> tuple[float, float, str]:
+    if len(used) >= 3 and np.ptp(used[:, 0]) >= 2 * window:
+        rate, offset = (float(x) for x in np.polyfit(used[:, 0], used[:, 1], 1, w=used[:, 2]))
+        return offset, rate, "affine"
+    return float(np.median(used[:, 1] - used[:, 0])), 1.0, "offset"
+
+
+def _alternative(points, kept, lines, window: float) -> dict[str, object] | None:
+    """同一批窗口，全部改用不同的峰。只重复一小段不能说明整次对齐有歧义。"""
+    other = [[c for c in p if c != hit] for p, hit in zip(points, kept, strict=True) if hit is not None]
+    if len(other) < 2 or not all(other):
+        return None
+    primary = sum(hit[2] for hit in kept if hit is not None)
+    best, result = 0.0, None
+    for offset, rate in lines:
+        matches = []
+        for candidates in other:
+            # search 的峰间距超过两个容差带，每窗至多一个峰落在线上。
+            match = next((c for c in candidates if abs(offset + rate * c[0] - c[1]) <= MATCH_TOLERANCE), None)
+            if match is None:
+                break
+            matches.append(match)
+        if len(matches) != len(other):
+            continue
+        support = sum(c[2] for c in matches)
+        if support <= best:
+            continue
+        used = np.array(matches)
+        offset, rate, _ = _refine(used, window)
+        error = float(np.max(np.abs(used[:, 1] - offset - rate * used[:, 0])))
+        if error <= MATCH_TOLERANCE:
+            best = support
+            result = {"offset": round(offset, 4), "rate": round(rate, 6), "used": len(used),
+                      "maxResidualMs": round(1000 * error, 1), "relativeSupport": round(support / primary, 4)}
+    return result
+
+
 def align(reference: Path, project: Path, origin: float, window: float) -> dict[str, object]:
     """求 参考秒 = offset + rate × 工程秒。
 
-    每个工程窗口在整首参考里找最像的几处，再取能让最多窗口落在同一条直线上的组合，所以重复的副歌不会互相错配。
+    由多窗支持度选主映射。若同一批窗口能全部对上另一遍，另列第二个候选。
     """
     ours, _ = features(project)
     theirs, _ = features(reference)
@@ -178,17 +245,16 @@ def align(reference: Path, project: Path, origin: float, window: float) -> dict[
                 if 0.9 <= rate <= 1.1:
                     lines.append((one[1] - rate * one[0], rate))
     for offset, rate in lines:
-        support = sum(max((s for a, b, s in p if abs(offset + rate * a - b) <= 0.05), default=0.0) for p in points)
+        support = sum(max((s for a, b, s in p if abs(offset + rate * a - b) <= MATCH_TOLERANCE), default=0.0) for p in points)
         if support > best[0] + 1e-9:
             best = support, offset, rate
     _, offset, rate = best
-    kept = [min((c for c in p if abs(offset + rate * c[0] - c[1]) <= 0.05),
+    kept = [min((c for c in p if abs(offset + rate * c[0] - c[1]) <= MATCH_TOLERANCE),
                 key=lambda c: abs(offset + rate * c[0] - c[1]), default=None) for p in points]
     used = np.array([c for c in kept if c is not None])
-    if len(used) >= 3 and np.ptp(used[:, 0]) >= 2 * window:
-        rate, offset = (float(x) for x in np.polyfit(used[:, 0], used[:, 1], 1, w=used[:, 2]))
-    else:
-        rate, offset = 1.0, float(np.median(used[:, 1] - used[:, 0]))
+    offset, rate, mode = _refine(used, window)
+    # 拟合所用的点未必在最终直线附近。尤其只有两窗时会退回固定速度。
+    within = np.abs(used[:, 1] - offset - rate * used[:, 0]) <= MATCH_TOLERANCE
     rows = []
     for candidates, chosen in zip(points, kept, strict=True):
         a, b, score = chosen or candidates[0]
@@ -196,7 +262,9 @@ def align(reference: Path, project: Path, origin: float, window: float) -> dict[
                      "residualMs": round(1000 * (b - offset - rate * a), 1), "used": chosen is not None})
     errors = [abs(r["residualMs"]) for r in rows if r["used"]]
     return {"offset": round(offset, 4), "rate": round(rate, 6), "windows": len(rows), "used": len(errors),
-            "maxResidualMs": max(errors), "medianCorrelation": round(float(np.median(used[:, 2])), 3), "matches": rows}
+            "maxResidualMs": max(errors), "medianCorrelation": round(float(np.median(used[:, 2])), 3), "matches": rows,
+            "fitMode": mode, "withinTolerance": int(within.sum()),
+            "alternative": _alternative(points, kept, lines, window)}
 
 
 # 识别模型与宿主的音素写法不同：清化元音按原元音算，i 前的拗音辅音按直音算。
@@ -205,7 +273,8 @@ PALATAL = {"ky", "ny", "hy", "my", "gy", "by", "ry", "py"}
 
 
 def plain(symbols: list[str]) -> list[str]:
-    symbols = [VOICELESS.get(s, s) for s in symbols]
+    # SV2 同音符内「ん」的韵尾 -N 对应模型的 N，后续的辅音 n 仍是另一个位置。
+    symbols = ["N" if s == "-N" else VOICELESS.get(s, s) for s in symbols]
     return [s[0] if s in PALATAL and following == "i" else s
             for s, following in zip_longest(symbols, symbols[1:])]
 
@@ -232,8 +301,35 @@ class Recognizer:
 
     def run(self, samples: np.ndarray, start: float) -> list[dict[str, object]]:
         odds = self.odds(samples)
+        return self._decode(odds, start, np.arange(len(odds)))
+
+    def recording(self, samples: np.ndarray, start: float) -> list[dict[str, object]]:
+        """无谱录音。保留接缝两侧的上下文，先拼有效帧再统一折叠 CTC。"""
+        block, context, hop = 20 * RATE, RATE, round(HIGH * RATE)
+        # 尾块向前借完整上下文。所有块从同一个 20 ms 网格开始。
+        last = max(0, (len(samples) - block + hop - 1) // hop * hop)
+        starts = [*range(0, last, block - 2 * context), last]
+        # 即使尾窗额外向前取了上下文，先前窗口的有效区间也不随文件长度改变。
+        cuts = [0, *(at + block - context for at in starts[:-1]), len(samples)]
+        probs, frames = [], []
+        for at, left, right in zip(starts, cuts[:-1], cuts[1:], strict=True):
+            odds = self.odds(samples[at:at + block])
+            indices = at // hop + np.arange(len(odds))
+            centres = indices * hop + round(LEAD * RATE)
+            keep = (left <= centres) & (centres < right)
+            probs.append(odds[keep])
+            frames.append(indices[keep])
+        return self._decode(np.concatenate(probs), start, np.concatenate(frames), start + len(samples) / RATE)
+
+    def _decode(self, odds: np.ndarray, start: float, frames: np.ndarray,
+                end: float | None = None) -> list[dict[str, object]]:
+        def seconds(i: int) -> float:
+            t = start + LEAD + int(frames[i]) * HIGH
+            # 最后一个检测点有时距右端不足 0.5 ms，不把它舍入选区外。
+            return round(t, 6) if end is not None and round(t, 3) >= end else round(t, 3)
+
         best = odds.argmax(axis=1)
-        return [{"symbol": self.names[int(k)], "seconds": round(start + LEAD + i * HIGH, 3),
+        return [{"symbol": self.names[int(k)], "seconds": seconds(i),
                  "confidence": round(float(odds[i, k]), 3)}
                 for i, k in enumerate(best) if int(k) in self.names and (i == 0 or best[i - 1] != k)]
 
@@ -273,12 +369,7 @@ def phonemes(audio: Path, origin: float, limits: tuple[float, float] | None, lin
     model = Recognizer()
     if lines is None:
         clip = load(audio, origin, *(limits or (None, None)))
-        rows, size = [], 20 * RATE
-        for first in range(0, len(clip.samples), size):
-            part = clip.samples[first:first + size]
-            if len(part) >= RATE // 10:
-                rows += model.run(part, clip.start + first / RATE)
-        return {"heard": rows}
+        return {"heard": model.recording(clip.samples, clip.start)}
     result = []
     for line in lines:
         items = [(p, s) for s in line for p in s.phones if p[0] != "br"]

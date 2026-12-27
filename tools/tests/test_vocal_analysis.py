@@ -148,6 +148,37 @@ class GestureTests(VocalCase):
         _, short, _ = self.notes(cents, vowel_note(0, 0.5), vowel_note(0.5, 0.62, 74), vowel_note(0.62, 1, 78))
         self.assertEqual(short["transition"]["overshootCents"], 0)
 
+    def test_no_measured_tail_is_not_a_flat_release(self):
+        cents = np.zeros(100)
+        cents[4:] = np.nan
+        short, = self.notes(cents, vowel_note(0, .13))
+        self.assertIsNone(short["centerCents"])
+        self.assertEqual(short["f0Coverage"], {"frames": 13, "voiced": 4, "headMissing": 0, "tailMissing": 9})
+        cents[:65] = 0
+        row, = self.notes(cents, vowel_note(0, 1))
+        self.assertEqual(row["centerCents"], 0)
+        self.assertEqual(row["startCents"], 0)
+        self.assertIsNone(row["endCents"])
+        self.assertIsNone(row["leaveMs"])
+        self.assertEqual(row["f0Coverage"]["tailMissing"], 35)
+        reverse, = self.notes(cents[::-1], vowel_note(0, 1))
+        self.assertIsNone(reverse["startCents"])
+        self.assertIsNone(reverse["settleMs"])
+        self.assertEqual(reverse["endCents"], 0)
+        none, = self.notes(np.full(100, np.nan), vowel_note(0, 1))
+        self.assertEqual(none["f0Coverage"]["voiced"], 0)
+        self.assertEqual(none["f0Coverage"]["tailMissing"], 100)
+
+    def test_three_missing_edge_frames_suppress_only_that_edge(self):
+        for head, tail in ((2, 3), (3, 2)):
+            cents = np.zeros(100)
+            cents[:head] = np.nan
+            cents[-tail:] = np.nan
+            row, = self.notes(cents, vowel_note(0, 1))
+            self.assertEqual(row["startCents"], 0 if head < 3 else None)
+            self.assertEqual(row["endCents"], 0 if tail < 3 else None)
+            self.assertEqual(row["centerCents"], 0)
+
     def test_mid_note_bend_has_the_injected_peak_and_width(self):
         cents = np.interp(self.frames, [43, 50, 57], [0, 140, 0])
         row, = self.notes(cents, vowel_note(0, 1))

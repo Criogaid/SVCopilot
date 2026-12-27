@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import Mock, patch
 
 from tools.phrase_audio import Syllable
 from tools.tests.audio_fixtures import RATE, VOCAL, VocalCase, harmonic
@@ -10,7 +11,7 @@ from tools.tests.audio_fixtures import RATE, VOCAL, VocalCase, harmonic
 if TYPE_CHECKING or VOCAL:
     import numpy as np
 
-    from tools.audio import words
+    from tools.audio import diction, words
     from tools.audio.common import Clip, phrases
 
 
@@ -50,6 +51,24 @@ class WordTests(VocalCase):
         spans = np.asarray(row["silent"], dtype=np.float64)
         np.testing.assert_allclose(spans, expected, rtol=0, atol=0.006)
         self.assertEqual(row["silentMs"], round(1000 * float(np.diff(spans).sum())))
+
+    def test_ctc_accepts_nasal_coda_without_losing_raw_phone_or_following_n(self):
+        first = Syllable(0, "めん", (("m", 0.1, 0.15), ("e", 0.15, 0.25), ("-N", 0.25, 0.32)))
+        second = Syllable(1, "ね", (("n", 0.32, 0.37), ("e", 0.37, 0.5)))
+        take = tone_take([first, second])
+        model = Mock()
+        names = ["m", "e", "N", "n"]
+        model.odds.return_value = 0.001 + 0.995 * np.eye(5)[[0, 1, 2, 3, 4, 2, 0]]
+        with patch.object(diction, "recognizer", return_value=(model, names, np.eye(5))):
+            heard, lines, skipped = take._listen()
+            self.assertEqual((lines, skipped), ([[first, second]], 0))
+            self.assertEqual([p["symbol"] for p in heard[first] + heard[second]], ["m", "e", "-N", "n", "e"])
+            self.assertGreater(heard[first][2]["clarity"], 0.95)
+            self.assertGreater(heard[second][0]["clarity"], 0.95)
+            bad = tone_take([Syllable(0, "?", (("-n", 0.1, 0.2),))])
+            self.assertEqual(bad._listen(), ({}, [], 1))
+            with self.assertRaisesRegex(ValueError, "-n"):
+                diction.clarity(bad, bad.words)
 
     def test_vowel_level_relative_to_nearby_tones(self):
         for depth, expected in ((0, []), (10, []), (19, []), (21, ["i"])):

@@ -13,10 +13,10 @@ from itertools import groupby
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import resample_poly
+from scipy.signal import correlate, resample_poly
 
 from tools.audio.backing_features import Grid, held, steady, templates
-from tools.audio.common import RATE, db, load, write
+from tools.audio.common import FLOOR, RATE, db, load, write
 from tools.json_records import read
 from tools.score import MAJOR, NAMES, chord
 from tools.score import load as score_notes
@@ -244,12 +244,45 @@ class Voices:
         return float((np.abs(part - midi) <= HEARD).any(axis=0).mean()) if part.size else 0.0
 
 
-def notes(path: Path, origin: float, language: str, again: Path | None, lead: Path | None) -> dict[str, object]:
+def backing_match(voice: np.ndarray, backing: np.ndarray, side: bool) -> dict[str, object] | None:
+    """同一时间窗内，独立伴奏乘一个常数能解释多少波形能量。只供复查，不作删音依据。"""
+    radius = RATE // 100  # 在互相关的 10 ms 对齐步长内检查小偏差。
+    # 裁去两端后至少留一整个 10 ms 窗。只剩两点时，任意非恒定序列都能完美拟合。
+    if len(voice) != len(backing) or len(voice) < 3 * radius:
+        return None
+    channel = np.array([0.5, -0.5 if side else 0.5])
+    x = voice[radius:-radius] @ channel
+    x -= x.mean()
+    y = backing @ channel
+    # 所有偏移使用等长样本。去掉直流，按各自窗口的能量归一化。
+    size = len(x)
+    energy = float(x @ x)
+    sums = np.r_[0.0, np.cumsum(y)]
+    squares = np.r_[0.0, np.cumsum(y * y)]
+    local = squares[size:] - squares[:-size] - (sums[size:] - sums[:-size]) ** 2 / size
+    if min(energy, local[radius]) <= size * FLOOR:
+        return None
+    xy = correlate(y, x, mode="valid", method="fft")
+    share = np.divide(xy ** 2, energy * local, out=np.zeros_like(local), where=local > size * FLOOR)
+    np.clip(share, 0.0, 1.0, out=share)
+    # 周期信号可能有多个等高峰。数值打平时取最靠近零的一个。
+    equal = np.flatnonzero(share >= share.max() - 1e-12)
+    peak = int(equal[np.argmin(abs(equal - radius))])
+    return {"channel": "side" if side else "mid", "zeroShare": round(float(share[radius]), 5),
+            "bestShare": round(float(share[peak]), 5), "lagMs": round((peak - radius) * 1000 / RATE, 3),
+            "gain": round(float(xy[peak] / local[peak]), 5)}
+
+
+def notes(path: Path, origin: float, language: str, again: Path | None, lead: Path | None,
+          backing: Path | None = None) -> dict[str, object]:
     """转出的音符。again 是同一段声音的另一份录音，用来核对。lead 是主唱，给出时按和声处理。
 
     转谱模型每次只听一个声部。和声常左右分开录，所以把两声道的和与差各转一遍再合并，剔除漏进来的主唱音，
     再用能同时听几个声部的模型核对。
     """
+    if backing and any(backing.samefile(p) for p in (path, again, lead) if p):
+        raise ValueError("--backing 需要一份与人声同起点的独立伴奏")
+    bed = load(backing) if backing else None
     clip, leader = load(path), load(lead) if lead else None
     middle = clip.samples.mean(axis=1)
     found = transcribe(middle, language)
@@ -282,8 +315,13 @@ def notes(path: Path, origin: float, language: str, again: Path | None, lead: Pa
                                   "midi": round(midi, 2), "levelDb": round(level, 1)}
         if leader:
             row["overLeadDb"] = round(level - db(float(np.mean(leader.cut(start, end) ** 2))), 1)
+        if bed:
+            side_only = leader is not None and (start, end, midi) not in second[0]
+            row["backingMatch"] = backing_match(clip.cut(start, end), bed.cut(start, end), side_only)
         rows.append(row | ({"doubts": doubts} if doubts else {}))
     result: dict[str, object] = {"file": str(path), "tuningCents": round(100 * tuning, 1), "notes": rows}
+    if backing:
+        result["backing"] = str(backing)
     return result | ({"leadNotesDropped": leaked} if lead else {})
 
 
@@ -339,6 +377,8 @@ def main() -> None:
     sub = commands.add_parser("notes", help="把主唱或和声转成音符")
     sub.add_argument("audio", type=Path, help="reference_prep split 得到的主唱或和声")
     sub.add_argument("--language", choices=LANGUAGES, default="japanese")
+    sub.add_argument("--backing", type=Path, help="已对齐且同起点的独立伴奏，逐音报告波形相似程度，不据此删音")
+    sub.add_argument("--seed", type=int, help="本次 GAME 转谱的随机种子，复测用，0 到 2147483647")
     other = sub.add_mutually_exclusive_group()
     other.add_argument("--again", type=Path, metavar="VOCALS", help="转主唱时给出拆分前的人声，再转一次用来核对")
     other.add_argument("--lead", type=Path, help="转和声时给出主唱，剔除漏进来的主唱音")
@@ -374,7 +414,18 @@ def main() -> None:
                 with args.chart.open("x", encoding="utf-8") as stream:
                     stream.write(table(result["chords"], grid))
         elif args.command == "notes":
-            result = notes(args.audio, args.origin, args.language, args.again, args.lead)
+            seed_info = {}
+            if args.seed is not None:
+                if not 0 <= args.seed < 2**31:
+                    parser.error("--seed 需要 0 到 2147483647 的整数")
+                import onnxruntime
+
+                # GAME 的随机节点在创建会话时取得种子。旧会话已经消耗的随机序列不能倒回。
+                networks.cache_clear()
+                onnxruntime.set_seed(args.seed)
+                seed_info = {"gameSeed": args.seed, "onnxruntime": onnxruntime.__version__}
+            result = notes(args.audio, args.origin, args.language, args.again, args.lead, args.backing)
+            result.update(seed_info)
         else:
             tracks = score_notes(read(args.groups), args.track)
             # 几条轨叠唱同一个音时只算一个。

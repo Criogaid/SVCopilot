@@ -221,7 +221,73 @@ class ReferenceTests(AudioTestCase):
                 self.assertAlmostEqual(fit["rate"], stretch, delta=0.01 / duration)
                 self.assertGreaterEqual(fit["used"], 3)
                 self.assertEqual(fit["used"], sum(m["used"] for m in fit["matches"]))
+                self.assertEqual(fit["fitMode"], "affine")
+                self.assertEqual(fit["withinTolerance"], fit["used"])
                 self.assertLessEqual(fit["maxResidualMs"], 10)
+
+    @unittest.skipUnless(find_spec("librosa"), "Requires librosa")
+    def test_align_preserves_both_occurrences_only_while_the_excerpt_repeats(self):
+        rate = 16_000
+        rng = np.random.default_rng(2843)
+        pad = np.zeros(rate)
+        repeated = np.pad(rng.normal(0, 0.1, 8 * rate), rate // 2)
+        # Match the context of the boundary STFT frames too.
+        bridge = np.pad(rng.normal(0, 0.1, 3 * rate), rate)
+        project = self.wav("excerpt.wav", repeated, rate)
+        full = np.concatenate([pad, repeated, bridge, repeated, pad])
+        reference = self.wav("both.wav", full, rate)
+        fit = cli(ref, "align", reference, project, "--origin", 2.5, "--window", 2)
+        second = fit["alternative"]
+        self.assertIsNotNone(second)
+        self.assertEqual(fit["used"], fit["windows"])
+        self.assertEqual(second["used"], fit["used"])
+        self.assertAlmostEqual(second["rate"], 1, delta=0.001)
+        self.assertLessEqual(second["maxResidualMs"], 1)
+        np.testing.assert_allclose(sorted([fit["offset"], second["offset"]]), [-1.5, 12.5], atol=0.005)
+        self.assertAlmostEqual(second["relativeSupport"], 1, delta=0.001)
+        # The same motif at both ends need not imply two ways to place the entire track.
+        complete = self.wav("with bridge.wav", full[rate:-rate], rate)
+        unique = cli(ref, "align", reference, complete, "--window", 2)
+        self.assertIsNone(unique["alternative"])
+        self.assertAlmostEqual(unique["offset"], 1.0, delta=0.005)
+
+    def test_second_clock_reports_weaker_support_and_excludes_unmatched_rows(self):
+        first = [(i, i + 10, 0.8) for i in (0, 4, 8)]
+        other = [(i, i + 30, 0.4) for i in (0, 4, 8)]
+        points = [[a, b] for a, b in zip(first, other, strict=True)] + [[(15, 45, 0.3)]]
+        alternative = ref._alternative(points, first + [None], [(10, 1), (30, 1)], 2)
+        self.assertEqual(alternative, {"offset": 30, "rate": 1, "used": 3,
+                                       "maxResidualMs": 0.0, "relativeSupport": 0.5})
+        points[1] = [first[1]]
+        self.assertIsNone(ref._alternative(points, first + [None], [(10, 1), (30, 1)], 2))
+
+    def test_sparse_edges_expose_inliers_lost_when_falling_back_to_offset_only(self):
+        # Two distant matching edges admit a rate estimate, but the final fit needs three.
+        rng = np.random.default_rng(4871)
+        a, b = rng.normal(size=(2, 8, 100))
+        short = np.hstack((a, np.zeros((8, 2800)), b))
+        one = np.hstack((a, np.zeros((8, 2820)), b))
+        long = np.hstack((one, np.zeros((8, 180)), one))
+        with patch.object(ref, "features", side_effect=[(short, 0), (long, 0)]):
+            fit = ref.align(Path("long"), Path("short"), 0, 4)
+        self.assertEqual(fit["used"], 2)
+        self.assertEqual(fit["fitMode"], "offset")
+        self.assertEqual(fit["withinTolerance"], 0)
+        self.assertAlmostEqual(fit["maxResidualMs"], 100, delta=0.5)
+        self.assertIsNone(fit["alternative"])
+
+    def test_alternative_does_not_invent_a_tempo_from_two_nearby_windows(self):
+        first = [(0, 0, 1), (2, 2, 1)]
+        points = [[first[0], (0, 14, 1)], [first[1], (2, 16.08, 1)]]
+        # No proposed offset supports both peaks. A midpoint not in the search is not tested.
+        self.assertIsNone(ref._alternative(points, first, [(14, 1), (14.08, 1)], 4))
+
+    def test_align_ignores_a_single_window_with_no_independent_support(self):
+        x = np.random.default_rng(20).normal(size=(4, 200))
+        with patch.object(ref, "features", side_effect=[(x, 0), (np.hstack((x, x)), 0)]):
+            fit = ref.align(Path("long"), Path("excerpt"), 0, 2.0)
+        self.assertEqual(fit["used"], 1)
+        self.assertIsNone(fit["alternative"])
 
     def test_search_normalizes_gain_for_each_match(self):
         part = np.array([[0, 1, 0, -1, 0], [0, 0, 2, 0, 0]], dtype=float)
@@ -234,6 +300,11 @@ class ReferenceTests(AudioTestCase):
     def test_plain_normalizes_devoicing_and_only_depalatalizes_before_i(self):
         self.assertEqual(ref.plain(["ky", "I", "ny", "a", "gy", "-i", "U", "-u", "py"]),
                          ["k", "i", "ny", "a", "g", "i", "u", "u", "py"])
+
+    def test_plain_maps_only_the_japanese_nasal_coda_to_moraic_n(self):
+        original = ["m", "e", "-N", "n", "e", "N", "ny", "-n", "-ng", "-"]
+        self.assertEqual(ref.plain(original), ["m", "e", "N", "n", "e", "N", "ny", "-n", "-ng", "-"])
+        self.assertEqual(original[2], "-N")
 
     def test_plain_accepts_empty_recognition(self):
         self.assertEqual(ref.plain([]), [])
@@ -253,6 +324,58 @@ class ReferenceTests(AudioTestCase):
             [(-0.055, 1.1), (1.1, 2.2), (2.2, 3)],
         ])
         self.assertEqual(ref.cuts(line[:2], 0, 0.3), [[(-0.055, 0.3)]])
+
+    @staticmethod
+    def raw_phones(seconds, labels, origin=0):
+        """Encode source frame IDs as a ramp, with extra labels only in model padding."""
+        clip = common.Clip(np.arange(round(seconds * RATE))[:, None], origin)
+        spans = []
+
+        def odds(samples):
+            first = int(samples[0, 0])
+            spans.append((first, first + len(samples)))
+            centres = round(ref.LEAD * RATE) + np.arange(1020) * round(ref.HIGH * RATE)
+            frames = (centres + first) // round(ref.HIGH * RATE)
+            codes = [labels.get(i, 0) if 0 <= t < len(samples) else 3 for i, t in zip(frames, centres, strict=True)]
+            return np.eye(4)[codes]
+
+        model = ref.Recognizer.__new__(ref.Recognizer)
+        model.names = {1: "n", 2: "a", 3: "padding"}
+        with (patch.object(ref, "Recognizer", return_value=model), patch.object(model, "odds", side_effect=odds),
+              patch.object(ref, "load", return_value=clip)):
+            rows = ref.phonemes(Path("raw.wav"), origin, None, None)["heard"]
+        return spans, [(r["symbol"], r["seconds"]) for r in rows]
+
+    def test_unscored_short_tail_has_context_and_padding_never_becomes_a_phone(self):
+        spans, hits = self.raw_phones(20.08, {999: 1, 1000: 2, 1003: 2}, 7.125)
+        self.assertEqual(spans[-1][1], round(20.08 * RATE))
+        self.assertTrue(all(b - a <= 20 * RATE for a, b in spans))
+        self.assertLess(spans[-1][0], 19 * RATE)
+        self.assertEqual([p for p, _ in hits], ["n", "a", "a"])
+        np.testing.assert_allclose([t for _, t in hits], [27.1175, 27.1375, 27.1975], atol=0.00051)
+
+    def test_unscored_ctc_collapse_crosses_seams_and_preserves_blank_separated_repeats(self):
+        # 38 seconds: two 20-second windows meet at 19 seconds on a shared frame grid.
+        spans, hits = self.raw_phones(38, {949: 1, 950: 1, 952: 1, 1899: 2})
+        self.assertEqual(len(spans), 2)
+        self.assertEqual([p for p, _ in hits], ["n", "n", "a"])
+        np.testing.assert_allclose([t for _, t in hits], [18.9925, 19.0525, 37.9925], atol=0.00051)
+
+    def test_unscored_valid_last_frame_does_not_round_past_exclusive_end(self):
+        origin = 5.125
+        for frames in (601, 38 * RATE + 601):
+            with self.subTest(frames=frames):
+                _, hits = self.raw_phones(frames / RATE, {frames // 960: 2}, origin)
+                self.assertEqual(len(hits), 1)
+                self.assertLess(hits[0][1], origin + frames / RATE)
+                self.assertAlmostEqual(hits[0][1], origin + (frames - 1) / RATE, places=6)
+
+    def test_unscored_non_grid_end_and_sub_frame_clip_have_no_phantom_detections(self):
+        spans, hits = self.raw_phones(38.004, {1899: 2, 1900: 1})
+        self.assertEqual(spans[-1][1], round(38.004 * RATE))
+        self.assertTrue(all(a % round(ref.HIGH * RATE) == 0 for a, _ in spans))
+        self.assertEqual([p for p, _ in hits], ["a"])
+        self.assertEqual(self.raw_phones(0.009, {0: 2})[1], [])
 
     @unittest.skipUnless(find_spec("onnxruntime"), "Requires onnxruntime")
     def test_phoneme_model_returns_timed_detections(self):
@@ -329,6 +452,35 @@ class SeparationTests(AudioCase):
         self.assertEqual(result["origin"], 0.75)
         for stem in self.stems["split"]:
             self.assertEqual(sf.info(result["files"][stem]).frames, RATE // 4)
+
+    def test_weak_lead_reports_the_original_clock_without_channel_cancellation(self):
+        rate = 1000
+        x = np.full((1000, 2), .1)
+        x[:, 1] *= -1
+        x[500:700] = 0
+        y = x.copy()
+        y[100:220] *= .05
+        y[320:360] = 0  # short interruption
+        y[700:800] = 0
+        y[840:] *= .25  # still present
+        spans = ref.weak_lead(x, y, rate, first=1234)
+        self.assertEqual([s["range"] for s in spans], [[1.334, 1.454], [1.934, 2.034]])
+        self.assertEqual(spans[0]["inputDb"], -20)
+        self.assertAlmostEqual(spans[0]["leadDb"], -46.02, places=2)
+        self.assertIsNone(spans[1]["leadDb"])
+        self.assertEqual(ref.weak_lead(x[:59], y[:59]*0, rate, 0), [])
+        edge = ref.weak_lead(x[:60], y[:60]*0, rate, 0)
+        self.assertEqual([s["range"] for s in edge], [[0, .06]])
+
+    def test_split_warns_when_the_combined_vocal_went_to_the_other_stem(self):
+        import torch
+
+        source = self.wav("叠唱.wav", harmonic()[:RATE])
+        self.karaoke.return_value.side_effect = lambda x: torch.stack((torch.zeros_like(x), x), dim=1)
+        result = cli(ref, "split", source, self.root / "叠唱分轨", "--range", .25, .75)
+        self.assertEqual(result["weakLead"][0]["range"], [.25, .75])
+        self.assertIsNone(result["weakLead"][0]["leadDb"])
+        self.assertNotIn("weakLead", cli(ref, "separate", source, self.root / "普通分轨"))
 
     def test_split_blends_overlapping_chunks_and_skips_the_silent_tail(self):
         import torch

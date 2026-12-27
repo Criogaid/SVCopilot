@@ -134,6 +134,97 @@ class NoteTests(AudioCase):
         self.assertEqual([set(r.get("doubts", [])) for r in notes],
                          [set(), {"short"}, {"short", "disagree"}, {"disagree"}])
 
+    def test_game_seed_precedes_a_fresh_session_once_per_cli_job(self):
+        from unittest.mock import Mock
+
+        log = []
+        runtime = Mock(__version__="fixture")
+        runtime.set_seed.side_effect = lambda n: log.append(("seed", n))
+        source = self.wav("seed.wav", harmonic(330))
+
+        def predict(samples, language):
+            log.append("transcribe")
+            return [(0.1, 0.5, 64)]
+
+        with (patch.dict("sys.modules", {"onnxruntime": runtime}),
+              patch.object(song, "networks") as sessions,
+              patch.object(song, "transcribe", side_effect=predict)):
+            sessions.cache_clear.side_effect = lambda: log.append("fresh")
+            result = cli(song, "notes", source, "--seed", 0, "--again", source)
+            self.assertEqual(log, ["fresh", ("seed", 0), "transcribe", "transcribe"])
+            self.assertEqual(result.pop("gameSeed"), 0)
+            self.assertEqual(result.pop("onnxruntime"), "fixture")
+            log.clear()
+            upper = 2**31 - 1
+            self.assertEqual(cli(song, "notes", source, "--seed", upper)["gameSeed"], upper)
+            self.assertEqual(log, ["fresh", ("seed", upper), "transcribe"])
+            log.clear()
+            self.assertEqual(result, cli(song, "notes", source, "--again", source))
+            self.assertEqual(log, ["transcribe", "transcribe"])
+            log.clear()
+            for value in (-1, 2**31):
+                self.reject(song, "notes", source, "--seed", value, hint="--seed")
+            self.assertFalse(log)
+
+    def test_independent_backing_is_evidence_not_a_deletion_rule(self):
+        rng = np.random.default_rng(7506)
+        source = rng.normal(0, 0.1, RATE)
+        voice = self.wav("shared leak.wav", -0.3 * source + 0.05)
+        second = self.wav("shared source.wav", source / 4)
+        # The backing arrives 96 samples later, with a different DC level and polarity.
+        backing = self.wav("independent.wav", np.roll(source, 96) - 0.08)
+        found = [(0.1, 0.9, 64)]
+        with patch.object(song, "transcribe", return_value=found):
+            base = cli(song, "notes", voice, "--again", second, "--origin", 10)
+            result = cli(song, "notes", voice, "--again", second, "--origin", 10, "--backing", backing)
+        self.assertEqual(result.pop("backing"), str(backing))
+        match = result["notes"][0].pop("backingMatch")
+        self.assertEqual(base, result)
+        self.assertEqual(match["channel"], "mid")
+        self.assertAlmostEqual(match["gain"], -0.3, places=4)
+        self.assertAlmostEqual(match["lagMs"], 2.0, places=3)
+        self.assertAlmostEqual(match["bestShare"], 1.0, places=5)
+        self.assertLess(match["zeroShare"], 0.005)
+
+    def test_only_side_note_uses_difference_on_both_tracks(self):
+        rng = np.random.default_rng(414)
+        side = rng.normal(0, 0.04, RATE)
+        left = rng.normal(0, 0.08, RATE)
+        voice = self.wav("side.wav", np.column_stack((left + side, left - side)))
+        lead = self.wav("lead.wav", harmonic(220))
+        backing = self.wav("stereo.wav", np.column_stack((side, -side)))
+        with (patch.object(song, "transcribe", side_effect=[[], [(0, 1, 70)], []]),
+              patch.object(song, "Voices") as voices):
+            voices.return_value.share.return_value = 1.0
+            note, = cli(song, "notes", voice, "--lead", lead, "--backing", backing)["notes"]
+        self.assertEqual(note["doubts"], ["oneSide"])
+        self.assertEqual(note["backingMatch"]["channel"], "side")
+        self.assertEqual(note["backingMatch"]["zeroShare"], 1)
+
+    def test_backing_check_skips_silence_short_or_incomplete_spans_and_rejects_self(self):
+        source = self.wav("take.wav", harmonic(220))
+        bed = self.wav("cut backing.wav", np.r_[np.zeros(RATE // 4), harmonic(220)[:RATE // 4]])
+        with patch.object(song, "transcribe", return_value=[(0, 0.25, 57), (0.3, 0.31, 57), (0.4, 1, 57)]):
+            result = cli(song, "notes", source, "--backing", bed)
+            self.assertEqual([r["backingMatch"] for r in result["notes"]], [None, None, None])
+            self.reject(song, "notes", source, "--backing", source, hint="独立伴奏")
+
+    def test_backing_does_not_fit_a_line_through_two_arbitrary_samples(self):
+        first, second = np.random.default_rng(8028).normal(size=(2, 1440, 2))
+        for count in (962, 1008, 1439):
+            with self.subTest(count=count):
+                self.assertIsNone(song.backing_match(first[:count], second[:count], False))
+        self.assertIsNotNone(song.backing_match(first, second, False))
+
+    def test_same_pitch_and_different_waveform_cannot_establish_a_copy(self):
+        t = np.arange(RATE) / RATE
+        clean = self.wav("drifting.wav", 0.2 * np.sin(2 * np.pi * 330 * t + 3 * np.sin(2 * np.pi * 5 * t)))
+        bed = self.wav("plain.wav", 0.2 * np.sin(2 * np.pi * 330 * t))
+        with patch.object(song, "transcribe", return_value=[(0, 1, 64)]):
+            note, = cli(song, "notes", clean, "--backing", bed)["notes"]
+        self.assertLess(note["backingMatch"]["bestShare"], 0.15)
+        self.assertNotIn("doubts", note)
+
     def test_harmony_combines_mid_and_side_checks_both_voice_tracks_and_removes_leakage(self):
         signal = np.tile(harmonic(220), 2)
         stereo = np.column_stack((0.75 * signal, 0.25 * signal))
