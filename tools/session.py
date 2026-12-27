@@ -11,6 +11,7 @@
 """
 
 import json
+import ntpath
 import os
 import sys
 import time
@@ -36,6 +37,7 @@ SUMMARY_CHARS = 1200
 LOG_SUFFIXES = (".jsonl", ".ndjson", ".log", ".txt")
 LOG_EDGE = 4096
 LOG_WAIT = 2.
+MIX = "mix"
 
 
 def error_text(exc: BaseException) -> str:
@@ -54,12 +56,20 @@ def _summary(value: object) -> object:
     return value
 
 
-def _track_labels(tracks: Iterable[str]) -> dict[str, str]:
-    """宿主写文件名时把空格换成下划线，这里建立文件名片段到轨名的对应。"""
-    labels: dict[str, str] = {}
+def export_label(name: str) -> str:
+    """只用于磁盘文件名。工程里的轨名始终逐字匹配。"""
+    # Full Unicode case folding expands ß into ss and ligatures into
+    # several letters. These are distinct filenames on the host.
+    return ntpath.normcase(name.replace(" ", "_"))
+
+
+def export_labels(tracks: Iterable[str], *, mixdown: bool | None = None) -> dict[str, str]:
+    """文件名片段 → 原始轨名或总混。未明确关闭总混时保留宿主的 MixDown 后缀。"""
+    labels = {} if mixdown is False else {export_label("MixDown"): MIX}
     for name in tracks:
-        label = name.replace(" ", "_")
-        if label in labels or name in ("mix", "MixDown"):
+        label = export_label(name)
+        # mix 是返回值的保留键。Mix 是另一条合法的轨，文件名也不与 MixDown 重合。
+        if name == MIX or label in labels:
             raise ValueError(f"tracks 中的 {name!r} 无法与混音或其他分轨区分")
         labels[label] = name
     return labels
@@ -325,13 +335,20 @@ class Session:
                mixdown: bool | None = None, range_seconds: tuple[float, float] | None = None,
                bit_depth: int | None = None, channels: int | None = None,
                sample_rate: int | None = None) -> dict[str, Path]:
-        """导出并返回 {轨名或 "mix": 文件}。已有同名文件时宿主会拒绝。省略的设置沿用工程。"""
+        """导出并返回 {轨名或 "mix": 文件}。已有同名文件时宿主会拒绝。省略的设置沿用工程。
+
+        未指定 tracks 时检查所有轨名。若只需导出其中一部分，可显式列出本次分轨。
+        只需总混时用 tracks=[] 和 mixdown=True。
+        """
         destination = Path(destination).resolve()
         options: dict[str, object] = {}
-        labels = None
         if tracks is not None:
-            labels = _track_labels(tracks)
+            labels = export_labels(tracks, mixdown=mixdown)
             options["tracks"] = list(tracks)
+            self.check_host()
+        else:
+            # 概览不含逐轨导出开关。沿用工程设置时先核实所有可能参与的轨道。
+            labels = export_labels((t["name"] for t in self.overview()["tracks"]), mixdown=mixdown)
         if mixdown is not None:
             options["mixdown"] = mixdown
         if range_seconds is not None:
@@ -339,7 +356,6 @@ class Session:
         for key, value in (("bitDepth", bit_depth), ("channels", channels), ("sampleRate", sample_rate)):
             if value is not None:
                 options[key] = value
-        self.check_host()
         started = self._call("sv_render", action="start", destination=str(destination), filename=filename, **options)
         done = self._call("sv_render", action="wait")
         while done["state"] != "idle":  # 一次 wait 最多 300 秒
@@ -353,25 +369,19 @@ class Session:
             raise RuntimeError(f"导出清单不符或文件未写完：{started}，{export}")
 
         # 宿主按工程顺序写文件，所以按文件名认轨。
-        prefix = filename.replace(" ", "_") + "_"
+        prefix = export_label(filename) + "_"
         files: dict[str, Path] = {}
         for path in paths:
             if not path.is_file() or not path.stat().st_size:
                 raise RuntimeError(f"导出文件缺失或为空：{path}")
-            stem = path.stem.replace(" ", "_")
-            label = stem[len(prefix):]
-            if label == "MixDown":
-                key = "mix"
-            else:
-                if labels is None:
-                    labels = _track_labels(t["name"] for t in self._call("sv_project_overview")["tracks"])
-                key = labels.get(label)
+            stem = export_label(path.stem)
+            key = labels.get(stem[len(prefix):])
             if path.parent != destination or not stem.startswith(prefix) or key is None or key in files:
                 raise RuntimeError(f"无法唯一识别导出文件：{path}")
             files[key] = path
-        if tracks is not None and set(files) - {"mix"} != set(tracks):
+        if tracks is not None and set(files) - {MIX} != set(tracks):
             raise RuntimeError(f"分轨清单与 tracks 不符：{files}")
-        if mixdown is not None and ("mix" in files) != mixdown:
+        if mixdown is not None and (MIX in files) != mixdown:
             raise RuntimeError(f"混音清单与 mixdown 不符：{files}")
         return files
 

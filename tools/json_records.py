@@ -5,6 +5,15 @@ from hashlib import sha256
 from pathlib import Path
 
 
+def first_byte(path: Path) -> bytes:
+    """Inspect the first byte after an optional UTF-8 BOM and whitespace, without loading a large frame table."""
+    with path.open("rb") as source:
+        chunk = source.read(4096).removeprefix(b"\xef\xbb\xbf")
+        while chunk and not chunk.strip():
+            chunk = source.read(4096)
+        return chunk.lstrip()[:1]
+
+
 def read(path: Path):
     return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
 

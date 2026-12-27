@@ -169,6 +169,14 @@ class RenderEvidence(RenderFixture):
             with self.assertRaisesRegex(ValueError, "轨道"):
                 verify_render(self.root, data, project, RoundFiles())
 
+    def test_one_mix_entry_cannot_cover_both_a_track_and_the_total(self):
+        self.doc["projects"] = {"c1": "c1.svp"}
+        project = synth.write_project(self.root / "c1.svp", synth.project(
+            synth.track("Solo", synth.note("one")), synth.track("mix", synth.note("two"))))
+        report = self.batch(frames=48000)
+        with self.assertRaisesRegex(ValueError, "mix.*区分"):
+            verify_render(self.root, report, project, RoundFiles())
+
     def pair(self, old_frames=8*48000, new_frames=8*48000):
         self.reopened()
         new, old = self.batch(frames=new_frames), self.batch("r00", frames=old_frames)

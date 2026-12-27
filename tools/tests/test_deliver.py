@@ -464,13 +464,72 @@ class DeliveryTests(AudioCase):
 
     def test_ambiguous_filenames_never_choose_a_take_by_directory_order(self):
         old = write_project(self.work / "旧版.svp", song())
-        for name in ("take 1_Lead Vocal.wav", "take_1_Lead_Vocal.wav"):
-            (self.work / name).write_bytes(b"preserve")
-        with self.assertRaisesRegex(ValueError, "无法区分"):
-            self.run_delivery(save=True, old=old)
+        (self.work / "take 1_Lead Vocal.wav").write_bytes(b"preserve")
+        for name in ("take_1_Lead_Vocal.wav", "TAKE_1_LEAD_Vocal.WAV"):
+            other = self.work / name
+            other.write_bytes(b"preserve")
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "无法区分"):
+                self.run_delivery(save=True, old=old)
+            other.unlink()
         self.assertEqual(self.session.method_calls, [])
         self.assert_no_export_host()
         self.assertEqual(deliver.exported(self.work, "take 10"), {})
+
+    def test_old_track_collisions_stop_before_saving_even_if_only_one_file_exists(self):
+        self.wav(str(self.work / "take_1_MixDown.wav"), np.zeros((100, 2)))
+        for names in (("Lead Vocal", "LEAD_vocal"), ("mixdown",), ("mix",)):
+            data = project(*(track(name, note(str(i))) for i, name in enumerate(names)))
+            old = write_project(self.work / "before.svp", data)
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError, "区分"):
+                self.run_delivery(save=True, old=old)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
+
+    def test_new_track_collisions_stop_before_export_even_with_a_mock_exporter(self):
+        for names in (("Lead Vocal", "lead_Vocal"), ("MIXDOWN",)):
+            write_project(self.target, project(*(track(name, note(name)) for name in names)))
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError, "区分"):
+                self.run_delivery()
+        write_project(self.target, project(track("Solo", note("v")), track("mix", note("m"), mute=True)))
+        with self.assertRaisesRegex(ValueError, "mix.*区分"):
+            self.run_delivery()
+        self.assert_no_export_host()
+        self.assertFalse(self.folder.exists())
+
+    def test_disk_labels_do_not_expand_distinct_unicode_characters(self):
+        for label, different in (("Baß", "Bass"), ("ﬂute", "flute")):
+            path = write_project(self.work / "before.svp", project(track(label, note("n"))))
+            self.wav(str(self.work / f"take_1_{different}.wav"), np.zeros((100, 2)))
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "没有与旧工程对应"):
+                deliver.old_exports(deliver.Project(path), (self.work, "take 1"), None, {})
+
+    def test_old_disk_labels_match_case_insensitively_without_renaming_project_tracks(self):
+        old = deliver.Project(write_project(self.work / "before.svp", project(
+            track("Lead Vocal", note("n")), track("Mix", note("m")), track("lead_vocal", mute=True))))
+        files = {key: self.wav(str(self.work / name), np.full((100, 2), .25)) for key, name in (
+            ("Lead Vocal", "TAKE_1_lead_VOCAL.WAV"), ("Mix", "take_1_MIX.wav"), ("mix", "take 1_mixdown.wav"))}
+        found, source = deliver.old_exports(old, (self.work, "take 1"), None, {})
+        self.assertEqual(found, files)
+        self.assertEqual(source["files"].keys(), files.keys())
+        new = deliver.Project(write_project(self.target, project(track("lead vocal", note("n")))))
+        after = self.wav(str(self.work / "after.wav"), np.full((100, 2), .125))
+        result = deliver.versus(old, new, found, {"lead vocal": after})
+        self.assertEqual(result["notCompared"], ["lead vocal"])
+        self.assertFalse(result["soundChanges"])
+
+    def test_unreadable_or_empty_matching_old_file_stops_before_save(self):
+        old = write_project(self.work / "before.svp", song())
+        self.wav(str(self.work / "take_1_MixDown.wav"), np.zeros((100, 2)))
+        stem = self.work / "take_1_LEAD_VOCAL.wav"
+        stem.touch()
+        with self.assertRaisesRegex(ValueError, stem.name):
+            self.run_delivery(save=True, old=old)
+        self.wav(str(stem), np.zeros((100, 2)))
+        with patch.object(sf, "info", side_effect=OSError("offline")), self.assertRaisesRegex(ValueError, "offline"):
+            self.run_delivery(save=True, old=old)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
 
     def test_unrelated_or_aliased_old_stems_stop_before_save(self):
         old = write_project(self.work / "旧版.svp", song())
@@ -573,6 +632,8 @@ class DeliveryTests(AudioCase):
         sf.write(self.work / "take_1_Lead_Vocal.wav", np.zeros((22050, 2)), 44100, subtype="FLOAT")
         with self.assertRaisesRegex(ValueError, "采样率"):
             _ = self.run_delivery(old=old)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
 
     def old_report(self, *, capture=False):
         for name in ("projects", "checks", "previous"):
@@ -610,6 +671,32 @@ class DeliveryTests(AudioCase):
         self.assertEqual(row["projectSha256"], deliver.digest(old))
         self.assertEqual(row["notCompared"], [])
         self.assertEqual(row["files"], {k: {"path": str(p), "sha256": deliver.digest(p)} for k, p in files.items()})
+
+    def test_explicit_report_does_not_infer_the_mix_from_a_track_suffix(self):
+        old, path, files = self.old_report()
+        report = json.loads(path.read_text(encoding="utf-8"))
+        data = song()
+
+        def update(name):
+            data["tracks"][0]["name"] = name
+            write_project(old, data)
+            report["binding"]["project"] = deliver.digest(old)
+            path.write_text(json.dumps(report), encoding="utf-8")
+
+        for rows in (report["files"], report["binding"]["files"]):
+            rows["MixDown"] = rows.pop("Lead Vocal")
+        update("MixDown")
+        found, _ = deliver.old_exports(deliver.Project(old), None, path, {}, self.work)
+        self.assertEqual(found["MixDown"], files["Lead Vocal"])
+        self.assertEqual(found["mix"], files["mix"])
+        # A single entry for both mix and stem cannot prove two files.
+        for rows in (report["files"], report["binding"]["files"]):
+            del rows["MixDown"]
+        update("mix")
+        with self.assertRaisesRegex(ValueError, "区分"):
+            deliver.deliver(self.session, self.target, self.folder, "take 2", save=True, old=old, old_report=path)
+        self.assertEqual(self.session.method_calls, [])
+        self.assert_no_export_host()
 
     def test_sibling_audio_directory_requires_an_explicit_song_root(self):
         from tools.tests.audio_fixtures import cli

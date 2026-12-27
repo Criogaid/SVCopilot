@@ -36,11 +36,10 @@ from tools.project_diff import Project, diff
 from tools.production_files import RoundFiles, check_states, digest, file_states, identity, local
 from tools.render_capture import check_capture_phones, check_capture_score
 from tools.render_evidence import verify_render
-from tools.session import LOG_SUFFIXES, Session, _track_labels, error_text
+from tools.session import LOG_SUFFIXES, MIX, Session, error_text, export_label, export_labels
 
 # 改一个字时，宿主常把前后一两秒一起重新合成。
 MARGIN = 2.0
-MIX = "mix"
 
 
 def measure(path: Path) -> tuple[dict[str, object], np.ndarray]:
@@ -77,18 +76,20 @@ def survey(files: dict[str, Path]) -> dict[str, object]:
 
 
 def exported(folder: Path, name: str) -> dict[str, Path]:
-    """目录里已有的导出：{文件名里的轨名片段: 文件}。空格与下划线视为相同，宿主会改写轨名里的空格。"""
-    prefix = name.replace(" ", "_") + "_"
-    result, seen = {}, {}
-    for path in sorted(folder.glob("*.wav")):
-        stem = path.stem.replace(" ", "_")
-        if stem[:len(prefix)].casefold() != prefix.casefold():
+    """按宿主的文件名规则列出同一前缀的 WAV，不能把无法读取的目录视为空目录。"""
+    prefix = export_label(name) + "_"
+    result = {}
+    try:
+        entries = sorted(folder.iterdir())
+    except FileNotFoundError:
+        return {}  # 新导出目录可以尚未创建。
+    for path in entries:
+        stem = export_label(path.stem)
+        if path.suffix.casefold() != ".wav" or not stem.startswith(prefix):
             continue
         label = stem[len(prefix):]
-        key = label.casefold()
-        if key in seen:
-            raise ValueError(f"导出文件名无法区分：{seen[key]} 和 {path}")
-        seen[key] = path
+        if label in result:
+            raise ValueError(f"导出文件名无法区分：{result[label]} 和 {path}")
         result[label] = path
     return result
 
@@ -114,14 +115,20 @@ def old_exports(project: Project, audio: tuple[Path, str] | None, report: Path |
     else:
         assert audio is not None
         folder, prefix = audio
-        labels = _track_labels(project.audible())
-        labels["MixDown"] = MIX
-        files = {labels[k]: p.resolve() for k, p in exported(folder, prefix).items() if k in labels}
+        labels = export_labels(project.audible())
+        files = {labels[k]: p.resolve(strict=True) for k, p in exported(folder, prefix).items() if k in labels}
         if not files:
             raise ValueError(f"{folder} 里没有与旧工程对应的 {prefix}_*.wav")
         if len({identity(p) for p in files.values()}) != len(files):
             raise ValueError("旧分轨与总混不能指向同一份文件")
         states.update(file_states(files.values()))
+        for path in files.values():
+            try:
+                info = sf.info(path)
+            except (OSError, RuntimeError) as exc:
+                raise ValueError(f"无法读取旧版音频 {path}：{exc}") from exc
+            if info.samplerate != RATE or info.channels not in (1, 2) or not info.frames:
+                raise ValueError(f"{path} 需采样率 {RATE} Hz 且含有单声道或双声道采样")
         hashes = {k: records.digest(p) for k, p in files.items()}
         source.update(source="declared", basis="旧音频与工程的对应关系和工程零点由调用者声明，未核对旧版导出报告")
     source["files"] = {k: {"path": str(p), "sha256": hashes[k]} for k, p in files.items()}
@@ -264,6 +271,10 @@ def deliver(session: Session, project: Path, folder: Path, name: str, *, save: b
     tracks = saved.audible()
     if not tracks:
         raise ValueError("工程里没有会出声的轨道")
+    export_labels(tracks)  # 在采集、启动导出宿主和创建目录之前排除文件名冲突。
+    silenced = [n for n in saved.tracks if n not in tracks]
+    if MIX in silenced:
+        raise ValueError("未出声的 mix 轨无法与报告中的总混区分")
     if targets:
         voices = [n for n in tracks if not saved.tracks[n]["mainRef"]["isInstrumental"]]
         if not voices:
@@ -285,7 +296,7 @@ def deliver(session: Session, project: Path, folder: Path, name: str, *, save: b
         "media": media, "mediaBinding": "path-only",
         "binding": {"origin": 0, "project": saved_hash,
                     "files": {name: digest(path) for name, path in files.items()}},
-        "silencedTracks": [n for n in saved.tracks if n not in tracks], **survey(files)}
+        "silencedTracks": silenced, **survey(files)}
     if before:
         comparison = versus(before, saved, old_files, files)
         old_source["files"] = {k: v for k, v in old_source["files"].items() if k in files}

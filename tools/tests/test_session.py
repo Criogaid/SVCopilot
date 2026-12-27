@@ -76,6 +76,8 @@ class BoundTransportTests(unittest.TestCase):
     def respond(self, pid, name, args):
         if name == "sv_host_info":
             return {"pid": pid}
+        if name == "sv_project_overview":
+            return {"tracks": []}
         if args["action"] == "start":
             self.other.check_host()
             return started(self.mix)
@@ -84,9 +86,10 @@ class BoundTransportTests(unittest.TestCase):
     def test_nested_session_does_not_redirect_render_wait(self):
         self.other.log = self.client.log
         self.client.render(self.root, "v")
-        self.assertEqual(self.calls, [(42, "sv_host_info"), (42, "start"), (43, "sv_host_info"), (42, "wait")])
+        self.assertEqual(self.calls, [(42, "sv_host_info"), (42, "sv_project_overview"), (42, "start"),
+                                      (43, "sv_host_info"), (42, "wait")])
         events = list(map(json.loads, self.client.log.read_bytes().splitlines()))
-        clients = (self.client, self.other, self.client, self.client)
+        clients = (self.client, self.client, self.other, self.client, self.client)
         self.assertEqual([e["target"] for e in events], [c.identity._asdict() for c in clients])
         self.assertEqual([e["result"]["pid"] for e in events if e["tool"] == "sv_host_info"], [42, 43])
         self.assertEqual([e["args"]["action"] for e in events if e["tool"] == "sv_render"], ["start", "wait"])
@@ -792,12 +795,12 @@ class SessionTests(unittest.TestCase):
     def test_render_resolves_unselected_tracks_from_the_project_overview(self):
         vocal = self.root / "take_主唱_A.wav"
         vocal.write_bytes(b"audio")
-        self.api.call_tool.side_effect = [INFO, started(vocal), finished(vocal), {"tracks": [{"name": "主唱 A"}]}]
+        self.api.call_tool.side_effect = [INFO, {"tracks": [{"name": "主唱 A"}]}, started(vocal), finished(vocal)]
         self.assertEqual(self.client.render(self.root, "take", bit_depth=32), {"主唱 A": vocal})
         self.api.call_tool.assert_any_call("sv_render", {
             "action": "start", "destination": str(self.root), "filename": "take", "bitDepth": 32,
         })
-        self.api.call_tool.assert_called_with("sv_project_overview", {})
+        self.assertEqual(self.api.call_tool.call_args_list[1], call("sv_project_overview", {}))
 
     def test_render_forwards_only_the_requested_channel_and_sample_rate_overrides(self):
         mix = self.root / "take_MixDown.wav"
@@ -809,24 +812,49 @@ class SessionTests(unittest.TestCase):
         ):
             with self.subTest(channels=channels, rate=rate):
                 self.api.call_tool.reset_mock()
-                self.api.call_tool.side_effect = [INFO, started(mix), finished(mix)]
+                self.api.call_tool.side_effect = [INFO, {"tracks": []}, started(mix), finished(mix)]
                 _ = self.client.render(self.root, "take", channels=channels, sample_rate=rate)
                 self.api.call_tool.assert_any_call("sv_render", {
                     "action": "start", "destination": str(self.root), "filename": "take", **expected,
                 })
 
     def test_render_rejects_ambiguous_track_names_before_starting(self):
-        for tracks in (["Lead A", "Lead_A"], ["mix"], ["MixDown"]):
+        for tracks in (["Lead A", "Lead_A"], ["Lead A", "LEAD_a"], ["Écho", "écho"],
+                       ["mix"], ["MixDown"], ["mixdown"], ["MIXDOWN"]):
             with self.subTest(tracks=tracks), self.assertRaises(ValueError):
                 self.client.render(self.root, "take", tracks=tracks)
         self.api.call_tool.assert_not_called()
+
+    def test_implicit_selection_checks_ambiguous_names_before_starting(self):
+        self.api.call_tool.side_effect = [INFO, {"tracks": [{"name": name} for name in ("Lead A", "lead_a")]}]
+        with self.assertRaisesRegex(ValueError, "区分"):
+            self.client.render(self.root, "take")
+        self.assertEqual(self.api.call_tool.call_args_list, [
+            call("sv_host_info", {}), call("sv_project_overview", {}),
+        ])
+
+    def test_disk_labels_restore_original_track_names_and_keep_the_mix_separate(self):
+        vocal, stem, mix = (self.root / name for name in ("TAKE_Lead_A.wav", "take_mix.wav", "take_MIXDOWN.wav"))
+        for path in (vocal, stem, mix):
+            path.write_bytes(b"audio")
+        self.api.call_tool.side_effect = [INFO, started(vocal, stem, mix), finished(mix, stem, vocal)]
+        files = self.client.render(self.root, "take", tracks=["Lead a", "Mix"], mixdown=True)
+        self.assertEqual(files, {"Lead a": vocal, "Mix": stem, "mix": mix})
+        self.api.call_tool.assert_any_call("sv_render", {
+            "action": "start", "destination": str(self.root), "filename": "take",
+            "tracks": ["Lead a", "Mix"], "mixdown": True,
+        })
+        # With the mix explicitly disabled the same suffix can only name the stem.
+        self.api.call_tool.side_effect = [INFO, started(mix), finished(mix)]
+        self.assertEqual(self.client.render(self.root, "take", tracks=["mixdown"], mixdown=False),
+                         {"mixdown": mix})
 
     def test_render_rejects_missing_or_empty_files_marked_written(self):
         (self.root / "empty_MixDown.wav").touch()
         for name in ("missing", "empty"):
             with self.subTest(name=name):
                 output = self.root / f"{name}_MixDown.wav"
-                self.api.call_tool.side_effect = [INFO, started(output), finished(output)]
+                self.api.call_tool.side_effect = [INFO, {"tracks": []}, started(output), finished(output)]
                 with self.assertRaisesRegex(RuntimeError, "缺失或为空"):
                     self.client.render(self.root, name, mixdown=True)
 
@@ -835,7 +863,7 @@ class SessionTests(unittest.TestCase):
         output.write_bytes(b"partial")
         for done in (finished(output, written=False), finished(output, aborted=True)):
             with self.subTest(done=done):
-                self.api.call_tool.side_effect = [INFO, started(output), done]
+                self.api.call_tool.side_effect = [INFO, {"tracks": []}, started(output), done]
                 with self.assertRaises(RuntimeError):
                     self.client.render(self.root, "take", mixdown=True)
 
@@ -844,7 +872,7 @@ class SessionTests(unittest.TestCase):
         other = self.root / "other_MixDown.wav"
         for path in (output, other):
             path.write_bytes(b"audio")
-        self.api.call_tool.side_effect = [INFO, started(output), finished(other)]
+        self.api.call_tool.side_effect = [INFO, {"tracks": []}, started(output), finished(other)]
         with self.assertRaisesRegex(RuntimeError, "清单"):
             self.client.render(self.root, "take", mixdown=True)
 

@@ -4,7 +4,7 @@ from hashlib import sha256
 from typing import NamedTuple
 from pathlib import Path
 
-from tools.json_records import require
+from tools.json_records import first_byte, require
 from tools.phrase_audio import FLOAT, PCM, wav_layout
 from tools.production_files import check_blind_asset, check_states, digest, file_states, identity, local, report_path
 from tools.project_clock import finite_seconds, sample_index, seconds
@@ -129,6 +129,7 @@ def verify_render(root, report, project, records, *, window=None, archived=False
     before = file_states(sources)
     saved = Project(project)
     audible = set(saved.audible())
+    require("mix" not in audible, "工程的 mix 轨无法与报告中的总混区分")
     require(audible | {"mix"} == rows.keys(), "工程实际出声轨道与导出不符")
     voices = frozenset(n for n in audible if not saved.tracks[n]["mainRef"]["isInstrumental"])
     files, seen = {}, set()
@@ -203,16 +204,6 @@ def _check_comparison(root, report, current, project, take, interval, tracks, re
     return True
 
 
-def _json_object(path):
-    # Older evidence can be plain text. Do not rely on the suffix or a fixed
-    # prefix length to decide whether a signed JSON report should be checked.
-    with path.open("rb") as source:
-        chunk = source.read(4096).removeprefix(b"\xef\xbb\xbf")
-        while chunk and not chunk.strip():
-            chunk = source.read(4096)
-        return chunk.lstrip().startswith(b"{")
-
-
 def material_status(root, uses, projects, records, *, archived=False):
     """Check each use, including rejected B, without changing historical keys."""
     def take(path, project):
@@ -226,7 +217,8 @@ def material_status(root, uses, projects, records, *, archived=False):
             path = report_path(root, name)
             require(not path.name.casefold().endswith(".observations.json") and identity(path) not in companions,
                     "听审和反馈旁注不能作为测量或技术报告")
-            data = records.read(path) if _json_object(path) else None
+            # Old evidence can be plain text, regardless of suffix.
+            data = records.read(path) if first_byte(path) == b"{" else None
             if not isinstance(data, dict) or not (
                     "mixMinusStems" in data or "silencedTracks" in data or
                     "files" in data and ("project" in data or "binding" in data)):
