@@ -16,8 +16,17 @@ RATE = SR // 8
 HALF = 144  # 48 ms at 6 kHz
 
 
-def pitch(samples):
+def pitch(samples, rate=RATE):
     """Normalized autocorrelation. Leave weak or aperiodic windows unvoiced."""
+    # Surrounding periodic audio is not evidence in a silent frame.
+    mid, radius = len(samples)//2, round(HOP*rate/2)
+    cell = samples[mid-radius:mid+radius]
+    average = fmean(cell)
+    if fmean((s-average)**2 for s in cell) < 1e-8:
+        return None
+    # Limit smoothing to this 48 ms estimator window. A sharp overtone
+    # can otherwise make a multiple the strongest correlation peak.
+    samples = [(samples[i-1]+2*samples[i]+samples[i+1])*.25 for i in range(1, len(samples)-1)]
     mean = fmean(samples)
     x = [s - mean for s in samples]
     energy = [0.]
@@ -25,20 +34,29 @@ def pitch(samples):
         energy.append(energy[-1] + s * s)
     if energy[-1] / len(x) < 1e-8:
         return None
-    correlations = {}
-    for lag in range(6, 78):
-        norm = math.sqrt(energy[-lag - 1] * (energy[-1] - energy[lag]))
-        correlations[lag] = math.sumprod(x[:-lag], x[lag:]) / norm if norm else 0
-    peaks = [i for i in range(7, 77) if correlations[i - 1] < correlations[i] >= correlations[i + 1]]
+    # Test the peak at its fractional lag before comparing with multiples.
+    # A shorter period can lie between bins while its double falls on a sample.
+    peaks = []
+    a = b = 0.
+    # An above-range fundamental must compete before its in-range
+    # multiples. The first possible interior maximum is at lag two.
+    for lag in range(1, int(rate / 80) + 3):
+        norm = math.sqrt(energy[-lag-1] * (energy[-1] - energy[lag]))
+        c = math.sumprod(x[:-lag], x[lag:]) / norm if norm else 0
+        if lag > 2 and a < b >= c:
+            delta = .5 * (a - c) / (a - 2*b + c)
+            score = min(1., b + .25*(c-a)*delta)
+            if score >= .8:
+                peaks.append((lag-1+delta, score))
+                # No later correlation can disqualify a first peak this high.
+                if len(peaks) == 1 and score >= .94:
+                    break
+        a, b = b, c
     if not peaks:
         return None
-    # Prefer the first strong peak to multiples of a period.
-    threshold = max(.8, .94 * max(correlations[i] for i in peaks))
-    lag = next((i for i in peaks if correlations[i] >= threshold), None)
-    if lag is None:
-        return None
-    a, b, c = (correlations[i] for i in (lag - 1, lag, lag + 1))
-    frequency = RATE / (lag + .5 * (a - c) / (a - 2 * b + c))
+    threshold = .94 * max(score for _, score in peaks)
+    lag = next(lag for lag, score in peaks if score >= threshold)
+    frequency = rate / lag
     if 80 <= frequency <= 850:
         return 6900 + 1200 * math.log2(frequency / 440)
     return None
@@ -66,14 +84,16 @@ def snapshot(paths, clocks, origin=0., *, sources=None):
 
 
 def contour(raw, times, transpose=0, *, origin=0.):
-    first = frame(times[0], origin) - HALF * 8
-    # Average stereo samples in blocks of eight before estimating the period.
-    mono = [sum(raw[i:i + 16]) / (16 * SCALE) for i in range(0, len(raw) - 15, 16)]
+    first = frame(times[0], origin)
     values, levels = [], []
     for t in times:
-        start = (frame(t, origin) - first) // 8 - HALF
-        x = mono[start:start + 2 * HALF]
-        cents = pitch(x)
+        # Select the exact stereo frame first. A rate-mapped reference
+        # need not land on either decimation grid.
+        start = 2 * (frame(t, origin) - first)
+        stop = start + 2 * HALF * 8 * 2
+        x = [sum(raw[i:i+16]) / (16*SCALE) for i in range(start, stop, 16)]
+        fine = [sum(raw[i:i+4]) / (4*SCALE) for i in range(start, stop, 4)]
+        cents = pitch(fine, SR // 2)
         values.append(None if cents is None else round(cents + transpose, 2))
         levels.append(10 * math.log10(max(1e-12, math.sumprod(x, x) / len(x))))
     valid = [i for i, value in enumerate(values) if value is not None]
@@ -134,7 +154,7 @@ def compare(args):
                                   peak_s=round(times[peak], 6))
     paired = [i for i in range(count) if all(track[0][i] is not None for track in tracks.values())]
     result = dict(origin=origin, range=[start, stop], frames=count, paired=len(paired), hop_s=HOP,
-                  summary=summary, differences={}, sources=sources, heard=False)
+                  pitchMethod="acf-24k-fractional/v2", summary=summary, differences={}, sources=sources, heard=False)
     if args.reference:
         result["referenceClock"] = dict(offset=args.offset, rate=args.rate, transposeCents=args.transpose)
     for label in ("A", "A2", "B"):

@@ -33,7 +33,7 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/reference.py output/son
 python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/reference.py output/song/A.range.wav --origin 10 --range 11 17 --reference output/song/solo.wav --offset 0.25 --rate 1 --transpose 0
 ~~~
 
-- 以 5 ms 步长、48 ms 窗估计约 80–850 Hz 的周期。`summary` 的首末与峰值为工程秒，不能当作精确字界。`--frames` 输出时间、绝对 MIDI 音分（A4 = 6900）和各自相对本句有声帧中位数的电平。检查低电平、气声、失真、混响、折叠抵消和八度错误。
+- 以 5 ms 步长、48 ms 窗估计约 80–850 Hz 的周期。`pitchMethod=acf-24k-fractional/v2` 先按原始采样定位，再以 24 kHz 估计相邻周期位置，在小数采样处比较相关峰的高度。相对电平仍沿用 6 kHz 窗。不要把不同估计器版本的差当作改唱。孤立的八度差要看同窗谐波与另一测法，不能直接抹平。`summary` 的首末与峰值为工程秒，不能当作精确字界。`--frames` 输出时间、绝对 MIDI 音分（A4 = 6900）和各自相对本句有声帧中位数的电平。检查低电平、气声、失真、混响、折叠抵消和八度错误。
 - `differences` 中 `bias_cents` 按键名左减右。`B-reference` 为正表示候选较高。只在所有输入共同有声的 `paired` 帧比较，无配对时留空。参考失声导致共同覆盖减少时，另列 `withoutReference`，只取本次 A、A2、B 实际提供的干声共同有声帧，保留原四方对照。两者沿用同一时间格。变速参考在边缘没有覆盖的纯干声余量不会被补进来。不要跨两种口径比较偏差。`sources` 记录每份 WAV 的路径、摘要及实取采样区间，`referenceClock` 单列参考时钟与移调。核各自覆盖，再对照 `A2-A`、`B-A` 和 `B-A2`。`rms_dbfs` 为原始双声道电平，静音留空。按[导出与验收](../../sv-render-review/SKILL.md#取同窗样本)区分重复导出与同版独立重合成，复制波形不能估计任一种波动。
 
 ## 从疑点回到演唱

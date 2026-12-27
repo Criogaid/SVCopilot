@@ -107,6 +107,68 @@ class SharedPositions(TestCase):
         with self.assertRaisesRegex(ValueError, "独立文件"):
             ref.compare(args)
 
+    def test_reference_does_not_prefer_double_period_to_a_fractional_peak(self):
+        ref = self.reference()
+        # A 15.5-sample cycle in the old estimator. Harmonics make the
+        # integer-lag score significantly weaker than the double period.
+        for hz in (6000/15.5, 399., 443., 655.):
+            for phase in (0, .37):
+                samples = []
+                for i in range(2304):
+                    t = phase + i*math.tau*hz/ref.SR
+                    v = int(ref.SCALE * .1 * sum(math.sin(t*j)/math.sqrt(j) for j in range(1, 8)))
+                    samples.extend((v, v))
+                value, = ref.contour(samples, [.024])[0]
+                self.assertAlmostEqual(value, 6900 + 1200*math.log2(hz/440), delta=2.)
+
+    def test_reference_dense_upper_partials_do_not_win_an_octave_down(self):
+        ref = self.reference()
+        for hz, count in ((762, 10), (843, 9), (740, 12)):
+            samples = []
+            for i in range(4704):
+                angle = .35 + i*math.tau*hz/ref.SR
+                value = int(ref.SCALE*.06*sum(math.sin(j*angle) for j in range(1, count+1)))
+                samples.extend((value, value))
+            cents, _, _ = ref.contour(samples, [.024+.005*i for i in range(11)])
+            for value in cents:
+                self.assertAlmostEqual(value, 6900+1200*math.log2(hz/440), delta=4.)
+
+    def test_reference_cannot_octave_fold_above_range_or_bridge_a_silent_centre(self):
+        ref = self.reference()
+        for hz in (900, 1000, 2000):
+            x = [math.sin(i*math.tau*hz/24000) for i in range(1152)]
+            self.assertIsNone(ref.pitch(x, 24000))
+        for hz in (83, 394, 832):
+            x = [math.sin(i*math.tau*hz/24000) for i in range(1152)]
+            self.assertIsNotNone(ref.pitch(x, 24000))
+            x[216:-216] = [0.] * 720
+            self.assertIsNone(ref.pitch(x, 24000))
+
+    def test_reference_keeps_true_octaves_and_unvoiced_space(self):
+        ref = self.reference()
+        samples = []
+        for hz in (197, 394, 0, 197):
+            for i in range(2304):
+                x = int(.2*ref.SCALE*math.sin(math.tau*hz*i/ref.SR))
+                samples.extend((x, x))
+        a, high, gap, back = ref.contour(samples, [.024, .072, .120, .168])[0]
+        self.assertAlmostEqual(high-a, 1200., delta=1.)
+        self.assertIsNone(gap)
+        self.assertEqual(a, back)
+
+    def test_reference_rate_mapping_does_not_borrow_the_preceding_sample(self):
+        ref = self.reference()
+        times = [.024+i*.005*1.0005 for i in range(11)]
+        first = ref.frame(times[0])-ref.HALF*8
+        edge = ref.frame(times[-1])-first-ref.HALF*8
+        self.assertEqual(edge, 2401)
+        raw = [v for i in range(edge+2304)
+               for v in [int(ref.SCALE*.001*math.sin(i*math.tau*398/48000))]*2]
+        original = ref.contour(raw, times)[0][-1]
+        self.assertIsNotNone(original)
+        raw[2*edge-2:2*edge] = [ref.SCALE-1]*2
+        self.assertEqual(ref.contour(raw, times)[0][-1], original)
+
     def test_aligned_reference_retains_its_own_clock(self):
         reference = self.reference()
         paths = {name: self.root / name for name in ("reference", "A", "A2", "B")}
