@@ -4,9 +4,11 @@ import json
 import subprocess
 import sys
 import unittest
+from copy import deepcopy
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from tools.audio import prosody
 from tools.tests.test_vocal_design import capture, table
@@ -90,6 +92,35 @@ class ProsodyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "独立参考"):
             self.analyze(ref_phones=self.root/"phones.json")
 
+    def test_reference_timing_compares_only_the_selected_effective_phones(self):
+        other = deepcopy(self.timed)
+        other["verse"][0]["analysis"] = "metadata"
+        other["verse"][1]["phonemes"][0]["start"] += .02
+        ref = self.put("other.json", other)
+        report = self.analyze(ref_phones=ref, phrases=[("one", "verse", 1, 1)])
+        self.assertEqual(report["timing"], "shared")
+        self.assertIsNone(report["phrases"][0]["notes"][0]["reference"]["timing"])
+        report = self.analyze(ref_phones=ref)
+        self.assertEqual(report["timing"], "mixed")
+        a, b = report["phrases"][0]["notes"]
+        self.assertIsNone(a["laterThanReferenceMs"])
+        self.assertEqual(b["laterThanReferenceMs"], -20)
+        self.assertIn("部分字界共用", prosody.show(report))
+
+    def test_source_claims_and_identical_unbound_rows_are_not_verified_audio(self):
+        g, p, dry, _ = self.files()
+        for a, b in ((dry, self.put("same.json", self.dry)),
+                     (self.put("a.json", dict(sha256="a"*64, frames=self.dry)),
+                      self.put("b.json", dict(sha256="a"*64, frames=self.ref)))):
+            r = prosody.analyze(g, p, "Solo", a, b, version="take1", ref_origin=0.)
+            self.assertIsNone(r["sources"]["sameAudioBytes"])
+            self.assertIsNone(r["sources"]["samePcm"])
+            self.assertIsNotNone(r["sources"]["comparisonSkip"])
+            self.assertEqual(r["phrases"][0]["paired"], 0)
+            self.assertIsNotNone(r["phrases"][0]["notes"][0]["dry"]["medianCents"])
+        self.assertTrue(r["sources"]["sameF0Source"])
+        self.assertFalse(r["sources"]["sameF0Frames"])
+
     def test_unreliable_missing_and_octave_jump_frames_do_not_form_a_gesture(self):
         for case in ("unvoiced", "threshold", "hole", "octave", "cut"):
             with self.subTest(case=case):
@@ -142,6 +173,29 @@ class ProsodyTests(unittest.TestCase):
         self.assertIsNone(row["contourGapCents"])
         self.assertEqual(row["dry"]["timing"]["attackOffsetMs"], -50)
         self.assertEqual(row["dry"]["timing"]["vowelOffsetMs"], -2)
+
+    def test_submillisecond_group_edge_is_not_a_missing_vowel_or_dropout(self):
+        phones = self.timed["verse"][0]["phonemes"]
+        phones[0]["end"] = phones[1]["start"] = .0997934
+        r = self.analyze()
+        item = r["phrases"][0]["notes"][0]["dry"]
+        self.assertEqual(item["valid"], item["expected"])
+        self.assertEqual(item["groupTrimMs"], [0.207, 0.0])
+        self.assertIn("组首", item["skip"])
+        self.assertIsNone(item["thirdsCents"])
+        self.assertIn("0.207 ms", prosody.show(r))
+
+    def test_group_end_and_shared_vowel_are_different_reasons_to_skip(self):
+        self.timed["verse"][2]["phonemes"][0]["end"] += .003
+        result = self.analyze()
+        item = result["phrases"][-1]["notes"][-1]["dry"]
+        self.assertIn("组尾", item["skip"])
+        self.assertEqual(item["groupTrimMs"], [0.0, 3.0])
+        self.timed["verse"][0]["phonemes"][1]["end"] = .40
+        self.timed["verse"][1]["phonemes"] = []
+        part = self.analyze()["phrases"][0]["notes"][0]["dry"]
+        self.assertNotIn("groupTrimMs", part)
+        self.assertIn("归属", part["skip"])
 
     def test_selection_keeps_original_index_and_rejects_cut_vowel(self):
         group = self.doc["groups"][0]
@@ -272,6 +326,39 @@ class ProsodyTests(unittest.TestCase):
         self.assertEqual(line["paired"], 2)
 
     @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_weak_mask_preserves_adjacent_vowels_on_a_cropped_native_grid(self):
+        import numpy as np
+        import soundfile as sf
+        from tools.production_files import digest
+
+        dry, lead, vocals = (self.root / f"{name}.wav" for name in ("dry", "lead", "vocals"))
+        for rate in (44100, 48000):
+            with self.subTest(rate=rate):
+                # Both the weak interval and the CREPE grid start one native sample off the ms grid.
+                t = np.arange(12*rate//10)/rate
+                full = .08*np.cos(2*np.pi*500*t)
+                first, last = round(.32*rate)+1, round(.38*rate)+1
+                solo = full.copy()
+                solo[first:last] *= 10**(-18/20)
+                for path, data in ((dry, full/2), (lead, solo), (vocals, full)):
+                    sf.write(path, data, rate, subtype="DOUBLE")
+                self.ref = dict(sha256=digest(lead), frames=[[1/rate+i/100, 60.25, .99] for i in range(120)],
+                                coverage=dict(sampleRate=rate, sourceFrames=len(t), first=1, last=len(t)))
+                a, b = first/rate-.03, last/rate-.03
+                self.timed["verse"][0]["phonemes"][1]["end"] = a
+                self.timed["verse"][1]["phonemes"][0]["start"] = b
+                row = self.analyze(audio=(dry, lead), ref_vocals=vocals)["phrases"][0]
+                self.assertEqual(row["paired"], 2)
+                self.assertEqual(row["contours"], 2)
+                # Extending the previous vowel by one sample must include the first weak frame.
+                self.timed["verse"][0]["phonemes"][1]["end"] = a+1/rate
+                row = self.analyze(audio=(dry, lead), ref_vocals=vocals)["phrases"][0]
+                self.assertEqual(row["paired"], 1)
+                before = row["notes"][0]["reference"]
+                self.assertIn("弱主声", before["excluded"])
+                self.assertEqual(before["valid"], before["expected"]-1)
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
     def test_relative_floor_preserves_a_quiet_recording_and_is_selection_independent(self):
         for scale in (.0001, .1, 4):
             a, b, c = self.waves(scale=scale)
@@ -317,8 +404,30 @@ class ProsodyTests(unittest.TestCase):
         self.assertIsNone(row["laterThanReferenceMs"])
         self.assertIsNone(line["focus"]["laterThanReferenceMs"])
 
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_audio_required_for_both_sides_before_ranking_a_trimmed_vowel(self):
+        a, b, _ = self.waves()
+        other = deepcopy(self.timed)
+        other["verse"][0]["phonemes"][1]["start"] = .12
+        phones = self.timed["verse"][0]["phonemes"]
+        phones[0]["end"] = phones[1]["start"] = .0998
+        line = self.analyze(audio=(a, b), ref_phones=self.put("other.json", other))["phrases"][0]
+        item = line["notes"][0]
+        self.assertIn("groupTrimMs", item["dry"])
+        self.assertIsNotNone(item["reference"]["timing"])
+        self.assertIsNone(item["laterThanReferenceMs"])
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_overlapping_selections_share_acoustics_but_retain_their_own_level_reference(self):
+        a, b, _ = self.waves()
+        with patch.object(prosody, "_acoustics", wraps=prosody._acoustics) as acoustics:
+            one, two = self.analyze(audio=(a, b), phrases=[("last", "verse", 2, 2),
+                                                           ("both", "verse", 1, 2)])["phrases"]
+        self.assertEqual(acoustics.call_count, 4)
+        self.assertNotIn("relativeDb", one["notes"][0]["dry"]["acoustics"])
+        self.assertIn("relativeDb", two["notes"][1]["dry"]["acoustics"])
+
     def test_table_changed_while_measuring_cannot_borrow_the_new_hash(self):
-        from unittest.mock import patch
         original = prosody._summarize
         def mutate(*args):
             self.put("phones.json", {})
@@ -340,9 +449,58 @@ class ProsodyTests(unittest.TestCase):
         c.write_bytes(b.read_bytes())
         report = self.analyze(audio=(a, b), ref_vocals=c, ref_phones=self.put("copy.json", self.timed))
         self.assertEqual(report["timing"], "shared")
+        self.assertTrue(report["support"]["referenceVocals"]["sameAudioBytes"])
         self.assertIn("内容相同", prosody.show(report))
         self.assertIn("调用者声明", prosody.show(report))
         self.assertEqual(len(report["sources"]["sha256"]), 5)
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_same_wave_on_same_clock_cannot_rank_a_different_label_as_lateness(self):
+        import soundfile as sf
+        from tools.production_files import digest
+
+        a, copy, _ = self.waves()
+        signal, rate = sf.read(a)
+        new = deepcopy(self.timed)
+        new["verse"][0]["phonemes"][1]["start"] += .02
+        labels = self.put("moved.json", new)
+        for kind in ("same", "copy", "repack", "inverted"):
+            b = a if kind == "same" else copy
+            if kind == "copy":
+                b.write_bytes(a.read_bytes())
+            if kind in ("repack", "inverted"):
+                sf.write(b, -signal if kind == "inverted" else signal, rate, subtype="DOUBLE")
+            self.dry = dict(sha256=digest(a), frames=[[i/100, 60.25, .96] for i in range(120)])
+            self.ref = dict(sha256=digest(b), frames=[[i/100, 61.25, .96] for i in range(120)])
+            report = self.analyze(audio=(a, b), origin=-.03, ref_phones=labels)
+            sources = report["sources"]
+            self.assertEqual(sources["sameAudioBytes"], kind in ("same", "copy"))
+            self.assertEqual(sources["samePcm"], kind != "inverted")
+            line = report["phrases"][0]
+            if kind == "inverted":
+                self.assertEqual(line["paired"], 2)
+                continue
+            self.assertEqual(line["paired"], 0)
+            self.assertIsNone(line["notes"][0]["laterThanReferenceMs"])
+            self.assertTrue(all(x is None for x in line["focus"].values()))
+            self.assertNotIn("早 20.0 ms", prosody.show(report))
+            # Distinct excerpts in one file are still valid comparisons.
+            self.assertEqual(self.analyze(audio=(a, b))["phrases"][0]["paired"], 2)
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_repacking_combined_or_reusing_dry_does_not_verify_separation(self):
+        import soundfile as sf
+
+        a, b, c = self.waves()
+        data, sr = sf.read(b)
+        sf.write(c, data, sr, subtype="DOUBLE")
+        r = self.analyze(audio=(a, b), ref_vocals=c)
+        self.assertFalse(r["support"]["referenceVocals"]["distinct"])
+        self.assertFalse(r["support"]["referenceVocals"]["sameAudioBytes"])
+        self.assertIn("内容相同", prosody.show(r))
+        r = self.analyze(audio=(a, b), ref_vocals=a)
+        self.assertTrue(r["support"]["referenceVocals"]["sameAsDry"])
+        self.assertIn("与干声采样相同", prosody.show(r))
 
     @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
     def test_split_near_sixty_ms_and_at_the_power_ratio_limit(self):
@@ -362,3 +520,81 @@ class ProsodyTests(unittest.TestCase):
                         with self.subTest(rate=rate,shift=delta,duration=size,gain=gain):
                             self.assertEqual(len(spans), int(size>=.06))
             self.assertFalse(weak_lead(vocals, vocals*10**(-17.999/20), rate, 0))
+
+
+@unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+class StreamTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+
+    def test_threshold_and_weak_intervals_cross_blocks_on_the_file_grid(self):
+        import numpy as np
+        import soundfile as sf
+        from tools.audio import lead_support as support
+
+        a, b = self.root/"full.wav", self.root/"solo.wav"
+        for rate in (11025, 44100, 48000):
+            t = np.arange(4*rate + round(.117*rate))/rate
+            tone = .2*np.cos(2*np.pi*300*t)
+            full = np.column_stack((tone, -tone))
+            sf.write(a, full, rate, subtype="DOUBLE")
+            for length in (.059, .06):
+                start = 4*rate-round(.03*rate)+1
+                lead = full.copy()
+                lead[start:start+round(length*rate)] *= .06
+                sf.write(b, lead, rate, subtype="DOUBLE")
+                x, y = (support.scan(p, split=True) for p in (a, b))
+                with patch.object(support, "read_window", wraps=support.read_window) as read:
+                    actual = list(support.file_ranges(x, y))
+                whole = support.weak_lead(full, lead, rate, 0)
+                for span in actual:
+                    self.assertTrue(all(t == round(t*rate)/rate for t in span))
+                self.assertEqual([[round(t, 6) for t in span] for span in actual], [w["range"] for w in whole])
+                self.assertEqual(len(actual), int(length == .06))
+                if length == .059:
+                    self.assertEqual(read.call_count, 2)
+                    for call in read.call_args_list:
+                        self.assertLess(call.args[3]-call.args[2], .062)
+            # Include a partial 20 ms cell and a final fraction of a millisecond.
+            signal = np.random.default_rng(9).normal(0., .1, size=(4*rate+1, 1))
+            sf.write(a, signal, rate, subtype="DOUBLE")
+            x = support.scan(a, split=True)
+            self.assertEqual(len(x.energy), 4000)
+            self.assertEqual(x.limit_db, support.low_level_limit(signal, rate))
+            self.assertEqual(len(x.levels), len(signal)//round(.02*rate))
+
+    def test_windowed_samples_match_full_resampling_and_dense_notes_share_reads(self):
+        import numpy as np
+        import soundfile as sf
+        from tools.audio import common, lead_support
+        from types import SimpleNamespace
+
+        path, rate, origin = self.root/"track.wav", 44100, -.076351
+        signal = np.random.default_rng(18).normal(0., .07, size=(11*rate+17, 1))
+        sf.write(path, signal, rate, subtype="FLOAT")
+        full = common.load(path, origin)
+        source = lead_support.scan(path)
+        selected, rows = [], {}
+        # Includes file boundaries, half-sample ties and a wholly uncovered word.
+        starts = [-.5, 0., *(.10051*i for i in range(1, 110)), 10.99, 12.]
+        for i, start in enumerate(starts):
+            a = origin + (round(start*48000)+.5)/48000
+            note = SimpleNamespace(onset=i, end=i+1, bounds=(i,i+1))
+            selected.append(SimpleNamespace(note=note, own_vowel=True, partial_vowel=False, vowels=[("a", a, a+.062)]))
+            rows[i] = {}
+        check = prosody._acoustics
+
+        def compare(clip, start, end):
+            np.testing.assert_array_equal(clip.cut(start, end), full.cut(start, end))
+            return check(clip, start, end)
+
+        with patch.object(common, "read_window", wraps=common.read_window) as read, \
+                patch.object(prosody, "_acoustics", side_effect=compare):
+            prosody._sounds(source, origin, selected, rows)
+        self.assertEqual(read.call_count, 2)
+        for i, part in enumerate(selected):
+            self.assertEqual(rows[i]["sound"], check(full, *part.vowels[0][1:]))
+        with patch.object(common, "read_window", wraps=common.read_window) as read:
+            prosody._sounds(source, origin, selected, {5: {}, 99: {}})
+        self.assertEqual(read.call_count, 2)
+        self.assertLessEqual(sum(c.args[3]-c.args[2] for c in read.call_args_list), 4.)
