@@ -8,6 +8,11 @@ from numbers import Real
 from typing import NamedTuple
 
 
+# Numerical tolerance for comparisons on the project-second clock. This
+# is not a perceptual margin, a grid hop or permission to move a note.
+TIME_EPS = 1e-9
+
+
 def finite(value):
     return type(value) in (int, float) and math.isfinite(value)
 

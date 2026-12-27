@@ -15,7 +15,8 @@ from tools import f0_gestures as f0
 from tools.audio.common import captured_track, core
 from tools.audio.crepe_pitch import crepe_pitch
 from tools.audio.voice_features import HOP, Voice, command, compare
-from tools.pitch import TIME_EPS, crossing_times
+from tools.pitch import crossing_times
+from tools.project_clock import TIME_EPS
 
 JOIN = 0.06  # 与前一个音的间隔不超过它时，视为连着唱
 REACH = 0.25  # 在音头前后这么远的范围内找音间滑动
@@ -62,13 +63,6 @@ def gather(groups: Path, phones: Path, track: str) -> list[Note]:
     return [replace(note, previous_end=rows[i - 1].end) if i else note for i, note in enumerate(rows)]
 
 
-def middle(cents: np.ndarray) -> tuple[float, float]:
-    """中段中位数与分散程度。两者都不用于确认已稳或折返。"""
-    part = cents[len(cents) // 4:max(len(cents) // 4 + 3, round(len(cents) * 0.85))]
-    center = float(np.median(part))
-    return center, max(40.0, 2 * 1.4826 * float(np.median(np.abs(part - center))))
-
-
 def refill(voice: Voice, start: float, end: float) -> None:
     """补测元音内 30–300 ms 的无音高段。默认解码每帧最多移动约 240 音分，会漏掉翻音那样的突跳。"""
     inside = np.flatnonzero((voice.times >= start-TIME_EPS) & (voice.times < end-TIME_EPS))
@@ -86,9 +80,12 @@ def refill(voice: Voice, start: float, end: float) -> None:
                 voice.midi[i] = known[near][0][1]
 
 
-def contour(voice: Voice, note: Note, limit: float, *, coverage=None,
-            keep_grid=False) -> tuple[np.ndarray, np.ndarray] | None:
-    """blend 只取中段统计。动作分析保留原网格，先分连续段再看音高。"""
+def _runs(times, values):
+    return f0.frame_runs(times, [HOP]*len(times), np.flatnonzero(np.isfinite(values)))
+
+
+def _motions(voice: Voice, note: Note, limit: float, coverage=None):
+    """Keep the original grid until gaps and independent gestures are accounted for."""
     times, midi = voice.pitched(note.onset-TIME_EPS, limit-TIME_EPS)
     known = np.isfinite(midi) & (midi > 0)
     valid = int(known.sum())
@@ -101,29 +98,25 @@ def contour(voice: Voice, note: Note, limit: float, *, coverage=None,
         coverage.update(frames=total, voiced=valid,
                         headMissing=f0.grid_index(first, phase, HOP)-begin if valid else total,
                         tailMissing=stop-f0.grid_index(last, phase, HOP)-1 if valid else total)
-    if keep_grid:
-        return times, 100 * np.where(known, midi, np.nan)
-    return (times[known], 100 * midi[known]) if valid >= 8 else None
-
-
-def _runs(times, values):
-    return f0.frame_runs(times, [HOP]*len(times), np.flatnonzero(np.isfinite(values)))
-
-
-def _motions(voice: Voice, note: Note, limit: float, coverage: dict) -> list[tuple[np.ndarray, np.ndarray, dict]]:
-    curve = contour(voice, note, limit, coverage=coverage, keep_grid=True)
-    if curve is None:
-        return []
-    times, cents = curve
+    cents = 100 * np.where(known, midi, np.nan)
     result = []
     for indices in _runs(times, cents):
         t, y = times[indices], cents[indices] - 100*note.pitch
-        shape = f0.contour(t.tolist(), y.tolist())
+        shape = f0.contour(t.tolist(), y.tolist(), decoded=True)
         # The audio interval may include a final consonant or a partial
         # vowel. Only f0.observe can certify a complete-vowel firstNearScore.
         shape.pop("firstNearScore")
         result.append((t, y, shape))
     return result
+
+
+def _longest(runs):
+    return max(runs, key=lambda run: len(run[0]), default=None)
+
+
+def main_motion(voice: Voice, note: Note, limit: float, coverage=None):
+    """Longest uninterrupted movement, earliest in a tie. Never search across missing frames."""
+    return _longest(_motions(voice, note, limit, coverage))
 
 
 def _ms(seconds):
@@ -165,6 +158,8 @@ def transition(voice: Voice, onset: float, before: float, after: float, first: f
         leave, mid, reach = crossing_times(times, moved)
     except ValueError:
         return None
+    if f0.unresolved_step(times, midi, leave, reach):
+        return None
     prior = moved[(times >= leave-.15-TIME_EPS) & (times <= leave+TIME_EPS)]
     past = moved[(times >= reach-TIME_EPS) & (times <= reach+.15+TIME_EPS)]
     return {"fromCents": round(-step), "glideMs": _ms(reach-leave), "midpointMs": _ms(mid-onset),
@@ -187,13 +182,13 @@ def gesture(voice: Voice, note: Note, before: Note | None, after: Note | None) -
         return {**row, "issue": "无有效帧"}
     # A note can contain several islands. Never use another island's attack,
     # release or pitch to describe the longest one. Equal lengths keep the first.
-    main = max(runs, key=lambda r: len(r[0]))
+    main = _longest(runs)
     times, cents, shape = main
     row["used"] = len(times)
     if len(times) < 8:
         return {**row, "issue": "连续有效帧不足 8 帧"}
-    mid, _ = middle(cents)
-    row["middleCents"] = round(mid, 1)
+    mid = cents[len(cents) // 4:max(len(cents) // 4 + 3, round(len(cents) * 0.85))]
+    row["middleCents"] = round(float(np.median(mid)), 1)
     if not shape["platform"]:
         return {**row, "issue": "未确认稳定平台"}
     center = shape["platform"]["centerCents"]
@@ -202,7 +197,7 @@ def gesture(voice: Voice, note: Note, before: Note | None, after: Note | None) -
     # A bend can separate two steady windows at the same level. Do not count
     # the bend as a very late attack or the beginning of the release.
     vib = shape["vibrato"]
-    support = [(i, j) for i, j, steady in f0.steady_windows(times, away, vib)
+    support = [(i, j) for i, j, steady in f0.steady_windows(times, away, vib, decoded=True)
                if steady and max(abs(away[i:j+1])) <= 25+1e-9]
     settled, left = support[0][0], support[-1][1]
     # Even a short undulation can cross the centre many times without
@@ -225,8 +220,8 @@ def gesture(voice: Voice, note: Note, before: Note | None, after: Note | None) -
     if (before and not before.release_cut and abs(note.start-before.end) <= 1e-6
             and not any(p in INTERRUPTIONS and end > start for p, start, end in
                         (*before.phones[-1:], *note.phones[:core(note)+1]))):
-        previous = _motions(voice, before, min(before.end, note.start), {})
-        if previous and max(previous, key=lambda r: len(r[0])) is previous[-1]:
+        previous = _motions(voice, before, min(before.end, note.start))
+        if previous and _longest(previous) is previous[-1]:
             t, _, earlier = previous[-1]
             if len(t) >= 8 and earlier["platform"]:
                 source = 100*before.pitch + earlier["platform"]["centerCents"]

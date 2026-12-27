@@ -4,23 +4,20 @@ from __future__ import annotations
 
 import math
 import unittest
-import warnings
 from importlib.util import find_spec
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
-from tools.tests.audio_fixtures import AUDIO, RATE, VOCAL, AudioCase, VocalCase, cli, harmonic, timing
+from tools.tests.audio_fixtures import AUDIO, RATE, AudioCase, VocalCase, cli, harmonic, timing
 
 if TYPE_CHECKING or AUDIO:
     import numpy as np
     from numpy.typing import NDArray
     from scipy.signal import butter, sosfiltfilt
 
-    from tools.audio import masking
+    from tools.audio import blend, masking
     from tools.audio.common import Clip
-
-if TYPE_CHECKING or VOCAL:
-    from tools.audio import blend
 
 
 class MaskingTests(AudioCase):
@@ -112,6 +109,140 @@ class MaskingTests(AudioCase):
                 self.reject(masking, *self.stems, *partial, hint=str(self.timed[i]))
 
 
+def cancelled_pair(hz):
+    primary = harmonic(hz)
+    residual = 0.03 * harmonic(hz * 2 ** (45 / 1200))
+    return np.column_stack((primary + residual, -primary + residual))
+
+
+class BlendWindowTests(AudioCase):
+    @staticmethod
+    def sounding(cents, origin=0.0):
+        """Synthesize the voiced motion. Only the decoder output is supplied directly."""
+        voice = blend.Voice.__new__(blend.Voice)
+        grid = np.arange(len(cents)) / 100
+        voice.times = origin + grid
+        voice.midi = 69 + np.asarray(cents, dtype=float) / 100
+        known = np.isfinite(voice.midi)
+        midi = np.interp(np.arange(RATE) / RATE, grid[known], voice.midi[known])
+        phase = 2 * np.pi * np.cumsum(440 * 2 ** ((midi - 69) / 12)) / RATE
+        vocal = sum(0.2 * np.sin(k * phase) / k for k in range(1, 13))
+        voice.clip = Clip(np.column_stack((vocal, vocal)), origin)
+        voice.backing = Clip(np.repeat(harmonic(220)[:, None], 2, axis=1), origin)
+        end = origin + len(cents) / 100
+        note = blend.Note("あ", (("a", origin, end),), origin, origin, end, 69, origin)
+        return voice, note
+
+    def assert_unmeasured(self, row, reason):
+        self.assertIsNone(row["tuningCents"])
+        self.assertIsNone(row["bestShiftCents"])
+        self.assertIsNone(row["relief"])
+        self.assertIn(reason, row["issue"])
+
+    def test_a_moving_or_periodic_pitch_is_not_a_detuned_held_note(self):
+        for values, reason in ((np.linspace(-127, 150, 50), "平台"),
+                               (25 + 30 * np.sin(2 * np.pi * 5 * np.arange(80) / 100), "颤音")):
+            with self.subTest(reason=reason):
+                voice, note = self.sounding(values)
+                with patch.object(blend, "demodulate", wraps=blend.demodulate) as measure:
+                    self.assert_unmeasured(blend.match(voice, note, note.end, 0), reason)
+                    measure.assert_not_called()
+
+    def test_two_short_voiced_islands_never_supply_one_pitch_center(self):
+        voice, note = self.sounding([20] * 10 + [None] * 10 + [-30] * 10)
+        for missing in ("values", "timestamps"):
+            with self.subTest(missing=missing):
+                if missing == "timestamps":
+                    keep = np.isfinite(voice.midi)
+                    voice.times, voice.midi = voice.times[keep], voice.midi[keep]
+                self.assert_unmeasured(blend.match(voice, note, note.end, 0), "150 ms")
+
+    def test_the_measurement_requires_f0_and_both_audio_sources(self):
+        voice, note = self.sounding([25] * 50)
+        for name in ("clip", "backing"):
+            with self.subTest(source=name):
+                clipped = Clip(getattr(voice, name).samples[:RATE // 4], 0)
+                with patch.object(voice, name, clipped):
+                    self.assert_unmeasured(blend.match(voice, note, note.end, 0), "未覆盖")
+        voice.midi[7:] = np.nan
+        self.assert_unmeasured(blend.match(voice, note, note.end, 0), "不足 8 帧")
+        voice.midi[:] = np.nan
+        self.assert_unmeasured(blend.match(voice, note, note.end, 0), "无有效帧")
+
+    def test_an_inverted_main_signal_cannot_leave_the_pitch_reference_to_a_residual(self):
+        for source, hz, label in (("backing", 220, "伴奏"), ("clip", 440, "人声")):
+            with self.subTest(source=source):
+                voice, note = self.sounding([25] * 50)
+                samples = getattr(voice, source).samples
+                # The later half is intact. Whole-file energy would miss the cancellation.
+                samples[:RATE // 2] = cancelled_pair(hz)[:RATE // 2]
+                result = blend.match(voice, note, note.end, 0)
+                self.assert_unmeasured(result, "抵消")
+                self.assertIn(label, result["issue"])
+                if source == "backing":
+                    self.assertIsNone(blend.partials(voice.backing, 0, note.end))
+
+    def test_a_hard_pan_still_has_a_reliable_mono_projection(self):
+        voice, note = self.sounding([25] * 50)
+        voice.backing.samples[:, 0] = 0
+        voice.clip.samples[:, 1] = 0
+        row = blend.match(voice, note, note.end, 0)
+        self.assertAlmostEqual(row["bestShiftCents"], -25, delta=2)
+
+    def test_an_exact_150_ms_platform_survives_translation_and_a_cut_does_not(self):
+        for origin in (0.2, 112.0):
+            with self.subTest(origin=origin):
+                voice, note = self.sounding([25] * 15, origin)
+                row = blend.match(voice, note, note.end, 0)
+                self.assertAlmostEqual(row["tuningCents"], 25)
+                self.assertAlmostEqual(row["bestShiftCents"], -25, delta=2)
+                self.assert_unmeasured(blend.match(voice, note, note.end - 0.001, 0), "150 ms")
+
+    def test_the_vocal_and_backing_use_the_same_sustained_sound_after_the_motion(self):
+        vibrato = 25 + 30 * np.sin(2 * np.pi * 5 * np.arange(75) / 100)
+        for values, start in ((np.r_[np.linspace(-370, 20, 50), [25] * 20], 0.5),
+                              (np.r_[vibrato, [25] * 25], 0.8),
+                              ([10] * 20 + [None] * 10 + [25] * 35, 0.3)):
+            with self.subTest(start=start):
+                voice, note = self.sounding(values)
+                # A different chord before the platform must not determine the adjustment.
+                cut = round(start * RATE)
+                voice.backing.samples[:cut] = harmonic(260)[:cut, None]
+                with (patch.object(blend, "demodulate", wraps=blend.demodulate) as pitch,
+                      patch.object(blend, "tracked", wraps=blend.tracked) as vocal,
+                      patch.object(blend, "partials", wraps=blend.partials) as backing):
+                    row = blend.match(voice, note, note.end, 0)
+                self.assertEqual(row["seconds"], [0.0, note.end])
+                self.assertEqual(row["platformSeconds"], [start, note.end])
+                self.assertAlmostEqual(row["tuningCents"], 25)
+                self.assertAlmostEqual(row["bestShiftCents"], -25, delta=2)
+                for measured in (pitch, vocal, backing):
+                    np.testing.assert_allclose(measured.call_args.args[-2:], [start, note.end], rtol=0, atol=1e-9)
+
+    def report(self, values):
+        voice, note = self.sounding(values)
+        row = blend.match(voice, note, note.end, 0)
+        return {"phrases": [{"text": note.lyric, "notes": [row]}]}
+
+    def test_ab_keeps_both_local_measurements_without_subtracting_different_windows(self):
+        a = self.report([10] * 70)
+        b = self.report(np.r_[np.linspace(-370, 20, 50), [25] * 20])
+        row, = blend.compare(a, b)["phrases"][0]["notes"]
+        self.assertAlmostEqual(row["A"]["tuningCents"], 10)
+        self.assertAlmostEqual(row["B"]["tuningCents"], 25)
+        self.assertIsNone(row["delta"])
+        self.assertIn("同窗", row["issue"])
+
+    def test_ab_pitch_change_does_not_wrap_at_a_new_nearest_semitone(self):
+        for a, b in ((49, 51), (-49, -51), (22, 122)):
+            with self.subTest(a=a, b=b):
+                comparison = blend.compare(self.report([a] * 50), self.report([b] * 50))
+                row, = comparison["phrases"][0]["notes"]
+                self.assertNotIn("tuningCents", row["delta"])
+                self.assertAlmostEqual(row["delta"]["centerCents"], b - a)
+                self.assertIn("半音", row["issue"])
+
+
 @unittest.skipUnless(find_spec("librosa"), "Requires librosa")
 class BlendTests(VocalCase):
     @classmethod
@@ -158,10 +289,23 @@ class BlendTests(VocalCase):
         self.assertIsNone(row["relief"])
 
     def test_silent_backing_has_no_shift_or_relief(self):
-        with warnings.catch_warnings():
-            # librosa has no tuning reference in this deliberately silent file.
-            warnings.filterwarnings("ignore", "Trying to estimate tuning from empty frequency set", UserWarning)
-            row = self.match(25, self.silence)
+        result = cli(blend, self.vocals[25], "--backing", self.silence, *self.timed)
+        self.assertIsNone(result["backingTuningCents"])
+        row, = result["phrases"][0]["notes"]
+        self.assertIn("伴奏", row["issue"])
+        self.assertIsNone(row["tuningCents"])
+        self.assertIsNone(row["bestShiftCents"])
+        self.assertIsNone(row["relief"])
+
+    def test_unreliable_global_downmix_cannot_tune_a_clean_local_note(self):
+        voice, note = BlendWindowTests.sounding([25] * 20)
+        voice.backing.samples[RATE // 5:] = 3 * cancelled_pair(220)[RATE // 5:]
+        report = blend.analyze(voice, 0, 1, [[note]])
+        self.assertIsNone(report["backingTuningCents"])
+        self.assertIn("抵消", report["issue"])
+        self.assertEqual(blend.compare(report, report)["issue"], report["issue"])
+        row, = report["phrases"][0]["notes"]
+        self.assertIsNone(row["tuningCents"])
         self.assertIsNone(row["bestShiftCents"])
         self.assertIsNone(row["relief"])
 

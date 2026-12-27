@@ -178,11 +178,16 @@ def rise(sound: Sound, note: Note, previous_end: float = -math.inf) -> dict[str,
     level = np.maximum(level, level[top] / 1000)  # 再低就是静音，起伏没有意义
     if level[top] < 2 * level[low]:
         return None
+    if note.previous_end is not None:
+        previous_end = max(previous_end, note.previous_end)
+    # 前字仍占用搜索窗左端，且窗外已在上升。截下来的最低点不能作为第二次起音的谷底。
+    if low > 0 and low == early[0] and times[low] < previous_end:
+        prior = level[max(0, low - len(window)):low]
+        if np.median(prior) < 0.9 * level[low]:
+            return None
     share = (level[low:top + 1] - level[low]) / (level[top] - level[low])
     at = {k: float(times[low + int(np.flatnonzero(share < k)[-1])]) for k in (0.1, 0.5, 0.9)}
     # 上升已在前字完成，或半幅窗跨入韵尾、下一字，均不能定位本字起音。
-    if note.previous_end is not None:
-        previous_end = max(previous_end, note.previous_end)
     if at[0.9] < previous_end or at[0.5] + edge / 2 > end:
         return None
     # 元音已响时，只有先收弱至少 6 dB 才能把后一次上升解释成独立再起。

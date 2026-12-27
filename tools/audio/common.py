@@ -13,7 +13,8 @@ from tools.audio.report import write as write
 from tools.capture import Capture
 from tools.json_records import read
 from tools.phrase_captions import Syllable, captions
-from tools.project_clock import sample_index
+from tools.production_files import file_state as _identity
+from tools.project_clock import TIME_EPS, sample_index
 
 RATE = 48000
 FLOOR = 1e-12
@@ -36,11 +37,6 @@ class Clip:
     def cut(self, start: float, end: float) -> np.ndarray:
         first, last = (sample_index(t, self.start, RATE) for t in (start, end))
         return self.samples[max(0, first):max(0, last)]
-
-
-def _identity(path: Path) -> tuple:
-    info = path.stat()
-    return path.resolve(), info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 @dataclass(frozen=True)
@@ -174,7 +170,7 @@ def phrases(items: Iterable[Syllable], gap: float = 0.25) -> list[list[Syllable]
     result: list[list[Syllable]] = []
     for item in items:
         breath = item.phones[0][0] == "br"
-        if result and not breath and item.start - max(s.end for s in result[-1]) < gap:
+        if result and not breath and item.start - max(s.end for s in result[-1]) < gap-TIME_EPS:
             result[-1].append(item)
         else:
             result.append([item])

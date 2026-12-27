@@ -9,11 +9,7 @@ from statistics import fmean, median
 
 from tools.capture import Capture
 from tools.json_records import require
-from tools.project_clock import ProjectClock, finite, validate_seconds
-
-# Use the same precision as the project-time F0 grid. Moving a window to a
-# later verse must not change which duration and crossing tests it passes.
-TIME_EPS = 1e-9
+from tools.project_clock import TIME_EPS, ProjectClock, finite, validate_seconds
 
 
 def _index(doc, capture, groups):

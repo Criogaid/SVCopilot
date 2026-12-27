@@ -4,12 +4,11 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass
 from itertools import pairwise
-from math import ceil, isfinite, sqrt
+from math import ceil, isfinite, log2, sqrt
 from statistics import fmean, median
 
 from tools import pitch
-from tools.pitch import TIME_EPS
-from tools.project_clock import ProjectClock
+from tools.project_clock import TIME_EPS, ProjectClock
 
 
 def grid_index(t, phase, hop):
@@ -142,6 +141,27 @@ def approach(s, old, new, change):
     return row
 
 
+def _mean_step(y, i):
+    """Two interior points exactly explained by a three-frame mean of a step.
+
+    Work in frequency (as in CREPE), with rounding error from two MIDI
+    observations stored to 0.001 semitone. No smoothing of the input here.
+    """
+    span = y[i+3]-y[i]
+    if not 1 < abs(span) <= 2400:
+        return False
+    ratio = 2**(span/1200)
+    return all(abs(y[i+j]-y[i]-1200*log2(1+j*(ratio-1)/3)) <= .101 for j in (1,2))
+
+
+def unresolved_step(times, midi, start, end):
+    """A single jump can explain the full dry transition at this resolution."""
+    i = bisect_right(times, start+TIME_EPS)
+    j = bisect_left(times, end-TIME_EPS)
+    return (0 < i and j-i == 2 and j < len(times)
+            and _mean_step([p*100 for p in midi[i-1:j+1]], 0))
+
+
 def link(s, old, new):
     """Measure a single bridge, never joining across an unvoiced interval."""
     if s is None or not old.vowels or not new.vowels:
@@ -153,7 +173,10 @@ def link(s, old, new):
         if not s.times[ids[0]] < c-TIME_EPS <= s.times[ids[-1]]:
             continue
         try:
-            change = pitch.transition(samples(s, ids))
+            data = samples(s, ids)
+            change = pitch.transition(data)
+            if s.hop and unresolved_step(data["seconds"], data["f0"], change["t10_s"], change["t90_s"]):
+                return None
         except ValueError:
             return None
         delta = change["end_midi"] - change["start_midi"]
@@ -186,8 +209,19 @@ def oscillation(t, y):
     """Demand repeated alternating extrema as well as a good harmonic fit."""
     if len(t) < 20 or t[-1]-t[0] < .6-TIME_EPS:
         return None
-    peaks = [i for i in range(1, len(y)-1)
-             if y[i-1] < y[i] >= y[i+1] or y[i-1] > y[i] <= y[i+1]]
+    # Ignore a small reversal inside one half-cycle when selecting extrema.
+    # The frequency and fit still use the unmodified observations.
+    peaks, sense = [], None
+    for i in range(1, len(y)-1):
+        up = y[i-1] < y[i] >= y[i+1]
+        if not up and not y[i-1] > y[i] <= y[i+1]:
+            continue
+        if up == sense:
+            if (y[i]-y[peaks[-1]]) * (1 if up else -1) > 0:
+                peaks[-1] = i
+        elif not peaks or abs(y[i]-y[peaks[-1]]) >= 8-1e-9:
+            peaks.append(i)
+            sense = up
     # First sustained train, not the dip into a note. No fitting across islands.
     trains = []
     for a, b in pairwise(peaks):
@@ -248,9 +282,35 @@ def _moving_steps(t, y):
     return moving
 
 
-def steady_windows(t, y, vib):
+def _staircase(t, y):
+    """Three or more identical bin-sized steps can be one continuous drift.
+
+    Only apply to the 10 ms decoder grid. Require the characteristic
+    three-frame mean in Hz and similar spacing. Allow a genuine longer
+    landing beyond the regularly spaced steps.
+    """
+    steps = [i for i in range(len(y)-3)
+             if abs(t[i+3]-t[i]-.03) <= TIME_EPS and abs(abs(y[i+3]-y[i])-20) <= .101
+             and _mean_step(y, i)]
+    for a,b,c in zip(steps, steps[1:], steps[2:]):
+        if (abs(y[b]-y[a+3]) > .101 or abs(y[c]-y[b+3]) > .101
+                or abs(abs(y[c+3]-y[a])-60) > .101):
+            continue
+        spacing = max(t[b]-t[a], t[c]-t[b])
+        if min(t[b]-t[a], t[c]-t[b]) < .8*spacing-TIME_EPS:
+            continue
+        yield from range(a,c+3)
+        if t[a]-t[0] <= spacing+TIME_EPS:
+            yield from range(a)
+        if t[-1]-t[c+3] <= spacing+TIME_EPS:
+            yield from range(c+3,len(y)-1)
+
+
+def steady_windows(t, y, vib, *, decoded=False):
     """Locally narrow windows. A near-score crossing can still be moving."""
     moving = _moving_steps(t, y)
+    if decoded:
+        moving.update(_staircase(t, y))
     for i, a in enumerate(t):
         j = bisect_left(t, a+.06-TIME_EPS, i)
         if j >= len(t):
@@ -262,7 +322,7 @@ def steady_windows(t, y, vib):
             yield i, j, moving.isdisjoint(range(i, j))
 
 
-def contour(t, y):
+def contour(t, y, *, decoded=False):
     """Times and cents relative to the score for one uninterrupted island."""
     pitch.require(len(t) == len(y) > 0 and all(x is not None and isfinite(x) for x in y)
                   and all(a is not None and isfinite(a) for a in t)
@@ -291,7 +351,7 @@ def contour(t, y):
         out["residualRmsCents"] = sqrt((sum(x*x for x in residual)+energy)/len(t))
     # Find steady runs independently of absolute tuning. A ramp is not a platform.
     runs = []
-    for i, j, settled in steady_windows(t, y, vib):
+    for i, j, settled in steady_windows(t, y, vib, decoded=decoded):
         if out["firstNearScore"] is None and max(map(abs, y[i:j+1])) <= 25+1e-9:
             out["firstNearScore"] = [t[i], t[j]]
         if not runs or i > runs[-1][-1][1]:
@@ -362,7 +422,7 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
                 continue
             t = [s.times[i] for i in core]
             y = [(s.midi[i]-p.midi)*100 for i in core]
-            shape = contour(t, y)
+            shape = contour(t, y, decoded=s.hop is not None)
             shape.update(vowel=symbol, seconds=t, stepRange=[min(s.step[i] for i in core), max(s.step[i] for i in core)])
             if s.periodicity:
                 shape["periodicity"] = [s.periodicity[i] for i in core]

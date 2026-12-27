@@ -96,6 +96,13 @@ class ProjectTimeTests(unittest.TestCase):
                 self.assertIsNotNone(out["platform"])
                 self.assertGreater(out["platform"]["window"][0], 1.)
 
+    def test_small_ripples_do_not_split_a_sustained_vibrato_into_turns(self):
+        times = [i/100 for i in range(100)]
+        y = [20*math.cos(math.tau*5*t)+2*math.sin(math.tau*30*t) for t in times]
+        row = f0.contour(times, y)
+        self.assertIsNone(row["turn"])
+        self.assertAlmostEqual(row["vibrato"]["hz"], 5, delta=.05)
+
     def test_slow_release_does_not_erase_a_steady_opening(self):
         y = [0.]*50+[-.85*i for i in range(1, 36)]
         result = f0.contour([i/100 for i in range(len(y))], y)
@@ -216,6 +223,33 @@ class AudioWindowTests(unittest.TestCase):
             self.assertIsNone(audio.gesture(v, closure, self.note(0, .49), None)["transition"])
         coda = audio.Note("a", (("a", .5, .9), ("s", .9, 1)), .5, .5, 1, 65, .5)
         self.assertIsNotNone(audio.gesture(v, coda, self.note(0, .5), None)["transition"])
+
+    @staticmethod
+    def smoothed(cents):
+        frequency = 2**(np.asarray(cents)/1200)
+        return np.round(1200*np.log2(np.convolve(np.pad(frequency,1,mode="edge"), np.ones(3)/3, "valid")),1)
+
+    def test_smoothing_the_frequency_of_one_step_is_not_a_measured_portamento(self):
+        for direction in (1,-1):
+            y = self.smoothed(np.repeat([0,500*direction],50))
+            s = f0.dry([[i/100, 60+float(x)/100,.9] for i,x in enumerate(y)], 0, .01, .35)
+            after = 60+5*direction
+            self.assertIsNone(f0.link(s,part(0,.5,60),part(.5,1,after)))
+            self.assertIsNone(audio.gesture(self.signal(y),self.note(.5,1,after),self.note(0,.5),None)["transition"])
+            # Known unsmoothed SV grid: interior samples are not decoder artefacts.
+            s.hop = None
+            self.assertIsNotNone(f0.link(s,part(0,.5,60),part(.5,1,after)))
+
+    def test_pitch_bin_staircase_and_a_real_landing(self):
+        for direction in (1, -1):
+            bins = direction*20*np.round(np.arange(100)/20)
+            y = self.smoothed(bins)
+            shape = audio.main_motion(self.signal(y),self.note(0,1),1)[2]
+            self.assertIsNone(shape["platform"])
+            y = self.smoothed(np.r_[bins, np.repeat(bins[-1],55)])
+            landed = audio.main_motion(self.signal(y),self.note(0,1.55),1.55)[2]
+            self.assertAlmostEqual(landed["platform"]["centerCents"], 100*direction, delta=.1)
+            self.assertGreaterEqual(landed["platform"]["window"][0],.89)
 
     def test_a_true_short_step_with_interior_samples_is_measurable(self):
         v = self.signal(np.interp(np.arange(18), [6, 11], [0, 300]))

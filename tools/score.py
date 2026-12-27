@@ -14,7 +14,7 @@ from statistics import median
 
 from tools.capture import Capture, NoteSpan
 from tools.json_records import read
-from tools.project_clock import ProjectClock
+from tools.project_clock import TIME_EPS, ProjectClock
 
 LETTERS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
@@ -260,7 +260,7 @@ def phrases(notes: list[Note], breaths: list[float], gap: float = GAP) -> list[l
     result = []
     for note in notes:
         last = result[-1][-1] if result else None
-        if last is None or note.sounding[0] - last.sounding[1] >= gap or any(
+        if last is None or note.sounding[0] - last.sounding[1] >= gap-TIME_EPS or any(
                 last.sounding[0] < b < note.sounding[0] + 1e-6 for b in breaths):
             result.append([])
         result[-1].append(note)

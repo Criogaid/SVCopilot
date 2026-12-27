@@ -70,6 +70,20 @@ class VowelRiseTests(VocalCase):
                 sound = self.sound((0.17, 1), (fall, -depth), (at, depth))
                 self.assertAlmostEqual(diction.rise(sound, note)["halfMs"], (at - note.score) * 1000, delta=3)
 
+    def test_an_unbroken_rise_on_the_previous_vowel_is_not_a_second_attack(self):
+        previous, current = self.vowel(0.17, 0.30), self.vowel()
+        t = np.arange(RATE) / RATE
+        for at, length in ((0.25, 0.07), (0.27, 0.08), (0.28, 0.09)):
+            with self.subTest(at=at):
+                sound = self.sound((0.15, 1))
+                sound.clip.samples[:] *= np.clip((t - at) / length, 0, 1)[:, None]
+                with patch.object(diction, "clarity", fixed_clarity):
+                    report = diction.analyze(sound, 0.17, 0.46, [[previous, current]])
+                first, second = report["phrases"][0]["notes"]
+                self.assertIsNotNone(first["onset"])
+                self.assertIsNone(second["onset"])
+                self.assertIsNone(diction.rise(sound, replace(current, previous_end=0.3)))
+
     def test_body_swell_after_an_established_attack_does_not_move_the_onset(self):
         for head in (0.2, 0.6):
             with self.subTest(head=head):
@@ -96,7 +110,7 @@ class VowelRiseTests(VocalCase):
 
     def test_early_voiced_consonant_and_isolated_vowel_keep_their_lead(self):
         note = Note("ま", (("m", 0.2, 0.3), ("a", 0.3, 0.46)), 0.2, 0.3, 0.46, 64, 0.34)
-        for at, syllable in ((0.252, note), (0.293, self.vowel())):
+        for at, syllable in ((0.252, note), (0.252, replace(note, previous_end=0.2)), (0.293, self.vowel())):
             with self.subTest(at=at):
                 row = diction.rise(self.sound((at, 1)), syllable)
                 self.assertAlmostEqual(row["halfMs"], 1000 * (at - syllable.score), delta=3)
@@ -138,6 +152,19 @@ class WordPhraseTests(VocalCase):
             patch.object(diction, "clarity", fixed_clarity),
         ):
             return words.Take(Path("a.wav"), Path("g"), Path("p"), "歌", origin, span)
+
+    def test_quarter_second_break_survives_translation_in_both_clocks(self):
+        from types import SimpleNamespace
+        from tools import score
+
+        for offset in (0., .01, 11., 125.):
+            for gap, count in ((.24999, 1), (.25, 2), (.25001, 2)):
+                a = (offset, offset+.1)
+                b = (a[1]+gap, a[1]+gap+.1)
+                sung = [Syllable(i, "a", (("a", *p),)) for i,p in enumerate((a,b))]
+                notes = [SimpleNamespace(sounding=p) for p in (a,b)]
+                self.assertEqual(len(common.phrases(sung)), count)
+                self.assertEqual(len(score.phrases(notes, [])), count)
 
     def test_short_breath_splits_recognition_and_preserves_true_final_fade(self):
         events = self.events()
