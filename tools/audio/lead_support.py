@@ -25,6 +25,32 @@ def low_level_limit(samples, rate):
     return db(_limit(samples, rate))
 
 
+# An exactly -18 dB ratio may differ by a few ulps after summation.
+RATIO = 10**(-18/10) * (1 + 1e-9)
+
+
+def _borderline(vocals, lead, rate, floor, start):
+    """59 ms on the coarse grid can be 60 ms off-grid. Check native samples."""
+    count, step = round(.060*rate), round(.001*rate)
+    left, right = max(0, start-step), min(len(vocals)-count, start)
+    if right < left:
+        return None
+    candidates = np.arange(left, right+1) - left
+    def levels(data):
+        x = data[left:right+count]
+        sums = np.cumsum(np.r_[0., np.einsum("ij,ij->i", x, x, dtype=np.float64) / x.shape[1]])
+        edges = np.rint(np.arange(61)*rate/1000).astype(int)
+        def mean(i,j):
+            return (sums[candidates+j]-sums[candidates+i])/(j-i)
+        return np.array([mean(i,j) for i,j in zip(edges,edges[20:])])
+
+    full, solo = levels(vocals), levels(lead)
+    valid = np.flatnonzero(np.all((full >= floor) & (solo <= full*RATIO), axis=0))
+    if valid.size:
+        a = left + int(valid[0])
+        return a, a+count
+
+
 def weak_lead(vocals: np.ndarray, lead: np.ndarray, rate: int, first: int) -> list[dict[str, object]]:
     """Input-clock windows in seconds. Keep the decision relative to the vocals' own gain."""
     length = len(vocals)
@@ -47,18 +73,23 @@ def weak_lead(vocals: np.ndarray, lead: np.ndarray, rate: int, first: int) -> li
     blocks = energy(vocals)
     active = blocks >= floor * np.diff(edges)
     full, solo = (np.convolve(x, np.ones(20), "valid") for x in (blocks, energy(lead)))
-    low = (full >= floor * (edges[20:] - edges[:-20])) & (solo <= full * 10**(-18/10))
+    low = (full >= floor * (edges[20:] - edges[:-20])) & (solo <= full * RATIO)
     bounds = np.flatnonzero(np.diff(low, prepend=False, append=False))
     spans = []
     for i, j in bounds.reshape(-1, 2):
-        if j-i < 41:  # 20 ms plus 40 successive 1 ms steps
+        if j-i < 40:
             continue
         # A strong onset in the last millisecond of a window does not make
         # the preceding 19 ms of digital silence part of a weak lead.
         present = np.flatnonzero(active[i:j+19])
-        if not len(present) or present[-1] - present[0] < 59:
+        if not len(present) or present[-1] - present[0] < 58:
             continue
         a, b = int(edges[i+present[0]]), int(edges[i+present[-1]+1])
+        if b-a < round(.06*rate):
+            precise = _borderline(vocals, lead, rate, floor, a)
+            if not precise:
+                continue
+            a,b = precise
         interval = [round((first + k) / rate, 6) for k in (a, b)]
         part = power(lead[a:b])
         spans.append({"range": interval, "inputDb": db(power(vocals[a:b])),

@@ -1,7 +1,7 @@
 """用 CREPE 每 10 ms 测一次人声音高，输出 [[文件秒, MIDI 或 null, 周期性], ...]。周期性不高于阈值的帧记为 null。
 
 截窗从实际读取的首个采样起算。转换到工程秒时只加一次文件原点。
---bound 保留同样的逐帧表，并附上整份音源的路径和 SHA-256。
+--bound 保留包括解码尾帧的原表，另存整份音源的路径、SHA-256 和实际取样区间。
 
 用根目录的 .venv 运行：.venv/Scripts/python.exe -X utf8 -m tools.audio.crepe_pitch 音频.wav 结果.json --start 20 --end 25
 """
@@ -37,9 +37,11 @@ def _bin_centers(probabilities):
 
 def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
                 threshold: float = 0.35, leaps: bool = False, *,
-                window: Window | None = None, bin_centers: bool = False) -> list[list[float | None]]:
+                window: Window | None = None, bin_centers: bool = False,
+                coverage: dict | None = None) -> list[list[float | None]]:
     """leaps 逐帧取最可能的音高，不限制相邻帧的变化，能跟上翻音那样的突跳，但更容易出现零星错帧。
     bin_centers 仅用于 Viterbi 复核切片差异，仍保留原有的频率平滑、周期性和门限。
+    coverage 如提供，记录音源采样率、总采样帧数及实际读到的原采样区间 [first, last)。
     """
     if bin_centers and leaps:
         raise ValueError("bin_centers 仅限 Viterbi，不能与 leaps 同用")
@@ -57,16 +59,20 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
     audio = window.file_slice(path, start, end) if window is not None else None
     if audio is None:
         with sf.SoundFile(path) as stream:
-            rate = stream.samplerate
+            rate, total = stream.samplerate, stream.frames
             first = round(start * rate)
-            last = stream.frames if end is None else min(stream.frames, round(end * rate))
+            last = total if end is None else min(total, round(end * rate))
             if last <= first:
                 raise ValueError("所选区间内没有音频采样")
             stream.seek(first)
             audio = stream.read(last - first, always_2d=True)
     else:
-        rate = window.rate
+        rate, total = window.rate, window.frames
         first = round(start * rate)  # Same native sample index as Window.file_slice.
+    # A shared window may hold extra tail samples specifically for this
+    # decoder. Only its primary samples have been checked by read_window.
+    if not len(audio) or not np.isfinite(audio).all():
+        raise ValueError(f"{path} 的音高测量区间为空或含有非有限的采样值")
     signal = torch.tensor(audio.mean(axis=1))[None]
     signal = torchaudio.functional.resample(signal, rate, RATE)
     decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi
@@ -88,6 +94,8 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
         confidence = float(p)
         midi = round(float(69 + 12 * np.log2(hz / 440)), 3) if confidence > threshold else None
         rows.append([seconds, midi, confidence])
+    if coverage is not None:
+        coverage.update(sampleRate=rate, sourceFrames=total, first=first, last=first+len(audio))
     return rows
 
 
@@ -98,7 +106,7 @@ def main():
     parser.add_argument("--start", type=float, default=0.0)
     parser.add_argument("--end", type=float)
     parser.add_argument("--threshold", type=float, default=0.35, help="判定有音高所需的周期性")
-    parser.add_argument("--bound", action="store_true", help="写入 {source, sha256, frames}，供同版音源核对")
+    parser.add_argument("--bound", action="store_true", help="写入 {source, sha256, coverage, frames}，核对音源及覆盖范围")
     parser.add_argument("--bin-centers", action="store_true",
                         help="按 Viterbi 所选格点的中心频率复核，排除随机抖动，不消除分批与上下文差异")
     args = parser.parse_args()
@@ -110,10 +118,12 @@ def main():
             source = str(args.audio.resolve())
             sha = digest(args.audio)
         np.random.seed(0)  # torchcrepe 给音高加随机抖动，固定种子让重复测量结果相同
-        rows = crepe_pitch(args.audio, args.start, args.end, args.threshold, bin_centers=args.bin_centers)
+        coverage = {} if args.bound else None
+        rows = crepe_pitch(args.audio, args.start, args.end, args.threshold, bin_centers=args.bin_centers,
+                           coverage=coverage)
         if args.bound:
             check_states(before)
-            write(dict(source=source, sha256=sha, frames=rows), args.output)
+            write(dict(source=source, sha256=sha, coverage=coverage, frames=rows), args.output)
         else:
             write(rows, args.output)
     except (OSError, ValueError, RuntimeError) as exc:

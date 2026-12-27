@@ -11,7 +11,7 @@ from tools.capture import Capture
 from tools.json_records import read, require
 from tools.phrase_captions import group_keys
 from tools.pitch_frames import frames
-from tools.production_files import digest
+from tools.production_files import check_states, digest, file_states
 from tools.project_clock import sample_index
 
 
@@ -59,9 +59,12 @@ def _measure(doc, capture, track, phones, vowels, series, selections):
 
 
 def _acoustics(clip, start, end):
-    if clip is None or start < clip.start or end > clip.end:
+    if clip is None:
         return None
-    from tools.audio.common import FLOOR, RATE, band_power, db, power
+    from tools.audio.common import FLOOR, RATE, band_power, db, power, thirds_power
+
+    if sample_index(start, clip.start, RATE) < 0 or sample_index(end, clip.start, RATE) > len(clip.samples):
+        return None
 
     data = clip.cut(start, end)
     energy = power(data)
@@ -73,9 +76,9 @@ def _acoustics(clip, start, end):
         low, high = bands["80-500"] + bands["500-2k"], bands["2k-5k"]
         if min(low, high) > FLOOR:
             result["brightnessDb"] = db(high / low)
-    third = len(data) // 3
-    if third >= .02*RATE:
-        first, last = power(data[:third]), power(data[-third:])
+    if parts := thirds_power(data):
+        first, _, last = parts
+        result["thirdsDb"] = [db(v) if v > FLOOR else None for v in parts]
         if min(first, last) > FLOOR:
             result["releaseMinusAttackDb"] = db(last / first)
     return result
@@ -210,7 +213,6 @@ def _summarize(label, rows):
 def _clips(audio, origin, ref_origin, ref_vocals, ref):
     support = dict(dryLimitDb=None, referenceLimitDb=None, weakLeadProject=[], referenceVocals=None)
     if not audio:
-        require(ref_vocals is None, "--ref-vocals 需要 --audio 的两份对应人声")
         return (None, None), support
     from tools.audio.common import read_window
     from tools.audio.lead_support import low_level_limit, weak_lead
@@ -241,13 +243,18 @@ def _clips(audio, origin, ref_origin, ref_vocals, ref):
 
 def analyze(groups, phones, track, dry_f0, ref_f0, *, version, ref_origin, origin=0., phrases=(),
             ref_phones=None, audio=None, ref_vocals=None, vowels="a e i o u", threshold=.55, ref_threshold=.60):
+    require(audio is None or len(audio) == 2, "--audio 需要两份人声")
+    require(ref_vocals is None or audio, "--ref-vocals 需要 --audio 的两份对应人声")
+    inputs = dict(groups=groups, phones=phones, dryF0=dry_f0, referenceF0=ref_f0)
+    if ref_phones:
+        inputs["referencePhones"] = ref_phones
+    before = file_states([*inputs.values(), *(audio or ()), ref_vocals])
     doc = read(groups)
     require(version.strip() and doc.get("version", version) == version, "采集版本不符或版本名为空")
     capture = Capture.from_doc(doc)
     timed = read(phones)
-    require(audio is None or len(audio) == 2, "--audio 需要两份人声")
-    take_rows, take_info = frames(dry_f0, audio[0] if audio else None)
-    ref_rows, ref_info = frames(ref_f0, audio[1] if audio else None)
+    take_rows, take_info = frames(dry_f0, audio[0] if audio else None, full_hop=True)
+    ref_rows, ref_info = frames(ref_f0, audio[1] if audio else None, full_hop=True)
     dry = f0.dry(take_rows, origin, .01, threshold)
     ref = f0.dry(ref_rows, ref_origin, .01, ref_threshold)
     require(dry.times and ref.times, "F0 表为空")
@@ -258,9 +265,6 @@ def analyze(groups, phones, track, dry_f0, ref_f0, *, version, ref_origin, origi
         require(not Path(phones).samefile(ref_phones), "请提供独立参考音素，借用干声时间窗时省略 --ref-phones")
     other_timed = read(ref_phones) if ref_phones else timed
     independent = other_timed != timed
-    inputs = dict(groups=groups, phones=phones, dryF0=dry_f0, referenceF0=ref_f0)
-    if ref_phones:
-        inputs["referencePhones"] = ref_phones
     clips, support = _clips(audio, origin, ref_origin, ref_vocals, ref)
     if ref_vocals is not None:
         combined = support["referenceVocals"]
@@ -272,9 +276,11 @@ def analyze(groups, phones, track, dry_f0, ref_f0, *, version, ref_origin, origi
         rows = [_compare(a, b, dry, ref, clips, independent, support)
                 for a, b in zip(line, right[label], strict=True)]
         result.append(_summarize(label, rows))
+    hashes = {k: digest(v) for k, v in inputs.items()}
+    check_states(before)
     return dict(version=version, track=track, heard=False, timing="separate" if independent else "shared",
                 sources=dict(project=doc.get("path"), groups=str(groups), phones=str(phones),
-                             captureVersion=doc.get("version"), sha256={k: digest(v) for k, v in inputs.items()},
+                             captureVersion=doc.get("version"), sha256=hashes,
                              dryF0=str(dry_f0), referenceF0=str(ref_f0),
                              dryBinding=take_info, referenceBinding=ref_info,
                              referencePhones=str(ref_phones) if ref_phones else None,
@@ -294,6 +300,8 @@ def show(report):
         lines.append("采集无版本字段，版本由调用者声明。")
     if not all(report["sources"][k]["matched"] for k in ("dryBinding", "referenceBinding")):
         lines.append("F0 与音源未全部核实，请另查版本、声部和时钟。")
+    if not all(report["sources"][k].get("coverage") for k in ("dryBinding", "referenceBinding")):
+        lines.append("存在未记录裁片范围的旧 F0 表，核对边缘帧是否属于当前片段。")
     for phrase in report["phrases"]:
         a, b = phrase["window"]
         rows = phrase["notes"]

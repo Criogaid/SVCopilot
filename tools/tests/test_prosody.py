@@ -317,6 +317,16 @@ class ProsodyTests(unittest.TestCase):
         self.assertIsNone(row["laterThanReferenceMs"])
         self.assertIsNone(line["focus"]["laterThanReferenceMs"])
 
+    def test_table_changed_while_measuring_cannot_borrow_the_new_hash(self):
+        from unittest.mock import patch
+        original = prosody._summarize
+        def mutate(*args):
+            self.put("phones.json", {})
+            return original(*args)
+        with patch.object(prosody, "_summarize", side_effect=mutate):
+            with self.assertRaisesRegex(ValueError, "测量期间改变"):
+                self.analyze()
+
     def test_mask_edges_compare_samples_not_fractional_seconds(self):
         weak = [(.1, .35)]
         self.assertFalse(prosody._overlap(.349999, .48, weak, -.03, 44100))
@@ -333,3 +343,22 @@ class ProsodyTests(unittest.TestCase):
         self.assertIn("内容相同", prosody.show(report))
         self.assertIn("调用者声明", prosody.show(report))
         self.assertEqual(len(report["sources"]["sha256"]), 5)
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_split_near_sixty_ms_and_at_the_power_ratio_limit(self):
+        import numpy as np
+        from tools.audio.lead_support import weak_lead
+
+        for rate in (44100, 48000):
+            t = np.arange(rate)/rate
+            vocals = .1*np.cos(2*np.pi*500*t)[:,None]
+            for size in (.059,.06):
+                for delta in (0, 1, rate//2000, round(rate/1000)-1):
+                    for gain in (-18., -20.):
+                        start = round(rate*.30)+delta
+                        lead = vocals.copy()
+                        lead[start:start+round(rate*size)] *= 10**(gain/20)
+                        spans = weak_lead(vocals,lead,rate,0)
+                        with self.subTest(rate=rate,shift=delta,duration=size,gain=gain):
+                            self.assertEqual(len(spans), int(size>=.06))
+            self.assertFalse(weak_lead(vocals, vocals*10**(-17.999/20), rate, 0))

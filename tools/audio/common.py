@@ -108,30 +108,73 @@ def load(path: Path, origin: float = 0.0, start: float | None = None, end: float
     return read_window(path, origin, start, end).clip()
 
 
-def db(power: float) -> float:
-    return round(10 * math.log10(max(power, FLOOR)), 2)
+def db(power: float, *, digits: int | None = 2) -> float:
+    value = 10 * math.log10(max(power, FLOOR))
+    return round(value, digits) if digits is not None else value
 
 
 def power(samples: np.ndarray) -> float:
     return float(np.mean(samples ** 2)) if samples.size else 0.0
 
 
-def spectrum(samples: np.ndarray, size: int = 2048) -> tuple[np.ndarray, np.ndarray]:
-    """各帧功率谱的平均值，声道取平均。返回（频率，功率），各频点功率之和等于采样的均方。"""
+def thirds_power(samples: np.ndarray, rate: int = RATE) -> tuple[float, float, float] | None:
+    """Equal outer thirds. Keep any remaining samples in the middle. At least 20 ms per part."""
+    third = len(samples) // 3
+    if third * 50 < rate:
+        return None
+    return power(samples[:third]), power(samples[third:-third]), power(samples[-third:])
+
+
+def _spectral_frames(channels: np.ndarray, size: int, steady: bool) -> Iterable[tuple[np.ndarray, float]]:
+    """每帧及其窗权平方和。相邻两帧在同一块采样上交叉渐变。"""
+    n = len(channels)
+    if n < 2:
+        yield channels, n
+        return
+    # 均分成至多半窗的块，避免最后只剩几个采样。全程最多两种块长。
+    count = max(2, math.ceil(n / (size // 2)))
+    width, extra = divmod(n, count)
+    first = 0
+    previous = channels[:0]
+    for i in range(count):
+        if i == 0 or i == extra:
+            length = width + (i < extra)
+            # 互补的半 Hann 窗，归一化后每个采样的权重平方和为 1。
+            half = np.sin((np.arange(length) + .5) * (np.pi / (2 * length))) ** 2
+            rise = (half / np.hypot(half, half[::-1]))[:, None]
+        data = channels[first:first + length]
+        falling = data * rise[::-1]
+        if i:
+            yield np.concatenate((previous, falling)), (len(previous) + length) / 2
+        elif not steady:
+            # 首尾各自镜像，不能把相隔很远的字头和字尾拼进同一帧。
+            yield np.concatenate((falling[::-1], falling)) / math.sqrt(2), length / 2
+        previous = data * rise
+        first += length
+    if not steady:
+        yield np.concatenate((previous, previous[::-1])) / math.sqrt(2), len(previous) / 2
+
+
+def spectrum(samples: np.ndarray, size: int = 2048, *, rate: int = RATE,
+             steady: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """单边功率谱，声道取平均。默认首尾等权，总功率等于整个选区的均方。
+
+    仅测稳态音色时，steady 让边界渐弱，避免镜像处的斜率变化污染弱谐波。
+    """
+    if size < 3:
+        raise ValueError("频谱窗过短")
     channels = samples if samples.ndim == 2 else samples[:, None]
-    if len(channels) < size:
-        channels = np.pad(channels, ((0, size - len(channels)), (0, 0)))
-    window = np.hanning(size)
-    starts = np.arange(0, len(channels) - size + 1, size // 2)
     total = np.zeros(size // 2 + 1)
-    for first in starts:
-        total += (np.abs(np.fft.rfft(channels[first:first + size] * window[:, None], axis=0)) ** 2).mean(axis=1)
-    total[1:-1] *= 2
-    return np.fft.rfftfreq(size, 1 / RATE), total / (len(starts) * size * np.sum(window ** 2))
+    weight = 0.
+    for frame, mass in _spectral_frames(channels, size, steady):
+        total += (np.abs(np.fft.rfft(frame, n=size, axis=0)) ** 2).mean(axis=1)
+        weight += mass
+    total[1:(size+1)//2] *= 2
+    return np.fft.rfftfreq(size, 1 / rate), total / (max(weight, 1) * size)
 
 
-def band_power(samples: np.ndarray) -> dict[str, float]:
-    freq, energy = spectrum(samples)
+def band_power(samples: np.ndarray, *, size: int = 2048, rate: int = RATE) -> dict[str, float]:
+    freq, energy = spectrum(samples, size, rate=rate)
     return {name: float(energy[(freq >= low) & (freq < high)].sum()) for name, (low, high) in BANDS.items()}
 
 

@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 if TYPE_CHECKING or VOCAL:
     import numpy as np
+    import soundfile as sf
     import torch
     import torchaudio
     import torchcrepe
@@ -167,10 +168,14 @@ class CrepeCacheTests(AudioCase):
         for sample in (1001.25, 1002.5, 1003.5):
             with self.subTest(sample=sample):
                 start, end = sample/RATE, (sample+1920)/RATE
+                native, cached = {}, {}
                 np.random.seed(0)
-                cold = crepe_pitch(path, start, end)
+                cold = crepe_pitch(path, start, end, coverage=native)
                 np.random.seed(0)
-                self.assertEqual(cold, crepe_pitch(path, start, end, window=window))
+                self.assertEqual(cold, crepe_pitch(path, start, end, window=window, coverage=cached))
+                self.assertEqual(native, cached)
+                self.assertEqual(native, dict(sampleRate=RATE, sourceFrames=RATE,
+                                              first=round(sample), last=round(sample)+1920))
                 # Match Window.file_slice's existing round-to-even policy.
                 expected = [(round(sample)+480*i)/RATE for i in range(5)]
                 self.assertEqual([r[0] for r in cold], expected)
@@ -205,13 +210,66 @@ class CrepeCacheTests(AudioCase):
         self.assertEqual(rows[0][0], round(.00373 * RATE) / RATE)
         stored = json.loads(bound.read_text(encoding="utf-8"))
         self.assertEqual(stored, {"source": str(path.resolve()), "sha256": sha256(path.read_bytes()).hexdigest(),
-                                  "frames": rows})
+                                  "frames": rows, "coverage": {"sampleRate": RATE, "sourceFrames": RATE//2,
+                                                              "first": 179, "last": 9299}})
         self.assertTrue(pitch_frames.frames(bound, path)[1]["matched"])
         for output in (bare, bound, path):
             before = output.read_bytes()
             with patch.object(cli, "crepe_pitch", side_effect=AssertionError("existing output")):
                 self.assertIn(output.name, self.run_cli(path, output, *options, fails=True))
             self.assertEqual(output.read_bytes(), before)
+
+    def test_bound_window_keeps_the_decoder_tail_but_not_as_the_following_note(self):
+        path = self.wav("后一个字.wav", harmonic(220)[:RATE//4])
+        table = self.root/"前一个字.json"
+        self.network.side_effect = probabilities
+        self.run_cli(path, table, "--bound", "--start", ".05", "--end", ".09")
+        original = table.read_bytes()
+        raw, binding = pitch_frames.frames(table, path)
+        np.random.seed(0)
+        self.assertEqual(raw, crepe_pitch(path, .05, .09))
+        self.assertEqual([r[0] for r in raw], [.05, .06, .07, .08, .09])
+        self.assertTrue(all(row[1] is not None for row in raw))
+        self.assertEqual(binding["coverage"], dict(sampleRate=RATE, sourceFrames=12000, first=2400, last=4320))
+        covered, _ = pitch_frames.frames(table, path, full_hop=True)
+        self.assertEqual(covered, raw[:-1]+[[.09, None, raw[-1][2]]])
+        dry = f0_gestures.dry(covered, 12, .01, .35)
+        self.assertEqual([dry.midi[i] for i in dry.cut(12.09, 12.10)], [None])
+        self.assertEqual(table.read_bytes(), original)
+
+    def test_native_end_is_actual_even_without_a_crop_or_with_a_request_past_eof(self):
+        # 881 samples at 22.05 kHz are just short of 40 ms. Resampling to 16 kHz
+        # rounds up to 640 samples, so the decoder returns five centres, not four.
+        rate = 22050
+        path = self.root/"尾部.wav"
+        sf.write(path, np.sin(math.tau*220*np.arange(881)/rate), rate, subtype="FLOAT")
+        self.network.side_effect = probabilities
+        for name, options in (("whole", []), ("clamped", ["--end", "8"])):
+            with self.subTest(name=name):
+                table = self.root/f"{name}.json"
+                self.run_cli(path, table, "--bound", *options)
+                raw, binding = pitch_frames.frames(table, path)
+                self.assertEqual(binding["coverage"], dict(sampleRate=rate, sourceFrames=881, first=0, last=881))
+                self.assertEqual([r[0] for r in raw], [0, .01, .02, .03, .04])
+                self.assertTrue(all(r[1] is not None for r in raw))
+                covered, _ = pitch_frames.frames(table, path, full_hop=True)
+                self.assertEqual(covered, raw[:3]+[[t, None, q] for t, _, q in raw[3:]])
+
+    def test_nonfinite_samples_include_the_windows_extra_native_tail(self):
+        rate, count = 44100, 4410
+        for bad in (np.nan, np.inf, -np.inf):
+            data = np.zeros(count+5)
+            data[count] = bad
+            path = self.root/"窗口外的尾样本.wav"
+            sf.write(path, data, rate, subtype="FLOAT")
+            window = common.read_window(path, start=0, end=count/rate, pitch=True)
+            self.assertTrue(np.isfinite(window.samples).all())
+            end = (count+1)/rate
+            self.assertFalse(np.isfinite(window.file_slice(path, 0, end)).all())
+            for view in (None, window):
+                with self.subTest(bad=bad, cached=view is not None), self.assertRaisesRegex(ValueError, "非有限"):
+                    crepe_pitch(path, 0, end, window=view)
+        self.network.assert_not_called()
 
     def test_invalid_or_empty_sample_windows_do_not_publish_tables(self):
         path = self.wav("裁窗空区间.wav", harmonic(220))

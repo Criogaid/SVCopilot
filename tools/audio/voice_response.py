@@ -58,8 +58,8 @@ def moved(before: np.ndarray, after: np.ndarray) -> float:
 
 
 def share(voice: Voice, start: float, end: float, low: float, high: float) -> float:
-    """这个频段占总能量的比例，dB。"""
-    freq, energy = spectrum(voice.clip.cut(start, end))
+    """稳态元音内部这个频段占总能量的比例，dB。"""
+    freq, energy = spectrum(voice.clip.cut(start, end), steady=True)
     return db(float(energy[(freq >= low) & (freq < high)].sum()) / float(energy.sum()))
 
 
