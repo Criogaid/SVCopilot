@@ -1,0 +1,272 @@
+"""Synthetic time grids and isolated movements. No voicebank, song files or network."""
+
+from __future__ import annotations
+
+import math
+import unittest
+from unittest.mock import patch
+
+from tools import f0_gestures as f0, pitch
+from tools.tests.audio_fixtures import AUDIO
+from tools.tests.test_f0_gestures import part, series
+
+if AUDIO:
+    import numpy as np
+
+    from tools.audio import pitch_gesture as audio
+    from tools.audio.voice_features import Voice
+
+
+class ProjectTimeTests(unittest.TestCase):
+    def test_exact_duration_thresholds_survive_translation(self):
+        for origin in (0, .01, .1, 1, 12, 112):
+            with self.subTest(origin=origin):
+                t = [origin+i/100 for i in range(61)]
+                shape = f0.contour(t[:7], [i*.42 for i in range(7)])
+                self.assertAlmostEqual(shape["driftCentsPerS"], 42)
+                vibrato = f0.contour(t, [20*math.sin(math.tau*5*i/100) for i in range(61)])
+                self.assertAlmostEqual(vibrato["vibrato"]["hz"], 5)
+                values = [60+2*min(1, max(0, (i-6)/8)) for i in range(21)]
+                fit = pitch.transition({"seconds": t[:21], "f0": values})
+                self.assertAlmostEqual(fit["rise_ms"], 64)
+                with self.assertRaises(ValueError):
+                    pitch.transition({"seconds": t[:20]+[t[20]-.0001], "f0": values})
+                with self.assertRaises(ValueError):
+                    pitch.vibrato({"seconds": t[:60]+[t[60]-.0001], "f0": [60]*61})
+
+    def test_equal_platforms_and_equal_islands_choose_the_earlier_one(self):
+        for origin in (0, .01, .1, 12, 112):
+            for middle in (None, 60.5):
+                with self.subTest(origin=origin, middle=middle):
+                    values = [60]*7+[middle]+[61]*7
+                    s = f0.dry([[i/100, x, .9] for i, x in enumerate(values)], origin, .01, .35)
+                    out = f0.observe(s, part(origin, origin+.15, 60))
+                    self.assertEqual(out["centerCents"], 0)
+                    self.assertEqual(out["entry"], "平入")
+                    if middle is None:
+                        self.assertIsNone(out["release"])
+
+    def test_no_interior_sample_does_not_establish_a_glide(self):
+        t = [i/100 for i in range(31)]
+        for direction in (1, -1):
+            with self.assertRaises(ValueError):
+                pitch.transition({"seconds": t, "f0": [60]*15+[60+direction*3]*16})
+
+    def test_valid_and_used_count_different_things_at_a_bridge(self):
+        p = part(0, .25, 60)
+        s = series([60]*25)
+        out = f0.observe(s, p, incoming={"settled_s": .19}, outgoing={"t10_s": .23})
+        self.assertEqual((out["total"], out["received"], out["valid"], out["used"]), (25, 25, 25, 4))
+        self.assertEqual(sum(island["frames"] for island in out["islands"]), out["used"])
+        self.assertIsNone(out["settleMs"])
+        self.assertEqual(f0.observe(s, p, incoming={"settled_s": .25})["used"], 0)
+        p.partial_vowel = True
+        self.assertIsNone(f0.observe(s, p)["firstNearScore"])
+
+    def test_later_island_cannot_inherit_an_earlier_bridges_settling_time(self):
+        s = series([60]*15+[None]*9+[60]*36)
+        out = f0.observe(s, part(0, .6, 60), incoming={"settled_s": .10})
+        self.assertEqual((out["valid"], out["used"]), (51, 36))
+        self.assertEqual([island["frames"] for island in out["islands"]], [5, 36])
+        self.assertIsNone(out["settleMs"])
+
+    def test_first_frame_uses_the_grid_before_a_tempo_change(self):
+        # After a slowdown the new hop may hide a missing old frame.
+        # After an acceleration the first correct frame can appear late.
+        for bpm, new, start, values, expected in ((120, 60, .49, [0]+[60]*20, None),
+                                                  (60, 120, .985, [60]*20, "平入")):
+            doc = dict(quarter=1000, step=20, tempo=[dict(position=0, bpm=bpm), dict(position=1000, bpm=new)])
+            s = f0.calculated(doc, dict(step=20, frame=49, count=len(values), f0=values))
+            out = f0.observe(s, part(start, s.times[-1], 60))
+            self.assertEqual(out["entry"], expected)
+
+    def test_invalid_or_disconnected_direct_contours_are_rejected(self):
+        for t, cents in (([0, .01, .07], [0, 0, 0]), ([0, .01], [0]), ([0, .01], [0, math.nan])):
+            with self.subTest(t=t, cents=cents), self.assertRaises(ValueError):
+                f0.contour(t, cents)
+
+    def test_quantized_continuous_slide_does_not_settle_on_a_rounding_boundary(self):
+        for step in (.01, .005):
+            for sign in (-1, 1):
+                times = [i*step for i in range(round(1.1/step))]
+                cents = [sign*round(110*t) for t in times]
+                self.assertIsNone(f0.contour(times, cents)["platform"])
+                steady = [*cents, *[cents[-1]]*round(.25/step)]
+                out = f0.contour([i*step for i in range(len(steady))], steady)
+                self.assertIsNotNone(out["platform"])
+                self.assertGreater(out["platform"]["window"][0], 1.)
+
+    def test_slow_release_does_not_erase_a_steady_opening(self):
+        y = [0.]*50+[-.85*i for i in range(1, 36)]
+        result = f0.contour([i/100 for i in range(len(y))], y)
+        self.assertEqual(result["platform"]["window"], [0., .49])
+
+    def test_borderline_vibrato_is_invariant_to_translation(self):
+        for hz in (4, 6):
+            t = [i/100 for i in range(101)]
+            for at in (0, 112):
+                y = [6*math.sin(math.tau*hz*x) for x in t]
+                self.assertIsNotNone(f0.oscillation([at+x for x in t], y))
+
+    def test_straight_tone_after_vibrato_remains_observable(self):
+        times = [i/100 for i in range(151)]
+        y = [40*math.sin(math.tau*5*t) if t < 1 else 0 for t in times]
+        result = f0.contour(times, y)
+        self.assertIsNotNone(result["vibrato"])
+        self.assertGreater(result["platform"]["window"][0], .9)
+        self.assertEqual(result["platform"]["window"][1], 1.5)
+
+    def test_slow_monotone_drift_cannot_grow_a_platform_by_joining_short_windows(self):
+        values = [60-.009*i for i in range(49)]
+        out = f0.observe(series(values), part(0, .49, 60))
+        self.assertEqual(out["firstNearScore"], [0, .06])
+        self.assertIsNone(out["centerCents"])
+        self.assertIsNone(out["settleMs"])
+        self.assertEqual(out["islands"][0]["direction"], "下行")
+
+
+@unittest.skipUnless(AUDIO, "requires the repository audio .venv")
+class AudioWindowTests(unittest.TestCase):
+    def signal(self, values, offset=0):
+        # The first pass is already decoded. Tests retain missing frames and their timestamps.
+        v = Voice.__new__(Voice)
+        v.origin, v.path, v.window = offset, None, None
+        v.times = offset+np.arange(len(values))/100
+        v.midi = 60+np.asarray(values, dtype=float)/100
+        return v
+
+    @staticmethod
+    def note(a, b, midi=60):
+        return audio.Note("a", (("a", a, b),), a, a, b, midi, a)
+
+    def test_motion_and_late_reversal_without_a_stable_center(self):
+        for sign in (-1, 1):
+            with self.subTest(sign=sign):
+                values = sign*np.r_[np.arange(11)*40, 390, 375]
+                row = audio.gesture(self.signal(values), self.note(0, .13), None, None)
+                for key in ("centerCents", "startCents", "endCents", "settleMs", "leaveMs"):
+                    self.assertIsNone(row[key])
+                self.assertIsNotNone(row["middleCents"])
+                island, = row["islands"]
+                self.assertEqual(island["direction"], "上行" if sign > 0 else "下行")
+                self.assertEqual(island["trajectory"], [[0, 0], [.1, 400*sign], [.12, 375*sign]])
+        short = audio.gesture(self.signal([0, -30, -60, -90]), self.note(0, .04), None, None)
+        self.assertEqual(short["islands"][0]["direction"], "下行")
+        self.assertIsNone(short["centerCents"])
+        single = audio.gesture(self.signal([0, None, None]), self.note(0, .03), None, None)
+        self.assertIsNone(single["islands"][0]["direction"])
+
+    def test_no_inference_from_the_other_side_of_a_gap(self):
+        n = self.note(0, 1)
+        broken = audio.gesture(self.signal([0]*4+[None]*92+[300]*4), n, None, None)
+        self.assertEqual(broken["f0Coverage"]["voiced"], 8)
+        self.assertIsNone(broken["centerCents"])
+        self.assertEqual([i["frames"] for i in broken["islands"]], [4, 4])
+        v = self.signal([0]*20+[None]*55+[300]*25)
+        for dropped in (False, True):
+            if dropped:
+                keep = np.isfinite(v.midi)
+                v.times, v.midi = v.times[keep], v.midi[keep]
+            row = audio.gesture(v, n, None, None)
+            self.assertEqual(row["f0Coverage"]["frames"], 100)
+            self.assertEqual(row["used"], 25)
+            self.assertEqual(row["centerCents"], 300)
+            self.assertIsNone(row["settleMs"])
+            self.assertIsNone(row["startCents"])
+            self.assertEqual(row["endCents"], 0)
+            self.assertEqual(row["bends"], [])
+
+    def test_truncated_window_preserves_edge_losses(self):
+        v = self.signal([0]*100)
+        v.times, v.midi = v.times[15:90], v.midi[15:90]
+        row = audio.gesture(v, self.note(0, 1), None, None)
+        self.assertEqual(row["f0Coverage"], {"frames": 100, "voiced": 75, "headMissing": 15, "tailMissing": 10})
+        self.assertIsNone(row["startCents"])
+        self.assertIsNone(row["endCents"])
+
+    def test_glides_need_sampled_motion_and_continuity(self):
+        for off in (0, .1, 12, 112):
+            for sign in (-1, 1):
+                a, b = self.note(off, off+.5), self.note(off+.5, off+1, 60+sign*5)
+                for mode in ("continuous", "step", "one missing", "two missing", "no stamps"):
+                    with self.subTest(origin=off, sign=sign, mode=mode):
+                        values = sign*np.interp(np.arange(100), [45, 55], [0, 500])
+                        if mode == "step":
+                            values = sign*np.repeat([0, 500], 50)
+                        v = self.signal(values, off)
+                        if mode == "one missing":
+                            v.midi[49] = np.nan
+                        if mode == "two missing":
+                            v.midi[48:50] = np.nan
+                        if mode == "no stamps":
+                            v.times, v.midi = np.delete(v.times, 49), np.delete(v.midi, 49)
+                        move = audio.gesture(v, b, a, None)["transition"]
+                        if mode == "continuous":
+                            self.assertEqual(move["glideMs"], 80)
+                            self.assertEqual(move["midpointMs"], 0)
+                        else:
+                            self.assertIsNone(move)
+
+    def test_real_breaks_and_explicit_closures_override_a_continuous_estimate(self):
+        v = self.signal(np.interp(np.arange(100), [45, 55], [0, 500]))
+        after = self.note(.5, 1, 65)
+        self.assertIsNone(audio.gesture(v, after, self.note(0, .499), None)["transition"])
+        for symbol in ("cl", "k", "s"):
+            closure = audio.Note("a", ((symbol, .49, .5), ("a", .5, 1)), .49, .5, 1, 65, .5)
+            self.assertIsNone(audio.gesture(v, closure, self.note(0, .49), None)["transition"])
+        coda = audio.Note("a", (("a", .5, .9), ("s", .9, 1)), .5, .5, 1, 65, .5)
+        self.assertIsNotNone(audio.gesture(v, coda, self.note(0, .5), None)["transition"])
+
+    def test_a_true_short_step_with_interior_samples_is_measurable(self):
+        v = self.signal(np.interp(np.arange(18), [6, 11], [0, 300]))
+        after = self.note(.09, .18, 63)
+        move = audio.gesture(v, after, self.note(0, .09), None)["transition"]
+        self.assertEqual(move["glideMs"], 40)
+        self.assertEqual(move["midpointMs"], -5)
+
+    def test_alternate_decoder_reports_the_bend_without_rewriting_the_base_observation(self):
+        v = self.signal([0]*47+[None]*7+[0]*46)
+        recovered = [[i/100, 63, .91] for i in range(47, 54)]
+        with patch.object(audio, "crepe_pitch", return_value=recovered):
+            row, = audio.analyze(v, 0, 1, [[self.note(0, 1)]])["phrases"][0]["notes"]
+        self.assertTrue(np.all(np.isnan(v.midi[47:54])))
+        self.assertEqual(row["f0Coverage"]["voiced"], 100)
+        self.assertEqual(row["refilledFrames"], 7)
+        self.assertEqual([i["frames"] for i in row["islands"]], [47, 46])
+        self.assertIsNone(row["endCents"])
+        bend, = row["bends"]
+        self.assertEqual((bend["cents"], bend["source"]), (300, "leaps"))
+
+    def test_preexisting_vibrato_is_never_a_sequence_of_bends(self):
+        values = 80*np.sin(math.tau*6*np.arange(101)/100)
+        row = audio.gesture(self.signal(values), self.note(0, 1.01), None, None)
+        self.assertEqual(row["bends"], [])
+        self.assertAlmostEqual(row["islands"][0]["vibrato"]["hz"], 6, delta=.1)
+
+    def test_short_oscillation_without_a_stable_return_is_not_six_bends(self):
+        # Too brief to certify vibrato, but the crossings are not settled returns.
+        values = np.r_[np.zeros(80), 80*np.sin(math.tau*6*np.arange(51)/100), np.zeros(89)]
+        row = audio.gesture(self.signal(values), self.note(0, 2.2), None, None)
+        self.assertIsNone(row["islands"][0]["vibrato"])
+        self.assertEqual(row["bends"], [])
+        self.assertEqual((row["settleMs"], row["leaveMs"]), (0, 0))
+        values = np.interp(np.arange(200), [43, 50, 57, 80, 85, 90], [0, 140, 0, 0, -120, 0])
+        row = audio.gesture(self.signal(values), self.note(0, 2), None, None)
+        self.assertEqual([b["cents"] for b in row["bends"]], [140, -120])
+
+    def test_a_turn_occupying_half_the_note_cannot_raise_its_own_threshold(self):
+        y = np.r_[np.zeros(10), np.arange(15,121,15), np.arange(105,-1,-15), np.zeros(10)]
+        row = audio.gesture(self.signal(y), self.note(0, .36), None, None)
+        self.assertEqual([b["cents"] for b in row["bends"]], [120])
+
+    def test_a_release_after_vibrato_is_measured_separately(self):
+        values = np.r_[np.zeros(30), 35*np.sin(math.tau*5*np.arange(81)/100), -np.arange(1, 12)*10]
+        row = audio.gesture(self.signal(values), self.note(0, 1.22), None, None)
+        self.assertAlmostEqual(row["islands"][0]["vibrato"]["hz"], 5, delta=.1)
+        self.assertEqual(row["endCents"], -100)
+        self.assertIsNone(row["leaveMs"])
+        self.assertEqual(row["bends"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

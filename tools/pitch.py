@@ -11,6 +11,10 @@ from tools.capture import Capture
 from tools.json_records import require
 from tools.project_clock import ProjectClock, finite, validate_seconds
 
+# Use the same precision as the project-time F0 grid. Moving a window to a
+# later verse must not change which duration and crossing tests it passes.
+TIME_EPS = 1e-9
+
 
 def _index(doc, capture, groups):
     step = doc["step"]
@@ -157,15 +161,33 @@ def samples(window, track, first, last, *, crossing=False):
     pitches = window["f0"]
     require(isinstance(pitches, list) and len(pitches) >= 2, "f0 must have at least two frames")
     times = validate_seconds(window.get("seconds"), len(pitches))
-    require(all(b - a <= 0.04 + 1e-12 for a, b in pairwise(times)), "seconds must increase with gaps at most 40 ms")
+    require(all(b - a <= 0.04 + TIME_EPS for a, b in pairwise(times)), "seconds must increase with gaps at most 40 ms")
     require(all(finite(p) and p > 0 for p in pitches), "select continuous voiced f0 without zeros")
     return times, pitches
 
 
+def crossing_times(times, progress):
+    """Interpolate one measured movement between two independently established levels."""
+    def first_crossing(level):
+        i = next((i for i, value in enumerate(progress) if value >= level), None)
+        require(i is not None and i > 0, "incomplete pitch transition")
+        fraction = (level - progress[i - 1]) / (progress[i] - progress[i - 1])
+        return times[i - 1] + fraction * (times[i] - times[i - 1])
+
+    t10, t50, t90 = map(first_crossing, (0.1, 0.5, 0.9))
+    # A direct step has interpolated crossings but no measured motion.
+    require(any(t10 + TIME_EPS < t < t90 - TIME_EPS for t in times),
+            "expected a measured sample inside the 10–90% transition")
+    # A flick returning to the starting level and a later slide are two attempts.
+    require(all(v >= .1 - 1e-12 for t, v in zip(times, progress) if t > t10 + TIME_EPS),
+            "select a single transition without returning to the start")
+    return t10, t50, t90
+
+
 def transition(window, track=None, first=None, last=None):
     times, pitches = samples(window, track, first, last, crossing=True)
-    require(times[-1] - times[0] >= 0.2, "select at least 200 ms including both plateaus")
-    hold = 0.06 - 1e-12
+    require(times[-1] - times[0] >= 0.2 - TIME_EPS, "select at least 200 ms including both plateaus")
+    hold = 0.06 - TIME_EPS
     left = next(i for i, t in enumerate(times) if t - times[0] >= hold)
     right = max(i for i, t in enumerate(times) if times[-1] - t >= hold)
     require(0 < left < right, "select separate plateaus")
@@ -180,13 +202,7 @@ def transition(window, track=None, first=None, last=None):
         )
 
     progress = [(p - start) / delta for p in pitches]
-
-    def first_crossing(level):
-        i = next(i for i, value in enumerate(progress) if value >= level)
-        fraction = (level - progress[i - 1]) / (progress[i] - progress[i - 1])
-        return times[i - 1] + fraction * (times[i] - times[i - 1])
-
-    t10, t90 = first_crossing(0.1), first_crossing(0.9)
+    t10, _, t90 = crossing_times(times, progress)
     # Use the final continuous in-band run, even if an earlier crossing looked stable.
     settled = 1 + max(i for i, p in enumerate(pitches) if abs(p - end) > tolerance + 1e-12)
     return {
@@ -207,7 +223,7 @@ def vibrato(window, track=None, first=None, last=None):
     times, pitches = samples(window, track, first, last)
     require(len(times) >= 20, "select at least 20 frames")
     span = times[-1] - times[0]
-    require(span >= 0.6, "select at least 0.6 seconds")
+    require(span >= 0.6 - TIME_EPS, "select at least 0.6 seconds")
     center = fmean(times)
     t = [x - center for x in times]
 
@@ -232,7 +248,7 @@ def vibrato(window, track=None, first=None, last=None):
     if energy < 1e-12:
         return result
     best = energy
-    for tick in range(max(60, math.ceil(40 / span)), 181):  # at least two periods
+    for tick in range(max(60, math.ceil(40 / (span + TIME_EPS))), 181):  # at least two periods
         omega = math.tau * tick / 20
         s, ds = detrend([math.sin(omega * x) for x in t])
         c, dc = detrend([math.cos(omega * x) for x in t])

@@ -4,11 +4,17 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass
 from itertools import pairwise
-from math import ceil, sqrt
+from math import ceil, isfinite, sqrt
 from statistics import fmean, median
 
 from tools import pitch
+from tools.pitch import TIME_EPS
 from tools.project_clock import ProjectClock
+
+
+def grid_index(t, phase, hop):
+    """First sample on or after t on a fixed project-time grid."""
+    return ceil((t-phase-TIME_EPS)/hop)
 
 
 @dataclass
@@ -22,21 +28,21 @@ class Series:
 
     def cut(self, a, b):
         # Tempo integration and exported timestamps may differ at the last float bit.
-        return range(bisect_left(self.times, a-1e-9), bisect_left(self.times, b-1e-9))
+        return range(bisect_left(self.times, a-TIME_EPS), bisect_left(self.times, b-TIME_EPS))
 
     def expected(self, a, b):
         if self.grid:
             def frame(t):
                 i = max(0, bisect_right(self.grid, t, key=lambda m: m[0])-1)
                 mark, index, dt = self.grid[i]
-                return ceil(index + (t-mark-1e-9)/dt)
+                return ceil(index + (t-mark-TIME_EPS)/dt)
 
             return frame(b)-frame(a)
         if self.hop is None:
             return len(self.cut(a, b))
         # Extend the measured grid in both directions, even for a truncated clip.
         phase = self.times[0] if self.times else a
-        return ceil((b-phase-1e-9)/self.hop) - ceil((a-phase-1e-9)/self.hop)
+        return grid_index(b, phase, self.hop) - grid_index(a, phase, self.hop)
 
 
 def calculated(doc, g, *, clock=None):
@@ -65,24 +71,26 @@ def dry(rows, origin, step, threshold):
         confidence.append(q)
     pitch.validate_seconds(times, len(rows))
     pitch.require(all(b-a >= .5*step for a, b in pairwise(times)) and
-                  all(abs(t-times[0]-round((t-times[0])/step)*step) <= 1e-9 for t in times),
+                  all(abs(t-times[0]-round((t-times[0])/step)*step) <= TIME_EPS for t in times),
                   "干声帧与声明步长不符")
     return Series(times, values, [step] * len(rows), confidence, step)
 
 
-def consecutive(s, i, j):
-    return i+1 == j and s.times[j] - s.times[i] <= min(.04, s.step[i] * 1.5) + 1e-9
+def frame_runs(times, steps, valid_indices):
+    """Retain both kinds of gaps: an invalid sample and a missing timestamp."""
+    groups = []
+    previous = None
+    for i in valid_indices:
+        if (previous is None or i != previous+1
+                or times[i]-times[previous] > min(.04, steps[previous]*1.5)+TIME_EPS):
+            groups.append([])
+        groups[-1].append(i)
+        previous = i
+    return groups
 
 
 def islands(s, ids):
-    groups = []
-    for i in ids:
-        if s.midi[i] is None:
-            continue
-        if not groups or not consecutive(s, groups[-1][-1], i):
-            groups.append([])
-        groups[-1].append(i)
-    return groups
+    return frame_runs(s.times, s.step, (i for i in ids if s.midi[i] is not None))
 
 
 def samples(s, ids):
@@ -117,18 +125,18 @@ def approach(s, old, new, change):
         half = s.hop/2
         # A brief early 90% crossing can precede a second approach on the
         # new vowel. Claim an old-vowel arrival only if it has also settled.
-        if change["t90_s"] < start-half and change["settled_s"] < start-1e-9:
+        if change["t90_s"] < start-half-TIME_EPS and change["settled_s"] < start-TIME_EPS:
             row["dry"] = "旧元音内"
-        elif change["t10_s"] > start+half:
+        elif change["t10_s"] > start+half+TIME_EPS:
             row["dry"] = "新元音内"
-        elif change["t10_s"] < start-half and change["t90_s"] > start+half:
+        elif change["t10_s"] < start-half-TIME_EPS and change["t90_s"] > start+half+TIME_EPS:
             row["dry"] = "跨元音"
         else:
             row["dry"] = "边界未定"
     else:
         a, b = bridge_window(old, new)
         ids = s.cut(a, b)
-        full = (ids and s.times[ids[0]] < start <= s.times[ids[-1]] and
+        full = (ids and s.times[ids[0]] < start-TIME_EPS <= s.times[ids[-1]] and
                 len(ids) == s.expected(a, b) and all(s.midi[i] is not None for i in ids))
         row["dry"] = "未确认滑动" if full else "临界窗缺测"
     return row
@@ -142,30 +150,21 @@ def link(s, old, new):
     if abs(old.vowels[-1][2]-c) > 1e-6 or old.line != new.line:
         return None
     for ids in islands(s, s.cut(*bridge_window(old, new))):
-        if not s.times[ids[0]] < c <= s.times[ids[-1]]:
+        if not s.times[ids[0]] < c-TIME_EPS <= s.times[ids[-1]]:
             continue
         try:
             change = pitch.transition(samples(s, ids))
         except ValueError:
             return None
-        # A one-frame step has no measured interior. Interpolation alone cannot
-        # establish either the speed of a slide or which vowel carried it.
-        if not any(change["t10_s"] < s.times[i] < change["t90_s"] for i in ids):
-            return None
         delta = change["end_midi"] - change["start_midi"]
-        # After a retreat below 10%, the first crossing may describe a flick
-        # rather than the start of the actual glide. Don't join the attempts.
-        if any((s.midi[i]-change["start_midi"])/delta < .1-1e-12
-               for i in ids if s.times[i] > change["t10_s"]):
-            return None
         if (abs((new.midi - old.midi) - delta) > .5 or
                 abs(change["start_midi"] - old.midi) > .5 or abs(change["end_midi"] - new.midi) > .5):
             return None
         if new.ornament and not new.own_vowel:
             owner = "同元音换音"
-        elif change["t10_s"] < c - s.step[ids[0]] / 2:
+        elif change["t10_s"] < c - s.step[ids[0]] / 2 - TIME_EPS:
             owner = "旧元音准备"
-        elif change["t10_s"] > c + s.step[ids[0]] / 2:
+        elif change["t10_s"] > c + s.step[ids[0]] / 2 + TIME_EPS:
             owner = "新音しゃくり" if delta > 0 else "新音下滑"
         else:
             owner = "边界未定"
@@ -185,14 +184,14 @@ def trend(t, y):
 
 def oscillation(t, y):
     """Demand repeated alternating extrema as well as a good harmonic fit."""
-    if len(t) < 20 or t[-1]-t[0] < .6:
+    if len(t) < 20 or t[-1]-t[0] < .6-TIME_EPS:
         return None
     peaks = [i for i in range(1, len(y)-1)
              if y[i-1] < y[i] >= y[i+1] or y[i-1] > y[i] <= y[i+1]]
     # First sustained train, not the dip into a note. No fitting across islands.
     trains = []
     for a, b in pairwise(peaks):
-        if .04-1e-8 <= t[b]-t[a] <= .19 and abs(y[b]-y[a]) >= 8:
+        if .04-TIME_EPS <= t[b]-t[a] <= .19+TIME_EPS and abs(y[b]-y[a]) >= 8-1e-9:
             if not trains or trains[-1][-1] != a:
                 trains.append([a])
             trains[-1].append(b)
@@ -202,16 +201,24 @@ def oscillation(t, y):
     if len(train) < 5:
         return None
     half = median(t[j]-t[i] for i, j in pairwise(train))
-    start = max(0, bisect_left(t, t[train[0]]-half/2-1e-9))
-    last = bisect_left(t, t[train[-1]]+half/2+1e-9)
+    # A scoop or a terminal drop can add a nonperiodic extremum at either
+    # edge. Keep the interior train intact and recheck its full length.
+    if abs((t[train[1]]-t[train[0]])/half-1) > .4+1e-9:
+        train = train[1:]
+    if abs((t[train[-1]]-t[train[-2]])/half-1) > .4+1e-9:
+        train = train[:-1]
+    if len(train) < 5:
+        return None
+    start = max(0, bisect_left(t, t[train[0]]-half/2-TIME_EPS))
+    last = bisect_left(t, t[train[-1]]+half/2+TIME_EPS)
     times = t[start:last]
-    if len(times) < 20 or times[-1]-times[0] < .6:
+    if len(times) < 20 or times[-1]-times[0] < .6-TIME_EPS:
         return None
-    fit = pitch.vibrato({"seconds": times, "f0": [60+x/100 for x in y[start:last]]})
+    fit = pitch.vibrato({"seconds": list(map(float, times)), "f0": [60+float(x)/100 for x in y[start:last]]})
     hz = fit["hz"]
-    if not hz or fit["gain"] < .72 or fit["peak_to_peak_cents"] < 12 or hz*fit["seconds"] < 2:
+    if not hz or fit["gain"] < .72-1e-9 or fit["peak_to_peak_cents"] < 12-1e-9 or hz*(fit["seconds"]+TIME_EPS) < 2:
         return None
-    if any(abs(2*hz*(t[b]-t[a])-1) > .4 for a, b in pairwise(train)):
+    if any(abs(2*hz*(t[b]-t[a])-1) > .4+1e-9 for a, b in pairwise(train)):
         return None
     slope = fit["drift_cents_s"]
     env = [[t[a], t[b], abs(y[b]-y[a]-slope*(t[b]-t[a]))] for a, b in pairwise(train)]
@@ -219,12 +226,57 @@ def oscillation(t, y):
                 envelope=env, confidence="周期与拟合均支持")
 
 
+def _moving_steps(t, y):
+    """Steps in one-direction motion wider than the full platform tolerance.
+
+    Adjacent quantized levels may repeat for a few frames. A whole 60 ms
+    with no movement, or a reversal, separates the gestures.
+    """
+    moving = set()
+    first = last = None
+    for i in range(1, len(y)+1):
+        if i < len(y) and abs(y[i]-y[i-1]) <= 1e-9:
+            continue
+        if first is not None and (i == len(y) or t[i-1]-t[last] >= .06-TIME_EPS
+                                  or (y[i]-y[i-1])*(y[last]-y[first]) < 0):
+            if abs(y[last]-y[first]) > 14+1e-9:
+                moving.update(range(first, last))
+            first = None
+        if first is None:
+            first = i-1
+        last = i
+    return moving
+
+
+def steady_windows(t, y, vib):
+    """Locally narrow windows. A near-score crossing can still be moving."""
+    moving = _moving_steps(t, y)
+    for i, a in enumerate(t):
+        j = bisect_left(t, a+.06-TIME_EPS, i)
+        if j >= len(t):
+            break
+        if vib and t[j] >= vib["window"][0]-TIME_EPS and a <= vib["window"][1]+TIME_EPS:
+            continue
+        span = y[i:j+1]
+        if max(span)-min(span) <= 14+1e-9 and abs(span[-1]-span[0]) <= 6+1e-9:
+            yield i, j, moving.isdisjoint(range(i, j))
+
+
 def contour(t, y):
     """Times and cents relative to the score for one uninterrupted island."""
+    pitch.require(len(t) == len(y) > 0 and all(x is not None and isfinite(x) for x in y)
+                  and all(a is not None and isfinite(a) for a in t)
+                  and all(0 < b-a <= .04+TIME_EPS for a, b in pairwise(t)),
+                  "需要连续的有效帧与严格递增的工程秒，间隔最多 40 ms")
     slope, residual = trend(t, y)
     vib = oscillation(t, y)
-    out = dict(window=[t[0], t[-1]], frames=len(t), direction=direction(y[-1]-y[0]),
-               driftCentsPerS=slope if t[-1]-t[0] >= .06 else None,
+    # Preserve actual endpoints and extrema even when the pitch is moving
+    # throughout. A small reversal need not qualify as a separate turn.
+    landmarks = sorted({0, len(y)-1, min(range(len(y)), key=y.__getitem__),
+                         max(range(len(y)), key=y.__getitem__)})
+    out = dict(window=[t[0], t[-1]], frames=len(t), direction=direction(y[-1]-y[0]) if len(t) > 1 else None,
+               trajectory=[[t[i], round(y[i], 6)] for i in landmarks],
+               driftCentsPerS=slope if t[-1]-t[0] >= .06-TIME_EPS else None,
                vibrato=vib, platform=None, firstNearScore=None, turn=None, residualRmsCents=None)
     if vib:
         left, right = vib["window"]
@@ -239,26 +291,23 @@ def contour(t, y):
         out["residualRmsCents"] = sqrt((sum(x*x for x in residual)+energy)/len(t))
     # Find steady runs independently of absolute tuning. A ramp is not a platform.
     runs = []
-    for i, a in enumerate(t):
-        j = bisect_left(t, a+.06-1e-9, i)
-        if j >= len(t) or vib and t[j] >= vib["window"][0]:
-            break
-        span = y[i:j+1]
-        width, change = max(span)-min(span), abs(span[-1]-span[0])
-        # Keep v1 platform/settleMs unchanged. Only the new observation
-        # tolerates floating-point roundoff at a decimal cent boundary.
-        if (out["firstNearScore"] is None and width <= 14+1e-9 and change <= 6+1e-9
-                and max(map(abs, span)) <= 25+1e-9):
-            out["firstNearScore"] = [a, t[j]]
-        if width <= 14 and change <= 6:
-            if runs and i <= runs[-1][1]:
-                runs[-1][1] = j
-            else:
-                runs.append([i, j])
-    if runs:
-        i, j = max(runs, key=lambda pair: t[pair[1]]-t[pair[0]])
+    for i, j, settled in steady_windows(t, y, vib):
+        if out["firstNearScore"] is None and max(map(abs, y[i:j+1])) <= 25+1e-9:
+            out["firstNearScore"] = [t[i], t[j]]
+        if not runs or i > runs[-1][-1][1]:
+            runs.append([])
+        runs[-1].append((i, j, settled))
+    # Select the main region before removing gliding edges. If it was
+    # moving throughout, a short secondary landing cannot stand in for it.
+    main = max(runs, key=lambda run: round(t[run[-1][1]]-t[run[0][0]], 9), default=[])
+    stable = [(i, j) for i, j, settled in main if settled]
+    if stable:
+        i, j = stable[0][0], stable[-1][1]
         center = median(y[i:j+1])
-        if max(abs(v-center) for v in y[i:j+1]) <= 25:
+        # Several individually narrow windows can add up to a long slide.
+        # Bound the fitted drift of the union by the same local width.
+        drift = trend(t[i:j+1], y[i:j+1])[0] * (t[j]-t[i])
+        if abs(drift) <= 14+1e-9 and max(abs(v-center) for v in y[i:j+1]) <= 25+1e-9:
             out["platform"] = dict(window=[t[i], t[j]], centerCents=center)
     if not vib and len(t) >= 5:
         k = max(range(len(y)), key=lambda i: abs(residual[i]))
@@ -291,7 +340,7 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
     raw_values = [s.midi[i] for i in raw if s.midi[i] is not None]
     out = dict(scoreFrames=len(raw), voicedScoreFrames=len(raw_values),
                scoreWindowMedianMidi=median(raw_values) if raw_values and not p.silent else None,
-               islands=[], valid=0, received=0, total=0, excluded=Counter(), centerCents=None, startCents=None,
+               islands=[], valid=0, used=0, received=0, total=0, excluded=Counter(), centerCents=None, startCents=None,
                endCents=None, settleMs=None, firstNearScore=None, vowelThirds=None,
                entry=None, release=None, vibrato=None, issues=[])
     if not p.vowels:
@@ -307,8 +356,8 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
                 out["excluded"]["低周期性或无声" if s.periodicity else "SV 无声"] += 1
         for run in islands(s, ids):
             out["valid"] += len(run)
-            core = [i for i in run if (not incoming or s.times[i] >= incoming["settled_s"])
-                    and (not outgoing or s.times[i] < outgoing["t10_s"])]
+            core = [i for i in run if (not incoming or s.times[i] >= incoming["settled_s"]-TIME_EPS)
+                    and (not outgoing or s.times[i] < outgoing["t10_s"]-TIME_EPS)]
             if not core:
                 continue
             t = [s.times[i] for i in core]
@@ -328,11 +377,12 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
         return out
     if len(spans) > 1 or out["valid"] < out["total"]:
         out["issues"].append("分段或缺测，不跨间隙推断")
-    shape, core, first_near = max(spans, key=lambda pair: pair[0]["window"][1]-pair[0]["window"][0])
-    if (not incoming and (not p.ornament or p.own_vowel) and len(p.vowels) == len(spans) == 1
+    shape, core, first_near = max(spans, key=lambda pair: round(pair[0]["window"][1]-pair[0]["window"][0], 9))
+    out["used"] = len(core)
+    if (not incoming and not p.partial_vowel and (not p.ornament or p.own_vowel) and len(p.vowels) == len(spans) == 1
             and out["valid"] == out["total"] and p.note.bounds == (p.note.onset, p.note.end)):
         out["firstNearScore"] = first_near
-        if not outgoing and not p.partial_vowel and out["received"] == out["valid"]:
+        if not outgoing and out["received"] == out["valid"]:
             out["vowelThirds"] = vowel_thirds(s, p)
     out["vibrato"] = shape["vibrato"]
     if not out["vibrato"]:
@@ -346,18 +396,21 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
     a, b = p.vowels[0][1], p.vowels[-1][2]
     if p.note.bounds[0] != p.note.onset:
         out["issues"].append("引用裁掉音头，不判断进入")
+    elif shape["vibrato"] and shape["vibrato"]["window"][0] < plateau["window"][0]:
+        out["issues"].append("平台在颤音之后，不从首帧相位推断起音")
     elif incoming:
         # Reference the single bridge, never label it as another scoop.
-        out["settleMs"] = max(0, (incoming["settled_s"]-a)*1000)
-    elif (not p.ornament or p.own_vowel) and s.times[first]-a < s.step[first]-1e-9:
+        if s.expected(max(a, incoming["settled_s"]), s.times[first]) == 0:
+            out["settleMs"] = max(0, (incoming["settled_s"]-a)*1000)
+    elif (not p.ornament or p.own_vowel) and s.expected(a, s.times[first]) == 0:
         delta = out["startCents"] = (s.midi[first]-p.midi)*100-center
         out["settleMs"] = max(0, (plateau["window"][0]-a)*1000)
         out["entry"] = "しゃくり候选" if delta < -35 else "从上方进入" if delta > 35 else "平入"
     if p.note.bounds[1] != p.note.end:
         out["issues"].append("引用裁掉音尾，不判断收音")
-    elif not joined and not outgoing and b-s.times[last] <= s.step[last]+1e-8:
+    elif not joined and not outgoing and s.expected(s.times[last], b) == 1:
         vib = shape["vibrato"]
-        if not vib or s.times[last] - vib["window"][1] >= .06:
+        if not vib or s.times[last] - vib["window"][1] >= .06-TIME_EPS:
             delta = out["endCents"] = (s.midi[last]-p.midi)*100-center
             out["release"] = "フォール候选" if delta < -35 else "上扬" if delta > 35 else "平收"
     return out
@@ -415,12 +468,13 @@ def assign_links(parts, series, edges):
         if not change:
             continue
         prev = found.get(i-1)
-        if prev and change["t10_s"] < prev["t90_s"] and prev["t10_s"] < change["t90_s"]:
+        if (prev and change["t10_s"] < prev["t90_s"]-TIME_EPS
+                and prev["t10_s"] < change["t90_s"]-TIME_EPS):
             def fit(k, item):
                 pitch_error = (abs(parts[k].midi-item["start_midi"]) +
                                abs(parts[k+1].midi-item["end_midi"]))
                 mid = (item["t10_s"]+item["t90_s"])/2
-                return pitch_error, abs(mid-parts[k+1].vowels[0][1])
+                return pitch_error, round(abs(mid-parts[k+1].vowels[0][1]), 9)
 
             if fit(i-1, prev) <= fit(i, change):
                 continue
