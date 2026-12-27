@@ -9,7 +9,7 @@ from tools.json_records import read
 from tools.performance import review
 from tools.production import production
 from tools.production_files import RoundFiles
-from tools.tests.project_fixtures import note, project, track, write_project
+from tools.tests.project_fixtures import note, project, reference, track, write_project
 from tools.tests.test_production import EXAMPLE, ProductionFixture
 
 
@@ -229,6 +229,89 @@ class EditTarget(ProductionFixture):
         write_project(independent, candidate)
         self.assertEqual(check_target(other, target=independent)["edit_check"]["version"], "c1")
 
+    def test_export_destination_cannot_relabel_a_lock_or_count_as_a_clean_work_copy(self):
+        final = self.root / "c1.svp"
+        data = project(track("主唱", note("word", 10)))
+        config = data["renderConfig"] = dict(filename="final", destination="exports", channels=2)
+        lock = self.lock_at(self.index, final, data)
+        work = self.root / "working.svp"
+        for change in (dict(filename="new"), dict(destination="other"), dict(filename="v2", destination="r02")):
+            with self.subTest(change=change):
+                write_project(work, dict(data, renderConfig={**config, **change}))
+                with self.assertRaisesRegex(ValueError, "已锁"):
+                    check_target(self.branch(work.name), target=work)
+                rework = self.branch(final.name, approved=lock["approved_key"])
+                with self.assertRaisesRegex(ValueError, "工程差异"):
+                    check_target(rework, target=work, copy_of=final)
+        # A different render setting is not a filename rewrite.
+        write_project(work, dict(data, renderConfig=dict(config, channels=1)))
+        check_target(self.branch(work.name), target=work)
+        self.assertEqual(production(self.index), lock)
+
+    def test_export_name_added_to_a_project_without_render_config_is_still_the_lock(self):
+        final = self.root / "c1.svp"
+        self.lock_at(self.index, final)
+        data = dict(read(final), renderConfig=dict(filename="new", destination="exports"))
+        copy = write_project(self.root / "new.svp", data)
+        with self.assertRaisesRegex(ValueError, "已锁"):
+            check_target(self.branch(copy.name), target=copy)
+
+    def test_unplaced_material_cannot_relabel_a_lock_and_must_survive_working_copies(self):
+        final, work = self.root / "c1.svp", self.root / "work.svp"
+        data = project(track("主唱"), track("和声", mute=True))
+        lead = dict(uuid="lead", notes=[note("a")])
+        spare = dict(uuid="spare", name="Alternate", notes=[note("b")])
+        muted = dict(uuid="muted", notes=[note("c")])
+        data["library"] = [lead, spare, muted]
+        data["tracks"][0]["groups"].append(reference("lead"))
+        data["tracks"][1]["groups"].append(reference("muted"))
+        lock = self.lock_at(self.index, final, data)
+        for change, groups in (("pruned", [lead, muted]),
+                               ("changed", [lead, dict(spare, notes=[note("b", pitch=61)]), muted]),
+                               ("reordered", [spare, lead, muted])):
+            with self.subTest(change=change):
+                write_project(work, dict(data, library=groups))
+                with self.assertRaisesRegex(ValueError, "已锁.*未挂轨"):
+                    check_target(self.branch(work.name), target=work)
+                rework = self.branch(final.name, approved=lock["approved_key"])
+                with self.assertRaisesRegex(ValueError, "工程差异"):
+                    check_target(rework, target=work, copy_of=final)
+        # A legitimate Save As keeps the spare and every muted placement.
+        data["tracks"][0]["mainRef"]["timestampLMR"] = 5
+        write_project(work, data)
+        rework = self.branch(final.name, approved=lock["approved_key"])
+        checked = check_target(rework, target=work, copy_of=final)["edit_check"]
+        self.assertEqual(checked["unplacedGroups"], [dict(uuid="spare", name="Alternate", notes=1)])
+        muted["notes"][0]["pitch"] += 1
+        write_project(work, data)
+        check_target(self.branch(work.name), target=work)
+        self.assertEqual(production(self.index), lock)
+
+    def test_unresolved_lock_version_still_protects_a_pruned_save_as(self):
+        final, work = self.root / "c1.svp", self.root / "work.svp"
+        data = project(track("主唱", note("line")))
+        data["library"].append(dict(uuid="spare", notes=[note("alt")]))
+        self.lock_at(self.index, final, data)
+        other = self.branch(work.name)
+        earlier = project(track("主唱", note("line", pitch=61)))
+        self.doc["projects"]["earlier"] = write_project(self.root / "earlier.svp", earlier).name
+        self.put(self.index.name, self.doc)
+        # With a known endpoint the extra comparison stays limited to the final.
+        earlier["tracks"][0]["mainRef"]["timestampLMR"] = 5
+        write_project(work, earlier)
+        check_target(other, target=work)
+        for lock in (None, {}, {"version": "unknown"}, {"version": ["c1"]}):
+            with self.subTest(lock=lock):
+                self.put(self.index.name, dict(self.doc, lock=lock))
+                write_project(work, dict(data, library=[]))
+                with self.assertRaisesRegex(ValueError, "已锁.*未挂轨"):
+                    check_target(other, target=work)
+                write_project(work, earlier)
+                with self.assertRaisesRegex(ValueError, "已锁"):
+                    check_target(other, target=work)
+                write_project(work, project(track("主唱", note("line", pitch=62))))
+                check_target(other, target=work)
+
     def test_duplicate_vocal_names_do_not_remove_locked_identity(self):
         # Separate main groups and notes, identical display names.
         second = track("second", note("b"))
@@ -393,6 +476,47 @@ class EditTarget(ProductionFixture):
         with self.assertRaisesRegex(ValueError, "保全"):
             check_target(self.index, target=alias, copy_of=self.base)
 
+    def test_preflight_skips_unlinked_arrays_but_observes_them_and_reads_explicit_links(self):
+        self.save_baseline()
+        table = self.root / "frames.json"
+        table.write_text(" "*9000+"[1,2,3]", encoding="utf-8-sig")
+        notes = self.root / "production.observations.json"
+        notes.write_text('[{"heard":', encoding="utf-8")
+        read_record = RoundFiles.read
+        seen = []
+
+        def tracked(records, path):
+            seen.append(path)
+            return read_record(records, path)
+
+        with patch.object(RoundFiles, "read", tracked):
+            state = check_target(self.index, target=self.base)
+        self.assertTrue(state["observations"]["issues"])
+        self.assertEqual(state["edit_check"]["kind"], "current_project")
+        self.assertNotIn(table, seen)
+        self.assertNotIn(notes, seen)
+        self.put("other-studio.json", dict(production=notes.name))
+        with self.assertRaisesRegex(ValueError, "observations"):
+            check_target(self.index, target=self.base)
+
+    def test_explicit_link_to_non_object_cannot_depend_on_directory_order(self):
+        self.save_baseline()
+        studio = self.put("other-studio.json", dict(production="ref.json"))
+        for value in (None, "placeholder", [], 42):
+            ref = self.put("ref.json", value)
+            for listing in ([studio, ref], [ref, studio]):
+                with self.subTest(value=value, first=listing[0]), patch.object(Path, "iterdir", return_value=listing):
+                    with self.assertRaisesRegex(ValueError, "ref.json"):
+                        check_target(self.index, target=self.base)
+
+    def test_sidecar_name_does_not_hide_a_possible_lock(self):
+        self.save_baseline()
+        path = self.root / "production.observations.json"
+        for invalid in ('{"lock":', "", " " * 10000+"{"):
+            path.write_text(invalid, encoding="utf-8")
+            with self.subTest(size=len(invalid)), self.assertRaisesRegex(ValueError, "observations"):
+                check_target(self.index, target=self.base)
+
     def test_ambiguous_root_and_unknown_projects_are_not_a_pass(self):
         self.save_baseline()
         sub = self.root / "projects"
@@ -435,6 +559,20 @@ class EditTarget(ProductionFixture):
         self.assertNotEqual(result["target_sha256"], result["source_sha256"])
         candidate["tracks"][0]["mainGroup"]["notes"][0]["pitch"] += 1
         write_project(work, candidate)
+        with self.assertRaisesRegex(ValueError, "工程差异"):
+            check_target(self.index, target=work, copy_of=self.base)
+
+    def test_preflight_lists_only_groups_without_references_and_protects_their_content(self):
+        self.save_baseline()
+        data = project(track("声", note("n")))
+        unused = dict(uuid="spare", name="Alternate", notes=[note("alt")])
+        data["library"].append(unused)
+        write_project(self.base, data)
+        state = check_target(self.index, target=self.base)
+        self.assertEqual(state["edit_check"]["unplacedGroups"], [
+            dict(uuid="spare", name="Alternate", notes=1)])
+        data["library"].clear()
+        work = write_project(self.root / "pruned.svp", data)
         with self.assertRaisesRegex(ValueError, "工程差异"):
             check_target(self.index, target=work, copy_of=self.base)
 

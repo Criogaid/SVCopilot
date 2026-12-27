@@ -4,11 +4,51 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from tools.production import check_group_scope
+from tools.json_records import read
+from tools.performance import review
+from tools.production import check_group_scope, production
 from tools.project_diff import Project, control_span
 from tools.rework_scope import verify_trial, vocal_tracks
 from tools.tests.project_fixtures import Q, note, project, reference, track, write_project
+from tools.tests.test_production import ProductionFixture
+
+
+class TrialOrder(ProductionFixture):
+    scored = True
+
+    def test_pilot_precedes_first_phrase_regardless_of_json_order(self):
+        lock = self.locked()
+        rows = self.main.pop("phrases")
+        del self.main["version"], self.main["reopened"]
+        self.main.update(initial_version="c1", phrases={})
+        doc = dict(title="复核", brief=self.doc["brief"], main="revision.json", projects={"c1": "c1.svp"},
+                   rework={"from": "production.json", "scope": ["P01", "P02"],
+                           "key": lock["approved_key"], "reason": "试两句"})
+        self.put(doc["main"], self.main)
+        key = production(self.put("round.json", doc))["sources"]["BASE"]["key"]
+        doc["comp"] = [dict(take="BASE", phrases=["P01", "P02"], key=key, why="沿用定稿")]
+        data = read(self.root / "c1.svp")
+        measured = dict(report=self.put("check.json", {"fixture": "revision"}).name, summary="合成测试")
+        for pid, note_index, a, b, choice in (("P02", 1, "c1", "pilot", "B"), ("P01", 0, "pilot", "first", "A")):
+            data["tracks"][0]["mainGroup"]["notes"][note_index]["attributes"] = {"rTone": .2}
+            doc["projects"][b] = write_project(self.root / f"{b}.svp", data).name
+            gesture = dict(baseline=a, candidate=b, control="rTone", aim="元音衔接")
+            row = self.main["phrases"][pid] = rows[pid]
+            del row["result"]
+            row["gestures"] = [gesture]
+            gesture.update(choice=choice, evidence=dict(trial=review(self.main)["trials"][pid], measured=measured))
+            row["result"] = "按试唱选择"
+        index = self.put("round.json", doc)
+        for order in (("P02", "P01"), ("P01", "P02")):
+            self.main["phrases"] = {pid: rows[pid] for pid in order}
+            self.put(doc["main"], self.main)
+            with self.subTest(order=order), patch("tools.rework_scope.Project", wraps=Project) as loads:
+                state = production(index)
+                self.assertEqual([(t["phrase"], t["selected"]) for t in state["saved_trials"]],
+                                 [("P02", "B"), ("P01", "A")])
+                self.assertEqual([call.args[0].stem for call in loads.call_args_list], ["c1", "pilot", "first"])
 
 
 class TrialChecks(unittest.TestCase):
@@ -150,6 +190,12 @@ class TrialChecks(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "格式"):
                 self.group["pitchControls"] = [invalid, local]
                 self.trial("pitchControl")
+
+    def test_a_saved_trial_must_retain_material_not_present_on_tracks(self):
+        self.old["library"].append(dict(uuid="spare", name="Alternative", notes=[note("n2")]))
+        self.n["detune"] = -12
+        with self.assertRaisesRegex(ValueError, "未挂轨.*Alternative"):
+            self.trial("detune")
 
     def test_control_ids_alone_do_not_count(self):
         point = dict(type="point", pos=2*Q, pitch=60, id="0")

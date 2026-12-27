@@ -292,6 +292,42 @@ def covers(spans, start, stop):
     return start >= stop
 
 
+def join_windows(plan):
+    """Yield a review window and its owners. Cue text is never a phrase ID."""
+    scope = {row["id"]: row["window"] for row in plan["scope"]}
+    local = [row["id"] for row in plan["scope"] if "tracks" in row]
+    # A complete pair of isolated clips need not contain the join.
+    # A child may be a single vowel in a previously locked performance.
+    # Review both edges in context. These cues never extend the edit window.
+    required = {(pid, t) for pid in local for t in scope[pid] if t > 0}
+    for previous, current in pairwise(plan["scope"]):
+        left, right = previous["id"], current["id"]
+        if current.get("separate"):
+            required.update(((left, scope[left][1]), (right, scope[right][0])))
+            continue
+        a, b = scope[left]
+        c, d = scope[right]
+        if b == c:
+            required.discard((left, b))
+            required.discard((right, c))
+        if c - b <= 8:
+            yield (left, right, max(a, b - .5), min(c + .5, d)), (left, right)
+        else:
+            yield (left, right, max(a, b - .5), b + .5), (left,)
+            yield (left, right, c - .5, min(c + .5, d)), (right,)
+    require(isinstance(plan.get("cues", []), list), "cues 需要数组")
+    for cue in plan.get("cues", []):
+        fields(cue, ("phrase", "window", "listen_for"))
+        pid = text(cue["phrase"])
+        a, b = window(cue["window"])
+        require(pid in scope and any(a <= t <= b for t in scope[pid]), "额外听审窗需要覆盖授权句的入口或出口")
+        yield (pid, text(cue["listen_for"]), a, b), (pid,)
+        for edge in scope[pid]:
+            if a < edge < b:
+                required.discard((pid, edge))
+    require(not required, f"子窗或不连续的范围需补齐两端接句的听审窗 {sorted(required)}")
+
+
 def review(plan):
     fields(plan, ("scope", "arc", "peak", "reserve", "sections", "modes", "frozen", "phrases"),
            ("cues", "score_edits", "initial_version", "version", "reopened"))
@@ -336,36 +372,7 @@ def review(plan):
         if "result" not in rows[pid]:
             pending[pid] = queue or ["result"]
 
-    # A complete pair of isolated clips need not contain the join.
-    # A child may be a single vowel in a previously locked performance.
-    # Review both edges in context. These cues never extend the edit window.
-    joins = []
-    required = {(pid, t) for pid in local for t in scope[pid] if t > 0}
-    for previous, current in pairwise(plan["scope"]):
-        left, right = previous["id"], current["id"]
-        if current.get("separate"):
-            required.update(((left, scope[left][1]), (right, scope[right][0])))
-            continue
-        a, b = scope[left]
-        c, d = scope[right]
-        if b == c:
-            required.discard((left, b))
-            required.discard((right, c))
-        if c - b <= 8:
-            joins.append((left, right, max(a, b - .5), min(c + .5, d)))
-        else:
-            joins.extend([(left, right, max(a, b - .5), b + .5), (left, right, c - .5, min(c + .5, d))])
-    require(isinstance(plan.get("cues", []), list), "cues 需要数组")
-    for cue in plan.get("cues", []):
-        fields(cue, ("phrase", "window", "listen_for"))
-        pid = text(cue["phrase"])
-        a, b = window(cue["window"])
-        require(pid in scope and any(a <= t <= b for t in scope[pid]), "额外听审窗需要覆盖授权句的入口或出口")
-        joins.append((pid, text(cue["listen_for"]), a, b))
-        for edge in scope[pid]:
-            if a < edge < b:
-                required.discard((pid, edge))
-    require(not required, f"子窗或不连续的范围需补齐两端接句的听审窗 {sorted(required)}")
+    joins = [join for join, _ in join_windows(plan)]
 
     windows = {"heard": [], "measured": []}
     version = version_id(plan["version"]) if "version" in plan else None

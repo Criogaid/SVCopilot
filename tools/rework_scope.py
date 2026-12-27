@@ -7,7 +7,7 @@ from tools.curve_scope import changed_spans
 from tools.json_records import require
 from tools.performance import LANES, VOICE, group_target
 from tools.project_clock import finite
-from tools.project_diff import Project, control_changes, control_span
+from tools.project_diff import Project, control_changes, control_span, unplaced_changes
 
 
 def note_windows(project, ref, group, *, audible=False):
@@ -183,7 +183,8 @@ def verify_trial(before: Project, after: Project, target, gesture):
     _only(old, new, {"tracks", "library", "renderConfig"}, "工程")
     _only(old.get("renderConfig", {}), new.get("renderConfig", {}), {"filename", "destination"}, "导出")
     clock = before.clock
-    require(len(before.library) == len(old["library"]), "音符组 ID 重复")
+    if lost := unplaced_changes(before, after):
+        raise ValueError(f"未挂轨库组有变化，请保留原件并核对 {lost[0]['name'] or lost[0]['uuid']}")
     require(list(before.tracks) == list(after.tracks), "增删或重排了轨道")
     chosen = group_target(gesture["group"]) if "group" in gesture else None
     control = gesture["control"]
@@ -217,12 +218,14 @@ def verify_trial(before: Project, after: Project, target, gesture):
     require(changed, "只有另存信息变化，没有可验证的试唱改变")
 
 
-def trial_evidence(plan, files, scope):
+def trial_evidence(plan, files, scope, *, phrase_order):
     """Report every closed A/B trial, including rejected versions. Never infer permission from the candidate."""
     by_phrase = {p["id"]: p for p in scope}
     current = baseline = None
-    for pid, row in plan["phrases"].items():
-        for g in row["gestures"]:
+    # review() records every designed phrase in execution order, including those that kept A.
+    # A pilot can run before earlier phrases regardless of the JSON object's key order.
+    for pid in phrase_order:
+        for g in plan["phrases"][pid]["gestures"]:
             if "choice" not in g:
                 continue
             a, b = g["baseline"], g["candidate"]

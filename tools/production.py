@@ -1,9 +1,10 @@
 """Read-only producer view over independent, already validated performance chains."""
 
+from itertools import pairwise
 from pathlib import Path
 
 from tools.json_records import fields, read, require, revision, text as label
-from tools.performance import approved_key, check_group_mode, covers, group_target, pending_action, review, window
+from tools.performance import approved_key, check_group_mode, covers, group_target, join_windows, pending_action, review, window
 from tools.production_files import RoundFiles, archived_lock, check_blind_asset, digest, identity, local, report_path
 from tools.project_diff import Project
 from tools.render_evidence import material_status
@@ -211,7 +212,48 @@ def evidence_files(root, plan, previous, records):
     return signed
 
 
-def sources_for(root, doc, main, files, records, scope, main_result):
+def _parent_joins(source):
+    """Recover the parent's actual joins before a whole-phrase cut drops a neighbour."""
+    neighbours = {}
+    for left, right in pairwise(source["scope"]):
+        neighbours.setdefault(left["id"], []).append((right["id"], left["window"][1]))
+        neighbours.setdefault(right["id"], []).append((left["id"], right["window"][0]))
+    # Request all joins from the same performance rules, including long breaks
+    # and explicit cues. The parent's recording cannot cover the new version.
+    for join, owners in join_windows(source):
+        for pid in owners:
+            for peer, edge in neighbours.get(pid, ()):
+                if join[2] < edge < join[3]:
+                    yield pid, peer, join
+
+
+def _check_joins(plan, result, edges, chain, historical_issues):
+    """Include omitted neighbours in the review, never in the writable scope or signed plan."""
+    coverage = result["measurement_coverage"]
+    if not edges:
+        return coverage["complete"]
+    included = {row["id"] for row in plan["scope"]}
+    # If two neighbours still form one phrase pair, review() has already
+    # checked their shared window. Splitting them must not erase that window.
+    joined = {frozenset((a["id"], b["id"])) for a, b in pairwise(plan["scope"]) if not b.get("separate")}
+    required = dict.fromkeys(join for pid, peer, join in edges
+                             if pid in included and frozenset((pid, peer)) not in joined)
+    previous = coverage["complete"]
+    clips = plan.get("reopened", {}).get("mix", [])
+    for kind, gaps in (("heard", result["joins"]), ("measured", coverage["joins"])):
+        windows = [clip["window"] for clip in clips if kind in clip]
+        for join in required:
+            if join not in gaps and not any(a <= join[2] and join[3] <= b for a, b in windows):
+                gaps.append(join)
+    if previous and coverage["joins"]:
+        coverage["complete"] = False
+        if historical_issues is not None:
+            historical_issues.append(f"{chain} 旧版重开实测未覆盖原轮接缝 {coverage['joins']}")
+            return True  # Preserve the historical signature. Material issues block any new use.
+    return coverage["complete"]
+
+
+def sources_for(root, doc, main, files, records, scope, main_result, edges, historical_issues):
     base = main["initial_version"]
     require(base in files, f"缺少已保存基线 {base}")
     loaded = {}
@@ -221,7 +263,7 @@ def sources_for(root, doc, main, files, records, scope, main_result):
         pending = []
         if "rework" not in doc:
             return pending
-        for row in trial_evidence(plan, files, scope):
+        for row in trial_evidence(plan, files, scope, phrase_order=result["accepted"].keys()):
             if row.get("issue") and row["selected"] == "B" and "lock" not in doc and not records.history:
                 raise ValueError(row["issue"])
             trials.append(dict(chain=chain, **row))
@@ -280,7 +322,10 @@ def sources_for(root, doc, main, files, records, scope, main_result):
         version = result["current_version"]
         coverage = result["measurement_coverage"]
         key = None
-        if coverage["complete"] and version != base:
+        # A lock only binds the takes actually in its comp. It must not give a
+        # previously incomplete, unused take a selection key or a veto.
+        selected = any(isinstance(pick, dict) and pick.get("take") == name for pick in doc.get("comp", ()))
+        if _check_joins(plan, result, edges, name, historical_issues if selected else None) and version != base:
             key = revision([base_key, take, plan, candidates, measurements])
         sources[name] = {"intent": intent, "version": version, "key": key,
                          "phrases": [p["id"] for p in plan["scope"]], "pending": result["pending"],
@@ -315,9 +360,9 @@ def unselected(scope, sources, comp):
     return [pid for pid in order if pid not in selected]
 
 
-def finish(root, doc, main, history, checked, result, state, records):
-    version = result["current_version"]
-    if not result["measurement_coverage"]["complete"]:
+def finish(root, doc, main, history, checked, eligible, state, records):
+    version = state["current_version"]
+    if not eligible:
         require("technical" not in doc and "lock" not in doc, "整合版的重开乐句与接缝实测尚未覆盖")
         return
     if any(pick["take"] != "BASE" for pick in doc["comp"]):
@@ -377,7 +422,12 @@ def rework(root, doc, main, files, records, visited):
     current, reports_now, proposed = archive(doc)
     proposed.discard(base)
     fresh = {v: (identity(p), records.digest(p)) for v, p in files.items() if v != base}
+    edges = []
     while True:
+        # A later revision of the same phrase still has the first round's
+        # omitted neighbour. Explicit cuts have their own cross-edge cues.
+        if "tracks" not in main["scope"][0]:
+            edges.extend(_parent_joins(records.read(local(root, old["main"]))))
         archived, past_reports, past_versions = archive(old)
         require(archived.isdisjoint(current) and past_reports.isdisjoint(reports_now),
                 "返工需要新的演唱记录和报告，保留已定稿记录")
@@ -391,7 +441,7 @@ def rework(root, doc, main, files, records, visited):
         if "rework" not in old:
             break
         old = records.read(local(root, old["rework"]["from"]))
-    return locked
+    return locked, edges
 
 
 def draft(title):
@@ -437,9 +487,9 @@ def review_round(path: Path, records, *, visited=frozenset()):
     takes, comp = doc.get("takes", []), doc.get("comp", [])
     require(isinstance(takes, list) and isinstance(comp, list), "takes 和 comp 需要数组")
     files = projects(root, doc.get("projects", {}))
-    parent, grants = None, None
+    parent, grants, edges = None, None, ()
     if "rework" in doc:
-        parent = rework(root, doc, main, files, records, visited | {path.resolve()})
+        parent, edges = rework(root, doc, main, files, records, visited | {path.resolve()})
     if "tracks" in main["scope"][0]:
         require("rework" in doc, "限定声部的子窗需绑定原定稿与返工授权")
         grants = doc["rework"]["scope"]
@@ -454,9 +504,14 @@ def review_round(path: Path, records, *, visited=frozenset()):
         require(not any("choice" in g for row in main["phrases"].values() for g in row["gestures"]),
                 "主记录已有试唱取舍，请登记基线与候选工程")
         return state
-    sources, history, checked, pending, trials = sources_for(root, doc, main, files, records, effective, result)
+    historical_issues = [] if "lock" in doc or records.history else None
+    eligible = _check_joins(main, result, edges, "整合版", historical_issues)
+    sources, history, checked, pending, trials = sources_for(root, doc, main, files, records, effective, result,
+                                                            edges, historical_issues)
     state["pending_groups"] = pending
     state["materials"] = materials(root, doc, main, files, result["current_version"], records, effective)
+    if historical_issues:
+        state["materials"]["issues"].extend(historical_issues)
     if trials:
         state["saved_trials"] = trials
         state["materials"]["issues"].extend(t["issue"] for t in trials if "issue" in t and t["selected"] == "B")
@@ -479,7 +534,7 @@ def review_round(path: Path, records, *, visited=frozenset()):
     state.update(stage="COMPED", next="另行整合并复核主记录的每句、接缝与回答",
                  pending=result["pending"], measurement_coverage=result["measurement_coverage"],
                  unheard=result["unheard"], joins=result["joins"], measured_trials=result["measured_trials"])
-    finish(root, doc, main, history, checked, result, state, records)
+    finish(root, doc, main, history, checked, eligible, state, records)
     if state["materials"]["issues"]:
         state["next"] = "保留原批准和定稿，材料失配。先核对原导出，不能据此交接或返工。"
     elif "local_scope" in state and state["stage"] == "VOCAL_LOCK":

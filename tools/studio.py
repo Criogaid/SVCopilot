@@ -81,7 +81,7 @@ def sheet(state):
     lines.append("- 待选：" + ("、".join(vocal.get("unselected", scope)) or "无"))
     if "unheard" in vocal:
         lines.append(f"- 未实听乐句：{vocal['unheard']}；未实听接缝 {len(vocal['joins'])} 处；"
-                     f"仅测量的动作 {sum(map(len, vocal['measured_trials'].values()))} 个")
+                     f"主表中尚未完整实听的动作 {sum(map(len, vocal['measured_trials'].values()))} 个")
     else:
         lines.append("- 整合版未完成复核，不代表已听。")
     if status := vocal.get("materials"):
@@ -125,7 +125,10 @@ def init_song(parent, name, title):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="接手已建工作室时只读查看制作单\n"
+               "  python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --studio STUDIO.json --sheet")
     parser.add_argument("command", choices=["init"])
     parser.add_argument("name", help="output 下尚不存在的直接子目录名")
     parser.add_argument("--title", help="显示名，省略则用目录名")

@@ -50,7 +50,7 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py output/song/p
 
 使用档案的动作在取 `trials` 前填可选字段 `"calibration":"output/_voice-calibration/B0001/profile-000003.json#R01"`，必须换成实际读取的路径和响应 ID。没有适用条目就省略。它参与动作签名，切换修订后重新对照。脚本只核对标识和记录结构，不读档案、音频或报告；调用者负责查证。
 
-同一项 A/B 或同一重开窗，`measured` 和 `heard` 可同时登记，至少有一项。两者分别验证。只听了半秒就给这半秒另列一条，保留完整测量窗。旧的 `heard` 保留原文，不能推断听者。已签版不改旧表，带听者与准确来源的短听、用户反馈见[补充记录](../../sv2-production/references/record.md#锁后补听或收到反馈)。下例只记录测量。
+同一项 A/B 或同一重开窗，`measured` 和 `heard` 可同时登记，至少有一项。两者分别验证。重开版按 `reopened.mix[].window` 分列范围。若只听了半秒，单列半秒，保留整窗测量。一次试唱的 `gesture.evidence` 只描述一项完整对照。只核了部分片段时保留原实测和 `measured_trials`，将已听范围按各自实际版本记在补充记录，未建制作索引时另留听审笔记，不能把半秒填作整次 A/B 已听。旧的 `heard` 保留原文，不能推断听者。已签版不改旧表，带听者与准确来源的短听、用户反馈见[补充记录](../../sv2-production/references/record.md#锁后补听或收到反馈)。下例只记录测量。
 
 ```json
 {"choice":"B","evidence":{"trial":"本次 trials.P01","measured":{"report":"work/voice-calibration/p01-ab.json","summary":"元音频带比 +0.55 dB，重渲差 0.10 dB，下一字晚 1 ms，未过保护线；语气待听。"}}}

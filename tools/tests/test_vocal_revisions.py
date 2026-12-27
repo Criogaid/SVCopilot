@@ -90,8 +90,113 @@ class HistoricalChild(RevisionFixture):
             self.view()
 
 
+class ParentJoins(unittest.TestCase):
+    def test_only_adjacent_edges_not_the_outer_song_boundaries_or_a_whole_long_break(self):
+        plan = read(EXAMPLE / "performance.json")
+        plan["scope"] = [dict(id="P01", window=[0, .2]), dict(id="P02", window=[.2, .5]),
+                         dict(id="P03", window=[10, 11])]
+        plan["sections"][0]["phrases"].append("P03")
+        plan["cues"] = [dict(phrase="P03", window=[10.8, 11.3], listen_for="外侧收声")]
+        self.assertEqual(list(production._parent_joins(plan)), [
+            ("P01", "P02", ("P01", "P02", 0, .5)), ("P02", "P01", ("P01", "P02", 0, .5)),
+            ("P02", "P03", ("P02", "P03", .2, 1)), ("P03", "P02", ("P02", "P03", 9.5, 10.5))])
+        plan["scope"] = [dict(id="P02", window=[.2, .5])]
+        plan["sections"][0]["phrases"] = ["P02"]
+        plan["cues"] = []
+        self.assertEqual(list(production._parent_joins(plan)), [])
+
+    def test_separate_phrases_keep_their_own_parent_cues(self):
+        plan = read(EXAMPLE / "performance.json")
+        plan["scope"][1]["separate"] = True
+        plan["cues"] = [dict(phrase="P01", window=[3.8, 4.1], listen_for="余气"),
+                        dict(phrase="P02", window=[4.1, 4.4], listen_for="接话")]
+        self.assertEqual(list(production._parent_joins(plan)), [
+            ("P01", "P02", ("P01", "余气", 3.8, 4.1)), ("P02", "P01", ("P02", "接话", 4.1, 4.4))])
+
+
 class LocalRevisions(RevisionFixture):
     scored = True
+
+    def whole_phrase(self, windows):
+        self.legacy("P02")
+        self.doc["comp"] = [dict(take="BASE", phrases=["P02"], why="沿用定稿",
+                                 key=self.view()["sources"]["BASE"]["key"])]
+        self.perform("cut.json", self.main, "c2", windows=windows)
+
+    def test_whole_phrase_rework_needs_one_measured_window_over_the_actual_parent_join(self):
+        self.whole_phrase([[4.2, 7]])
+        mix = self.main["reopened"]["mix"]
+        original = mix[0]
+        for spans in ([], [[4.2, 7]], [[3.5, 4.2], [4.2, 7]], [[4.1, 7]]):
+            with self.subTest(spans=spans):
+                mix[:] = [dict(original, window=w) for w in spans]
+                state = self.view()
+                self.assertFalse(state["measurement_coverage"]["complete"])
+                self.assertEqual(state["measurement_coverage"]["joins"], [("P01", "P02", 3.5, 4.7)])
+                self.assertNotIn("review_key", state)
+        mix[:] = [original, dict(window=[3.5, 4.7], key=original["key"], heard="测试听审")]
+        self.assertNotIn("review_key", self.view())
+        mix[1]["measured"] = original["measured"]
+        state = self.view()
+        self.assertIn("review_key", state)
+        self.assertEqual(state["measurement_coverage"]["joins"], [])
+        self.assertEqual(state["local_scope"][0]["window"], [4.2, 7])
+        self.assertEqual(self.cli(self.root / "production.json", "--production"), self.parent)
+
+    def test_whole_phrase_take_must_measure_the_same_parent_join_before_selection(self):
+        self.legacy("P02")
+        take = deepcopy(self.main)
+        self.perform("take.json", take, "c2", windows=[[4.2, 7]])
+        self.doc["takes"] = [dict(id="soft", intent="留白", performance="take.json")]
+        source = self.view()["sources"]["soft"]
+        self.assertIsNone(source["key"])
+        self.assertEqual(source["measurement_coverage"]["joins"], [("P01", "P02", 3.5, 4.7)])
+        take["reopened"]["mix"][0]["window"] = [3.5, 7]
+        self.put("take.json", take)
+        self.assertTrue(self.view()["sources"]["soft"]["key"])
+
+    def test_an_unselected_take_does_not_gain_a_key_or_a_veto_when_the_main_is_locked(self):
+        self.legacy("P02")
+        self.doc["comp"] = [dict(take="BASE", phrases=["P02"], why="独立整合",
+                                 key=self.view()["sources"]["BASE"]["key"])]
+        self.perform("take.json", deepcopy(self.main), "c2", windows=[[4.2, 7]])
+        self.doc["takes"] = [dict(id="soft", intent="试唱", performance="take.json")]
+        self.perform("cut.json", self.main, "c3", windows=[[3.5, 7]])
+        self.put("checked.json", {"fixture": "new"})
+        state = self.view()
+        self.assertIsNone(state["sources"]["soft"]["key"])
+        self.doc["technical"] = dict(key=state["review_key"], report="checked.json", summary="模拟复核")
+        self.doc["lock"] = dict(key=self.view()["lock_key"], version="c3", user_confirmation="模拟确认")
+        locked = self.view()
+        self.assertIsNone(locked["sources"]["soft"]["key"])
+        self.assertFalse(locked["materials"]["issues"])
+
+    def test_previous_whole_phrase_approval_keeps_its_key_but_reports_the_missing_join(self):
+        self.whole_phrase([[4.2, 7]])
+        self.put("checked.json", {"fixture": "second round"})
+        # Signed by the preceding implementation, which checked only the whole phrase.
+        self.doc["technical"] = dict(key="73f1fb4a40b1bed0181140bc6916cc7e1afda06953a33d5d683c11202468f1ea",
+                                     report="checked.json", summary="旧式返工")
+        self.doc["lock"] = dict(key="971d7e0de1a5bd7850e14762d369c967f6e8b681fecb9a2681071367038817b4",
+                                version="c2", user_confirmation="单句确认")
+        locked = self.view()
+        self.assertEqual(locked["stage"], "VOCAL_LOCK")
+        self.assertEqual(locked["approved_key"], "ff58c3c85cab351f66cf828cee60ed41c344af9962410cb378f0fe68275d9348")
+        self.assertFalse(locked["measurement_coverage"]["complete"])
+        self.assertIn("接缝", locked["materials"]["issues"][0])
+        history = self.cli(self.root / "round2.json", "--production", "--history")
+        self.assertNotIn("approved_key", history)
+        self.assertTrue(history["materials"]["issues"])
+        next_plan = dict(self.main, initial_version="c2", phrases={})
+        del next_plan["version"], next_plan["reopened"]
+        next_doc = dict(title="下一轮", brief=self.doc["brief"], main="next.json", projects={"c2": "c2.svp"},
+                        rework={"from": "round2.json", "key": locked["approved_key"], "scope": ["P02"], "reason": "重唱"})
+        with self.assertRaisesRegex(ValueError, "材料失配"):
+            self.view(next_doc, next_plan, "round3.json")
+        self.assertEqual(self.cli(self.root / "production.json", "--production"), self.parent)
+        del self.doc["lock"]
+        with self.assertRaisesRegex(ValueError, "接缝"):
+            self.view()
 
     def test_cut_locks_only_after_the_edges_have_been_measured(self):
         directed = self.view()
@@ -195,6 +300,52 @@ class LocalRevisions(RevisionFixture):
         sheet["parts"][0]["track"] = "主唱"
         self.put("cut.studio.json", sheet)
         self.assertEqual(self.view()["stage"], "DIRECTED")
+
+    def test_split_still_requires_original_contact(self):
+        self.main = read(EXAMPLE / "performance.json")
+        self.main["initial_version"] = "c1"
+        self.main["scope"][1]["separate"] = True
+        self.main["cues"] = [dict(phrase="P01", window=[3.8, 4.05], listen_for="P02"),
+                             dict(phrase="P02", window=[4.14, 4.4], listen_for="接话")]
+        self.doc["rework"]["scope"] = ["P01", "P02"]
+        base = self.view()["sources"]["BASE"]["key"]
+        self.doc["comp"] = [dict(take="BASE", phrases=[pid], why="沿用定稿", key=base)
+                            for pid in ("P01", "P02")]
+        self.perform("cut.json", self.main, "c2", windows=[[2, 4.05], [4.14, 7]])
+        state = self.view()
+        self.assertEqual(state["measurement_coverage"]["joins"], [("P01", "P02", 3.5, 4.7)])
+        self.assertNotIn("review_key", state)
+        mix = self.main["reopened"]["mix"]
+        mix.append(dict(mix[0], window=[3.5, 4.7]))
+        self.assertIn("review_key", self.view())
+
+    def test_third_round_does_not_forget_an_omitted_neighbour(self):
+        self.whole_phrase([[3.5, 7]])
+        self.put("checked.json", {"fixture": "second round"})
+        self.doc["technical"] = dict(key=self.view()["review_key"], report="checked.json", summary="接缝已测")
+        self.doc["lock"] = dict(key=self.view()["lock_key"], version="c2", user_confirmation="单句确认")
+        locked = self.view()
+        self.legacy("P02")
+        self.main["initial_version"] = "c2"
+        self.doc = dict(title="第三轮", brief=self.doc["brief"], main="third.json", projects={"c2": "c2.svp"},
+                        rework={"from": "round2.json", "key": locked["approved_key"], "scope": ["P02"], "reason": "末字"})
+
+        def view():
+            return self.view(name="round3.json")
+
+        self.doc["comp"] = [dict(take="BASE", phrases=["P02"], why="沿用定稿",
+                                 key=view()["sources"]["BASE"]["key"])]
+        self.perform("third.json", self.main, "c3", windows=[[4.2, 7]])
+        state = view()
+        seam = ("P01", "P02", 3.5, 4.7)
+        self.assertNotIn("review_key", state)
+        self.assertEqual(state["measurement_coverage"]["joins"], [seam])
+        self.assertEqual(state["joins"], [seam])
+        self.main["reopened"]["mix"][0]["window"] = [3.5, 7]
+        state = view()
+        self.assertIn("review_key", state)
+        self.assertEqual(state["local_scope"][0]["window"], [4.2, 7])
+        self.assertEqual(state["joins"], [seam])  # Measuring the join did not amount to hearing it.
 
     def test_missing_intermediate_roster_does_not_forget_an_older_restriction(self):
         self.legacy("P02")

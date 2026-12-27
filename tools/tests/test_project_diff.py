@@ -44,6 +44,32 @@ class ProjectDiffTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(result.stdout, "")
 
+    def test_unplaced_groups_have_no_audible_window_but_survive_as_material(self):
+        singer = track("Singer", mute=True)
+        singer["groups"].append(reference("linked"))
+        data = project(singer)
+        data["library"] = [dict(uuid=k, name="same name", notes=[note(k)]) for k in ("linked", "old", "edit", "now")]
+        a = Project(write_project(self.path, data))
+        self.assertEqual(a.unplaced(), {"old", "edit", "now"})
+        self.assertNotIn("unplacedGroups", diff(a, a))
+        del data["library"][1]
+        data["library"][1]["notes"][0]["pitch"] += 1
+        singer["groups"].append(reference("now"))
+        data["library"].append(dict(uuid="extra", notes=[]))
+        b = Project(write_project(self.root / "other.svp", data))
+        changed = diff(a, b)
+        self.assertEqual([(r["uuid"], r["before"], r["after"], r["contentChanged"])
+                          for r in changed["unplacedGroups"]], [
+            ("edit", "unplaced", "unplaced", True), ("extra", "absent", "unplaced", None),
+            ("now", "unplaced", "placed", False), ("old", "unplaced", "absent", None)])
+        self.assertEqual([set(row["fields"]) for row in changed["edits"]], [{"added"}])
+
+    def test_duplicate_library_id_cannot_establish_placement(self):
+        data = project(track("Singer"))
+        data["library"] = [dict(uuid="duplicate", notes=[])] * 2
+        with self.assertRaisesRegex(ValueError, "重复组"):
+            Project(write_project(self.path, data))
+
     def test_cli_reads_bom_and_trailing_nul_and_reports_renamed_tracks(self):
         lead = track("旧名")
         data = project(lead)

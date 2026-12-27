@@ -5,15 +5,22 @@ No production record is required for an ordinary song.
 """
 
 from pathlib import Path
+from typing import NamedTuple
 
-from tools.json_records import require, revision
+from tools.json_records import first_byte, require, revision
 from tools.performance import pending_freeze, protections
 from tools.production import check_edit, production, projects
 from tools.production_files import RoundFiles, check_states, file_state, file_states, identity, local
-from tools.project_diff import saved_data
+from tools.project_diff import library_inventory, saved_data
 
 LOCK_DIR = "05_VocalLock"
 OUTPUT = Path(__file__).resolve().parents[1] / "output"
+
+
+class _SavedProject(NamedTuple):
+    copy: str | None
+    vocal: str | None
+    unplaced: list[dict] | None
 
 
 class _EditFiles(RoundFiles):
@@ -36,10 +43,10 @@ class _EditFiles(RoundFiles):
         self._observe(path)
         return super().digest(path)
 
-    def save_as_identity(self, path):
+    def saved_project(self, path):
         self._observe(path)
         if path not in self.saved:
-            self.saved[path] = _save_as_identity(path)
+            self.saved[path] = _save_as_details(path)
         return self.saved[path]
 
 
@@ -73,29 +80,38 @@ def _indexes(root, index, records):
     """
     if root != index.parent and index.is_relative_to(root):
         require(not _marked(root), f"上级目录已有制作或定稿记录，请从歌曲目录核对：{root}")
-    pending = [p for p in root.iterdir() if p.suffix.casefold() == ".json" and not p.is_dir()]
+    pending = [(p, False) for p in root.iterdir() if p.suffix.casefold() == ".json" and not p.is_dir()]
     if root == index.parent:
-        pending.append(index)
+        pending.append((index, True))
     seen = set()
     while pending:
-        path = pending.pop().resolve(strict=True)
+        entry, linked = pending.pop()
+        path = entry.resolve(strict=True)
         require(path.parent == root, f"制作索引需在同一歌曲目录：{path}")
         if path in seen:
             continue
-        seen.add(path)
         try:
+            # A top-level array cannot be a round. Do not parse every F0
+            # frame or let a truncated optional note impersonate an index.
+            records._observe(path)
+            if not linked and first_byte(path) == b"[":
+                continue
             doc = records.read(path)
         except (OSError, ValueError) as exc:
             raise ValueError(f"无法排除同目录的制作记录 {path.name}：{exc}") from exc
         if not isinstance(doc, dict):
+            require(not linked, f"关联制作索引需要对象：{path.name}")
             continue
+        # A scalar previously encountered by directory scan may be linked
+        # explicitly later. Only validated objects can satisfy such links.
+        seen.add(path)
         if "production" in doc and (len(doc) == 1 or "session" in doc):
-            pending.append(local(root, doc["production"]))
+            pending.append((local(root, doc["production"]), True))
         if not ({"main", "brief"} <= doc.keys() or
                 "lock" in doc and ("projects" in doc or path.name.casefold().startswith("production."))):
             continue
         if "rework" in doc:
-            pending.append(local(root, doc["rework"]["from"]))
+            pending.append((local(root, doc["rework"]["from"]), True))
         yield path, doc
 
 
@@ -113,17 +129,35 @@ def _target(root, target):
     return path
 
 
-def _save_as_identity(path):
+def _save_as_details(path):
     """Match Save As rewrites (docs/sv-lua-api.md), never replace a lock key.
 
     Preserve every track in file order, even when Project cannot pair tracks
     by name. Keep all note and library IDs and compare actual media paths.
     """
     try:
-        return revision(saved_data(path, normalize=True))
+        data = saved_data(path, normalize=True)
+        # A different export name cannot turn a lock into an unrelated song.
+        # A newly saved work copy must also retain the exact export settings.
+        render = data.get("renderConfig")
+        if isinstance(render, dict):
+            remaining = {k: v for k, v in render.items() if k not in ("filename", "destination")}
+            if remaining:
+                data["renderConfig"] = remaining
+            else:
+                del data["renderConfig"]
+        complete = vocal = revision(data)
+        unplaced = library_inventory(data)
+        if unplaced:
+            # Reopening may drop unused groups. Keep the full library in the
+            # copy check, but still recognize the locked tracks after that loss.
+            spare = {g["uuid"] for g in unplaced}
+            data["library"] = [g for g in data["library"] if g["uuid"] not in spare]
+            vocal = revision(data)
+        return _SavedProject(revision([complete, render]), vocal, unplaced)
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError):
         # Legacy opaque files retain their path, file identity and byte checks.
-        return None
+        return _SavedProject(None, None, None)
 
 
 def _protect(index, records, files, target, version, base):
@@ -153,11 +187,13 @@ def _protect(index, records, files, target, version, base):
                 continue
             has_lock = True
             require(paths, f"另一制作索引 {other} 有定稿记录但缺少工程")
+            final = doc["lock"].get("version") if isinstance(doc["lock"], dict) else None
+            endpoint = paths.get(final) if isinstance(final, str) else None
             for path in paths.values():
                 locked[records.digest(path)] = other
-            final = doc["lock"].get("version") if isinstance(doc["lock"], dict) else None
-            if isinstance(final, str) and final in paths:
-                finals[paths[final]] = other
+                # An unresolved version makes every project in this round a possible final.
+                if endpoint is None or path == endpoint:
+                    finals[path] = other
         require(has_lock or not (folder / "VOCAL_LOCK.md").exists(),
                 f"{folder} 有 VOCAL_LOCK.md 但缺少对应定稿索引，请核实")
     for key, path in files.items():
@@ -171,16 +207,17 @@ def _protect(index, records, files, target, version, base):
     if locked and (owner := locked.get(records.digest(target))):
         require(version == parent_base and records.digest(target) == records.digest(files[version]),
                 f"工作副本复用了已锁轮次 {owner.name} 的其他工程")
-    # Don't parse every historical project. Only compare locked endpoints to
-    # the current chain's source and target, excluding the authenticated parent.
+    # Compare possible locked endpoints only to the current chain's source
+    # and target, excluding the authenticated parent.
     endpoints = {files[key] for key in (version, base) if key != parent_base}
     if version != parent_base:
         endpoints.add(target)
     if endpoints and finals:
-        saved = {key: owner for path, owner in finals.items() if (key := records.save_as_identity(path))}
+        saved = {key: owner for path, owner in finals.items() if (key := records.saved_project(path).vocal)}
         for path in endpoints:
-            if saved and (owner := saved.get(records.save_as_identity(path))):
-                raise ValueError(f"{path} 与已锁轮次 {owner} 的定稿仅有另存差异，需核实返工来源")
+            if saved and (owner := saved.get(records.saved_project(path).vocal)):
+                raise ValueError(f"{path} 与已锁轮次 {owner} 的挂轨内容相同，"
+                                 "请核实返工来源、导出路径和未挂轨库组")
 
 
 def _score_edits(plan, temporary=()):
@@ -230,8 +267,8 @@ def check_target(index: Path, *, target: Path | None = None, copy_of: Path | Non
         kind = "working_copy"
         # Identical bytes in a different folder can still point to different media.
         if path.parent != source.parent or records.digest(path) != records.digest(source):
-            expected = records.save_as_identity(source)
-            require(expected and expected == records.save_as_identity(path),
+            expected = records.saved_project(source).copy
+            require(expected and expected == records.saved_project(path).copy,
                     "工作副本与选定来源存在工程差异或无法核实，请先核对另存结果")
     limits = {entry["id"]: entry for entry in state["effective_scope"]}
     scope = [{**entry, **limits[entry["id"]]} for entry in plan["scope"]]
@@ -245,5 +282,8 @@ def check_target(index: Path, *, target: Path | None = None, copy_of: Path | Non
                                source_sha256=records.digest(source), target_sha256=records.digest(path),
                                note="chain_score_edits 为整链长期例外，trial_score_edits 逐句扣除临时冻结，score_edits 取交集。"
                                     "只核对磁盘文件。另核用户授权、宿主当前路径和未保存状态。修改后另存新文件")
+    if groups := records.saved_project(path).unplaced:
+        state["edit_check"]["unplacedGroups"] = groups
+        state["edit_check"]["note"] += "。有未挂轨的库组，重开再另存可能丢组，保留原件并核对另存差异"
     check_states(records.before)
     return state

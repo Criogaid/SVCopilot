@@ -1,5 +1,6 @@
 """列出两份 .svp 之间改了什么：音符、参数曲线、音高控件、声线、混音和伴奏文件，附工程秒。只读文件。
 
+  python -X utf8 -m tools.project_diff 源.svp           # 只列未挂轨的库组
   python -X utf8 -m tools.project_diff 旧.svp 新.svp
 
 fields 的每一项是 [起, 止] 列表。曲线改了一个点，影响到两侧最近的未改动点为止。
@@ -49,6 +50,8 @@ class Project:
         if len(self.tracks) != len(self.data["tracks"]):
             raise ValueError(f"{path} 有同名轨道，无法按名字对应")
         self.library = {g["uuid"]: g for g in self.data["library"]}
+        if len(self.library) != len(self.data["library"]):
+            raise ValueError(f"{path} 库中存在重复组 ID，无法核实引用")
         # positionSeconds is a capture field, never a second anchor for a saved tempo map.
         self.tempo = [(m["position"], m["bpm"]) for m in self.data["time"]["tempo"]]
         changes = [dict(position=t, bpm=b) for t, b in self.tempo]
@@ -56,6 +59,10 @@ class Project:
 
     def seconds(self, blick: float) -> float:
         return self.clock.seconds(blick)
+
+    def unplaced(self) -> set[str]:
+        """Library groups without a reference. A muted track still owns its references."""
+        return {g["uuid"] for g in library_inventory(self.data)}
 
     def references(self, track: dict) -> dict[tuple[str, int], tuple[dict, dict]]:
         """{(组 ID 或 "main", 第几次引用): (引用, 组)}。主组的 ID 每次打开都会变。"""
@@ -191,6 +198,27 @@ def group_fields(old: dict, new: dict, *, clocks=None) -> dict[str, list[Span]]:
     return {name: merge(spans) for name, spans in fields.items()}
 
 
+def library_inventory(data: dict) -> list[dict]:
+    """Expose material at risk before reopening, even when tracks share a name."""
+    linked = {r["groupID"] for t in data["tracks"] for r in t["groups"]}
+    return [dict(uuid=g["uuid"], name=g.get("name"), notes=len(g["notes"]))
+            for g in data["library"] if g["uuid"] not in linked]
+
+
+def unplaced_changes(old: Project, new: Project) -> list[dict]:
+    """The library has no project-second windows of its own. Never label a change as heard."""
+    before, after = old.unplaced(), new.unplaced()
+    rows = []
+    for uid in sorted(before | after):
+        a, b = old.library.get(uid), new.library.get(uid)
+        if uid in before and uid in after and a == b:
+            continue
+        rows.append(dict(uuid=uid, name=(b or a).get("name"),
+                         before="absent" if a is None else "unplaced" if uid in before else "placed",
+                         after="absent" if b is None else "unplaced" if uid in after else "placed",
+                         contentChanged=a != b if a is not None and b is not None else None))
+    return rows
+
 def diff(old: Project, new: Project, *, exact: bool = False) -> dict[str, object]:
     """两份工程的差异。默认显示到毫秒，核对音频覆盖范围时用 exact 保留原工程秒。"""
     def span(project: Project, ref: dict, group: dict) -> list[Span]:
@@ -227,7 +255,9 @@ def diff(old: Project, new: Project, *, exact: bool = False) -> dict[str, object
                 fields["audio"] = whole
             fields.update(group_fields(group_a, group_b, clocks=((old, ref_a), (new, ref_b))))
             record(name, None if key[0] == "main" else group_b["name"], fields)
+    unplaced = unplaced_changes(old, new)
     return {
+        **({"unplacedGroups": unplaced} if unplaced else {}),
         "project": [k for k in ("time", "projectMixer") if old.data.get(k) != new.data.get(k)],
         "tracksAdded": [n for n in new.tracks if n not in old.tracks],
         "tracksRemoved": [n for n in old.tracks if n not in new.tracks],
@@ -238,10 +268,12 @@ def diff(old: Project, new: Project, *, exact: bool = False) -> dict[str, object
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("old", type=Path)
-    parser.add_argument("new", type=Path)
+    parser.add_argument("new", type=Path, nargs="?", help="省略时只列源文件中没有引用的库组")
     args = parser.parse_args()
     try:
-        print(json.dumps(diff(Project(args.old), Project(args.new)), ensure_ascii=False, indent=1))
+        result = (diff(Project(args.old), Project(args.new)) if args.new
+                  else {"unplacedGroups": library_inventory(saved_data(args.old))})
+        print(json.dumps(result, ensure_ascii=False, indent=1))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"无法比较：{exc!r}\n")
 

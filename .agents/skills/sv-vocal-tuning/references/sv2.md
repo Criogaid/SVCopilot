@@ -7,6 +7,7 @@
 - 代理有多个宿主或已选目标失效时先 `sv_instances` → `sv_select_instance`，用 `sv_host_info` 核 PID、版本、`owner`、`project.fileName` / `modified` 和窗口，再看 `sv_project_overview`。不确定有无弹窗时按 [AGENTS.md](../../../../AGENTS.md) 只截 SV2 窗口，先看图再决定；不代答恢复。用户宿主只在请求涉及它时操作，不关闭。
 - 需要隔离时从仓库根用 `python -B -X utf8 -m tools.host start output/song/host.pid` 启动一次；保留 `host.pid` 和 `host.pid.json`，之后复用这个宿主，结束时只对自己启动的这一份运行 `python -B -X utf8 -m tools.host stop output/song/host.pid`，不强退。工作目录先换成实际歌曲目录。代理选择不会自动传给独立 Python 进程。
 - 获准换工程且确认可切换时才用 `sv_open_project`，`path` 为绝对路径、`noteCleanup:"keep"`。不丢弃未保存修改。遇到旧工程转换（`converted`）、声库丢失或重新绑定先核实。只读和单纯导出不另存、不自行换工程。获准调声时，转换后用 `sv_save_project` 另存工作副本，使用未占用的绝对 `.svp` 路径。另存会切换当前路径，写前重新核实[实际目标](../SKILL.md#确认范围和起点)。保留既有文件和渲染。禁止离线改写 `.svp`。
+- 重开现有工程再另存前，可用 `python -B -X utf8 -m tools.project_diff 源.svp` 查 `unplacedGroups`。宿主 2.3.1.0 实测重开再另存可能漏掉没有引用的库组，静音轨上的组仍有引用。保留原件，另存后再以两个文件名比较。未挂轨组没有可测的工程秒，不能从分轨相同推断库素材完整。
 - `sv_list_singers` 等 `catalog=="ready"`；所需库缺失且 `notReady>0` 时有限重查。`tracks[].database` 是轨道绑定，不证明额外组未覆写。只读核对当前**已保存、未再修改**的工程：按轨名和 `groups[].groupID`、`blickOffset`、`pitchOffset` 找引用，`database.name` 非空以组为准，否则查 `mainRef.database`。对应 `installed[]` 的名称、版本、语言、后端和 `vocalModes`。预设、继承和语种另核。不能确认就保留原设置。
 
 ## 先确认这次实际唱的是哪些音

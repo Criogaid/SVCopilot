@@ -24,6 +24,16 @@ class PlanTests(unittest.TestCase):
         self.assertIn("P02", result.stdout)
         self.assertEqual(list(self.root.iterdir()), [])
 
+    def test_sheet_distinguishes_incomplete_trial_listening_from_a_heard_excerpt(self):
+        state = studio.studio(EXAMPLE / "studio.json")
+        state["vocal"].update(unheard=["P02"], joins=[], measured_trials={"P02": ["trial"]},
+                              observations=dict(file="production.observations.json", feedback=[], issues=[],
+                                                heard=[dict(version="r01", track="mix", listener="user",
+                                                            window=[4.25, 4.75], question="收音", finding="只听了半秒")]))
+        sheet = studio.sheet(state)
+        self.assertIn("主表中尚未完整实听的动作 1 个", sheet)
+        self.assertIn("只听了半秒", sheet)
+
     def test_init_only_creates_an_empty_new_song(self):
         for invalid in ("..", "foo/bar", ".", "foo\\bar", "C:foo"):
             with self.assertRaises(ValueError):
