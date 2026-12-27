@@ -23,7 +23,7 @@ def active(data):
     return np.count_nonzero(np.max(np.abs(data), axis=1) > 1e-5) >= min(len(data), RATE // 200)
 
 
-def layers(root, info, entry, ear, gain, *, mix=None):
+def layers(root, info, entry, ear, gain, *, mix=None, calls=False):
     start, stop = map(seconds, entry["window"])
     require(0 <= start < stop and round(stop * RATE) <= info["files"]["mix"]["frames"], "合听窗口超出导出范围")
     audio = {name: mix.cut(start, stop) if name == "mix" and mix is not None
@@ -47,25 +47,44 @@ def layers(root, info, entry, ear, gain, *, mix=None):
             groups["lead+" + role] = level(voice + sum(audio[n] for n in names))
         if role == "double" and any(np.array_equal(audio[n], voice) for n in names):
             warnings.append(f"{pid} 叠唱与主唱窗口相同，复查独立演唱")
-    comparison = None
-    if len(voice) >= RATE // 20:
-        comparison = mix_features.balance(Clip(voice, start), Clip(bed, start), [(pid, start, stop)])[0]
-    item = {"phrase": pid, "window": [start, stop], "levels": groups, "leadVsBacking": comparison,
+    def relative(target, *, require_backing=False):
+        if len(target) < RATE // 20:
+            return None
+        return mix_features.balance(Clip(target, start), Clip(bed, start), [(pid, start, stop)],
+                                    require_backing=require_backing)[0]
+
+    def losses(target, others):
+        result = {}
+        for name, other in (("instrumental", bed), ("withOtherVoices", others)):
+            found = masking.measure(ear, Clip(target, start), Clip(other, start), gain, start, stop)
+            result[name] = masking.summary(ear, found, start, stop, True)
+        return result
+
+    item = {"phrase": pid, "window": [start, stop], "levels": groups, "leadVsBacking": relative(voice),
             "active": present, "residual": level(mix - vocal - bed)}
     if ear is not None:
         if len(voice) < masking.SIZE:
             warnings.append(f"{pid} {start}–{stop} 秒短于一个遮蔽分析窗，未估算")
         elif lead in present:
-            item["masking"] = {}
-            for name, other in (("instrumental", bed), ("withOtherVoices", bed + vocal - voice)):
-                found = masking.measure(ear, Clip(voice, start), Clip(other, start), gain, start, stop)
-                item["masking"][name] = masking.summary(ear, found, start, stop, True)
+            item["masking"] = losses(voice, bed + vocal - voice)
         else:
             warnings.append(f"{pid} {start}–{stop} 秒主唱无声，未估算遮蔽")
+    if calls:
+        # A reply can own a cue even while the designated lead is silent.
+        item["calls"] = {}
+        for part in info["parts"]:
+            track = part["track"]
+            if part["role"] != "call" or pid not in part["phrases"] or track not in present:
+                continue
+            target = audio[track]
+            row = {"level": level(target), "vsBacking": relative(target, require_backing=True)}
+            if ear is not None and len(target) >= masking.SIZE:
+                row["masking"] = losses(target, bed + sum(audio[n] for n in roles if n != track))
+            item["calls"][track] = row
     return item, warnings
 
 
-def rough(path, delivery, mask=False):
+def rough(path, delivery, mask=False, *, calls=False):
     records = RoundFiles()
     doc, index, main, _ = load_plan(path, records=records)
     require(main is not None, "草案尚无整合版")
@@ -90,7 +109,7 @@ def rough(path, delivery, mask=False):
             ear = masking.Ear()
     results = []
     for entry in main["scope"] + main.get("cues", []):
-        item, issues = layers(root, info, entry, ear, gain, mix=mix)
+        item, issues = layers(root, info, entry, ear, gain, mix=mix, calls=calls)
         results.append(item)
         warnings.extend(issues)
     warnings.extend(missing_parts(info, results))
@@ -121,6 +140,7 @@ def main():
     review.add_argument("studio", type=Path)
     review.add_argument("delivery", help="相对于 studio.json 的 deliver 报告路径")
     review.add_argument("--mask", action="store_true", help="同窗估计伴奏单独和加入人声后的遮蔽")
+    review.add_argument("--calls", action="store_true", help="单列本句有信号的 call 轨，配合 --mask 逐轨估算遮蔽")
     master = modes.add_parser("meter", help="核验用户已有母带 WAV")
     master.add_argument("audio", type=Path)
     master.add_argument("--approved-key", help="正式验收时填实际来源混音的 approved_key，省略仅供参考")
@@ -128,7 +148,7 @@ def main():
         sub.add_argument("-o", "--output", type=Path, help="新报告，不覆盖旧文件")
     args = parser.parse_args()
     try:
-        result = (rough(args.studio, args.delivery, args.mask) if args.mode == "rough"
+        result = (rough(args.studio, args.delivery, args.mask, calls=args.calls) if args.mode == "rough"
                   else meter(args.audio, approved_key=args.approved_key))
         write(result, args.output)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, StopIteration, OverflowError) as exc:

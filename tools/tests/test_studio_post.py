@@ -323,3 +323,151 @@ class WavHeader(p0.ProductionFixture):
             else:
                 with self.assertRaisesRegex(ValueError, "有效位深"):
                     wav(path)
+
+
+@unittest.skipUnless(AUDIO, "requires .venv for synthetic audio tests")
+class CallWindows(unittest.TestCase):
+    """Run the real balance and masking calculations on in-memory stereo stems."""
+
+    def setUp(self):
+        from pathlib import Path
+        from unittest.mock import patch
+
+        self.path = Path("studio.json")
+        self.cue = {"phrase": "P02", "window": [7, 7.25]}
+        self.main = {"scope": [{"id": "P01", "window": [1, 1.25]}, {"id": "P02", "window": [6.75, 7]}],
+                     "cues": [self.cue]}
+        self.parts = [{"track": "主唱", "role": "lead", "phrases": ["P01", "P02"]},
+                      {"track": "回答", "role": "call", "phrases": ["P02"]}]
+        tone = np.sin(np.arange(8 * RATE) * 2 * np.pi * 440 / RATE)
+        self.tone = np.column_stack((tone, tone))
+        self.stems = {"主唱": .1 * self.tone, "回答": .02 * self.tone, "钢琴": .03 * self.tone}
+        self.enterContext(patch.object(studio, "load_plan", return_value=({}, self.path, self.main, None)))
+        self.enterContext(patch.object(studio, "batch", side_effect=self.batch))
+        self.opened = self.enterContext(patch.object(studio, "load", side_effect=self.load))
+
+    def batch(self, *args, **kwargs):
+        self.stems["mix"] = sum(x for name, x in self.stems.items() if name != "mix")
+        files = {name: {"path": name, "frames": len(x), "overFullScale": 0} for name, x in self.stems.items()}
+        return {**self.main, "parts": self.parts, "backing": [{"track": "钢琴"}],
+                "files": files, "mixMinusStems": {"peakDb": -130}}
+
+    def load(self, path, origin=0, start=None, end=None):
+        clip = studio.Clip(self.stems[path.name], origin)
+        return clip if start is None else studio.Clip(clip.cut(start, end), start)
+
+    def test_cue_only_call_has_its_own_balance_and_does_not_mask_itself(self):
+        self.stems["主唱"][7*RATE:] = 0
+        self.stems["回答"][:7*RATE] = 0
+        self.stems["回答"][7*RATE+RATE//4:] = 0
+        report = studio.rough(self.path, "delivery.json", mask=True, calls=True)
+        first, main, cue = report["windows"]
+        self.assertEqual(first["calls"], {})
+        self.assertEqual(main["calls"], {})
+        self.assertEqual(cue["active"], ["回答"])
+        self.assertIsNone(cue["leadVsBacking"]["differenceLu"])
+        self.assertNotIn("masking", cue)
+        reply = cue["calls"]["回答"]
+        self.assertAlmostEqual(reply["level"]["peakDb"], -33.98, delta=.02)
+        self.assertAlmostEqual(reply["level"]["rmsDb"], -36.99, delta=.02)
+        self.assertEqual(set(reply["vsBacking"]), set(cue["leadVsBacking"]))
+        self.assertEqual(reply["vsBacking"]["seconds"], [7, 7.25])
+        self.assertAlmostEqual(reply["vsBacking"]["differenceLu"], -3.52, delta=.02)
+        self.assertEqual(reply["masking"]["withOtherVoices"], reply["masking"]["instrumental"])
+        self.assertEqual(studio.missing_parts(report["batch"], report["windows"]), [])
+
+    def test_calls_require_both_assignment_and_a_real_signal(self):
+        self.parts.append({"track": "旁白", "role": "adlib", "phrases": ["P02"]})
+        self.stems["旁白"] = .04 * self.tone
+        self.stems["回答"][7*RATE:] = 1e-6
+        self.stems["回答"][7*RATE] = .9
+        report = studio.rough(self.path, "delivery.json", calls=True)
+        first, second, cue = report["windows"]
+        self.assertIn("回答", first["active"])
+        self.assertEqual(first["calls"], {})
+        self.assertEqual(set(second["calls"]), {"回答"})
+        self.assertIn("旁白", second["active"])
+        self.assertEqual(cue["calls"], {})
+        self.assertNotIn("masking", second["calls"]["回答"])
+        self.assertIsNone(report["maskReference"])
+
+    def test_masked_calls_share_one_calibration_without_changing_legacy_fields(self):
+        from unittest.mock import patch
+
+        baseline = studio.rough(self.path, "delivery.json", mask=True)
+        self.assertTrue(all("calls" not in row for row in baseline["windows"]))
+        self.opened.reset_mock()
+        with patch.object(studio.masking, "measure", wraps=studio.masking.measure) as measured:
+            report = studio.rough(self.path, "delivery.json", mask=True, calls=True)
+        self.assertEqual(measured.call_count, 10)
+        self.assertEqual(len({item.args[3] for item in measured.call_args_list}), 1)
+        self.assertEqual(sum(item.args[0].name == "mix" for item in self.opened.call_args_list), 1)
+        self.assertEqual(report["maskReference"]["levelDbSpl"], 75)
+        self.assertEqual(report["maskReference"], baseline["maskReference"])
+        for row, old in zip(report["windows"], baseline["windows"], strict=True):
+            self.assertEqual({k: v for k, v in row.items() if k != "calls"}, old)
+        self.assertEqual(set(report["windows"][1]["calls"]["回答"]["masking"]),
+                         {"instrumental", "withOtherVoices"})
+
+    def test_overlapping_calls_exclude_only_the_target_from_each_masker(self):
+        from unittest.mock import patch
+
+        self.parts.extend([{"track": "插话", "role": "call", "phrases": ["P02"]},
+                           {"track": "和声", "role": "harmony", "phrases": ["P02"]}])
+        self.stems["插话"] = .04 * self.tone
+        self.stems["和声"] = .05 * self.tone
+        with patch.object(studio.masking, "measure", wraps=studio.masking.measure) as measured:
+            report = studio.rough(self.path, "delivery.json", mask=True, calls=True)
+        row = report["windows"][1]
+        self.assertEqual(set(row["calls"]), {"回答", "插话"})
+        for name, amp, other in (("回答", .02, .04), ("插话", .04, .02)):
+            with self.subTest(track=name):
+                entry = row["calls"][name]
+                self.assertAlmostEqual(entry["level"]["peakDb"], 20*np.log10(amp), delta=.02)
+                self.assertAlmostEqual(entry["vsBacking"]["differenceLu"], 20*np.log10(amp/.03), delta=.02)
+                maskers = [np.max(abs(c.args[2].samples)) for c in measured.call_args_list
+                           if c.args[4] == 6.75 and np.isclose(np.max(abs(c.args[1].samples)), amp)]
+                np.testing.assert_allclose(sorted(maskers), [.03, .03 + .1 + .05 + other], atol=1e-6)
+                mask = entry["masking"]
+                self.assertGreater(mask["withOtherVoices"]["lostPhon"], mask["instrumental"]["lostPhon"])
+
+    def test_short_cue_only_returns_call_level(self):
+        self.cue["window"] = [7, 7.03]
+        row = studio.rough(self.path, "delivery.json", mask=True, calls=True)["windows"][-1]
+        reply = row["calls"]["回答"]
+        self.assertAlmostEqual(reply["level"]["peakDb"], -33.98, delta=.02)
+        self.assertIsNone(reply["vsBacking"])
+        self.assertNotIn("masking", reply)
+
+    def test_call_cannot_replace_a_missing_lead_in_a_main_window(self):
+        self.stems["主唱"][6*RATE:] = 0
+        with self.assertRaisesRegex(ValueError, "P02 主唱无有效信号"):
+            studio.rough(self.path, "delivery.json", calls=True)
+
+    def test_cli_calls_and_mask_are_independent_switches(self):
+        from unittest.mock import patch
+
+        for flags in ([], ["--calls"], ["--mask"], ["--calls", "--mask"]):
+            with self.subTest(flags=flags):
+                argv = ["studio", "rough", str(self.path), "delivery.json", *flags]
+                with patch("sys.argv", argv), patch.object(studio, "write") as written:
+                    studio.main()
+                row = written.call_args.args[0]["windows"][1]
+                self.assertEqual("calls" in row, "--calls" in flags)
+                self.assertEqual("masking" in row, "--mask" in flags)
+                if "--calls" in flags:
+                    self.assertEqual("masking" in row["calls"]["回答"], "--mask" in flags)
+
+    def test_silent_bed_during_active_call_frames_has_no_relative_level(self):
+        # Of five P02 frames, the call occupies the first two and the bed the last two.
+        self.stems["回答"][round(6.83 * RATE):7*RATE] = 0
+        self.stems["钢琴"][round(6.75 * RATE):round(6.90 * RATE)] = 0
+        original = studio.rough(self.path, "delivery.json")["windows"][1]
+        row = studio.rough(self.path, "delivery.json", calls=True)["windows"][1]
+        self.assertNotIn("calls", original)
+        self.assertEqual(row["leadVsBacking"], original["leadVsBacking"])
+        self.assertIsNotNone(row["leadVsBacking"]["differenceLu"])
+        comparison = row["calls"]["回答"]["vsBacking"]
+        self.assertEqual(comparison["active"], .4)
+        for key in ("differenceLu", "bandsDb", "backingLouderShare"):
+            self.assertIsNone(comparison[key], key)

@@ -358,3 +358,165 @@ class DeliveryTests(AudioCase):
         self.reject(deliver, *args, "-o", output, hint=output.name)
         self.assert_no_export_host()
         self.assertEqual(output.read_bytes(), b"preserve")
+
+    def capture_project(self):
+        from tools.tests.project_fixtures import Q, reference
+
+        lead = track("Lead Vocal")
+        lead["groups"] = [reference("empty"), {**reference("verse"), "blickOffset": Q // 4, "pitchOffset": 3}]
+        muted = track("静音", mute=True)
+        muted["groups"] = [reference("unused")]
+        data = project(lead, track("伴奏", audio="backing.wav"), muted, track("空轨"))
+        data["library"] = [{"uuid": "verse", "name": "第一句", "notes": [{**note("n", pitch=60), "duration": Q // 2}]},
+                           {"uuid": "empty", "name": "空组", "notes": []},
+                           {"uuid": "unused", "name": "不采", "notes": [note("m")]}]
+        self.prefix = self.work / "take.2"
+        self.groups = {"path": str(self.target), "groups": [
+            {"track": "Lead Vocal", "id": "verse", "name": "第一句", "offset": Q // 4, "pitchOffset": 3,
+             "notes": [{"onset": Q // 4, "duration": Q // 2, "pitch": 63, "lyrics": "あ", "phonemes": "a"}]}]}
+        self.phones = {"第一句": [{"onset": 0, "duration": Q // 2,
+                               "phonemes": [{"symbol": "a", "start": .125, "end": .375}]}]}
+        self.exporter.capture.side_effect = self.capture_files
+        return write_project(self.target, data)
+
+    def capture_files(self, tracks, prefix):
+        import json
+
+        self.assertEqual(tracks, ["Lead Vocal"])
+        self.assertNotEqual(prefix, self.prefix)
+        paths = [prefix.with_name(f"{prefix.name}.{kind}.json") for kind in ("groups", "phones")]
+        for path, doc in zip(paths, (self.groups, self.phones), strict=True):
+            path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        return tuple(paths)
+
+    def capture_delivery(self, save=False):
+        return deliver.deliver(self.session, self.target, self.folder, "take 2", save=save,
+                               old=None, old_audio=None, capture=self.prefix)
+
+    def test_capture_runs_in_export_session_between_open_and_render_and_keeps_dots(self):
+        self.capture_project()
+        report = self.capture_delivery()
+        self.session.capture.assert_not_called()
+        self.assertEqual([c[0] for c in self.exporter.method_calls], ["open_project", "capture", "render"])
+        self.exporter.open_project.assert_called_once_with(self.target)
+        self.assertEqual(self.exporter.render.call_args.kwargs["tracks"], ["Lead Vocal", "伴奏"])
+        self.assertEqual(report["capture"]["tracks"], ["Lead Vocal"])
+        for kind in ("groups", "phones"):
+            path = self.work / f"take.2.{kind}.json"
+            self.assertEqual(report["capture"][kind], {"path": str(path), "sha256": deliver.digest(path)})
+        self.assertEqual(set(report["files"]), {"Lead Vocal", "伴奏", "mix"})
+        self.assertEqual(report["binding"]["files"].keys(), report["files"].keys())
+        self.host.close_owned.assert_called_once_with(self.process)
+
+    def test_capture_is_opt_in(self):
+        self.capture_project()
+        self.assertNotIn("capture", self.run_delivery())
+        self.exporter.capture.assert_not_called()
+
+    def test_capture_cli_uses_the_requested_prefix(self):
+        from tools.tests.audio_fixtures import cli
+
+        self.capture_project()
+        self.create.side_effect = [self.session, self.exporter]
+        report = cli(deliver, self.session.pid_file, self.target, self.folder, "take 2", "--capture", self.prefix)
+        self.assertEqual(report["capture"]["phones"]["path"], str(self.work / "take.2.phones.json"))
+
+    def test_capture_rejects_main_notes_even_with_a_sung_group_and_rejects_instrument_only(self):
+        from tools.tests.project_fixtures import reference
+
+        self.capture_project()
+        lead = track("Lead Vocal", note("main"))
+        lead["groups"] = [reference("verse")]
+        both = project(lead)
+        both["library"] = [{"uuid": "verse", "name": "第一句", "notes": [note("n")]}]
+        for data in (song(), both, project(track("伴奏", audio="backing.wav"), track("空轨"))):
+            with self.subTest(data=data):
+                write_project(self.target, data)
+                with self.assertRaises(ValueError):
+                    self.capture_delivery()
+                self.assert_no_export_host()
+
+    def test_capture_existing_table_or_log_collision_blocks_save(self):
+        self.capture_project()
+        for kind in ("groups", "phones"):
+            path = self.work / f"take.2.{kind}.json"
+            with self.subTest(kind=kind):
+                path.write_bytes(b"keep")
+                with self.assertRaises(FileExistsError):
+                    self.capture_delivery(save=True)
+                self.assertEqual(path.read_bytes(), b"keep")
+                path.unlink()
+        self.session.log = self.work / "take.2.phones.json"
+        with self.assertRaises((ValueError, FileExistsError)):
+            self.capture_delivery(save=True)
+        self.session.save_as.assert_not_called()
+        self.assert_no_export_host()
+
+    def test_capture_cli_rejects_report_and_log_aliases_before_session(self):
+        from tools.tests.audio_fixtures import cli
+
+        self.capture_project()
+        args = (self.session.pid_file, self.target, self.folder, "take 2", "--save", "--capture", self.prefix)
+        for option, kind in (("-o", "groups"), ("--log", "phones")):
+            path = self.work / f"take.2.{kind}.json"
+            with self.subTest(option=option):
+                with redirect_stderr(io.StringIO()) as errors, self.assertRaises(SystemExit) as exc:
+                    cli(deliver, *args, option, path)
+                self.assertNotEqual(exc.exception.code, 0)
+                self.assertIn(path.name, errors.getvalue())
+                self.assertFalse(path.exists())
+                self.assert_no_export_host()
+
+    def test_capture_failure_aborts_render_and_closes_only_the_export_session(self):
+        self.capture_project()
+        error = RuntimeError("capture failed")
+        self.exporter.capture.side_effect = error
+        with self.assertRaises(RuntimeError) as caught:
+            self.capture_delivery()
+        self.assertIs(caught.exception, error)
+        self.exporter.render.assert_not_called()
+        self.host.close_owned.assert_called_once_with(self.process)
+
+    def test_capture_rejects_wrong_project_reference_or_incomplete_pair(self):
+        changed = {"pitch": 64, "onset": 0, "duration": 1, "lyrics": "い"}
+        cases = ("path", "track", "id", "offset", "notes", "group key", "phone count", *changed)
+        self.exporter.render.side_effect = AssertionError("invalid capture reached render")
+        for field in cases:
+            with self.subTest(field=field):
+                self.capture_project()
+                self.exporter.render.reset_mock()
+                self.prefix = self.work / field
+                if field == "path":
+                    self.groups["path"] = str(self.work / "另一个工程.svp")
+                elif field == "group key":
+                    self.phones["另一句"] = self.phones.pop("第一句")
+                elif field == "phone count":
+                    self.phones["第一句"] *= 2
+                elif field == "notes":
+                    self.groups["groups"][0]["notes"] *= 2
+                    self.phones["第一句"] *= 2  # The tables agree with each other but not with the SVP.
+                elif field in changed:
+                    self.groups["groups"][0]["notes"][0][field] = changed[field]
+                else:
+                    self.groups["groups"][0][field] = {"track": "静音", "id": "unused", "offset": 0}[field]
+                with self.assertRaises((ValueError, RuntimeError)):
+                    self.capture_delivery()
+                self.exporter.render.assert_not_called()
+        self.assertEqual(self.host.close_owned.call_count, len(cases))
+
+    def test_capture_never_runs_when_backing_is_missing(self):
+        self.capture_project()
+        self.session.overview.return_value["tracks"][1]["audioExists"] = False
+        with self.assertRaisesRegex(FileNotFoundError, "伴奏"):
+            self.capture_delivery()
+        self.exporter.capture.assert_not_called()
+        self.assert_no_export_host()
+
+    def test_capture_is_not_published_after_a_failed_render(self):
+        self.capture_project()
+        self.exporter.render.side_effect = RuntimeError("render failed")
+        with self.assertRaisesRegex(RuntimeError, "render failed"):
+            self.capture_delivery()
+        self.exporter.capture.assert_called_once()
+        self.host.close_owned.assert_called_once_with(self.process)
+        self.assertFalse(list(self.work.glob("take.2.*.json")))

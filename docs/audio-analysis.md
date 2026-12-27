@@ -71,12 +71,24 @@ A2 是 **A 的独立重导**，不是 B 的副本。三份文件须同轨、同�
 
 用于[工作室混音交接](studio.md)时，`binding` 记录完整导出的工程零点及保存工程、各分轨和总混的文件摘要。已有报告缺少该字段仍可单独查阅，但不作为新工作室的同版绑定。已有整批导出可用 `tools.audio.studio rough` 按声部和乐句离线核对；母带测量用 `tools.audio.studio meter`，二者均不启动宿主。
 
+有接话的工程可在 `rough` 加 `--calls`，分别查各条 `call` 轨的电平与相对伴奏的差值。配合 `--mask` 还可比较仅伴奏和加入其他人声时的遮蔽，见[工作室分层复核](studio.md#整合粗混和-mix-prep)。
+
 ```powershell
 python -X utf8 -m tools.host start output/song/host.pid
 .venv/Scripts/python.exe -X utf8 -m tools.audio.deliver output/song/host.pid output/song/新版.svp output/song/renders/新版 新版 --old output/song/旧版.svp --old-audio output/song/renders/旧版 旧版 -o output/song/新版.deliver.json
 ```
 
 一次做完：在专用宿主里重开工程，另起一个宿主从零合成，把出声的轨和总混导成 48 kHz 双声道 32 位浮点 WAV，再读回这些文件，并与旧版对照。导出用的宿主做完即关，给出的那个照常运行。四分钟、十一条轨的歌实测约一分半。加 `--save` 会先把宿主里正打开的工程另存为给出的新路径。宿主有未保存的改动又没加 `--save`、导出目录已有同名文件、伴奏文件丢失时，报错退出，不覆盖任何文件。
+
+要查某个字的起滑、弱尾或落拍，可以在同次导出加 `--capture PREFIX`。下面的命令保留前缀中的点号。
+
+```powershell
+.venv/Scripts/python.exe -B -X utf8 -m tools.audio.deliver output/song/host.pid output/song/新版.svp output/song/复核版 Mix --capture output/song/实唱.2 -o output/song/复核版.json
+```
+
+实际导出宿主重开工程，合成就绪后先采集，再用同一会话渲染。这里会新建 `实唱.2.groups.json` 和 `实唱.2.phones.json`。前者含组、谱面和计算音高，后者给合成音素边界。报告的 `capture.tracks` 列出入选的人声。`capture.groups` 与 `capture.phones` 各记录 `path` 和 `sha256`，与同一报告的工程和零点配对。`binding.files` 仍只标识 WAV。计算音高与音素表不能代替干声波形的实际测量，旧版 WAV 也不能借本次采集证明边界相同。
+
+范围以导出轨道为准，跳过伴奏和空轨，采集其中非空的普通组，组内静音仍应看快照。没有可采人声、入选人声的主组含音符、两表已有其一、与日志或报告重名，都会拒绝这次采集。采集失败不继续渲染。写出中途失败时保留已经生成的文件，换新名称复核。省略 `--capture` 时沿用原流程。
 
 | 字段 | 内容 |
 |---|---|

@@ -84,7 +84,8 @@ def mixed(paths: list[Path], origin: float, start: float | None, end: float | No
     return Clip(np.sum([c.samples[:size] for c in clips], axis=0), clips[0].start)
 
 
-def balance(vocal: Clip, backing: Clip, windows: list[tuple[str | None, float, float]]) -> list[dict[str, object]]:
+def balance(vocal: Clip, backing: Clip, windows: list[tuple[str | None, float, float]], *,
+            require_backing: bool = False) -> list[dict[str, object]]:
     """人声减伴奏的电平。只统计人声真正出声的 50 ms 帧，避免句内停顿拉低人声。"""
     voice_k, back_k = (Clip(weighted(c.samples), c.start) for c in (vocal, backing))
     hop = RATE // 20
@@ -102,6 +103,11 @@ def balance(vocal: Clip, backing: Clip, windows: list[tuple[str | None, float, f
             continue
         ours, theirs = energy[active], (back ** 2).mean(axis=1)[active]
         raw = [c.cut(start, end)[:count * hop].reshape(count, hop, 2)[active].reshape(-1, 2) for c in (vocal, backing)]
+        if require_backing and (theirs.mean() <= FLOOR or power(raw[1]) <= FLOOR):
+            # An exposed call has no measurable bed. Also exclude ringing from earlier frames.
+            rows.append({**row, "active": round(float(active.mean()), 3), "differenceLu": None,
+                         "bandsDb": None, "backingLouderShare": None})
+            continue
         ours_bands, theirs_bands = (band_power(r) for r in raw)
         rows.append({**row, "active": round(float(active.mean()), 3),
                      "differenceLu": round(db(float(ours.mean())) - db(float(theirs.mean())), 2),
