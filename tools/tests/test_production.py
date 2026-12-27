@@ -8,12 +8,16 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
+from tools.tests.project_fixtures import Q, note, project, track, write_project
+
 ROOT = Path(__file__).resolve().parents[2]
 TUNING = ROOT / ".agents/skills/sv-vocal-tuning"
 EXAMPLE = ROOT / "tools/examples/production"
 
 
 class ProductionFixture(unittest.TestCase):
+    scored = False
+
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.doc = json.loads((EXAMPLE / "production.json").read_text(encoding="utf-8"))
@@ -41,10 +45,20 @@ class ProductionFixture(unittest.TestCase):
         return self.cli(self.put("production.json", self.doc), "--production", error=error)
 
     def project(self, version):
-        # Opaque identity markers only, not SVP JSON or synthesizable files.
         name = version + ".svp"
-        (self.root / name).write_bytes(b"TEST MARKER " + version.encode())
         self.doc.setdefault("projects", {})[version] = name
+        if not self.scored or version not in ("c1", "c2", "fresh", "c3"):
+            # Historical opaque identity markers. Never a valid new scoped edit.
+            (self.root / name).write_bytes(b"TEST MARKER " + version.encode())
+            return
+        data = project(*(track(t, note(t + "1", 5), note(t + "2", 10)) for t in ("主唱", "回答")))
+        if version != "c1":
+            grant = self.doc["rework"]["scope"][0]
+            voice = grant["tracks"][0] if isinstance(grant, dict) else "主唱"
+            group = next(t["mainGroup"] for t in data["tracks"] if t["name"] == voice)
+            points = [10*Q, 0, 10*Q+Q//4, 22 if version == "c3" else 15, 10*Q+Q//2, 0]
+            group["parameters"] = {"pitchDelta": dict(mode="linear", points=points)}
+        write_project(self.root / name, data)
 
     def baseline(self):
         self.put(self.doc["main"], self.main)
@@ -237,6 +251,7 @@ class ProductionTests(ProductionFixture):
         self.check("来源有变化")
 
     def test_third_round_cannot_revive_first_round_asset(self):
+        self.scored = True
         approved = self.locked()["approved_key"]
         self.put("round1.json", self.doc)
         for n in (2, 3):

@@ -4,13 +4,13 @@ The host, permission to edit, the musical scope and Save As are separate checks.
 No production record is required for an ordinary song.
 """
 
-import json
 from pathlib import Path
 
-from tools.json_records import require, revision, unique
+from tools.json_records import require, revision
 from tools.performance import pending_freeze, protections
 from tools.production import check_edit, production, projects
 from tools.production_files import RoundFiles, check_states, file_state, file_states, identity, local
+from tools.project_diff import saved_data
 
 LOCK_DIR = "05_VocalLock"
 OUTPUT = Path(__file__).resolve().parents[1] / "output"
@@ -120,21 +120,7 @@ def _save_as_identity(path):
     by name. Keep all note and library IDs and compare actual media paths.
     """
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig").rstrip("\0"), object_pairs_hook=unique)
-        if not isinstance(data, dict) or not {"library", "tracks", "time"} <= data.keys():
-            return None
-        for track in data["tracks"]:
-            group, main = track["mainGroup"], track["mainRef"]
-            if not group["notes"] and group["uuid"] == main["groupID"]:
-                del group["uuid"], main["groupID"]
-            main.pop("uuid", None)
-            for ref in (main, *track["groups"]):
-                ref.pop("timestampLMR", None)
-                ref.pop("timestampLRSR", None)
-                audio = ref.get("audio") or {}
-                if audio.get("filename"):
-                    audio["filename"] = str((path.parent / audio["filename"]).resolve())
-        return revision(data)
+        return revision(saved_data(path, normalize=True))
     except (ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError):
         # Legacy opaque files retain their path, file identity and byte checks.
         return None

@@ -33,7 +33,7 @@ def placement(*groups):
     return project
 
 
-class LocalRevisions(ProductionFixture):
+class RevisionFixture(ProductionFixture):
     def setUp(self):
         super().setUp()
         self.doc["studio"] = "studio.json"
@@ -65,6 +65,31 @@ class LocalRevisions(ProductionFixture):
         row["gestures"] = [dict(control="paramLoudness", group=target, baseline="c1", candidate=candidate,
                                 aim="仅限已授权整组")]
         self.main["phrases"][pid] = row
+
+
+class HistoricalChild(RevisionFixture):
+    def test_old_opaque_approval_still_matches_but_cannot_grant_an_edit(self):
+        self.legacy("P02")
+        self.doc["comp"] = [dict(take="BASE", phrases=["P02"], why="沿用定稿",
+                                 key=self.view()["sources"]["BASE"]["key"])]
+        self.perform("cut.json", self.main, "c2")
+        self.put("checked.json", {"fixture": "second round"})
+        # Immutable historical inputs from the original marker-only fixture.
+        self.doc["technical"] = dict(key="44b5ebf4b0e835b926f578a69edca5ad7e1d5ca900d44a1b31c4f41845d48542",
+                                     report="checked.json", summary="旧式返工")
+        self.doc["lock"] = dict(key="2505aa74164ecf9678d5dbb31e43f1ac5be27442ddea85ff23e1975f7f2730f1",
+                                version="c2", user_confirmation="单句确认")
+        locked = self.view()
+        # Fixed before effective scopes were added. The old approval is still for one phrase only.
+        self.assertEqual(locked["approved_key"], "9ed01d353f7b5c82ae3e255edea1f6ff47a2501844c62899f823ba221ef8df14")
+        self.assertTrue(locked["materials"]["issues"])
+        del self.doc["lock"]
+        with self.assertRaisesRegex(ValueError, "实际范围"):
+            self.view()
+
+
+class LocalRevisions(RevisionFixture):
+    scored = True
 
     def test_cut_locks_only_after_the_edges_have_been_measured(self):
         directed = self.view()
@@ -178,8 +203,6 @@ class LocalRevisions(ProductionFixture):
         self.doc["technical"] = dict(key=self.view()["review_key"], report="checked.json", summary="旧式返工")
         self.doc["lock"] = dict(key=self.view()["lock_key"], version="c2", user_confirmation="单句确认")
         locked = self.view()
-        # Fixed before effective scopes were added. The old approval is still for one phrase only.
-        self.assertEqual(locked["approved_key"], "9ed01d353f7b5c82ae3e255edea1f6ff47a2501844c62899f823ba221ef8df14")
         self.assertEqual(locked["local_scope"], [dict(id="P02", parent="P02", window=[4.2, 7], tracks=["主唱", "回答"])])
         self.legacy("P02")
         self.main["initial_version"] = "c2"
@@ -405,6 +428,7 @@ class ReworkPolicy(ProductionFixture):
         return production.production(self.put("round2.json", self.doc), records=RoundFiles(history=history))
 
     def test_new_candidate_cannot_supply_permissions_for_itself_or_its_successor(self):
+        self.scored = True
         self.prepare()
         old = placement(("主唱", "g", [2, 5]))
         new = placement(("主唱", "g", [2, 5]), ("新声部", "h", [5]))

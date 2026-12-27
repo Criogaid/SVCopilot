@@ -129,7 +129,7 @@ return {wrote = SVMCP.writeJson([[E:\work\pitch.json]], SV:getComputedPitchForGr
   - `Note:getOnset()`, `PitchControlPoint:getPosition()`, `PitchControlCurve:getPosition()`, and `Automation` timestamps are **group-local** blicks.
   - Project time = `localBlick + reference:getTimeOffset()`.
   - Project pitch (MIDI semitones) = `note:getPitch() + reference:getPitchOffset()` (+ `note:getDetune() / 100`).
-- **PitchControlCurve points**: `getPoints()` / `setPoints(points)` use `{{timeFromAnchorBlick, pitchFromAnchorSemitone}, ...}` relative to the curve's own `getPosition()` (blicks) and `getPitch()` (semitones).
+- **PitchControlCurve points**: `getPoints()` / `setPoints(points)` use `{{timeFromAnchorBlick, pitchFromAnchorSemitone}, ...}` relative to the curve's own `getPosition()` (blicks) and `getPitch()` (semitones). Verified on a saved 2.3.1.0 fixture. Both point and curve records carry `pos`, `pitch`, `id` and `type` (`point` or `curve`). A saved curve flattens the offset pairs into `points`. Include the anchor itself when checking the edited interval.
 
 ## Creatable Types (`SV:create(typeName)`)
 

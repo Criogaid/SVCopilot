@@ -13,18 +13,38 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from tools.json_records import unique
+
 QUARTER = 705600000
 Span = tuple[float, float]
 # 宿主重开或另存时自己改写，或只影响显示与导出面板的字段。
 IGNORED = {"uuid", "id", "groupID", "timestampLMR", "timestampLRSR", "display"}
 
 
+def saved_data(path: Path, *, normalize=False) -> dict:
+    """Load an SVP without pairing tracks. Normalize only known host Save As rewrites on request."""
+    data = json.loads(path.read_text(encoding="utf-8-sig").rstrip("\0"), object_pairs_hook=unique)
+    if not isinstance(data, dict) or not {"library", "tracks", "time"} <= data.keys():
+        raise ValueError(f"{path} 不是 Synthesizer V Studio 2 工程")
+    if normalize:
+        for track in data["tracks"]:
+            group, main = track["mainGroup"], track["mainRef"]
+            if not group["notes"] and group["uuid"] == main["groupID"]:
+                del group["uuid"], main["groupID"]
+            main.pop("uuid", None)
+            for ref in (main, *track["groups"]):
+                ref.pop("timestampLMR", None)
+                ref.pop("timestampLRSR", None)
+                audio = ref.get("audio") or {}
+                if audio.get("filename"):
+                    audio["filename"] = str((path.parent / audio["filename"]).resolve())
+    return data
+
+
 class Project:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, normalize=False):
         self.path = Path(path).resolve(strict=True)
-        self.data = json.loads(self.path.read_text(encoding="utf-8-sig").rstrip("\0"))
-        if not isinstance(self.data, dict) or not {"library", "tracks", "time"} <= self.data.keys():
-            raise ValueError(f"{path} 不是 Synthesizer V Studio 2 工程")
+        self.data = saved_data(self.path, normalize=normalize)
         self.tracks = {t["name"]: t for t in self.data["tracks"]}
         if len(self.tracks) != len(self.data["tracks"]):
             raise ValueError(f"{path} 有同名轨道，无法按名字对应")
@@ -119,8 +139,9 @@ def note_pairs(old: list[dict], new: list[dict]) -> Iterator[tuple[dict | None, 
 
 
 def control_span(control: dict) -> Span:
-    points = control.get("points", [])[::2] or [0]
-    return control["pos"] + min(points), control["pos"] + max(points)
+    # Points are relative to a real pitch/time anchor, which need not be among them.
+    offsets = [0, *control.get("points", [])[::2]]
+    return control["pos"] + min(offsets), control["pos"] + max(offsets)
 
 
 def group_fields(old: dict, new: dict, *, clocks=None) -> dict[str, list[Span]]:

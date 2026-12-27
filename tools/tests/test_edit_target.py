@@ -323,6 +323,7 @@ class EditTarget(ProductionFixture):
         self.assertEqual(before, {p: p.read_bytes() for p in before})
 
     def test_rework_continues_on_a_newly_selected_candidate(self):
+        self.scored = True
         lock = self.locked()
         branch = self.branch("c1.svp", approved=lock["approved_key"])
         state = check_target(branch)

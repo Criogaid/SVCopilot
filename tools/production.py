@@ -8,6 +8,7 @@ from tools.production_files import RoundFiles, archived_lock, check_blind_asset,
 from tools.project_diff import Project
 from tools.render_evidence import material_status
 from tools.review_notes import supplement
+from tools.rework_scope import note_windows, trial_evidence, vocal_tracks
 from tools.studio_plan import load_plan as _load_plan
 
 
@@ -99,23 +100,6 @@ def subset(main, plan, name, *, grants=None):
 
 def planned_tracks(studio, pid):
     return {r["track"] for r in studio["parts"] if pid in r["phrases"]}
-
-
-def note_windows(project, ref, group):
-    """Written notes of this placement. Actual leading consonants and tails need separate checks."""
-    for note in group["notes"]:
-        start = ref["blickOffset"] + note["onset"]
-        yield project.seconds(start), project.seconds(start + note["duration"])
-
-
-def vocal_tracks(project, within=None):
-    voices = {name for name in project.audible() if not project.tracks[name]["mainRef"]["isInstrumental"]}
-    if within is None:
-        return voices
-    return {name for name in voices
-            if any(within[0] < b and a < within[1]
-                   for ref, group in project.references(project.tracks[name]).values()
-                   for a, b in note_windows(project, ref, group))}
 
 
 def effective_scope(main, studio, parent, grants, base, history):
@@ -231,10 +215,17 @@ def sources_for(root, doc, main, files, records, scope, main_result):
     base = main["initial_version"]
     require(base in files, f"缺少已保存基线 {base}")
     loaded = {}
+    trials = []
 
-    def verify_groups(plan, result):
+    def verify_edits(plan, result, chain):
         pending = []
-        if "rework" not in doc or records.history:
+        if "rework" not in doc:
+            return pending
+        for row in trial_evidence(plan, files, scope):
+            if row.get("issue") and row["selected"] == "B" and "lock" not in doc and not records.history:
+                raise ValueError(row["issue"])
+            trials.append(dict(chain=chain, **row))
+        if records.history:
             return pending
         require(not result["legacy_records"], "旧 dur/vocalMode 仅供历史回放，返工需按 SV2 维度重新核实")
         included = {p["id"] for p in plan["scope"]}
@@ -261,7 +252,7 @@ def sources_for(root, doc, main, files, records, scope, main_result):
                     check_group_mode(plan, gesture["mode"], affected)
         return pending
 
-    main_pending = verify_groups(main, main_result)
+    main_pending = verify_edits(main, main_result, "main")
     base_hash = records.digest(files[base])
     used, owners, evidence = set(), {"base": base_hash, "other": set()}, set()
     history = chain_versions("整合版", main, files, doc["projects"], used, owners, records)
@@ -283,7 +274,7 @@ def sources_for(root, doc, main, files, records, scope, main_result):
         result = review(plan)
         require(plan.get("initial_version") == base, f"{name} 必须从共同基线 {base} 开始")
         subset(main, plan, name)
-        pending_groups = verify_groups(plan, result)
+        pending_groups = verify_edits(plan, result, name)
         candidates = chain_versions(name, plan, files, doc["projects"], used, owners, records)
         measurements = evidence_files(root, plan, evidence, records)
         version = result["current_version"]
@@ -296,7 +287,7 @@ def sources_for(root, doc, main, files, records, scope, main_result):
                          "legacy_records": result["legacy_records"], "pending_groups": pending_groups,
                          "measurement_coverage": coverage, "unheard": result["unheard"], "joins": result["joins"],
                          "measured_trials": result["measured_trials"]}
-    return sources, history, checked, main_pending
+    return sources, history, checked, main_pending, trials
 
 
 def unselected(scope, sources, comp):
@@ -463,9 +454,12 @@ def review_round(path: Path, records, *, visited=frozenset()):
         require(not any("choice" in g for row in main["phrases"].values() for g in row["gestures"]),
                 "主记录已有试唱取舍，请登记基线与候选工程")
         return state
-    sources, history, checked, pending = sources_for(root, doc, main, files, records, effective, result)
+    sources, history, checked, pending, trials = sources_for(root, doc, main, files, records, effective, result)
     state["pending_groups"] = pending
     state["materials"] = materials(root, doc, main, files, result["current_version"], records, effective)
+    if trials:
+        state["saved_trials"] = trials
+        state["materials"]["issues"].extend(t["issue"] for t in trials if "issue" in t and t["selected"] == "B")
     if parent and records.history:
         state["materials"]["issues"].extend(f'{doc["rework"]["from"]} → {issue}'
                                             for issue in parent["materials"]["issues"])
