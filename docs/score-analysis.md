@@ -1,6 +1,6 @@
 # 谱面事实
 
-`tools/score.py` 读取 `Session.capture` 或 `phrase_capture` 产生的 `.groups.json`，列出每个音的拍位、音程、和弦内外音，以及每句的最高音、最长音、最大音程、句后空隙、相似的前句，以及同旋律的两句之间起音位置不同的音。它只读文件，不评价唱法，也不从音频估计和弦。
+`tools/score.py` 读取 `Session.capture` 或 `python -X utf8 -m tools.project capture` 产生的 `.groups.json`，列出每个音的拍位、音程、和弦内外音，以及每句的最高音、最长音、最大音程、句后空隙、相似的前句，以及同旋律的两句之间起音位置不同的音。`tools.phrase_capture` 为已有分组表另采 `.phones.json`。`tools.score` 只读文件，不评价唱法，也不从音频估计和弦。
 
 ```powershell
 python -X utf8 -m tools.score r06.groups.json --track 主唱 --chords chords.txt --range 24 36

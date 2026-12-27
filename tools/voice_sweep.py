@@ -15,7 +15,7 @@ from itertools import combinations
 from pathlib import Path
 
 from tools.json_records import read
-from tools.session import Session
+from tools.session import Session, error_text
 
 SCRIPT = Path(__file__).resolve().parent / "lua/voice_sweep.lua"
 BPM, LEAD, REST = 120, 2, 1
@@ -174,7 +174,7 @@ def main() -> None:
     try:
         print(json.dumps(run(args.pid_file, args.folder, args.singer, args.language, tuple(args.registers)), ensure_ascii=False))
     except (KeyError, ValueError, OSError, RuntimeError) as exc:
-        parser.exit(2, f"没有完成：{exc}\n")
+        parser.exit(2, f"没有完成：{error_text(exc)}\n")
 
 
 if __name__ == "__main__":

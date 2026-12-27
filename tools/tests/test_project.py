@@ -1,11 +1,65 @@
-"""Check the backing track that project.build sees before saving and after reopening."""
+"""Offline capture pairing and project.build checks before saving and after reopening."""
 
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import call, patch
 
 from tools import project
+
+
+class CaptureTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.source, self.table, self.phones = (root / name for name in ("song.svp", "g.json", "p.json"))
+        self.source.touch()
+        self.tool = self.enterContext(patch.object(project.host, "call_tool"))
+        self.enterContext(patch("tools.phrase_capture.call_tool", self.tool))
+        self.tool.side_effect = self.respond
+        self.undo = dict(position=0, mark="0")
+        self.live = self.undo.copy()
+
+    def respond(self, name, args=None):
+        from tools.tests.test_phrase_capture import ROWS, batch, index, timing
+
+        if name == "sv_project_overview":
+            return {"fileName": str(self.source)}
+        if name == "sv_eval":
+            params = args["args"]
+            if "output" not in params:
+                return dict(index(), path=str(self.source), undo=self.live)
+            groups = [dict(g, notes=[dict(lyrics="に", onset=g["offset"], duration=9, phonemes="n i")])
+                      for g in ROWS]
+            path = Path(params["output"])
+            path.write_text(json.dumps({"path": params["path"], "groups": groups}), encoding="utf-8")
+            result = dict(groups=2, notes=2, bytes=path.stat().st_size)
+            if params.get("returnUndo"):
+                result["undo"] = self.undo
+            return result
+        if name == "sv_host_info":
+            return {"pid": 21}
+        if name == "sv_phoneme_timing":
+            return batch(timing(1), timing(5))
+        return {}
+
+    def test_paired_call_rechecks_the_lua_receipt_and_keeps_the_public_result(self):
+        result = project.capture(self.source, self.table, ["和声"], self.phones)
+        self.assertEqual(result, dict(groups=2, notes=2, bytes=self.table.stat().st_size,
+                                      phones=dict(pid=21, groups=2, notes=2)))
+        self.assertNotIn("undo", json.loads(self.table.read_bytes()))
+
+    def test_a_change_between_group_and_timing_requests_is_rejected(self):
+        self.live["mark"] = "1"
+        with self.assertRaisesRegex(RuntimeError, "分组采集后"):
+            project.capture(self.source, self.table, ["和声"], self.phones)
+        self.assertNotIn("sv_phoneme_timing", [c.args[0] for c in self.tool.call_args_list])
+        self.assertFalse(self.phones.exists())
+
+    def test_groups_alone_never_request_or_persist_an_undo_mark(self):
+        result = project.capture(self.source, self.table, ["和声"], None)
+        self.assertEqual(set(result), {"groups", "notes", "bytes"})
+        self.assertNotIn("returnUndo", self.tool.call_args.args[1]["args"])
 
 
 class ProjectBackingTests(unittest.TestCase):

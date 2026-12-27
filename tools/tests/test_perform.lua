@@ -382,10 +382,25 @@ local function check_modes(saved)
     for _, ref in ipairs({a,b}) do ref.group.curves.tension = ref.group.curves.loudness end
     original = encode(state)
     local out = saved .. ".json"
-    evaluate(read("tools/lua/capture.lua"), {path=saved, tracks={"Lead"}, output=out,
-        stepSeconds=0.1, params={mode,"pitchDelta","vocalMode_Soft"}})
+    local capture = read("tools/lua/capture.lua")
+    local request = {path=saved, tracks={"Lead"}, output=out,
+        stepSeconds=0.1, params={mode,"pitchDelta","vocalMode_Soft"}}
+    local receipt = evaluate(capture, request)
     local snapshot = SVMCP.readJson(out)
     assert(os.remove(out))
+    assert(receipt.undo == nil and receipt.groups == 2 and receipt.bytes > 0)
+    request.returnUndo = true
+    local paired = evaluate(capture, request)
+    local paired_snapshot = SVMCP.readJson(out)
+    assert(os.remove(out))
+    assert(paired.undo.position == state.undo and paired.undo.mark == tostring(state.mark or 0))
+    assert(paired.groups == receipt.groups and paired.notes == receipt.notes and paired.bytes == receipt.bytes)
+    assert(paired_snapshot.undo == nil)
+    state.unavailable = true
+    local unknown = evaluate(capture, request)
+    assert(os.remove(out))
+    assert(unknown.undo == nil)
+    state.unavailable = nil
     assert(encode(state) == original, "Capture materialized a missing mode")
     local first, second = table.unpack(snapshot.groups)
     same(first.curves[mode].points, a.group.curves[mode].points)

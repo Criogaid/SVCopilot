@@ -225,6 +225,15 @@ class SweepTests(unittest.TestCase):
         self.factory.assert_not_called()
         self.assertEqual(list(self.folder.iterdir()), [])
 
+    def test_cli_preserves_log_warning_alongside_the_host_error(self):
+        failure = RuntimeError("宿主错误")
+        failure.add_note("日志写入未确认")
+        self.session.check_host.side_effect = failure
+        with redirect_stderr(io.StringIO()) as errors, self.assertRaises(SystemExit) as stop:
+            cli(sweep, self.pid, self.folder, NAME)
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("宿主错误\n日志写入未确认", errors.getvalue())
+
     def test_named_or_modified_projects_are_refused_before_editing(self):
         for name, modified in [("原曲.svp", False), ("", True)]:
             with self.subTest(name=name, modified=modified):

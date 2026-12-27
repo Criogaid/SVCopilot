@@ -36,7 +36,7 @@ from tools.project_diff import Project, diff
 from tools.production_files import RoundFiles, check_states, digest, file_states, identity, local
 from tools.render_capture import check_capture_phones, check_capture_score
 from tools.render_evidence import verify_render
-from tools.session import Session, _track_labels
+from tools.session import LOG_SUFFIXES, Session, _track_labels, error_text
 
 # 改一个字时，宿主常把前后一两秒一起重新合成。
 MARGIN = 2.0
@@ -316,7 +316,7 @@ def main() -> None:
     previous.add_argument("--old-report", type=Path, help="同一歌曲目录中的旧版 deliver 报告，核对工程、零点与分轨")
     previous.add_argument("--old-audio", nargs=2, metavar=("目录", "文件名"),
                           help="仅凭文件名选取旧音频，由调用者确认与 --old 同版且从工程零点开始")
-    parser.add_argument("--log", type=Path, help="宿主调用日志，默认写在 PIDFILE 旁")
+    parser.add_argument("--log", type=Path, help=f"独立的宿主调用日志（{'、'.join(LOG_SUFFIXES)}），默认写在 PIDFILE 旁")
     parser.add_argument("-o", "--output", type=Path, help="新 JSON 文件，省略则写到标准输出")
     args = parser.parse_args()
     if bool(args.old) != bool(args.old_audio or args.old_report):
@@ -337,7 +337,7 @@ def main() -> None:
                          old_audio=(Path(args.old_audio[0]), args.old_audio[1]) if args.old_audio else None)
         write(report, args.output)
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
-        parser.exit(1, f"核对未完成：{exc}\n")
+        parser.exit(1, f"核对未完成：{error_text(exc)}\n")
 
 
 if __name__ == "__main__":

@@ -818,6 +818,17 @@ class DeliveryTests(AudioCase):
                 self.assertFalse(path.exists())
                 self.assert_no_export_host()
 
+    def test_cli_preserves_log_warning_alongside_the_host_error(self):
+        from tools.tests.audio_fixtures import cli
+
+        failure = ToolError("宿主错误")
+        failure.add_note("日志写入未确认")
+        self.create.side_effect = failure
+        with redirect_stderr(io.StringIO()) as errors, self.assertRaises(SystemExit) as stop:
+            cli(deliver, self.session.pid_file, self.target, self.folder, "take 2")
+        self.assertEqual(stop.exception.code, 1)
+        self.assertIn("宿主错误\n日志写入未确认", errors.getvalue())
+
     def test_capture_failure_aborts_render_and_closes_only_the_export_session(self):
         self.capture_project()
         error = RuntimeError("capture failed")

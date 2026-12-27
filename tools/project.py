@@ -182,6 +182,8 @@ def capture(path: Path, output: Path, tracks: list[str], phones: Path | None) ->
             "stepSeconds": 0.005,
             "output": str(temp),
         }
+        if phones:
+            args["returnUndo"] = True
         result = lua("capture.lua", args)
         data = read(temp)
         if result["groups"] != len(data["groups"]) or result["bytes"] != temp.stat().st_size:
@@ -189,7 +191,7 @@ def capture(path: Path, output: Path, tracks: list[str], phones: Path | None) ->
         with output.open("xb") as stream:
             stream.write(temp.read_bytes())
     if phones:
-        result["phones"] = capture_phones(output, phones)
+        result["phones"] = capture_phones(output, phones, expected_undo=result.pop("undo", None))
     return result
 
 

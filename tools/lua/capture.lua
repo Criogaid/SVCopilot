@@ -21,6 +21,7 @@ for _, name in ipairs(args.params) do
 end
 assert(type(args.stepSeconds) == "number" and args.stepSeconds > 0, "stepSeconds must be positive")
 assert(type(args.output) == "string" and args.output:lower():match("%.json$"), "output must be a .json path")
+assert(args.returnUndo == nil or type(args.returnUndo) == "boolean", "returnUndo must be boolean")
 
 local project = SV:getProject()
 assert(project:getFileName() == args.path, "The open project changed")
@@ -104,4 +105,6 @@ end
 assert(#out.groups > 0, "No sung groups in these tracks")
 local existing = io.open(args.output, "rb")
 if existing then existing:close(); error("Capture destination already exists") end
-return {groups=#out.groups, notes=notes, bytes=SVMCP.writeJson(args.output, out)}
+-- 只向马上配对音素的调用方返回这次事务位置。分组文件可跨会话使用，不保存撤销历史。
+return {groups=#out.groups, notes=notes, bytes=SVMCP.writeJson(args.output, out),
+        undo=args.returnUndo and SVMCP.undoState or nil}

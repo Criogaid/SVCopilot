@@ -1,6 +1,7 @@
 """在现有采集清单和宿主工具响应之间校验组的身份。"""
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -48,6 +49,111 @@ class CaptureTests(unittest.TestCase):
             dict(g, notes=[dict(lyrics="に", onset=g["offset"], duration=9, phonemes="n i")]) for g in ROWS]}
         source.write_text(json.dumps(data), encoding="utf-8")
         return source, root / "phones.json", self.enterContext(patch("tools.phrase_capture.call_tool"))
+
+    def ready(self, call, *, undo=None):
+        live = index()
+        if undo is not None:
+            live["undo"] = undo
+        call.side_effect = [PID, READY, live, batch(timing(1), timing(5)), live, PID]
+
+    def test_same_operation_detects_a_new_or_unavailable_mark_before_the_first_batch(self):
+        expected = dict(position=4, mark="112")
+        for undo in (None, dict(position=4, mark="113"), dict(position=5, mark="112")):
+            with self.subTest(undo=undo):
+                source, output, call = self.files()
+                self.ready(call, undo=undo)
+                with self.assertRaisesRegex(RuntimeError, "分组采集后"):
+                    capture(source, output, expected_undo=expected)
+                self.assertNotIn("sv_phoneme_timing", [c.args[0] for c in call.call_args_list])
+                self.assertFalse(output.exists())
+
+    def test_standalone_capture_ignores_any_old_mark_in_the_saved_table(self):
+        source, output, call = self.files()
+        source.write_text(json.dumps(dict(read(source), undo=dict(position=2, mark="1"))), encoding="utf-8")
+        self.ready(call, undo=dict(position=4, mark="2"))
+        self.assertEqual(capture(source, output), dict(pid=21, groups=2, notes=2))
+        self.assertEqual(set(read(output)), {"group:10", "group:100"})
+
+    def test_recheck_after_dump_detects_source_swap_and_in_place_rewrite_with_the_same_metadata(self):
+        dump = json.dump
+        for same_file in (False, True):
+            with self.subTest(same_file=same_file):
+                source, output, call = self.files()
+                self.ready(call)
+
+                def change_source(data, stream, **kwargs):
+                    self.assertEqual(Path(stream.name).parent, output.parent)
+                    self.assertFalse(output.exists())
+                    dump(data, stream, **kwargs)
+                    info = source.stat()
+                    replacement = source if same_file else source.with_name("new.json")
+                    replacement.write_bytes(source.read_bytes().replace(b'"duration": 9', b'"duration": 8'))
+                    os.utime(replacement, ns=(info.st_atime_ns, info.st_mtime_ns))
+                    if not same_file:
+                        replacement.replace(source)
+
+                with patch.object(json, "dump", change_source), self.assertRaisesRegex(ValueError, "测量期间改变"):
+                    capture(source, output)
+                self.assertEqual(set(output.parent.iterdir()), {source})
+
+    def test_interrupted_or_failed_dump_never_exposes_a_partial_table_and_allows_retry(self):
+        for problem in (KeyboardInterrupt(), OSError("disk full")):
+            with self.subTest(problem=type(problem).__name__):
+                source, output, call = self.files()
+                self.ready(call)
+
+                def stop(data, stream, **kwargs):
+                    stream.write('{"partial":')
+                    raise problem
+
+                with patch.object(json, "dump", stop), self.assertRaises(type(problem)):
+                    capture(source, output)
+                self.assertEqual(set(output.parent.iterdir()), {source})
+                self.ready(call)
+                self.assertEqual(capture(source, output)["notes"], 2)
+                self.assertEqual(set(output.parent.iterdir()), {source, output})
+
+    def test_existing_or_racing_destination_is_never_replaced(self):
+        source, output, call = self.files()
+        self.ready(call)
+        dump = json.dump
+
+        def another_writer(data, stream, **kwargs):
+            dump(data, stream, **kwargs)
+            output.write_bytes(b"keep")
+
+        with patch.object(json, "dump", another_writer), self.assertRaises(FileExistsError):
+            capture(source, output)
+        call.reset_mock()
+        with self.assertRaises(FileExistsError):
+            capture(source, output)
+        call.assert_not_called()
+        self.assertEqual(output.read_bytes(), b"keep")
+        self.assertEqual(set(output.parent.iterdir()), {source, output})
+
+    def test_never_publish_a_timing_table_against_a_replaced_capture(self):
+        source, output, call = self.files()
+        values = iter([PID, READY, index(), batch(timing(1), timing(5)), index(), PID])
+
+        def changed(tool, args=None):
+            if tool == "sv_phoneme_timing":
+                data = read(source)
+                data["groups"][0]["notes"][0].update(lyrics="ろ", phonemes="r o")
+                source.write_text(json.dumps(data) + "\n", encoding="utf-8")
+            return next(values)
+
+        call.side_effect = changed
+        with self.assertRaisesRegex(ValueError, "测量期间改变"):
+            capture(source, output)
+        self.assertFalse(output.exists())
+
+    def test_transaction_while_requesting_phonemes_is_not_the_same_performance(self):
+        source, output, call = self.files()
+        call.side_effect = [PID, READY, dict(index(), undo={"position": 4, "mark": "1"}),
+                            batch(timing(1), timing(5)), dict(index(), undo={"position": 4, "mark": "2"})]
+        with self.assertRaisesRegex(RuntimeError, "采集过程中"):
+            capture(source, output)
+        self.assertFalse(output.exists())
 
     def test_repeated_group_uses_each_real_reference_index(self):
         source, output, call = self.files()
