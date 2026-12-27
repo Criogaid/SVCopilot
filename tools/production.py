@@ -3,8 +3,9 @@
 from pathlib import Path
 
 from tools.json_records import fields, read, require, revision, text as label
-from tools.performance import approved_key, review
+from tools.performance import approved_key, check_group_mode, covers, group_target, pending_action, review, window
 from tools.production_files import RoundFiles, check_blind_asset, digest, identity, local, report_path
+from tools.project_diff import Project
 from tools.studio_plan import load_plan as _load_plan
 
 
@@ -63,20 +64,123 @@ def chain_versions(name, plan, files, paths, used, owners, records):
     return history
 
 
-def subset(main, plan, name):
+def subset(main, plan, name, *, grants=None):
+    """Keep Takes and legacy phrase identity exact. Only explicit child grants may cut a parent."""
     require(set(main["frozen"]) <= set(plan["frozen"]), f"{name} 放宽了冻结项")
     require(set(main["modes"]) == set(plan["modes"]), f"{name} 的声库可用模式与基线不符")
     require(set(plan.get("score_edits", [])) <= set(main.get("score_edits", [])),
             f"{name} 扩大了谱面权限")
     positions = {row["id"]: i for i, row in enumerate(main["scope"])}
     previous = None
-    for row in plan["scope"]:
-        i = positions.get(row["id"])
-        require(i is not None and row["window"] == main["scope"][i]["window"],
-                f"{name} 的 {row['id']} 不在原乐句范围或工程秒不符")
-        if previous is not None and (i != previous + 1 or main["scope"][i].get("separate")):
+    for n, row in enumerate(plan["scope"]):
+        pid = row["id"]
+        parent = pid
+        if grants is not None:
+            grant = fields(grants[n], ("id", "parent", "window", "tracks"))
+            parent = label(grant["parent"])
+            require(grant["id"] == pid and window(grant["window"]) == tuple(row["window"])
+                    and "tracks" in row and grant["tracks"] == row["tracks"],
+                    f"{pid} 的范围或声部与获准返工范围不符")
+        i = positions.get(parent)
+        require(i is not None, f"{name} 的 {pid} 不在原乐句范围")
+        source = main["scope"][i]
+        if grants is None:
+            require(row["window"] == source["window"] and row.get("tracks") == source.get("tracks"),
+                    f"{name} 的 {pid} 工程秒不符或声部不符")
+        else:
+            a, b = row["window"]
+            require(source["window"][0] <= a < b <= source["window"][1], f"{pid} 超出父句 {parent} 范围")
+        if previous is not None and i != previous and (i != previous + 1 or source.get("separate")):
             require(row.get("separate"), f"{name} 不能跨过未授权乐句，需 separate 和两端 cues")
         previous = i
+
+
+def planned_tracks(studio, pid):
+    return {r["track"] for r in studio["parts"] if pid in r["phrases"]}
+
+
+def note_windows(project, ref, group):
+    """Written notes of this placement. Actual leading consonants and tails need separate checks."""
+    for note in group["notes"]:
+        start = ref["blickOffset"] + note["onset"]
+        yield project.seconds(start), project.seconds(start + note["duration"])
+
+
+def vocal_tracks(project, within=None):
+    voices = {name for name in project.audible() if not project.tracks[name]["mainRef"]["isInstrumental"]}
+    if within is None:
+        return voices
+    return {name for name in voices
+            if any(within[0] < b and a < within[1]
+                   for ref, group in project.references(project.tracks[name]).values()
+                   for a, b in note_windows(project, ref, group))}
+
+
+def effective_scope(main, studio, parent, grants, base, history):
+    """Derive current limits without modifying the plans or their existing approval keys."""
+    inherited = {p["id"]: p for p in parent["effective_scope"]} if parent else {}
+    local = bool(grants or parent and ("local_scope" in parent or len(main["scope"]) < len(inherited)))
+    # The first rework of a standalone production must pin the original roster, even
+    # for old-style whole phrases. An unreadable historical project grants no tracks.
+    fallback = {}
+    if any("tracks" not in row for row in inherited.values()):
+        try:
+            original = Project(base)
+            fallback = {pid: vocal_tracks(original, p["window"]) for pid, p in inherited.items()}
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError) as exc:
+            if (grants or studio) and not history:
+                raise ValueError("无法从原定稿工程核对返工声部") from exc
+    result = []
+    for i, entry in enumerate(main["scope"]):
+        pid = entry["id"]
+        row = dict(id=pid, window=entry["window"])
+        assigned = planned_tracks(studio, pid) if studio else None
+        if parent:
+            prior = row["parent"] = grants[i]["parent"] if grants else pid
+            allowed = set(inherited[prior].get("tracks", fallback.get(prior, ())))
+            if grants:
+                # A lead can remain on the sheet as read-only context for an answer.
+                requested = set(entry["tracks"])
+                require(assigned is None or requested <= assigned, f"{pid} 的获准声部未列入本轮工作室")
+                require(requested <= allowed, f"{pid} 超出父句 {prior} 的人声轨范围")
+                assigned = entry["tracks"]
+            else:
+                if assigned is None:
+                    assigned = allowed
+                require(assigned <= allowed or history, f"{pid} 的工作室声部超出父句 {prior} 的人声轨范围")
+                assigned &= allowed
+                local |= not assigned or assigned != allowed
+        if assigned is not None:
+            row["tracks"] = list(assigned) if grants else sorted(assigned)
+        result.append(row)
+    return result, local
+
+
+def check_group_scope(project, selector, scope, *, phrase=None):
+    """Check every placement of the UUID and return the phrases affected in project seconds."""
+    track, uuid, offset = group_target(selector)
+    require(track in vocal_tracks(project), "整组动作未指向可用人声轨")
+    matches = 0
+    affected = set()
+    addressed = phrase is None
+    for name, item in project.tracks.items():
+        for (group_id, _), (ref, group) in project.references(item).items():
+            if group_id != uuid:
+                continue
+            shift = ref["blickOffset"]
+            target = name == track and shift == offset
+            matches += target
+            windows = {p["id"]: p["window"] for p in scope if name in p.get("tracks", ())}
+            require(windows and group["notes"], f"整组影响范围不明或涉及未获准轨道 {name}")
+            for a, b in note_windows(project, ref, group):
+                require(a < b and covers(windows.values(), a, b),
+                        f"整组动作影响 {name} {a:.6f}–{b:.6f} 秒，超出获准范围")
+                hits = {pid for pid, (first, last) in windows.items() if first < b and a < last}
+                affected.update(hits)
+                if target and phrase in hits:
+                    addressed = True
+    require(matches == 1 and addressed, "整组目标未唯一对应本句的人声引用")
+    return affected
 
 
 def reports(plan):
@@ -93,9 +197,41 @@ def evidence_files(root, plan, previous, records):
     return signed
 
 
-def sources_for(root, doc, main, files, records):
+def sources_for(root, doc, main, files, records, scope, main_result):
     base = main["initial_version"]
     require(base in files, f"缺少已保存基线 {base}")
+    loaded = {}
+
+    def verify_groups(plan, result):
+        pending = []
+        if "rework" not in doc or records.history:
+            return pending
+        require(not result["legacy_records"], "旧 dur/vocalMode 仅供历史回放，返工需按 SV2 维度重新核实")
+        included = {p["id"] for p in plan["scope"]}
+        selected = [p for p in scope if p["id"] in included]
+        current = pending_action(plan, result["next"])
+        for pid, row in plan["phrases"].items():
+            for gesture in row["gestures"]:
+                if "group" not in gesture:
+                    continue
+                action = gesture["group"]
+                track = group_target(action)[0]
+                target = next(p for p in selected if p["id"] == pid)
+                require(track in target["tracks"], f"{pid} 整组动作超出获准轨道")
+                if "baseline" not in gesture and gesture is not current:
+                    pending.append(dict(phrase=pid, group=action, control=gesture["control"],
+                                        reason="待前序选版后核对整组范围"))
+                    continue
+                version = gesture.get("baseline", result["current_version"])
+                require(version in files, f"整组动作缺少已保存基线 {version}")
+                if version not in loaded:
+                    loaded[version] = Project(files[version])
+                affected = check_group_scope(loaded[version], action, selected, phrase=pid)
+                if "mode" in gesture:
+                    check_group_mode(plan, gesture["mode"], affected)
+        return pending
+
+    main_pending = verify_groups(main, main_result)
     base_hash = records.digest(files[base])
     used, owners, evidence = set(), {"base": base_hash, "other": set()}, set()
     history = chain_versions("整合版", main, files, doc["projects"], used, owners, records)
@@ -117,6 +253,7 @@ def sources_for(root, doc, main, files, records):
         result = review(plan)
         require(plan.get("initial_version") == base, f"{name} 必须从共同基线 {base} 开始")
         subset(main, plan, name)
+        pending_groups = verify_groups(plan, result)
         candidates = chain_versions(name, plan, files, doc["projects"], used, owners, records)
         measurements = evidence_files(root, plan, evidence, records)
         version = result["current_version"]
@@ -126,9 +263,10 @@ def sources_for(root, doc, main, files, records):
             key = revision([base_key, take, plan, candidates, measurements])
         sources[name] = {"intent": intent, "version": version, "key": key,
                          "phrases": [p["id"] for p in plan["scope"]], "pending": result["pending"],
+                         "legacy_records": result["legacy_records"], "pending_groups": pending_groups,
                          "measurement_coverage": coverage, "unheard": result["unheard"], "joins": result["joins"],
                          "measured_trials": result["measured_trials"]}
-    return sources, history, checked
+    return sources, history, checked, main_pending
 
 
 def unselected(scope, sources, comp):
@@ -193,24 +331,35 @@ def rework(root, doc, main, files, records, visited):
     base = main["initial_version"]
     require(base == locked["current_version"] and base in files and doc["projects"][base] == old["projects"][base],
             "返工必须从原定稿工程开始")
-    require(link["scope"] == [row["id"] for row in main["scope"]], "新轮范围与获准返工范围不符")
-    subset(records.read(local(root, old["main"])), main, "返工")
+    source = records.read(local(root, old["main"]))
+    scope = link["scope"]
+    require(isinstance(scope, list) and len(scope) == len(main["scope"]), "新轮范围与获准返工范围不符")
+    if "tracks" in main["scope"][0]:
+        subset(source, main, "返工", grants=scope)
+    else:
+        require(scope == [row["id"] for row in main["scope"]], "新轮范围与获准返工范围不符")
+        subset(source, main, "返工")
 
     def archive(entry):
         plans = [local(root, entry["main"])] + [local(root, t["performance"]) for t in entry.get("takes", [])]
         assets = [local(root, name) for path in plans for name in reports(records.read(path))]
+        versions = set(entry["projects"])
+        versions.update(g["candidate"] for path in plans for p in records.read(path)["phrases"].values()
+                        for g in p["gestures"] if "candidate" in g)
         if "technical" in entry:
             assets.append(local(root, entry["technical"]["report"]))
-        return {identity(path) for path in plans + assets}, {records.digest(path) for path in assets}
+        return {identity(path) for path in plans + assets}, {records.digest(path) for path in assets}, versions
 
     # The recursive check above validated the full lineage. Do not allow a
     # grandparent's rejected version or evidence back under a new branch name.
-    current, reports_now = archive(doc)
+    current, reports_now, proposed = archive(doc)
+    proposed.discard(base)
     fresh = {v: (identity(p), records.digest(p)) for v, p in files.items() if v != base}
     while True:
-        archived, past_reports = archive(old)
+        archived, past_reports, past_versions = archive(old)
         require(archived.isdisjoint(current) and past_reports.isdisjoint(reports_now),
                 "返工需要新的演唱记录和报告，保留已定稿记录")
+        require(records.history or proposed.isdisjoint(past_versions), "返工不能复用旧轮其他版本标识")
         earlier = [local(root, name) for name in old["projects"].values()]
         prior_files = {identity(p) for p in earlier}
         prior_data = {records.digest(p) for p in earlier} if fresh else set()
@@ -220,6 +369,7 @@ def rework(root, doc, main, files, records, visited):
         if "rework" not in old:
             break
         old = records.read(local(root, old["rework"]["from"]))
+    return locked
 
 
 def draft(title):
@@ -251,9 +401,10 @@ def review_round(path: Path, records, *, visited=frozenset()):
                            for part in main["sections"] if part["pilot"] is not None]
     state = {"title": label(doc["title"]), "direction": direction,
              "stage": "DIRECTED", "next": "从同一已保存基线试唱代表句，或明确保留原版",
-             "current_version": result["current_version"]}
+             "current_version": result["current_version"], "legacy_records": result["legacy_records"]}
     if records.history:
         state["history"] = True
+    plan = None
     if "studio" in doc:
         # Only the vocal direction belongs to the lock. Mix revisions must not
         # invalidate it, nor may a different arrangement borrow it.
@@ -264,8 +415,16 @@ def review_round(path: Path, records, *, visited=frozenset()):
     takes, comp = doc.get("takes", []), doc.get("comp", [])
     require(isinstance(takes, list) and isinstance(comp, list), "takes 和 comp 需要数组")
     files = projects(root, doc.get("projects", {}))
+    parent, grants = None, None
     if "rework" in doc:
-        rework(root, doc, main, files, records, visited | {path.resolve()})
+        parent = rework(root, doc, main, files, records, visited | {path.resolve()})
+    if "tracks" in main["scope"][0]:
+        require("rework" in doc, "限定声部的子窗需绑定原定稿与返工授权")
+        grants = doc["rework"]["scope"]
+    effective, limited = effective_scope(main, plan, parent, grants, files.get(main["initial_version"]), records.history)
+    state["effective_scope"] = effective
+    if limited:
+        state["local_scope"] = effective
     if "projects" not in doc and not takes and not comp:
         require("technical" not in doc and "lock" not in doc, "不能从未登记工程的方向直接定稿")
         require(result["current_version"] == main["initial_version"] and "version" not in main,
@@ -273,7 +432,8 @@ def review_round(path: Path, records, *, visited=frozenset()):
         require(not any("choice" in g for row in main["phrases"].values() for g in row["gestures"]),
                 "主记录已有试唱取舍，请登记基线与候选工程")
         return state
-    sources, history, checked = sources_for(root, doc, main, files, records)
+    sources, history, checked, pending = sources_for(root, doc, main, files, records, effective, result)
+    state["pending_groups"] = pending
     missing = unselected(main["scope"], sources, comp)
     selected = [{k: p[k] for k in ("phrases", "take", "why")} for p in comp]
     state.update(sources=sources, selected=selected, unselected=missing,
@@ -289,4 +449,6 @@ def review_round(path: Path, records, *, visited=frozenset()):
                  pending=result["pending"], measurement_coverage=result["measurement_coverage"],
                  unheard=result["unheard"], joins=result["joins"], measured_trials=result["measured_trials"])
     finish(root, doc, main, history, checked, result, state, records)
+    if "local_scope" in state and state["stage"] == "VOCAL_LOCK":
+        state["next"] = "仅锁定本轮列明的子窗和声部。整曲未重新批准。"
     return state

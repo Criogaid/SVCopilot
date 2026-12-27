@@ -145,9 +145,50 @@ def evidence_kind(record, required):
     return "measured"
 
 
-def trial_control(pid, gesture, part, frozen, legacy=False):
+def pending_action(plan, pid):
+    """Only the first unresolved action can be bound to the selected version."""
+    row = plan["phrases"].get(pid, {})
+    return next((g for g in row.get("gestures", []) if "choice" not in g), None)
+
+
+def pending_freeze(plan, pid):
+    gesture = pending_action(plan, pid)
+    return names(gesture.get("trial_frozen", [])) if gesture else set()
+
+
+def group_target(value):
+    """Local rework identifies a specific reference. Tracks may themselves contain a slash."""
+    track, _, target = text(value).rpartition("/")
+    uuid, _, offset = target.rpartition("@")
+    require(track.strip() and uuid.strip() and uuid != "main" and offset.removeprefix("-").isdecimal(),
+            "整组动作需指明非主组的轨道/UUID@偏移")
+    return track, uuid, int(offset)
+
+
+def check_group_mode(plan, mode, affected):
+    """One group can sing several sections, including lines expressly kept unchanged."""
+    for part in plan["sections"]:
+        for pid in part["phrases"]:
+            if pid in affected:
+                require(mode in part["modes"], f"{pid} 所在段落未规划整组声线 {mode}")
+                row = plan["phrases"].get(pid)
+                require(row is None or row["decisions"]["voice"]["action"] == "test",
+                        f"{pid} 的声线需保留或受限，不能随组试改 {mode}")
+
+
+def trial_control(entry, gesture, part, frozen, legacy, plan):
+    pid = entry["id"]
     fields(gesture, ("control", "aim"),
-           ("group", "mode", "axis", "calibration", "baseline", "candidate", "choice", "evidence"))
+           ("group", "mode", "axis", "calibration", "baseline", "candidate", "choice", "evidence", "trial_frozen"))
+    modes = part["modes"]
+    if "trial_frozen" in gesture:
+        temporary = names(gesture["trial_frozen"])
+        require(temporary, "单次试唱冻结项不能为空")
+        # Expand the union once. The expanded set contains default score guards
+        # and must not be reinterpreted as explicit pitch or timing freezes.
+        guards = dict(plan, frozen=sorted(temporary.union(plan["frozen"])))
+        frozen, available = protections(guards, set(plan["modes"]))
+        modes = available.intersection(modes)
     if "calibration" in gesture:
         text(gesture["calibration"])  # Included in the trial revision, never opened as a file.
     control = text(gesture["control"])
@@ -156,7 +197,9 @@ def trial_control(pid, gesture, part, frozen, legacy=False):
     whole = control in MODES or control in VOICE
     if whole:
         require("group" in gesture, f"{pid} 整组控制缺少 group")
-        text(gesture["group"])
+        group = text(gesture["group"])
+        if "tracks" in entry:
+            require(group_target(group)[0] in entry["tracks"], f"{pid} 整组控制须标明获准轨道和组")
     else:
         require("group" not in gesture, f"{pid} 局部控制不能登记为整组")
     if control == "vocalModeParams":
@@ -172,7 +215,7 @@ def trial_control(pid, gesture, part, frozen, legacy=False):
         require("mode" not in gesture, f"{pid} 只有整组声线单列 mode")
     if control in MODES or control.startswith("vocalMode_"):
         mode = text(gesture.get("mode")) if whole else control.removeprefix("vocalMode_")
-        require(mode in part["modes"], f"{pid} 需要先在本段规划声线")
+        require(mode in modes, f"{pid} 声线未规划或本次试唱已冻结")
         return "voice"
     require(not (legacy and control == "leftOffset"), f"{pid} 不混用旧记录和 SV2 的 leftOffset")
     if control == "dur" and legacy:
@@ -181,7 +224,9 @@ def trial_control(pid, gesture, part, frozen, legacy=False):
     return control
 
 
-def decisions(pid, bounds, row, part, frozen, chain, blocked_by):
+def decisions(plan, entry, part, frozen, chain, blocked_by):
+    pid = entry["id"]
+    row = plan["phrases"][pid]
     fields(row, ("intent", "reference", "decisions", "gestures"), ("result",))
     text(row["intent"])
     text(row["reference"])
@@ -194,10 +239,12 @@ def decisions(pid, bounds, row, part, frozen, chain, blocked_by):
     trials, accepted, pending, measured_trials = set(), [], [], []
     require(isinstance(row["gestures"], list), f"{pid} 的动作需要数组")
     next_trial = None
-    context = [pid, bounds, part, row["intent"], row["reference"],
+    context = [pid, entry["window"], part, row["intent"], row["reference"],
                {key: choices[key] for key in keys}, sorted(frozen)]
+    if "tracks" in entry:
+        context.append(entry["tracks"])
     for gesture in row["gestures"]:
-        trials.add(trial_control(pid, gesture, part, frozen, legacy))
+        trials.add(trial_control(entry, gesture, part, frozen, legacy, plan))
         control = gesture["control"]
         key = None
         if "baseline" in gesture or "candidate" in gesture or "choice" in gesture:
@@ -248,17 +295,25 @@ def review(plan):
            ("cues", "score_edits", "initial_version", "version", "reopened"))
     text(plan["arc"])
     text(plan["reserve"])
-    scope = {}
+    scope, entries = {}, {}
     end = 0
     require(isinstance(plan["scope"], list), "scope 需要按演唱顺序排列")
     for entry in plan["scope"]:
-        fields(entry, ("id", "window"), ("separate",))
+        fields(entry, ("id", "window"), ("separate", "tracks"))
         require(type(entry.get("separate", False)) is bool, "separate 需要布尔值")
         pid = text(entry["id"])
         start, stop = window(entry["window"])
         require(pid not in scope and start >= end, f"{pid} 重复、重叠或乱序")
+        if "tracks" in entry:
+            allowed = names(entry["tracks"])
+            require(allowed and "mix" not in allowed, f"{pid} 需列出获准人声轨")
+            if scope and start > end:
+                require(entry.get("separate"), f"{pid} 与前一子窗不相连，需 separate 和两端 cues")
         scope[pid] = start, stop
+        entries[pid] = entry
         end = stop
+    local = {pid for pid, row in entries.items() if "tracks" in row}
+    require(not local or local == scope.keys(), "不可混用限定声部的子窗与普通乐句")
     require(text(plan["peak"]) in scope, "请指定本次范围内的重心")
     frozen, modes = protections(plan, names(plan["modes"]))
     parts, schedule = sections(plan, scope, modes)
@@ -271,7 +326,7 @@ def review(plan):
             pending[pid] = ["design"]
             continue
         queue, accepted[pid], key, measured = decisions(
-            pid, scope[pid], rows[pid], parts[pid], frozen, chain, next(iter(pending), None))
+            plan, entries[pid], parts[pid], frozen, chain, next(iter(pending), None))
         if measured:
             measured_trials[pid] = measured
         if key:
@@ -280,7 +335,10 @@ def review(plan):
             pending[pid] = queue or ["result"]
 
     # A complete pair of isolated clips need not contain the join.
-    joins, required = [], set()
+    # A child may be a single vowel in a previously locked performance.
+    # Review both edges in context. These cues never extend the edit window.
+    joins = []
+    required = {(pid, t) for pid in local for t in scope[pid] if t > 0}
     for previous, current in pairwise(plan["scope"]):
         left, right = previous["id"], current["id"]
         if current.get("separate"):
@@ -288,6 +346,9 @@ def review(plan):
             continue
         a, b = scope[left]
         c, d = scope[right]
+        if b == c:
+            required.discard((left, b))
+            required.discard((right, c))
         if c - b <= 8:
             joins.append((left, right, max(a, b - .5), min(c + .5, d)))
         else:
@@ -302,7 +363,7 @@ def review(plan):
         for edge in scope[pid]:
             if a < edge < b:
                 required.discard((pid, edge))
-    require(not required, f"不连续的范围需补齐两端接句的听审窗 {sorted(required)}")
+    require(not required, f"子窗或不连续的范围需补齐两端接句的听审窗 {sorted(required)}")
 
     windows = {"heard": [], "measured": []}
     version = version_id(plan["version"]) if "version" in plan else None
@@ -331,6 +392,9 @@ def review(plan):
     missing, seams = gaps(windows["heard"])
     unmeasured, measure_seams = gaps(windows["measured"])
     legacy = [pid for pid, row in rows.items() if "dur" in row["decisions"]]
+    if legacy:
+        require(not local and not any("trial_frozen" in g for row in rows.values() for g in row["gestures"]),
+                "旧 dur/vocalMode 记录无法核实 SV2 维度，不可混用子窗或单次试唱冻结")
     return {"next": next(iter(pending), None), "current_version": chain.current,
             "legacy_records": legacy, "pending": pending, "accepted": accepted,
             "trials": trials, "mix_key": mix_key, "unheard": missing, "joins": seams,

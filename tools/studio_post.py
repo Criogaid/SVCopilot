@@ -141,6 +141,11 @@ def handoff(root, doc, main, state, records):
     state.update(notes=notes, pending=pending, files=files, warnings=report["warnings"],
                  layer_report=rough["report"], residual=inputs["mixMinusStems"], missing_parts=missing)
     vocal = state["vocal"]
+    if "local_scope" in vocal and not records.history:
+        require("post" not in doc, "子窗复核不能作为整版人声批准进入混音")
+        if vocal["stage"] == "VOCAL_LOCK":
+            state["next"] = "仅批准列明的子窗和声部，整版交接需另核完整范围"
+        return
     if missing:
         require("post" not in doc, "计划声部缺失，不可交接：" + "；".join(missing))
         state["next"] = missing[0]
