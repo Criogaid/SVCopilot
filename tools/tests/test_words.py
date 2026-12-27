@@ -23,7 +23,7 @@ def tone_take(items: list[Syllable]) -> words.Take:
     """Supply a tone per word and fixed scores without running the recognizer."""
     take = words.Take.__new__(words.Take)
     take.words = items
-    take.lines = phrases(items)
+    take.phrases = take.lines = phrases(items)
     take.skipped = 0
     take.clarity = {s: [phone(p, 0.75) for p, _, _ in s.phones] for s in items}
     start = items[0].start

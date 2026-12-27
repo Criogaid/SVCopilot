@@ -18,13 +18,15 @@ from typing import TYPE_CHECKING
 
 from tools.audio.report import write
 from tools.phrase_captions import Syllable
+from tools.project_clock import sample_index
 
 if TYPE_CHECKING:
     import numpy as np
 
     from tools.audio.common import Clip
 
-STEP = 0.005
+GRID_RATE = 200
+STEP = 1 / GRID_RATE
 NEAR = 3.0  # 与前后几秒内的元音比电平
 DEPTH = 20.0  # 比附近的元音低这么多 dB，就当作没有声音
 LOST = 0.04  # 元音里没有声音的部分至少这么长才列出
@@ -37,9 +39,11 @@ class Take:
     """一版干声和它的音符。"""
 
     def __init__(self, audio: Path, groups: Path, phones: Path, track: str, origin: float, span: list[float] | None):
-        from tools.audio.common import load, syllables
+        from tools.audio.common import load, phrases, syllables
 
-        self.words = [s for s in syllables(groups, phones, track)
+        # 先用整轨事件分句。选区末尾、识别模型跳过的字都不能制造句尾，短 br 也能断句。
+        self.phrases = phrases(syllables(groups, phones, track))
+        self.words = [s for line in self.phrases for s in line
                       if s.phones[0][0] != "br" and (not span or (s.start >= span[0] and s.end <= span[1]))]
         if not self.words:
             raise ValueError(f"{audio.name} 的区间内没有完整的音符")
@@ -51,13 +55,17 @@ class Take:
 
     def _listen(self) -> tuple[dict[Syllable, list[dict]], list[list[Syllable]], int]:
         """逐句测清晰度。识别模型只认日语，含其他音素的字跳过，两侧的字分开测。"""
-        from tools.audio.common import phrases
         from tools.audio.diction import clarity, recognizer
         from tools.audio.reference_prep import plain
 
         names, heard, lines = recognizer()[1], {}, []
-        for line in phrases(self.words):
-            for known, run in groupby(line, lambda s: all(p in names for p in plain([p[0] for p in s.phones]))):
+        selected = set(self.words)
+
+        def recognizable(s: Syllable) -> bool:
+            return s in selected and all(p in names for p in plain([p[0] for p in s.phones]))
+
+        for line in self.phrases:
+            for known, run in groupby(line, recognizable):
                 if known:
                     lines.append(list(run))
                     heard.update(clarity(self, lines[-1]))
@@ -88,50 +96,74 @@ def __getattr__(name: str):
 
 
 def envelope(clip: Clip) -> np.ndarray:
-    """每 5 ms 的 100–4000 Hz 电平。"""
+    """每 5 ms 的 100–4000 Hz 电平。分声道滤波，只合并功率，避免反相抵消。"""
     import numpy as np
     from scipy.signal import sosfiltfilt
 
-    from tools.audio.common import RATE
+    from tools.audio.common import FLOOR, RATE
 
-    size = round(STEP * RATE)
-    signal = sosfiltfilt(_band(), clip.samples.mean(axis=1))
-    frames = signal[:len(signal) // size * size].reshape(-1, size)
-    return 10 * np.log10(np.convolve((frames ** 2).mean(axis=1), np.ones(3) / 3, "same") + 1e-12)
+    size = RATE // GRID_RATE
+    count = len(clip.samples) // size
+    power = np.zeros(count)
+    if not count:
+        return power
+    for channel in clip.samples.T:
+        signal = sosfiltfilt(_band(), channel)
+        frames = signal[:count * size].reshape(count, size)
+        power += (frames ** 2).mean(axis=1)
+    power /= clip.samples.shape[1]
+    return 10 * np.log10(np.convolve(power, np.ones(3) / 3)[1:-1] + FLOOR)
 
 
 def silent(take: Take) -> list[dict[str, object]]:
     """元音明显低于附近元音的字。句尾自然收弱的不列。"""
+    checked, _ = _silence(take)
+    return [row for row in checked.values() if row is not None]
+
+
+def _silence(take: Take) -> tuple[dict[Syllable, dict[str, object] | None], dict[str, int]]:
+    """按实际检查过的元音索引，值为空表示未发现弱段。未检查的字不能替旧版作证。"""
     import numpy as np
 
-    from tools.audio.common import VOWELS, core, phrases
+    from tools.audio.common import VOWELS, core
 
     level = envelope(take.clip)
-    final = {line[-1] for line in phrases(take.words)}
+    final = {line[-1] for line in take.phrases if not line[-1].release_cut}
     vowels = []
+    too_short = 0
     for word in take.words:
         symbol, start, end = word.phones[core(word)]
-        first, last = (round((t - take.clip.start) / STEP) for t in (start, end))
-        if symbol.startswith(VOWELS) and last - first >= 4:
-            vowels.append((word, start, end, level[first:last], float(np.percentile(level[first:last], 80))))
-    rows = []
-    for i, (word, start, end, inside, own) in enumerate(vowels):
-        others = sorted((abs(v[1] - start), v[4]) for j, v in enumerate(vowels) if j != i and v[2] - v[1] >= 0.05)
+        if not symbol.startswith(VOWELS):
+            continue
+        first, last = (sample_index(t, take.clip.start, GRID_RATE) for t in (start, end))
+        inside = level[max(0, first):max(0, last)]
+        if len(inside) * STEP < LOST:
+            too_short += 1
+            continue
+        grid = take.clip.start + max(0, first) * STEP
+        vowels.append((word, start, end, inside, float(np.percentile(inside, 80)), grid))
+    # 工程秒相减时，恰好 50 ms 的参照元音可能少几个浮点末位。
+    references = [(word, start, own) for word, start, end, _, own, _ in vowels if end - start >= 0.05 - 1e-9]
+    checked: dict[Syllable, dict[str, object] | None] = {}
+    for word, start, end, inside, own, grid in vowels:
+        others = sorted((abs(t - start), value) for other, t, value in references if other is not word)
         near = [value for gap, value in others if gap < NEAR]
         near = near if len(near) >= 3 else [value for _, value in others[:5]]
         if len(near) < 3:
             continue
+        checked[word] = None
         usual = float(np.median(near))
         missing = np.flatnonzero(inside <= usual - DEPTH)
         spans = [run for run in np.split(missing, np.flatnonzero(np.diff(missing) > 1) + 1) if len(run)]
         fading = len(spans) == 1 and spans[0][-1] == len(inside) - 1 and len(missing) < len(inside) / 4
         if len(missing) * STEP < LOST - 1e-9 or (fading and word in final):
             continue
-        rows.append({"lyric": word.lyric, "phones": " ".join(p[0] for p in word.phones), "start": round(word.start, 3),
-                     "vowelMs": round(1000 * (end - start)), "silentMs": round(1000 * STEP * len(missing)),
-                     "silent": [[round(start + STEP * float(run[0]), 3), round(start + STEP * float(run[-1] + 1), 3)] for run in spans],
-                     "belowNearbyDb": round(usual - own, 1)})
-    return rows
+        checked[word] = {
+            "lyric": word.lyric, "phones": " ".join(p[0] for p in word.phones), "start": round(word.start, 3),
+            "vowelMs": round(1000 * (end - start)), "silentMs": round(1000 * STEP * len(missing)),
+            "silent": [[round(grid + STEP * int(run[0]), 3), round(grid + STEP * (int(run[-1]) + 1), 3)] for run in spans],
+            "belowNearbyDb": round(usual - own, 1)}
+    return checked, {"checked": len(checked), "tooShort": too_short, "insufficientNeighbors": len(vowels) - len(checked)}
 
 
 def brief(take: Take) -> list[dict[str, object]]:
@@ -169,7 +201,6 @@ def sustain_drops(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]
     import numpy as np
 
     from tools.audio.common import FLOOR, RATE, VOWELS, core, db
-    from tools.project_clock import sample_index
 
     ready_a, ready_b = _isolated(old.words), _isolated(new.words)
     width = RATE // 50
@@ -242,18 +273,21 @@ def survey(new: Take, old: Take | None) -> dict[str, object]:
 
     ranked = sorted(((float(np.mean([p["clarity"] for s in line for p in new.clarity[s]])), line)
                      for line in new.lines if sum(len(new.clarity[s]) for s in line) >= 6), key=lambda row: row[0])[:5]
+    checked, coverage = _silence(new)
     report: dict[str, object] = {
-        "words": len(new.words), "silentVowels": silent(new), "briefVowels": brief(new),
+        "words": len(new.words), "silentVowels": [row for row in checked.values() if row is not None],
+        "silentCoverage": coverage, "briefVowels": brief(new),
         "clarity": {**new.summary(), "lowestLines": [
             {"text": "".join(s.lyric for s in line), "seconds": [round(line[0].start, 3), round(line[-1].end, 3)],
              "mean": round(mean, 3)} for mean, line in ranked]}}
     if old:
         matched = pairs(old, new)
-        quiet = {row["start"] for row in silent(old)}
-        before = {round(b.start, 3): round(a.start, 3) for a, b in matched}
-        for row in report["silentVowels"]:
-            row["alsoInOld"] = before.get(row["start"]) in quiet
-        report["versusOld"] = versus(old, new, matched)
+        previous, old_coverage = _silence(old)
+        before = {b: previous[a] is not None for a, b in matched if a in previous}
+        for word, row in checked.items():
+            if row is not None:
+                row["alsoInOld"] = before.get(word)
+        report["versusOld"] = {**versus(old, new, matched), "silentCoverage": old_coverage}
     return report
 
 

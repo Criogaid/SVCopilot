@@ -11,10 +11,11 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
-from tools.audio.common import FLOOR, RATE, load
+from tools.audio.common import FLOOR, RATE, VOWELS, core, load
 from tools.audio.pitch_gesture import Note, gather
 from tools.audio.reference_prep import VOICELESS, Recognizer, cuts, plain
 from tools.audio.voice_features import command, compare
+from tools.project_clock import sample_index
 
 MARGIN = 0.3  # 句子两端多读的秒数
 BAND = butter(2, (500, 1500), "bandpass", fs=RATE, output="sos")  # 听感起点主要取决于这一带的能量上升
@@ -129,33 +130,72 @@ def clarity(sound: Sound, line: list[Note]) -> dict[Note, list[dict[str, object]
     return result
 
 
-def rise(sound: Sound, note: Note) -> dict[str, float] | None:
-    """元音能量的上升：到达一半幅度的时刻，和从一成到九成所用的时间。上升不足 6 dB 时返回 None。"""
-    first, last = note.onset - 0.15, min(note.end, note.onset + 0.15)
-    samples = sound.clip.cut(first - 0.05, last + 0.05).mean(axis=1)
+def _attack_top(level: np.ndarray, low: int, top: int, width: int) -> int:
+    """字腹再增强前若已站稳一整窗，半幅和升幅都以第一次站稳为准。"""
+    if top - low <= width:
+        return top
+    # 每毫秒检查一窗。窗内波动相对已升和待升两段都须小，避免截短慢起音。
+    hop = RATE // 1000
+    curve = level[low:top + 1:hop]
+    windows = np.lib.stride_tricks.sliding_window_view(curve, width // hop + 1)
+    bottom, peak = windows.min(axis=1), windows.max(axis=1)
+    margin = np.minimum(bottom - level[low], level[top] - peak)
+    # 忽略未到一成的底噪，之后又跌去一半的短峰也不能建立平台。
+    held = np.minimum.accumulate(curve[::-1])[::-1][width // hop:]
+    stable = np.flatnonzero((margin > 0) & (bottom >= level[top] * 0.1) & (held >= bottom / 2)
+                            & (peak - bottom <= margin * 0.1))
+    if not len(stable):
+        return top
+    first = low + int(stable[0]) * hop
+    return first + int(level[first:first + width + 1].argmax())
+
+
+def rise(sound: Sound, note: Note, previous_end: float = -math.inf) -> dict[str, float] | None:
+    """元音能量上升的半幅时点和一成到九成的用时。升幅不足 6 dB 或归属不清时留空。"""
+    symbol, _, end = note.phones[core(note)]
+    if note.attack_cut or not (symbol.startswith(VOWELS) or symbol in {"n", "m", "ng", "-N"}):
+        return None
+    # 留足滤波上下文。只在本字元音里找峰，低谷可回到本字辅音，孤立元音前留一窗余量。
+    first, last = note.onset - 0.15, min(end, note.onset + 0.15)
+    clip = sound.clip
+    samples = clip.cut(first - 0.05, last + 0.05)
     if len(samples) < RATE // 10:
         return None
     window = np.hanning(RATE // 50)
-    level = np.sqrt(np.maximum(np.convolve(sosfiltfilt(BAND, samples) ** 2, window / window.sum(), "same"), FLOOR))
-    begin = max(sound.clip.start, first - 0.05)
-    times = begin + np.arange(len(level)) / RATE
-    after = np.flatnonzero((times >= note.onset - 0.02) & (times < last))
+    power = (sosfiltfilt(BAND, samples, axis=0) ** 2).mean(axis=1)
+    level = np.sqrt(np.maximum(np.convolve(power, window / window.sum(), "same"), FLOOR))
+    edge = len(window) / RATE
+    begin = max(0, sample_index(first - 0.05, clip.start, RATE))
+    times = clip.start + (begin + np.arange(len(level))) / RATE
+    after = np.flatnonzero((times >= note.onset) & (times < last))
     if not len(after):
         return None
     top = int(after[level[after].argmax()])
+    first = max(first, min(note.start, note.onset - edge))
     early = np.flatnonzero((times >= first) & (times <= times[top]))
-    level = np.maximum(level, level[top] / 1000)  # 再低就是静音，起伏没有意义
     low = int(early[level[early].argmin()])
+    top = _attack_top(level, low, top, len(window))
+    level = np.maximum(level, level[top] / 1000)  # 再低就是静音，起伏没有意义
     if level[top] < 2 * level[low]:
         return None
     share = (level[low:top + 1] - level[low]) / (level[top] - level[low])
     at = {k: float(times[low + int(np.flatnonzero(share < k)[-1])]) for k in (0.1, 0.5, 0.9)}
+    # 上升已在前字完成，或半幅窗跨入韵尾、下一字，均不能定位本字起音。
+    if note.previous_end is not None:
+        previous_end = max(previous_end, note.previous_end)
+    if at[0.9] < previous_end or at[0.5] + edge / 2 > end:
+        return None
+    # 元音已响时，只有先收弱至少 6 dB 才能把后一次上升解释成独立再起。
+    if at[0.1] > note.onset + edge and level[after[0]] > level[top] * 0.1:
+        if level[early[0]:low + 1].max() < 2 * level[low]:
+            return None
     return {"halfMs": round(1000 * (at[0.5] - note.score)), "riseMs": round(1000 * (at[0.9] - at[0.1])),
             "riseDb": round(20 * math.log10(level[top] / level[low]), 1)}
 
 
 def analyze(sound: Sound, start: float, end: float, lines) -> dict[str, object]:
     rows = []
+    previous_end = -math.inf
     for line in lines:
         heard = clarity(sound, line)
         rows.append({"text": "".join(n.lyric for n in line),
@@ -163,10 +203,11 @@ def analyze(sound: Sound, start: float, end: float, lines) -> dict[str, object]:
                      "notes": [{"lyric": n.lyric, "phones": [p[0] for p in n.phones],
                                 "consonantMs": None if n.attack_cut else round(1000 * (n.onset - n.start)),
                                 "scoreOffsetMs": None if n.attack_cut else round(1000 * (n.onset - n.score)),
-                                "onset": None if n.attack_cut else rise(sound, n),
+                                "onset": rise(sound, n, line[i - 1].end if i else previous_end),
                                 "clarity": {f"{i + 1} {p['symbol']}": p["clarity"] for i, p in enumerate(heard[n])},
                                 "rivals": [p["rival"] for p in heard[n]]}
-                               for n in line if n in heard]})
+                               for i, n in enumerate(line) if n in heard]})
+        previous_end = line[-1].end
     return {"phrases": rows}
 
 
