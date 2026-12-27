@@ -7,6 +7,7 @@
   "answer": 2.85,
   "words": [{"onset": 3500, "stress": "需要对方回应的字"}],
   "intent": "等对方回答，给他留时间",
+  "entryVowel": "旧元音",
   "style": "试探",
   "frozen": ["score"]
 }

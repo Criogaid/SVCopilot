@@ -84,16 +84,21 @@ def mode_axes(params):
     return active
 
 
-def check_modes(doc, part, conditions):
-    g = part.group
-    if conditions["inherited"]:
-        tracks = [t for t in doc.get("tracks", []) if t["name"] == g["track"]]
+def source_modes(doc, group, inherited):
+    """Read only the active reference. The group's local curves are separate."""
+    if inherited:
+        tracks = [t for t in doc.get("tracks", []) if t["name"] == group["track"]]
         require(len(tracks) == 1 and "mainVoice" in tracks[0], "缺继承源，重新采集主引用声线")
         voice = tracks[0]["mainVoice"]
     else:
-        voice = g.get("voice")
-    require(isinstance(voice, dict) or voice == [], "缺组声线回读")
-    actual = mode_axes((voice or {}).get("vocalModeParams", {}))
+        voice = group.get("voice")
+    require(isinstance(voice, dict) or voice == [], "缺继承源的主引用声线" if inherited else "缺组声线回读")
+    return mode_axes((voice or {}).get("vocalModeParams", {}))
+
+
+def check_modes(doc, part, conditions):
+    g = part.group
+    actual = source_modes(doc, g, conditions["inherited"])
     require(sorted(actual) == sorted(conditions["modes"]), "采集的有效声线模式与响应不符")
     require(actual == mode_axes(conditions.get("modeParams", {})), "缺声线模式轴或轴值不符")
     curves = g.get("curves") or {}

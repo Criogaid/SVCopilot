@@ -122,32 +122,76 @@ def context(root, job, blocks):
         if not info["intent"]:
             info.update(intent=row.get("intent", sections[0]["intent"]), source=str(path))
     require(isinstance(window, list) and len(window) == 2 and seconds(window[0]) < seconds(window[1]), "需要乐句工程秒窗")
-    if info["style"] is None and info["intent"] in ("试探", "坚定"):
-        info["style"] = info["intent"]
     require(info["style"] in (None, "试探", "坚定"), "style 只接受试探或坚定，其他句意写 intent")
+    require(job.get("entryVowel") in (None, "旧元音", "新元音"), "entryVowel 只接受旧元音或新元音")
     if job.get("locked"):
         blocks.append("工程已锁")
     dimension = job.get("dimension", "F0")
+    catalogue = performance.names(job["availableModes"]) if "availableModes" in job else None
     if "frozen" in job or dimension != "F0" or frozen:
         mode_names = performance.names(modes)
-        # A response profile describes the singer, not the modes granted for this section.
-        if not sources and job.get("voice"):
-            mode_names = performance.names(job["voice"].get("conditions", {}).get("modes", []))
-        # Apply job restrictions after replay, never change historical trial keys.
         frozen.update(performance.names(job.get("frozen", [])))
+        if not sources and catalogue is not None:
+            mode_names = catalogue
+        elif not sources:
+            # A named freeze alone protects that mode. With no roster, the
+            # resulting set is entirely frozen and cannot enable a transfer.
+            mode_names = {performance.text(k.removeprefix("vocalMode_"))
+                          for k in frozen if k.startswith("vocalMode_")}
+            if mode_names and dimension != "声线":
+                # Older jobs may already identify a protected active mode.
+                # Keep observations even if a name cannot yet be checked.
+                conditions = (job.get("voice") or {}).get("conditions", {})
+                if not mode_names <= performance.names(conditions.get("modes", [])):
+                    blocks.append("保留指定的声线冻结，缺可用模式清单，先核对冻结名称")
+        # Apply job restrictions after replay, never change historical trial keys.
         effective, available = performance.protections({"frozen": sorted(frozen)}, mode_names)
         if sources:
-            if not available.intersection(info["section"].get("modes", [])):
-                effective.add("voice")
+            available.intersection_update(info["section"].get("modes", []))
             for name, value in (info["decisions"] or {}).items():
                 if isinstance(value, dict) and value.get("action") in ("blocked", "keep"):
                     effective.add("leftOffset" if name == "dur" else name)
-        try:
-            performance.check_transfer(dimension, effective)
-        except ValueError as exc:
-            blocks.append(str(exc))
+        if catalogue is not None:
+            available.intersection_update(catalogue)
+        # A production plan always states a roster. An independent diagnosis
+        # may lack one. In that case keep explicit guards, but don't infer a
+        # freeze from the absence of data or a grant from a profile.
+        if (dimension == "声线" and not sources and catalogue is None
+                and not frozen.intersection({"all", "tone", "voice", "modes"} | performance.MODES)):
+            info["modeListMissing"] = True
+        elif dimension == "声线" and catalogue is not None and not catalogue:
+            blocks.append("提供的可用模式清单为空，不转交声线")
+        else:
+            if not available:
+                effective.add("voice")
+            try:
+                performance.check_transfer(dimension, effective)
+            except ValueError as exc:
+                blocks.append(str(exc))
     info["frozen"] = sorted(frozen)
     return window, info
+
+
+def check_catalogue(doc, part, modes):
+    """Check the supplied singer list against the active source, not the section's shortlist."""
+    group = part.group
+    inherited = group.get("vocalModeInherited")
+    require(type(inherited) is bool, "快照缺声线继承状态，先核对目标引用")
+    active = set(vocal_response.source_modes(doc, group, inherited))
+    curves = group.get("curves") or {}
+    require(isinstance(curves, dict), "局部声线曲线格式不明")
+    for name, lane in curves.items():
+        if not name.startswith("vocalMode_"):
+            continue
+        require(isinstance(lane, dict), "局部声线模式读数不完整")
+        points, samples = lane.get("points", []), lane.get("samples", [])
+        require(isinstance(points, list) and isinstance(samples, list)
+                and all(isinstance(p, list) and len(p) == 2 and finite(p[1]) for p in points)
+                and all(finite(v) for v in samples), "局部声线模式读数不完整")
+        if any(samples) or any(p[1] for p in points):
+            active.add(name.removeprefix("vocalMode_"))
+    missing = active - set(modes)
+    require(not missing, f"快照已启用的 {sorted(missing)} 不在可用模式清单内，核对歌手、版本与继承")
 
 
 def evidence(root, job, doc, warnings, *, capture=None):
@@ -179,10 +223,6 @@ def evidence(root, job, doc, warnings, *, capture=None):
     return phones, audio, audio_binding
 
 
-def prepares_upward(p):
-    return not p.ornament and (p.note.leap or 0) >= 4
-
-
 def milestones(doc, parts, p, job, info, window, approach, phones):
     n = p.note
     tail, after = p, None
@@ -208,15 +248,18 @@ def milestones(doc, parts, p, job, info, window, approach, phones):
     space = deadline-anchor
     short = space < .20-1e-9
     multiple = len(p.vowels) > 1
-    path = "沿原音程进入"
+    entry_vowel = job.get("entryVowel")
+    path = "核对已有入口"
     if p.ornament:
         path = "按实际元音进入" if p.own_vowel else "沿同元音换音，不另起字"
-    elif prepares_upward(p):
-        path = "从前一元音准备上行"
-        if approach and approach["gapMs"]:
-            path = "前后元音分开，保护间隔，单看新字入口"
-        elif p.vowels and not approach:
-            path = "先核前字元音，不预设连滑"
+    elif approach and approach["gapMs"]:
+        path = "前后元音分开，保护间隔，单看新字入口"
+    elif entry_vowel == "旧元音" and n.leap is None:
+        path = "句首没有同句前字依据，先核前后文"
+    elif entry_vowel == "旧元音" and phones and (not approach or approach["gapMs"] is None):
+        path = "先核前字元音与交界，暂不指定起势"
+    elif entry_vowel:
+        path = "从前一元音准备换音" if entry_vowel == "旧元音" else "在新元音内起势"
     style = info["style"]
     if short:
         hold, leave = "保住承重元音和已有转折，省去会挤掉落字的叠加动作", "核对短收如何交给下一音"
@@ -245,26 +288,36 @@ def milestones(doc, parts, p, job, info, window, approach, phones):
     phone_window = [min(r.start for r in rows), max(r.end for r in rows)] if rows else None
     return dict(onset=n.onset, lastOnset=tail.note.onset, end=end, phoneWindow=phone_window,
                 partialVowel=any(q.partial_vowel for q in event),
-                entry=path + ("，提前承重一次" if n.early else "，保留元音落点"),
+                entryVowel=entry_vowel, entry=path + ("，提前承重一次" if n.early else "，保留元音落点"),
                 hold=hold, exit=leave, anchor=anchor, noteStart=n.seconds[0], deadline=deadline,
                 support=[anchor, support_end] if space > 0 else None,
                 window=[entry, deadline] if space > 0 else None, short=short, multipleVowels=multiple,
                 basis="元音" if p.vowels else "仅谱面", goal=goal, dimension=job.get("dimension", "F0"))
 
 
-def check_approach(approach, obs):
+def check_approach(approach, obs, desired, bridge):
+    if not approach:
+        return "待测", "缺相邻元音边界，无法核实起势位置"
     if approach["gapMs"]:
-        return "保留", "元音分开，保留新字已有落点；前字蓄势另看，不跨间隙推断滑音"
+        if desired:
+            return "待测", "前后元音有间隔，分别核对两侧，不跨间隙推断滑音"
+        return "保留", "元音分开，保留新字已有落点。前字蓄势另看，不跨间隙推断滑音"
     span = approach["dry"]
-    if span in ("旧元音内", "跨元音"):
-        return "保留", f"前一元音已有上行准备（10–90%：{span}），不重复加滑入"
-    if span == "新元音内":
-        return "待测", "实测滑动在新元音内，与前一元音带起的设计不同；先核对句意"
+    if span in ("旧元音内", "跨元音", "新元音内"):
+        start = "新元音" if span == "新元音内" else "旧元音"
+        observed = "跨过两个元音" if span == "跨元音" else f"落在{span}"
+        if desired and desired != start:
+            return "待测", f"滑动的 10–90% {observed}，与{desired}起势的设计不同。先核对句意"
+        return "保留", f"滑动的 10–90% {observed}，不重复加滑入"
     if span == "边界未定":
-        return "待测", "已测到滑动，字界附近的起势或回稳不足以确认整段归属"
-    if span == "未确认滑动" and obs["entry"] == "平入":
-        return "保留", "已有落稳依据，未确认可归属的滑动；不据此加滑音"
-    return "待测", f"{span}，新字落稳不能证明前一元音带起"
+        if bridge and bridge["owner"] == "旧元音准备":
+            conflict = "，与新元音起势的设计不同" if desired == "新元音" else ""
+            status = "保留" if desired == "旧元音" else "待测"
+            return status, f'旧元音已起势{conflict}。约 {bridge["settled_s"]:.3f} s 回稳，不能认定换字前已落稳'
+        return "待测", "已测到滑动，起势太靠近字界，无法确认归属"
+    if not desired and span == "未确认滑动" and obs["entry"] == "平入":
+        return "保留", "已有落稳依据，未确认可归属的滑动，不据此加滑音"
+    return "待测", f"{span or '没有干声过渡证据'}，新字落稳不能证明起势位置"
 
 
 def existing_pitch(part):
@@ -310,6 +363,13 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
         return finish("受限", "；".join(blocked))
     if target["partialVowel"]:
         return finish("待测", "元音跨音或被裁，先核对归属与整段延音，保留各段轨迹，不按单字推算或转交")
+    if info.get("modeListMissing"):
+        return finish("待测", "保留音高，先核实际歌手、可用模式与继承，再判断声线。诊断无需校准档")
+    if "availableModes" in job and target["dimension"] == "声线":
+        try:
+            check_catalogue(doc, p, job["availableModes"])
+        except ValueError as exc:
+            return finish("待测", str(exc))
     if target["dimension"] != "F0":
         handoff = result["transfer"] = dict(dimension=target["dimension"], window=target["window"],
                                              cue=info["intent"] or target["hold"])
@@ -342,10 +402,17 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
             return finish("待测", "现有尾坠与干净收声有分歧；先核实是否需要保留这个下行")
         if nearby:
             return finish("保留", "邻近稳音支持滑动，保留原有连接。起势归属待核，不叠加入口动作")
-        if prepares_upward(p) and item["approach"]:
-            status, reason = check_approach(item["approach"], obs)
-            if status == "待测":
-                result["question"] = "前字带起还是新字才滑入？先保留已有动作作对照，不再叠加。"
+        if item["approach"] or target["entryVowel"]:
+            bridge = next((b for b in report["observed"]["transitions"]["dry"] if b["right"] == p.note.onset), None)
+            status, reason = check_approach(item["approach"], obs, target["entryVowel"], bridge)
+            if bridge and bridge["owner"] != "边界未定":
+                result["question"] = "已有起势是否符合句意，回稳有没有赶上承重点？"
+            elif p.note.leap is None:
+                result["question"] = "先核这句从哪里开口，前一元音是否属于同一口气？"
+            elif item["approach"] and item["approach"]["gapMs"]:
+                result["question"] = "分别听前后两个元音，前字是否蓄势，新字有没有站稳？"
+            elif status == "待测":
+                result["question"] = "哪一个元音承担滑动的起势？先保留已有动作作对照，不再叠加。"
             return finish(status, reason)
         return finish("保留", "已有落稳依据，未指定可验证的额外 F0 差距；支撑和语气留待听审")
     if target["lastOnset"] != target["onset"]:
@@ -371,6 +438,8 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
     if job.get("reference") != p.ref or job.get("exclusive") is not True or job.get("locked") is not False:
         return finish("受限", "先核对目标引用、未采样轨的共享关系及制作锁")
     try:
+        if "availableModes" in job:
+            check_catalogue(doc, p, job["availableModes"])
         result["prediction"] = vocal_response.predict(job["voice"], profile, p, metric, val, gap, doc)
     except (ValueError, KeyError, TypeError, AttributeError, OSError) as err:
         return finish("待测", f"核对声库响应：{err}")
@@ -382,7 +451,7 @@ def analyze(path):
     fields(job, ("capture", "track", "version"),
            ("window", "phrase", "performance", "production", "studio", "take", "intent", "style", "words", "captureSha256",
             "chart", "conflicts", "phones", "vowels", "audio", "answer", "goal", "dimension",
-            "voice", "reference", "frozen", "locked", "exclusive"))
+            "voice", "reference", "frozen", "locked", "exclusive", "entryVowel", "availableModes"))
     require(all(isinstance(job[k], str) and job[k].strip() for k in ("track", "version")), "轨名和版本不能为空")
     require(job.get("dimension", "F0") in ("F0", "咬字", "声线", "力度", "气息"), "表达维度无效")
     blocks, warnings = [], []
@@ -441,12 +510,14 @@ def analyze(path):
             profile = read(root / pin["profile"])
         except (OSError, ValueError, KeyError) as err:
             error = f"固定修订不可用：{err}"
+        if job.get("dimension") == "声线":
+            warnings.append(error or "本次只核声线转交条件，未验证档案中的响应")
     inputs = [job, doc, info, window, blocks, audio_binding, profile, str(chords), str(keys), str(phones), vars(audio) if audio else None]
     digest = sha256(json.dumps(inputs, sort_keys=True, allow_nan=False).encode()).hexdigest()
     report = dict(selected, schema="sv2-vocal-design/v1", fingerprint=digest, version=job["version"],
                   track=job["track"], window=window, emotion=info, observed=obs, target=target, audioBinding=audio_binding,
                   sources={k: job[k] for k in ("capture", "phones", "audio", "chart", "production", "performance", "take",
-                                               "studio", "voice") if k in job},
+                                               "studio", "voice", "availableModes") if k in job},
                   blocks=blocks, warnings=warnings, heard=False,
                   sameRef=[q.note.onset for q in parts if p and q.group is p.group and q.event is not None],
                   invalidatedBy="换工程、选区、歌手、语义、时钟、帧、控制或响应修订后，按引用重新核对")
@@ -465,7 +536,7 @@ def show(report):
         lines.append(f'第 {note["bar"]} 小节 {note["beat"]} 拍「{e["lyric"]}」{basis}。{report["why"]}')
         if note["chord"]:
             lines.append(f'承重点：{note["chord"]} / {note["role"]}，{note["kind"]}')
-        if info["intent"] and info["style"]:
+        if info["intent"]:
             lines.append("句意：" + info["intent"])
         obs = next(n for n in report["observed"]["notes"] if n["onset"] == note["onset"])
         approach = obs.get("approach")
@@ -508,7 +579,7 @@ def show(report):
                 lines.append(line)
             if bridge:
                 lines.append(f'{bridge["owner"]}，{bridge["direction"]} 10–90% 用时 {bridge["rise_ms"]:.1f} ms')
-        lines.append(f'{info["style"] or info["intent"] or "目标"}：{target["entry"]}；{target["hold"]}；'
+        lines.append(f'{info["style"] or "目标"}：{target["entry"]}。{target["hold"]}。'
                      f'{target["exit"]}，最迟 {target["deadline"]:.3f} s。')
     curve = d.get("pitchContext")
     if curve:
@@ -531,7 +602,10 @@ def show(report):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="只读查看进音示例，字段见 docs/vocal-design.md\n"
+               "  python -B -X utf8 -m tools.vocal_design docs/examples/vocal-design/entry.json --text")
     parser.add_argument("job", type=Path)
     parser.add_argument("--text", action="store_true")
     args = parser.parse_args()

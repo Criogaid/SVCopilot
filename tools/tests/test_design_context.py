@@ -70,9 +70,171 @@ class DesignContext(Fixture):
         performance.review(plan)
         self.pin["conditions"].update(modes=["Powerful"])
         for axis in ("声线", "咬字"):
-            r = self.analyze(dimension=axis)
-            self.assertEqual(r["decision"]["status"], "受限")
+            for options in ({}, {"availableModes": ["Soft", "Powerful"]}):
+                r = self.analyze(dimension=axis, **options)
+                self.assertEqual(r["decision"]["status"], "受限")
+                self.assertNotIn("transfer", r["decision"])
+
+    def test_missing_mode_list_and_a_claim_in_a_missing_profile_are_not_freezes_or_grants(self):
+        self.signal()
+        job = dict(dimension="声线", frozen=["score"])
+        pin = dict(profile="missing.json", conditions=dict(modes=["Soft"]))
+        plain = self.analyze(**job)
+        missing = self.analyze(**job, voice=pin)
+        self.assertIn("固定修订不可用", vocal_design.show(missing))
+        for row in (plain, missing):
+            self.assertEqual(row["decision"]["status"], "待测")
+            self.assertIn("可用模式", row["decision"]["reason"])
+            self.assertFalse(row["blocks"])
+            self.assertNotIn("transfer", row["decision"])
+            self.assertIsNone(row["decision"]["prediction"])
+            self.assertEqual(row["observed"], plain["observed"])
+        for category in ("all", "voice", "tone", "modes", "vocalMode", "vocalModeParams"):
+            with self.subTest(category=category):
+                d = self.analyze(dimension="声线", frozen=[category])["decision"]
+                self.assertEqual(d["status"], "受限")
+                self.assertNotIn("transfer", d)
+
+    def test_voice_diagnosis_uses_checked_modes_without_a_calibration(self):
+        job = dict(dimension="声线", intent="让后半的元音更集中")
+        self.signal()
+        no_modes = self.analyze(**job, availableModes=[])["decision"]
+        self.assertEqual(no_modes["status"], "受限")
+        self.assertNotIn("transfer", no_modes)
+        one = self.analyze(**job, availableModes=["Soft", "Powerful"], frozen=["vocalMode_Soft"])
+        self.assertEqual(one["sources"]["availableModes"], ["Soft", "Powerful"])
+        self.assertEqual(one["decision"]["status"], "保留")
+        self.assertEqual(one["decision"]["transfer"]["dimension"], "声线")
+        self.assertEqual(one["decision"]["transfer"]["cue"], job["intent"])
+        self.assertIsNone(one["decision"]["prediction"])
+        for frozen in ("vocalMode_Soft", "voice", "all"):
+            d = self.analyze(**job, availableModes=["Soft"], frozen=[frozen])["decision"]
+            self.assertEqual(d["status"], "受限")
+            self.assertNotIn("transfer", d)
+        for invalid in ("Soft", [""], ["Soft", "Soft"], None):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.analyze(**job, availableModes=invalid)
+
+    def test_protected_mode_needs_no_profile_to_keep_a_read_only_diagnosis(self):
+        self.signal()
+        job = dict(dimension="声线", frozen=["vocalMode_Soft"])
+        expected = self.analyze()["observed"]
+        for options in ({}, {"voice": dict(profile="missing.json", conditions=dict(modes=["Other"]))}):
+            r = self.analyze(**job, **options)
+            self.assertEqual(r["observed"], expected)
+            self.assertEqual(r["emotion"]["frozen"], ["vocalMode_Soft"])
+            self.assertEqual(r["decision"]["status"], "待测")
             self.assertNotIn("transfer", r["decision"])
+        for dimension in ("F0", "咬字"):
+            r = self.analyze(dimension=dimension, frozen=job["frozen"])
+            self.assertEqual(r["observed"], expected)
+            self.assertIn("可用模式", r["decision"]["reason"])
+            self.assertNotIn("transfer", r["decision"])
+            self.assertIsNone(r["decision"]["prediction"])
+        locked = self.analyze(dimension="声线", frozen=["voice", "vocalMode_Soft"])
+        self.assertEqual(locked["decision"]["status"], "受限")
+        with self.assertRaisesRegex(ValueError, "未知冻结"):
+            self.analyze(**job, availableModes=["Other"])
+        for bad in ("vocalMode_", "vocalMode_ ", "vocalModes_Soft"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.analyze(dimension="声线", frozen=[bad])
+
+    def test_declared_modes_must_cover_the_actual_source_for_voice_and_pitch_prediction(self):
+        self.response()
+        axes = {"Powerful": {"pitch": 50}}
+        self.pin["conditions"].update(modes=["Powerful"], modeParams=axes)
+        self.g["curves"] = {"vocalMode_Powerful": dict(points=[], samples=[0]*125)}
+        active = dict(vocalModeParams=dict(axes, Inactive={"timbre": 0}))
+        other = dict(vocalModeParams={"Soft": {"timbre": 60}})
+        for inherited in (False, True):
+            self.g.update(voice=other if inherited else active, vocalModeInherited=inherited)
+            self.doc["tracks"] = [dict(name="Solo", mainVoice=active if inherited else other)]
+            self.pin["conditions"]["inherited"] = inherited
+            self.row["conditions"].update(self.pin["conditions"])
+            self.write_reports()
+            self.put("score.json", self.doc)
+            good = self.analyze(availableModes=["Powerful"])
+            self.assertEqual(good["decision"]["status"], "建议")
+            voice = self.analyze(dimension="声线", availableModes=["Powerful"])
+            self.assertIn("transfer", voice["decision"])
+            for dimension in ("F0", "声线"):
+                with self.subTest(inherited=inherited, dimension=dimension):
+                    r = self.analyze(dimension=dimension, availableModes=["Soft"])
+                    self.assertEqual(r["observed"], good["observed"])
+                    self.assertIn("Powerful", r["decision"]["reason"])
+                    self.assertIn("可用模式", r["decision"]["reason"])
+                    self.assertIsNone(r["decision"]["prediction"])
+                    self.assertNotIn("transfer", r["decision"])
+                    if dimension == "F0":
+                        self.assertEqual(r["decision"]["gap"], good["decision"]["gap"])
+            actual = self.analyze(availableModes=["Soft"], goal=dict(metric="endCents", range=[-1, 1]))
+            self.assertEqual(actual["decision"]["status"], "保留")
+            self.assertEqual(actual["decision"]["gap"], 0)
+            uncalibrated = self.analyze(dimension="声线", availableModes=["Soft"], voice=None)
+            self.assertNotIn("transfer", uncalibrated["decision"])
+            self.assertIsNone(self.analyze(availableModes=[])["decision"]["prediction"])
+            self.assertEqual(self.analyze()["decision"]["status"], "建议")
+        # Never fall back to the group's inactive settings when the inherited source is missing.
+        del self.doc["tracks"][0]["mainVoice"]
+        self.put("score.json", self.doc)
+        missing = self.analyze(dimension="声线", availableModes=["Soft"])["decision"]
+        self.assertIn("继承", missing["reason"])
+        self.assertNotIn("transfer", missing)
+
+    def test_active_local_mode_must_exist_on_the_singer_even_if_the_track_is_empty(self):
+        self.signal()
+        for inherited in (True, False):
+            self.g.update(voice={}, vocalModeInherited=inherited)
+            self.doc["tracks"] = [dict(name="Solo", mainVoice={})]
+            for points, samples, active in (([], [], False), ([[200, 0]], [0]*100, False),
+                                            ([[0, 80]], [], True), ([], [0, 0, 1, 0], True)):
+                with self.subTest(inherited=inherited, points=points, samples=samples):
+                    self.g["curves"] = {"vocalMode_Powerful": dict(points=points, samples=samples)}
+                    self.put("score.json", self.doc)
+                    decision = self.analyze(dimension="声线", availableModes=["Soft"])["decision"]
+                    self.assertEqual("transfer" in decision, not active)
+                    if active:
+                        self.assertIn("Powerful", decision["reason"])
+                    valid = self.analyze(dimension="声线", availableModes=["Powerful"])["decision"]
+                    self.assertIn("transfer", valid)
+
+    def test_profile_supports_pitch_but_does_not_replace_the_singer_mode_list(self):
+        self.response()
+        self.assertEqual(self.analyze()["decision"]["status"], "建议")
+        # Even a valid, inactive response is not an empty catalogue.
+        d = self.analyze(dimension="声线")["decision"]
+        self.assertEqual(d["status"], "待测")
+        self.assertNotIn("transfer", d)
+        self.assertIsNone(d["prediction"])
+        result = self.analyze(dimension="声线", availableModes=["Soft"])
+        self.assertEqual(result["decision"]["transfer"]["dimension"], "声线")
+        self.assertIn("未验证档案", vocal_design.show(result))
+        axes = {"Powerful": {"pitch": 50}}
+        self.g.update(voice=dict(vocalModeParams=axes), curves={"vocalMode_Powerful": dict(points=[], samples=[0]*125)})
+        self.pin["conditions"].update(modes=["Powerful"], modeParams=axes)
+        self.row["conditions"].update(self.pin["conditions"])
+        self.write_reports()
+        self.put("score.json", self.doc)
+        self.assertEqual(self.analyze()["decision"]["status"], "建议")
+        self.assertEqual(self.analyze(dimension="声线")["decision"]["status"], "待测")
+        self.assertEqual(self.analyze(dimension="声线", availableModes=["Powerful"],
+                                      frozen=["vocalMode_Powerful"])["decision"]["status"], "受限")
+
+    def test_current_catalogue_can_narrow_but_not_expand_a_recorded_section(self):
+        self.signal()
+        plan = cut_plan()
+        plan["scope"][0].update(window=self.job["window"], tracks=["Solo"])
+        plan["cues"][0]["window"] = [1.35, 2.95]
+        plan.update(initial_version="v3", modes=["Soft", "Powerful"])
+        plan["sections"][0].update(modes=["Soft"], pilot="word")
+        self.put("take.json", plan)
+        self.job.update(performance="take.json", phrase="word", dimension="声线")
+        for opts in ({}, {"availableModes": ["Soft"]}):
+            self.assertEqual(self.analyze(**opts)["decision"]["transfer"]["dimension"], "声线")
+        for roster in ([], ["Powerful"], ["BrandNew"]):
+            d = self.analyze(availableModes=roster)["decision"]
+            self.assertEqual(d["status"], "受限")
+            self.assertNotIn("transfer", d)
 
     def test_diction_shows_the_whole_phone_but_keeps_work_inside_the_phrase(self):
         self.response()

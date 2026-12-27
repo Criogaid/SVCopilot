@@ -399,15 +399,88 @@ class Acceptance(Fixture):
             with self.subTest(start=start):
                 rows = [[i/100, 60+min(5, max(0, (i-start)/2)), .9] for i in range(125)]
                 self.put("dry.json", rows)
-                r = self.analyze()
+                r = self.analyze(entryVowel="旧元音")
                 self.assertEqual(r["decision"]["status"], status)
                 self.assertEqual(r["observed"]["notes"][-1]["approach"]["dry"], span)
                 self.assertIsNone(r["decision"]["current"]["entry"])
                 self.assertIn(span, vocal_design.show(r))
                 self.assertIsNone(r["decision"]["prediction"])
-        self.assertEqual(self.analyze(locked=True)["decision"]["status"], "受限")
-        self.assertEqual(self.analyze(dimension="咬字")["decision"]["transfer"]["dimension"], "咬字")
-        self.assertEqual(self.analyze(goal=dict(metric="settleMs", range=[0, 200]))["decision"]["status"], "保留")
+                new = self.analyze(entryVowel="新元音")
+                self.assertEqual(new["observed"], r["observed"])
+                self.assertEqual(new["decision"]["status"], "保留" if start == 28 else "待测")
+                self.assertIsNone(new["decision"]["prediction"])
+        for options in ({}, {"entryVowel": "旧元音"}):
+            self.assertEqual(self.analyze(locked=True, **options)["decision"]["status"], "受限")
+            self.assertEqual(self.analyze(dimension="咬字", **options)["decision"]["transfer"]["dimension"], "咬字")
+            result = self.analyze(goal=dict(metric="settleMs", range=[0, 200]), **options)
+            self.assertEqual(result["decision"]["status"], "保留")
+
+    def test_leap_and_free_text_never_imply_an_entry_choice(self):
+        self.signal()
+        self.job.pop("style")
+        self.put("dry.json", [[i/100, 60+min(5, max(0, (i-28)/2)), .9] for i in range(125)])
+        for intent in ("希望上一字带起", "不要在前一字滑音，新元音才起势", "坚定", "试探"):
+            with self.subTest(intent=intent):
+                r = self.analyze(intent=intent)
+                self.assertIsNone(r["emotion"]["style"])
+                self.assertNotIn("从前一元音", r["target"]["entry"])
+                self.assertEqual(r["decision"]["status"], "保留")
+                self.assertNotIn("设计不同", r["decision"]["reason"])
+                self.assertIn("新元音内", vocal_design.show(r))
+                self.assertIsNone(r["decision"]["prediction"])
+        for invalid in ("随便", False, ["旧元音"], ""):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.analyze(entryVowel=invalid)
+
+    def test_confirmed_preparation_is_independent_of_a_borderline_arrival(self):
+        self.signal()
+        for start in (15, 16):
+            with self.subTest(start=start):
+                self.put("dry.json", [[i/100, 60+min(5, max(0, (i-start)/2)), .9] for i in range(125)])
+                old = self.analyze(entryVowel="旧元音")
+                new = self.analyze(entryVowel="新元音")
+                self.assertEqual(old["observed"], new["observed"])
+                bridge, = old["observed"]["transitions"]["dry"]
+                self.assertEqual(bridge["owner"], "旧元音准备")
+                self.assertLess(bridge["t10_s"], 1.75)
+                self.assertGreaterEqual(bridge["settled_s"], 1.75)
+                self.assertEqual(old["observed"]["notes"][-1]["approach"]["dry"], "边界未定")
+                self.assertEqual(old["decision"]["status"], "保留")
+                self.assertEqual(new["decision"]["status"], "待测")
+                self.assertIn("新元音", new["decision"]["reason"])
+                for result in (self.analyze(), old, new):
+                    d = result["decision"]
+                    self.assertIn("旧元音", d["reason"])
+                    self.assertIn("回稳", d["reason"])
+                    self.assertNotIn("哪一个元音", d["question"])
+                    self.assertIsNone(d["prediction"])
+
+    def test_phrase_start_cannot_ask_for_a_slide_on_a_missing_previous_vowel(self):
+        self.signal()
+        r = self.analyze(entryVowel="旧元音", words=[dict(onset=3000, stress="一开口就要问")])
+        self.assertEqual(r["main"], 3000)
+        self.assertIsNone(r["observed"]["notes"][0]["approach"])
+        self.assertIn("句首", r["target"]["entry"])
+        self.assertNotIn("从前一元音准备换音", vocal_design.show(r))
+        self.assertEqual(r["decision"]["status"], "待测")
+        self.assertNotIn("哪一个元音", r["decision"]["question"])
+
+    def test_explicit_entry_needs_evidence_even_for_a_small_step(self):
+        self.signal()
+        self.g["notes"][1]["pitch"] = 62
+        self.put("score.json", self.doc)
+        self.put("dry.json", [[i/100, 60+min(2, max(0, (i-28)/5)), .9] for i in range(125)])
+        self.assertEqual(self.analyze(entryVowel="旧元音")["decision"]["status"], "待测")
+        self.assertEqual(self.analyze(entryVowel="新元音")["decision"]["status"], "保留")
+        ph = table(self.g)
+        ph["verse"][0]["phonemes"][0]["end"] = 1.68
+        self.put("phones.json", ph)
+        for entry in ("旧元音", "新元音"):
+            r = self.analyze(entryVowel=entry)
+            self.assertIn("间隔", r["target"]["entry"])
+            self.assertEqual(r["decision"]["status"], "待测")
+            self.assertFalse(r["observed"]["transitions"]["dry"])
+            self.assertIsNone(r["decision"]["prediction"])
 
     def test_early_ninety_percent_spike_is_not_an_old_vowel_arrival(self):
         self.signal()
@@ -751,7 +824,8 @@ class Holdout(Fixture):
         self.signal()
         for start, owner in ((17, "旧元音准备"), (28, "新音下滑")):
             self.put("dry.json", [[i/100, 70-3*min(1, max(0, (i-start)/13)), .82] for i in range(125)])
-            r = self.analyze(locked=True, words=[dict(onset=3500, stress="回应")])
+            words = [dict(onset=3500, stress="回应")]
+            r = self.analyze(locked=True, words=words)
             self.assertEqual(r["main"], 3500)
             self.assertEqual(r["decision"]["status"], "受限")
             self.assertIsNone(r["decision"]["prediction"])
@@ -760,6 +834,13 @@ class Holdout(Fixture):
             first, second = r["observed"]["notes"]
             self.assertIsNone(first["dry"]["release"])
             self.assertIsNone(second["dry"]["entry"])
+            for desired in ("旧元音", "新元音"):
+                other = self.analyze(words=words, entryVowel=desired)
+                self.assertEqual(other["observed"], r["observed"])
+                self.assertNotIn("上行", other["target"]["entry"])
+                self.assertNotIn("上行", other["decision"]["reason"])
+                matches = (start == 17) == (desired == "旧元音")
+                self.assertEqual(other["decision"]["status"], "保留" if matches else "待测")
 
     def test_prelabelled_phrases(self):
         # Frozen labels: strong arrival, explicit exception, no re-attack, tied motives.

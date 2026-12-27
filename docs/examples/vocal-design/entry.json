@@ -7,6 +7,7 @@
   "answer": 2.85,
   "words": [{"onset": 3500, "stress": "等对方回答"}],
   "intent": "希望上一字带起，到这一字已经站稳",
+  "entryVowel": "旧元音",
   "style": "试探",
   "frozen": ["score"],
   "phones": {"file": "phones.json", "track": "Solo", "version": "demo-entry"},
