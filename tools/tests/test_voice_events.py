@@ -1,8 +1,10 @@
 """Known pulse, dropout, clipping and breathing times in synthetic dry vocals."""
 
+import json
 from typing import TYPE_CHECKING
 
-from tools.tests.audio_fixtures import AUDIO, RATE, AudioCase, cli, harmonic
+from tools.phrase_captions import Syllable
+from tools.tests.audio_fixtures import AUDIO, RATE, AudioCase, cli, harmonic, timing
 
 if TYPE_CHECKING or AUDIO:
     import numpy as np
@@ -64,6 +66,116 @@ class EventTests(AudioCase):
         self.assertAlmostEqual(flat["seconds"], 0.7, delta=0.004)
         self.assertGreater(flat["count"], 1)
         self.assertAlmostEqual(flat["levelDb"], 20 * np.log10(0.3), delta=0.1)
+
+
+class ReleaseTests(AudioCase):
+    def setUp(self):
+        # A voiced ending, a quiet gap with non-zero noise and the next consonant.
+        self.audio = np.random.default_rng(148).normal(0, 1.e-4, RATE)
+        self.tone = harmonic(200)
+        self.audio[:RATE // 4] += self.tone[:RATE // 4]
+        self.audio[RATE * 3 // 4:] += self.tone[RATE * 3 // 4:]
+        self.notes = [Syllable(1, "a", (("a", 10.0, 10.25),)),
+                      Syllable(2, "ta", (("t", 10.75, 10.8), ("a", 10.8, 11.0)))]
+
+    def detect(self, start=0, stop=RATE, breaths=()):
+        stereo = np.column_stack((self.audio, -self.audio))
+        clip = voice_events.Clip(stereo[start:stop], 10.0 + start / RATE)
+        return voice_events.release_rises(clip, self.notes, list(breaths))
+
+    def pulse(self, start, ms):
+        i, n = start * RATE // 1000, ms * RATE // 1000
+        self.audio[i:i + n] += 0.02 * self.tone[:n]
+
+    def test_antiphase_quiet_return_uses_project_seconds_and_channel_power(self):
+        self.pulse(410, 55)
+        first, = self.detect()
+        self.assertEqual(first["gap"], [10.25, 10.75])
+        self.assertAlmostEqual(first["seconds"], 10.41, delta=.005)
+        self.assertAlmostEqual(first["ms"], 55, delta=5)
+        self.assertAlmostEqual(first["belowPreviousDb"], 34, delta=.3)
+        self.assertLess(first["quietDb"], -74)
+        self.assertGreater(first["levelDb"], -55)
+        self.assertEqual(self.detect(RATE // 8), [first])
+        self.pulse(600, 40)
+        self.assertEqual([v["seconds"] for v in self.detect()], [10.41, 10.6])
+
+    def test_one_quiet_frame_cannot_end_a_burst_or_split_off_a_new_consonant(self):
+        self.pulse(410, 55)
+        self.pulse(470, 5)
+        row, = self.detect()
+        self.assertEqual(row["seconds"], 10.41)
+        self.assertEqual(row["ms"], 65)
+        self.pulse(675, 30)
+        self.pulse(710, 40)
+        self.assertEqual(self.detect(), [row])
+
+    def test_repeated_impulses_are_not_sustained_energy(self):
+        for ms in (410, 420, 430, 440):
+            self.audio[ms * RATE // 1000] = .6
+        self.assertEqual(self.detect(), [])
+
+    def test_continuous_release_impulse_and_advance_of_next_attack_are_excluded(self):
+        self.pulse(250, 120)
+        self.audio[RATE // 2] = 1.0
+        self.pulse(690, 60)
+        self.assertEqual(self.detect(), [])
+
+    def test_unbounded_gap_and_unobserved_previous_voice_are_excluded(self):
+        self.pulse(410, 55)
+        self.assertEqual(self.detect(start=RATE * 3 // 10), [])
+        self.assertEqual(self.detect(stop=RATE * 7 // 10), [])
+        self.audio[:RATE // 4] = 0.0
+        self.assertEqual(self.detect(), [])
+
+    def test_breath_and_an_earlier_overlapping_note_exclude_a_false_return(self):
+        self.pulse(410, 55)
+        self.assertEqual(self.detect(breaths=[{"seconds": 10.43, "ms": 150}]), [])
+        nxt = self.notes[1]
+        self.notes[1] = Syllable(2, "br", (("br", 10.75, 11.),))
+        self.assertEqual(self.detect(), [])
+        self.notes[1] = nxt
+        self.notes.insert(0, Syllable(0, "o", (("o", 9.9, 10.51),)))
+        self.assertEqual(self.detect(), [])
+
+    def test_fractional_seconds_on_a_clip_edge_use_sample_coordinates(self):
+        self.pulse(410, 55)
+        self.notes[0] = Syllable(1, "a", (("a", 10.0, 10.29),))
+        full, = self.detect()
+        self.assertEqual(self.detect(start=RATE * 23 // 100), [full])
+
+    def test_visible_note_without_a_phone_table_is_not_empty_space(self):
+        self.pulse(410, 55)
+        audio = self.wav("空白.wav", self.audio)
+        args = timing(self.root, .3)
+        _, groups, _, phones, *_ = args
+        doc = json.loads(groups.read_text(encoding="utf-8"))
+        times = json.loads(phones.read_text(encoding="utf-8"))
+        notes, timed = doc["groups"][0]["notes"], times["歌"]
+        notes.clear()
+        timed.clear()
+        for a, b, text, symbols in ((.01, .25, "a", ["a"]), (.41, .465, "ma", []), (.75, 1., "u", ["u"])):
+            point = {"onset": round(a * RATE), "duration": round((b - a) * RATE)}
+            notes.append({**point, "lyrics": text, "startSeconds": a, "endSeconds": b})
+            parts = [{"symbol": s, "start": a, "end": b} for s in symbols]
+            timed.append({**point, "scoreStart": a, "scoreEnd": b, "phonemes": parts})
+        groups.write_text(json.dumps(doc), encoding="utf-8")
+        phones.write_text(json.dumps(times), encoding="utf-8")
+        self.assertEqual(cli(voice_events, audio, *args)["releaseRises"], [])
+        notes.pop(1)
+        timed.pop(1)
+        groups.write_text(json.dumps(doc), encoding="utf-8")
+        phones.write_text(json.dumps(times), encoding="utf-8")
+        row, = cli(voice_events, audio, *args)["releaseRises"]
+        self.assertEqual(row["seconds"], .41)
+
+    def test_optional_capture_is_all_or_nothing_and_old_json_stays_unchanged(self):
+        audio = self.wav("边界.wav", self.audio)
+        self.assertNotIn("releaseRises", cli(voice_events, audio))
+        self.reject(voice_events, audio, "--track", "主唱", hint="--groups")
+        args = timing(self.root)
+        self.assertEqual(cli(voice_events, audio, *args)["releaseRises"], [])
+        self.reject(voice_events, audio, *args[:-1], "不存在", hint="不存在")
 
 
 class BreathTests(AudioCase):

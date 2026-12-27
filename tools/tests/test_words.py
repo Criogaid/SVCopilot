@@ -192,3 +192,122 @@ class WordTests(VocalCase):
         self.assertEqual(words.survey(new, old)["silentVowels"], [
             {**first, "alsoInOld": True}, {**second, "alsoInOld": False},
         ])
+
+
+class SustainDropTests(VocalCase):
+    @staticmethod
+    def take(parts=(("k", 10.32, 10.40), ("a", 10.40, 10.90)), lyric="か"):
+        return tone_take([Syllable(0, "い", (("i", 10.0, 10.25),)),
+                          Syllable(1, lyric, parts),
+                          Syllable(2, "え", (("e", 11.0, 11.3),))])
+
+    def drops(self, new, old):
+        rows = words.survey(new, old)["versusOld"]["sustainDrops"]
+        self.assertIsInstance(rows, list)
+        return rows
+
+    def test_four_windows_in_a_vowel_report_project_seconds_and_levels(self):
+        old, new = self.take(), self.take()
+        new.clip.cut(10.61, 10.69)[:] *= 10 ** (-24 / 20)
+        row, = self.drops(new, old)
+        self.assertEqual((row["lyric"], row["phone"], row["ms"]), ("か", "a", 80))
+        self.assertAlmostEqual(row["start"], 10.61, places=5)
+        self.assertAlmostEqual(row["end"], 10.69, places=5)
+        self.assertAlmostEqual(row["oldDb"] - row["newDb"], 24, delta=0.1)
+        self.assertAlmostEqual(row["dropDb"], 24, delta=0.1)
+
+    def test_standalone_nasal_survives_opposite_channel_polarity(self):
+        parts = (("n", 10.39, 10.87),)
+        old, new = self.take(parts, "ん"), self.take(parts, "ん")
+        for take in (old, new):
+            take.clip.samples[:, 1] *= -1
+        new.clip.cut(10.62, 10.74)[:] *= 0.05
+        row, = self.drops(new, old)
+        self.assertEqual((row["lyric"], row["phone"], row["ms"]), ("ん", "n", 120))
+        self.assertAlmostEqual(row["start"], 10.62, places=5)
+        self.assertAlmostEqual(row["dropDb"], 26.02, delta=0.1)
+
+    def test_each_take_uses_its_own_head_despite_gain_and_shared_fade(self):
+        old, new = self.take(), self.take()
+        for take in (old, new):
+            take.clip.cut(10.63, 10.83)[:] *= 0.05
+        new.clip.samples[:] *= 0.05
+        self.assertEqual(self.drops(new, old), [])
+
+    def test_first_five_window_median_ignores_two_weak_frames(self):
+        old, new = self.take(), self.take()
+        new.clip.samples[:] *= 0.5
+        new.clip.cut(10.43, 10.47)[:] *= 0.01
+        new.clip.cut(10.53, 10.63)[:] *= 10 ** (-23 / 20)
+        row, = self.drops(new, old)
+        self.assertAlmostEqual(row["start"], 10.53, places=5)
+        self.assertAlmostEqual(row["dropDb"], 23, delta=0.1)
+
+    def test_twenty_db_is_inclusive_and_smaller_changes_do_not_count(self):
+        for depth, expected in ((19.5, 0), (20, 1)):
+            with self.subTest(depth=depth):
+                old, new = self.take(), self.take()
+                new.clip.cut(10.61, 10.73)[:] *= 10 ** (-depth / 20)
+                self.assertEqual(len(self.drops(new, old)), expected)
+
+    def test_disjoint_short_losses_cannot_be_pooled(self):
+        old, new = self.take(), self.take()
+        for start, end in ((10.57, 10.63), (10.65, 10.71)):
+            new.clip.cut(start, end)[:] *= 0.01
+        self.assertEqual(self.drops(new, old), [])
+
+    def test_too_few_complete_frames_for_both_head_and_loss(self):
+        # Eight full frames remain after the two 30 ms margins.
+        parts = (("a", 10.40, 10.62),)
+        old, new = self.take(parts, "あ"), self.take(parts, "あ")
+        new.clip.cut(10.51, 10.62)[:] *= 0.01
+        self.assertEqual(self.drops(new, old), [])
+
+    def test_trimmed_intersection_sets_the_frame_grid_and_last_edge(self):
+        old = self.take((("a", 10.40, 10.895),), "あ")
+        new = self.take((("a", 10.415, 10.95),), "あ")
+        # The common interior is [10.445, 10.865). Only its last four frames fall.
+        new.clip.cut(10.785, 10.95)[:] *= 0.03
+        row, = self.drops(new, old)
+        self.assertEqual(row["ms"], 80)
+        self.assertAlmostEqual(row["start"], 10.785, places=5)
+        self.assertAlmostEqual(row["end"], 10.865, places=5)
+
+    def test_long_onset_n_fricative_closure_and_breath_are_not_sustains(self):
+        for symbol, lyric in (("n", "な"), ("s", "さ"), ("cl", "っ"), ("br", "br")):
+            with self.subTest(symbol=symbol):
+                parts = ((symbol, 10.32, 10.80),)
+                if symbol in ("n", "s"):
+                    parts += (("a", 10.80, 10.95),)
+                old, new = self.take(parts, lyric), self.take(parts, lyric)
+                new.clip.cut(10.51, 10.67)[:] *= 0.01
+                self.assertEqual(self.drops(new, old), [])
+
+    def test_changed_consonant_disqualifies_even_an_identical_vowel(self):
+        old = self.take()
+        new = self.take((("g", 10.32, 10.40), ("a", 10.40, 10.90)))
+        new.clip.cut(10.61, 10.75)[:] *= 0.01
+        self.assertEqual(self.drops(new, old), [])
+
+    def test_full_float_wav_does_not_lose_a_twenty_db_threshold_sample(self):
+        old, new = self.take(), self.take()
+        for take in (old, new):
+            t = np.arange(len(take.clip.samples)) / RATE
+            x = (0.1 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+            take.clip = Clip(np.column_stack((x, -x)), 10.)
+        new.clip.cut(10.61, 10.73)[:] *= 0.1
+        row, = self.drops(new, old)
+        self.assertEqual(row["ms"], 120)
+        self.assertAlmostEqual(row["dropDb"], 20, places=3)
+
+    def test_cut_or_weak_reference_and_a_different_attack_are_excluded(self):
+        old, new = self.take(), self.take()
+        new.clip.cut(10.71, 10.84)[:] *= .02
+        old.clip.samples[:] *= 1.e-4
+        self.assertEqual(self.drops(new, old), [])
+        shifted = self.take((("k", 10.32, 10.435), ("a", 10.435, 10.9)))
+        self.assertEqual(self.drops(new, shifted), [])
+        new.clip = Clip(new.clip.samples[round(.555 * RATE):], 10.555)
+        # A partial slice cannot be labelled as if it began at the score time.
+        old = self.take()
+        self.assertEqual(words.sustain_drops(old, new, words.pairs(old, new))[1], [])

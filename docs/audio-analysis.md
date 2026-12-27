@@ -251,6 +251,10 @@ AVER AI 2 唱《無限灰》副歌时，几版设置、实测音色与用户评�
 | `clarity` | 日语音素的 `clarity`（含义同 `diction`）：平均值、低于 0.2 的个数、平均值最低的五句。`skippedWords` 为含其他语言音素、没有测的字数 |
 | `versusOld.worse` | 清晰度比旧版低 0.5 以上的音素，`heardAs` 为新版最像的另一种听法，空字符串表示像是没有这个音。音素改过的字只比较各自最不清楚的一个 |
 | `versusOld.better`、`comparedWords` | 清晰度高出 0.5 以上的音素个数，以及两版都能比较的字数 |
+| `versusOld.sustainPairs`、`sustainDrops` | 可比较的持续音数量，以及新版相对旧版明显变弱的连续区间。`start` 和 `end` 为工程秒，`ms` 为时长。`oldDb`、`newDb` 为同窗双声道 RMS 的 dBFS 值，`dropDb` 为各自扣除起音参照后旧版减新版的中位差，正值表示新版收得更多。 |
+
+- 检查持音时必须传 `--old`。除同词和完整同音素序列外，要求韵核起点相差不超过 20 ms，两边没有切断或同轨音素重叠。只看韵核或独立的鼻音，`n a` 中字头的 `n` 不参与。两版共同区间首尾各避开 30 ms，再分成不重叠的 20 ms 窗，先合并声道功率。两边各用头五窗的中位电平作参照，低于 −55 dBFS 则跳过。之后连续至少四窗相对旧版弱 20 dB 以上且旧版这些窗都达到 −60 dBFS 才列出。
+- 例如干声在收尾 200 ms 失去支撑，清晰度分数可能不动。先比较两版的发音、SV 计算音高、实际干声和声部安排，再决定保留哪一版。这个读数不判断声带是否振动，也不能确认是否为误删。刻意渐弱也能触发。整字从开口就轻、短促音或没有配对的字不靠这一项排查。空列表要和 `sustainPairs` 一起读。
 
 - 音素表只说宿主打算唱多久，不说有没有声音。《Fighting My Way》有一版的「かっ」在表里有 130 ms 元音，实际整段比附近低 26 dB，用这个脚本能查出来。
 - `silentVowels` 以低于附近元音 20 dB、合计 40 ms 以上为准。句尾自然收弱的不列。《無限灰》四版和《プロポーズ》三版共约 5200 个字，一处没列；《Fighting My Way》出问题的一版列出 6 处，修好后的一版剩 1 处。
@@ -377,12 +381,23 @@ python -X utf8 -m tools.host stop output/calibration/host.pid
 
 扫描整条干声，不需要音符，一首歌约 5 秒。可用 `--range` 只看一段。
 
+如需在收音后找再次响起的一小段声音，加上同一版本的 `--groups`、`--phones` 及对应干声的 `--track`。三者一起提供。`--origin` 是文件第一个采样的工程秒。录音、音素表与分组必须同版并且已对齐。
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m tools.audio.voice_events output/song/A_Lead.wav --groups output/song/A.groups.json --phones output/song/A.phones.json --track Lead --range 12 18 -o output/song/releases.json
+```
+
 | 字段 | 内容 |
 |---|---|
 | `clicks` | 孤立的尖峰。`aboveDb` 为它比两侧 15 ms 内的声音突出多少，14 dB 以上才列出 |
 | `gaps` | 声音正响着突然变成数字静音。`ms` 为静音长度，`beforeDb`、`afterDb` 为前后 2 ms 的电平 |
 | `flats` | 波峰被削平。`count` 为 50 ms 内的次数 |
 | `breaths` | 换气的起点、时长和电平。`belowNextDb` 为比之后 1 秒内最响处低多少，之后没有更响的声音时为 `null` |
+| `releaseRises` | 仅带音素输入时返回。`gap` 是前字末音素至后字首音素的工程秒，`after` 和 `before` 为前后两个歌词栏。`quietStart`、`quietMs`、`quietDb` 为低谷起点、毫秒数及 RMS。`seconds`、`ms`、`levelDb` 为回升段对应的值。`belowPreviousDb` 为前字最后至多 60 ms 的 RMS 减去回升段 RMS，正数表示回升段较轻。电平单位均为 dBFS。 |
+
+- 检查同轨相邻音节之间的完整间隙。以 5 ms 不重叠窗取双声道平均功率。前字末段至少 −60 dBFS，低谷连续至少 20 ms 不高于 −65 dBFS，随后至少 20 ms 达到 −60 dBFS，回升段比低谷至少高 10 dB。连续 10 ms 低于 −60 dBFS 才划出下一段空隙。单个低帧不足以从持续的声母中截出一段回声。
+- 音频需要覆盖前字末段和整个间隙。无下一字的曲末、涉及边界被裁的音素、重叠覆盖、空音素表占用的谱面时间、相邻显式换气或与检测换气重叠的回升不列。音素边界可能与实际擦音有偏差，特别是改过 `leftOffset` 的工程。空列表不能证明毫无余声。
+- 这项只报告能量变化。连续变弱的尾音、未降到低谷的回钩、尚未回落便接到新字的声音，都要另看干声和实际基频。复听时带上前字元音及下一字声母，不能从一次提示推断重新发声或判断混音里可闻。
 
 - 列出的只是可疑位置，要听过或看过波形才能算瑕疵。很轻的塞音爆破偶尔会进入 `clicks`；轻的咔嗒声落在齿音里时可能漏掉。
 - 分组正好停在最后一个音时，宿主可能把句尾切断在整 0.5 秒处（见 [sv-lua-api.md](sv-lua-api.md)），会列在 `gaps` 里。轨道开了混响时尾音不会变成静音，这里就查不到，改用 [phrasing](score-analysis.md#phrasing断句与换气) 的 `cutTails`。

@@ -11,7 +11,9 @@ import numpy as np
 from scipy.linalg import solve_toeplitz
 from scipy.signal import lfilter
 
-from tools.audio.common import RATE, Clip, db, load, power, write
+from tools.audio.common import RATE, Clip, captured_track, db, load, power, write
+from tools.phrase_captions import Syllable
+from tools.project_clock import sample_index
 
 ORDER, BLOCK = 32, 2048
 NEAR, FAR = RATE * 3 // 10000, RATE * 15 // 1000  # 咔嗒声不超过 0.3 ms；15 ms 内至少有一次声门脉冲可作比较
@@ -82,6 +84,55 @@ def gaps(clip: Clip) -> list[dict[str, float]]:
     return rows
 
 
+def release_rises(clip: Clip, items: list[Syllable], breaths: list[dict],
+                  occupied: tuple[tuple[float, float], ...] = ()) -> list[dict]:
+    """在同轨两字之间找独立的能量回升。按两声道功率计算，不能据此认定有人再唱。"""
+    width = RATE // 200  # 5 ms，两个相邻帧不借用对方或下一声母的采样
+    rows = []
+    sounding_until = -np.inf
+    for prev, nxt in zip(items, items[1:]):
+        left, right = prev.end, nxt.start
+        sounding_until = max(sounding_until, left)
+        if (left < sounding_until or right <= left or prev.release_cut or nxt.attack_cut
+                or prev.phones[-1][0] == "br" or nxt.phones[0][0] == "br"):
+            continue
+        start = max(prev.start, left - .06)
+        if (sample_index(start, clip.start, RATE) < 0 or sample_index(right, clip.start, RATE) > len(clip.samples)
+                or any(a < right and b > left for a, b in occupied)):
+            continue
+        before = db(power(clip.cut(start, left)))
+        if before < -60:
+            continue
+        gap = clip.cut(left, right)
+        if len(gap) < 10 * width:  # 至少 4 帧低谷、4 帧回升、2 帧回落
+            continue
+        frames = gap[:len(gap) // width * width].reshape(-1, width, 2)
+        energy = np.mean(frames ** 2, axis=(1, 2))
+        loud = energy >= 1.e-6
+        # 两帧低电平才划出一段空隙。一个周期的起伏不能将下一声母拆成两段。
+        pauses = runs(~loud, 2)
+        for (lo, hi), (j, _) in zip(pauses, pauses[1:]):
+            if hi - lo < 4 or j - hi < 4:
+                continue
+            low = runs(energy[lo:hi] <= 10 ** -6.5, 4)
+            high = runs(loud[hi:j], 4)
+            if not len(low) or not len(high):
+                continue
+            a, b = low[-1] + lo
+            i = high[0, 0] + hi
+            floor = db(float(energy[a:b].mean()))
+            level = db(float(energy[i:j].mean()))
+            first, last = left + int(i) / 200, left + int(j) / 200
+            if level - floor < 10 or any(v["seconds"] < last and v["seconds"] + v["ms"] / 1000 > first
+                                          for v in breaths):
+                continue
+            rows.append({"seconds": round(first, 4), "ms": int(j - i) * 5, "levelDb": level,
+                         "gap": [round(left, 4), round(right, 4)], "after": prev.lyric, "before": nxt.lyric,
+                         "quietStart": round(left + int(a) / 200, 4), "quietMs": int(b - a) * 5,
+                         "quietDb": floor, "belowPreviousDb": round(before - level, 2)})
+    return rows
+
+
 def flats(clip: Clip) -> list[dict[str, float]]:
     """波峰被削平：连续 3 个以上采样停在同一个高电平。相距 50 ms 以内的合成一处。"""
     rows: list[dict[str, float]] = []
@@ -135,15 +186,30 @@ def main() -> None:
     parser.add_argument("audio", type=Path, help="干声分轨")
     parser.add_argument("--range", type=float, nargs=2, metavar=("START", "END"), help="工程秒，省略则扫描整个文件")
     parser.add_argument("--origin", type=float, default=0.0, help="音频开头对应的工程秒")
+    parser.add_argument("--groups", type=Path, help="可选，配合同版音素表与轨名检查字间能量再起")
+    parser.add_argument("--phones", type=Path, help="同版的音素表")
+    parser.add_argument("--track", help="与干声对应的轨名")
     parser.add_argument("-o", "--output", type=Path, help="新 JSON 文件，省略则写到标准输出")
     args = parser.parse_args()
+    timed = (args.groups, args.phones, args.track)
+    if any(v is not None for v in timed) and not all(timed):
+        parser.error("--groups、--phones、--track 必须一起提供")
     if args.range and not args.range[0] < args.range[1]:
         parser.error("--range 的终点必须晚于起点")
     try:
         clip = load(args.audio, args.origin, *(args.range or (None, None)))
-        write({"seconds": [round(clip.start, 3), round(clip.end, 3)], "clicks": clicks(clip), "gaps": gaps(clip),
-               "flats": flats(clip), "breaths": breaths(clip)}, args.output)
-    except (TypeError, ValueError, OSError, RuntimeError) as exc:
+        data = {"seconds": [round(clip.start, 3), round(clip.end, 3)], "clicks": clicks(clip), "gaps": gaps(clip),
+                "flats": flats(clip), "breaths": breaths(clip)}
+        if all(timed):
+            _, capture, notes = captured_track(*timed)
+            items = sorted(notes.values(), key=lambda s: s.start)
+            # 空音素表没有独立起音，不能把它占用的谱面时间当成两字间的静音。
+            paired = {s.source.key for s in items if s.source is not None}
+            occupied = tuple(n.require_seconds()[1] for spans in capture.groups for n in spans
+                             if n.key.track == args.track and n.visible is not None and n.key not in paired)
+            data["releaseRises"] = release_rises(clip, items, data["breaths"], occupied)
+        write(data, args.output)
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
         parser.exit(2, f"输入无效：{exc}\n")
 
 

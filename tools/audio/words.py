@@ -152,6 +152,70 @@ def pairs(old: Take, new: Take) -> list[tuple[Syllable, Syllable]]:
             for a, b in zip(old.words[i:i + n], new.words[j:j + n]) if abs(a.start - b.start) <= MOVED]
 
 
+def _isolated(words: list[Syllable]) -> set[Syllable]:
+    """两端完整且没有被同轨另一字占用的音节。输入已按首音素排序。"""
+    clear = set()
+    end = -float("inf")
+    for i, word in enumerate(words):
+        if (not word.attack_cut and not word.release_cut and word.start >= end
+                and (i + 1 == len(words) or word.end <= words[i + 1].start)):
+            clear.add(word)
+        end = max(end, word.end)
+    return clear
+
+
+def sustain_drops(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]) -> tuple[int, list[dict]]:
+    """同字同音素的持音中段相对衰减。只报能量，是否有意收声要对照音高与唱法。"""
+    import numpy as np
+
+    from tools.audio.common import FLOOR, RATE, VOWELS, core, db
+    from tools.project_clock import sample_index
+
+    ready_a, ready_b = _isolated(old.words), _isolated(new.words)
+    width = RATE // 50
+    count, rows = 0, []
+    for a, b in matched:
+        if a not in ready_a or b not in ready_b or [p[0] for p in a.phones] != [p[0] for p in b.phones]:
+            continue
+        i = core(a)
+        symbol, left, right = a.phones[i]
+        if not symbol.startswith(VOWELS) and not (len(a.phones) == 1 and symbol in {"n", "m", "ng", "-N"}):
+            continue
+        _, other_left, other_right = b.phones[i]
+        start, stop = max(left, other_left) + .03, min(right, other_right) - .03
+        # 不能把错开很远的起音当作同一发声基准。尾部长度可以不同，只取公共内段。
+        if stop <= start or abs(left - other_left) > .02 + 1e-9:
+            continue
+        if any(sample_index(start, t.clip.start, RATE) < 0 or
+               sample_index(stop, t.clip.start, RATE) > len(t.clip.samples) for t in (old, new)):
+            continue
+        pair = [take.clip.cut(start, stop) for take in (old, new)]
+        frames = min(map(len, pair)) // width
+        if frames < 9:
+            continue
+        # 同窗、双声道先求功率，防止反相信号抵消。用头五窗作各自的参照。
+        power = np.array([np.mean(x[:frames * width].reshape(frames, width, 2) ** 2, axis=(1, 2))
+                          for x in pair])
+        levels = 10 * np.log10(np.maximum(power, FLOOR))
+        head = np.median(levels[:, :5], axis=1)
+        if np.min(head) < -55:
+            continue
+        count += 1
+        difference = (levels[0] - head[0]) - (levels[1] - head[1])
+        # float32 音频恰低 20 dB 时，功率与对数舍入可造成数微分贝的误差。
+        quiet = (difference >= DEPTH - 1e-5) & (levels[0] >= -60)
+        quiet[:5] = False
+        indices = np.flatnonzero(quiet)
+        for run in np.split(indices, np.flatnonzero(np.diff(indices) > 1) + 1):
+            if len(run) < 4:
+                continue
+            rows.append({"lyric": b.lyric, "phone": symbol, "start": round(start + int(run[0]) * .02, 4),
+                         "end": round(start + (int(run[-1]) + 1) * .02, 4), "ms": 20 * len(run),
+                         "oldDb": db(float(power[0, run].mean())), "newDb": db(float(power[1, run].mean())),
+                         "dropDb": round(float(np.median(difference[run])), 2)})
+    return count, rows
+
+
 def versus(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]) -> dict[str, object]:
     """两版都有的字，清晰度变化够大的音素。音素改过的字比较各自最不清楚的一个。"""
     worse, better, compared = [], 0, 0
@@ -168,7 +232,9 @@ def versus(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]) -> di
             if change <= -CHANGE:
                 worse.append({"lyric": b.lyric, "phone": y["symbol"], "start": round(b.start, 3),
                               "old": x["clarity"], "new": y["clarity"], "heardAs": y["rival"]})
-    return {"old": old.summary(), "comparedWords": compared, "better": better, "worse": worse}
+    sustained, drops = sustain_drops(old, new, matched)
+    return {"old": old.summary(), "comparedWords": compared, "better": better, "worse": worse,
+            "sustainPairs": sustained, "sustainDrops": drops}
 
 
 def survey(new: Take, old: Take | None) -> dict[str, object]:
