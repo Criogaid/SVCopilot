@@ -10,6 +10,9 @@ from tools.audio.report import write
 from tools.capture import Capture
 from tools.json_records import read, require
 from tools.phrase_captions import group_keys
+from tools.pitch_frames import frames
+from tools.production_files import digest
+from tools.project_clock import sample_index
 
 
 def _phrases(parts, keys, selections):
@@ -84,8 +87,15 @@ def _thirds(obs):
     return None
 
 
-def _voice(part, obs, series, clip):
-    result = dict(valid=obs["valid"], expected=obs["total"], vowel=None,
+def _overlap(a, b, weak, origin, rate):
+    start = sample_index(a, origin, rate)
+    end = sample_index(b, origin, rate)
+    return any(start < sample_index(y, origin, rate) and sample_index(x, origin, rate) < end
+               for x, y in weak)
+
+
+def _voice(part, obs, series, clip, limit, weak=(), rate=None):
+    result = dict(valid=obs["valid"], expected=obs["total"], coreFrames=obs["used"], vowel=None,
                   medianCents=None, thirdsCents=None, motionCents=None, acoustics=None)
     if not part.own_vowel or len(part.vowels) != 1 or part.partial_vowel or (
             part.note.bounds != (part.note.onset, part.note.end)):
@@ -93,9 +103,17 @@ def _voice(part, obs, series, clip):
         return result
     symbol, a, b = part.vowels[0]
     result["vowel"] = [symbol, a, b]
-    result["acoustics"] = _acoustics(clip, a, b)
+    sound = result["acoustics"] = _acoustics(clip, a, b)
+    if weak and _overlap(a, b, weak, clip.start, rate):
+        result["excluded"] = "弱主声，与合并人声核对声部分配"
+    elif sound and limit is not None and sound["rmsDb"] < limit:
+        result["excluded"] = "相对本轨极弱，复核是否仍是该歌手的声音"
+    if "excluded" in result:
+        # Keep the measured level for inspection, not a tone or pitch on behalf of the singer.
+        result["acoustics"] = {"rmsDb": sound["rmsDb"]} if sound else None
+        return result
     if clip is not None and result["acoustics"] is None:
-        result["skip"] = "音频未覆盖、静音或元音短于 20 ms"
+        result["excluded"] = "音频未覆盖、静音或元音短于 20 ms"
         return result
     if obs["valid"] != obs["total"] or obs["valid"] < 3 or len(obs["islands"]) != 1:
         result["skip"] = "缺帧、低周期性、换音或不足三帧"
@@ -132,20 +150,25 @@ def _timing(syllable, part, vowels):
                 releaseOffsetMs=round(1000*(syllable.end-b), 2))
 
 
-def _compare(take, ref, dry, reference, clips, independent):
+def _compare(take, ref, dry, reference, clips, independent, support):
     part, observed = take
     other, measured = ref
     require(part.note.onset == other.note.onset, "两份音素的谱面定位不一致")
-    left = _voice(part, observed["dry"], dry, clips[0])
-    right = _voice(other, measured["dry"], reference, clips[1])
+    left = _voice(part, observed["dry"], dry, clips[0], support["dryLimitDb"])
+    right = _voice(other, measured["dry"], reference, clips[1], support["referenceLimitDb"],
+                   support["weakLeadProject"], support.get("rate"))
     left["timing"] = observed["timing"]
     right["timing"] = measured["timing"] if independent else None
     row = dict(group=part.group["name"], groupId=part.group.get("id"), offset=part.group["offset"],
                index=part.index, lyric=part.note.lyric, onset=part.note.onset, score=part.note.seconds, midi=part.midi,
                svThirdsCents=_thirds(observed["sv"]), dry=left, reference=right,
                laterThanReferenceMs=None, medianGapCents=None, contourGapCents=None, relativeLevelGapDb=None)
+    if "excluded" in right or "excluded" in left:
+        row["skip"] = "声部或电平存疑，保留各自字界，不作对照"
+        return row
     t, u = left["timing"], right["timing"]
-    if t and u and t["vowelSymbol"] == u["vowelSymbol"]:
+    if (t and u and t["vowelSymbol"] == u["vowelSymbol"]
+            and (clips[0] is None or left["acoustics"] and right["acoustics"])):
         row["laterThanReferenceMs"] = round(t["vowelOffsetMs"]-u["vowelOffsetMs"], 2)
     if not left["vowel"] or not right["vowel"] or left["vowel"][0] != right["vowel"][0]:
         row["skip"] = "不能配对同一元音"
@@ -184,55 +207,106 @@ def _summarize(label, rows):
                 notes=rows)
 
 
+def _clips(audio, origin, ref_origin, ref_vocals, ref):
+    support = dict(dryLimitDb=None, referenceLimitDb=None, weakLeadProject=[], referenceVocals=None)
+    if not audio:
+        require(ref_vocals is None, "--ref-vocals 需要 --audio 的两份对应人声")
+        return (None, None), support
+    from tools.audio.common import read_window
+    from tools.audio.lead_support import low_level_limit, weak_lead
+
+    # Keep the 20 ms grid and level reference independent of phrase selections.
+    dry = read_window(audio[0], origin)
+    support["dryLimitDb"] = low_level_limit(dry.samples, dry.rate)
+    left = dry.clip()
+    del dry
+    lead = read_window(audio[1], ref_origin)
+    support["referenceLimitDb"] = low_level_limit(lead.samples, lead.rate)
+    support["rate"] = lead.rate
+    if ref_vocals is not None:
+        require(not Path(ref_vocals).samefile(audio[1]), "请提供拆分前的合并人声")
+        vocals = read_window(ref_vocals, ref_origin)
+        require((vocals.rate, vocals.frames) == (lead.rate, lead.frames),
+                "合并人声与分离主唱须同起点、采样率和长度")
+        support["referenceVocals"] = dict(file=str(ref_vocals), sha256=digest(Path(ref_vocals)))
+        for span in weak_lead(vocals.samples, lead.samples, lead.rate, 0):
+            a, b = (round(t + ref_origin, 9) for t in span["range"])
+            support["weakLeadProject"].append([a, b])
+            # Avoid contaminating a good neighbour's transition fit.
+            for i in ref.cut(a, b):
+                ref.midi[i] = None
+        del vocals
+    return (left, lead.clip()), support
+
+
 def analyze(groups, phones, track, dry_f0, ref_f0, *, version, ref_origin, origin=0., phrases=(),
-            ref_phones=None, audio=None, vowels="a e i o u", threshold=.55, ref_threshold=.60):
+            ref_phones=None, audio=None, ref_vocals=None, vowels="a e i o u", threshold=.55, ref_threshold=.60):
     doc = read(groups)
     require(version.strip() and doc.get("version", version) == version, "采集版本不符或版本名为空")
     capture = Capture.from_doc(doc)
     timed = read(phones)
-    dry = f0.dry(read(dry_f0), origin, .01, threshold)
-    ref = f0.dry(read(ref_f0), ref_origin, .01, ref_threshold)
+    require(audio is None or len(audio) == 2, "--audio 需要两份人声")
+    take_rows, take_info = frames(dry_f0, audio[0] if audio else None)
+    ref_rows, ref_info = frames(ref_f0, audio[1] if audio else None)
+    dry = f0.dry(take_rows, origin, .01, threshold)
+    ref = f0.dry(ref_rows, ref_origin, .01, ref_threshold)
     require(dry.times and ref.times, "F0 表为空")
     symbols = vowels.split()
     require(symbols, "需要元音符号")
     phrases = tuple(phrases)
     if ref_phones:
         require(not Path(phones).samefile(ref_phones), "请提供独立参考音素，借用干声时间窗时省略 --ref-phones")
+    other_timed = read(ref_phones) if ref_phones else timed
+    independent = other_timed != timed
+    inputs = dict(groups=groups, phones=phones, dryF0=dry_f0, referenceF0=ref_f0)
+    if ref_phones:
+        inputs["referencePhones"] = ref_phones
+    clips, support = _clips(audio, origin, ref_origin, ref_vocals, ref)
+    if ref_vocals is not None:
+        combined = support["referenceVocals"]
+        combined["distinct"] = combined["sha256"] != ref_info["audioSha256"]
     left = _measure(doc, capture, track, timed, symbols, dry, phrases)
-    right = _measure(doc, capture, track, read(ref_phones) if ref_phones else timed, symbols, ref, phrases)
-    clips = (None, None)
-    if audio:
-        from tools.audio.common import load
-
-        windows = [v for side in (left, right) for line in side.values() for part, _ in line for v in part.vowels]
-        if windows:
-            start, end = min(v[1] for v in windows), max(v[2] for v in windows)
-            clips = tuple(load(path, zero, start-.01, end+.01)
-                          for path, zero in zip(audio, (origin, ref_origin), strict=True))
+    right = _measure(doc, capture, track, other_timed, symbols, ref, phrases)
     result = []
     for label, line in left.items():
-        rows = [_compare(a, b, dry, ref, clips, ref_phones is not None)
+        rows = [_compare(a, b, dry, ref, clips, independent, support)
                 for a, b in zip(line, right[label], strict=True)]
         result.append(_summarize(label, rows))
-    return dict(version=version, track=track, heard=False, timing="separate" if ref_phones else "shared",
+    return dict(version=version, track=track, heard=False, timing="separate" if independent else "shared",
                 sources=dict(project=doc.get("path"), groups=str(groups), phones=str(phones),
+                             captureVersion=doc.get("version"), sha256={k: digest(v) for k, v in inputs.items()},
                              dryF0=str(dry_f0), referenceF0=str(ref_f0),
+                             dryBinding=take_info, referenceBinding=ref_info,
                              referencePhones=str(ref_phones) if ref_phones else None,
                              audio=list(map(str, audio or ())), origin=origin, referenceOrigin=ref_origin,
                              threshold=threshold, referenceThreshold=ref_threshold, vowels=symbols),
-                phrases=result)
+                support=support, phrases=result)
 
 
 def show(report):
-    mode = ("同一工程时间窗，参考字界未确认" if report["timing"] == "shared" else "两份音素独立定位")
+    mode = ("同一工程时间窗，参考字界未确认" if report["timing"] == "shared" else "分用两份音素表，独立性需核对")
     lines = [f'{report["version"]} / {report["track"]} · {mode} · 未听审']
+    if report["support"]["referenceVocals"] is None:
+        lines.append("未核对分离前人声。若参考来自分离，补 --ref-vocals 排查弱主声。")
+    elif not report["support"]["referenceVocals"]["distinct"]:
+        lines.append("合并人声与参考主唱内容相同，不能据此独立核验分离质量。")
+    if report["sources"]["captureVersion"] is None:
+        lines.append("采集无版本字段，版本由调用者声明。")
+    if not all(report["sources"][k]["matched"] for k in ("dryBinding", "referenceBinding")):
+        lines.append("F0 与音源未全部核实，请另查版本、声部和时钟。")
     for phrase in report["phrases"]:
         a, b = phrase["window"]
         rows = phrase["notes"]
         lines.append(f'{phrase["id"]}  {a:.3f}–{b:.3f} s  共 {len(rows)} 音，'
                      f'元音配对 {phrase["paired"]}，完整三窗 {phrase["contours"]}')
+        for side, name in (("dry", "干声"), ("reference", "参考")):
+            excluded = [r for r in rows if "excluded" in r[side]]
+            if excluded:
+                r = excluded[0]
+                lines.append(f'  {name}排除 {len(excluded)} 处，首处 {r["group"]} #{r["index"]} '
+                             f'{r["score"][0]:.3f} s {r[side]["excluded"]}。')
         if phrase["medianGapCents"] is not None:
-            lines.append(f'  配对元音音高中位差 {phrase["medianGapCents"]:+.0f} ct（干声减参考）')
+            lines.append(f'  配对元音全窗中位差 {phrase["medianGapCents"]:+.0f} ct（含过渡，干声减参考）')
         by_onset = {r["onset"]: r for r in rows}
         for key, onset in phrase["focus"].items():
             if onset is None:
@@ -276,6 +350,7 @@ def main():
     parser.add_argument("--phrase", dest="phrases", action="append", nargs=4, default=[],
                         metavar=("ID", "GROUP", "FIRST", "LAST"), help="可重复，组内从 1 开始含首尾。省略按谱面分句")
     parser.add_argument("--audio", type=Path, nargs=2, metavar=("DRY", "REFERENCE"), help="补测电平和频带比")
+    parser.add_argument("--ref-vocals", type=Path, help="与参考主唱同起点、等长的拆分前合并人声 WAV")
     parser.add_argument("--vowels", default="a e i o u", help="空格分隔的元音符号")
     parser.add_argument("--threshold", type=float, default=.55)
     parser.add_argument("--ref-threshold", type=float, default=.60)

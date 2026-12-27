@@ -15,7 +15,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import correlate, resample_poly
 
-from tools.audio.common import RATE, db, load, phrases, syllables, write
+from tools.audio.common import RATE, load, phrases, syllables, write
+from tools.audio.lead_support import weak_lead
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKPOINTS = ROOT / "models/torch/hub/checkpoints"
@@ -31,32 +32,6 @@ FRAME = 0.01
 MATCH_TOLERANCE = 0.05  # 同一时间映射的最大偏差，单位为秒。
 LOW, HIGH = 16000, 0.02  # 识别模型的采样率与每帧秒数
 LEAD = 0.0125 - 0.2  # 识别前在两端各补了 0.2 秒静音
-
-
-def weak_lead(vocals: np.ndarray, lead: np.ndarray, rate: int, first: int) -> list[dict[str, object]]:
-    """Flag windows to recheck in both stems. Low lead energy does not identify the singer."""
-    width = max(1, round(.02 * rate))
-    edges = np.append(np.arange(0, len(vocals), width), len(vocals))
-    sizes = np.diff(edges)
-
-    def energy(samples):
-        # Average channel powers, not the waveform. Side-only material matters here.
-        power = np.einsum("ij,ij->i", samples, samples, dtype=np.float64) / samples.shape[1]
-        return np.add.reduceat(power, edges[:-1])
-
-    full, solo = energy(vocals), energy(lead)
-    low = (full >= sizes * 1e-5) & (solo <= full * 10**(-18/10))
-    bounds = np.flatnonzero(np.diff(low, prepend=False, append=False))
-    spans = []
-    for i, j in bounds.reshape(-1, 2):
-        count = int(edges[j] - edges[i])
-        if count < .06 * rate:
-            continue
-        interval = [round((first + int(k)) / rate, 6) for k in (edges[i], edges[j])]
-        part = float(solo[i:j].sum()) / count
-        spans.append({"range": interval, "inputDb": db(float(full[i:j].sum()) / count),
-                      "leadDb": db(part) if part else None})
-    return spans
 
 
 class Source:

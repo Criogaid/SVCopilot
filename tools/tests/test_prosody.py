@@ -209,3 +209,127 @@ class ProsodyTests(unittest.TestCase):
         self.assertIsNone(a["reference"]["acoustics"])
         self.assertIsNone(a["contourGapCents"])
         self.assertIsNone(b["relativeLevelGapDb"])
+
+    def test_bound_f0_requires_matching_bytes_without_following_paths_in_the_table(self):
+        from tools.pitch_frames import frames
+        from tools.production_files import digest
+
+        wav = self.root / "source.wav"
+        wav.write_bytes(b"source")
+        info = dict(source="moved.wav", sha256=digest(wav), frames=self.dry)
+        path = self.put("trace.json", info)
+        self.assertFalse(frames(path)[1]["matched"])
+        self.assertEqual(frames(path, wav)[0], self.dry)
+        self.assertTrue(frames(path, wav)[1]["matched"])
+        wav.write_bytes(b"other source, same name")
+        with self.assertRaisesRegex(ValueError, "来源"):
+            frames(path, wav)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            frames(self.put("bad.json", dict(info, sha256="unknown")))
+
+    def test_separation_requires_audio_and_labels_unverified_evidence(self):
+        with self.assertRaisesRegex(ValueError, "--audio"):
+            self.analyze(ref_vocals=self.root / "vocals.wav")
+        report = self.analyze()
+        self.assertIn("--ref-vocals", prosody.show(report))
+        self.assertFalse(report["sources"]["referenceBinding"]["matched"])
+
+    def waves(self, scale=1., residual=1., lost=(.14, .22)):
+        import numpy as np
+        import soundfile as sf
+
+        rate = 44100
+        t = np.arange(round(1.24*rate))/rate
+        tone = .1*np.sin(2*np.pi*400*t)
+        merged = np.column_stack((tone, -tone))*scale
+        lead = merged.copy()
+        lead[(lost[0] <= t) & (t < lost[1])] *= residual
+        files = [self.root / (label+".wav") for label in ("take", "reference", "combined")]
+        for f, data in zip(files, (tone, lead, merged), strict=True):
+            sf.write(f, data, rate, subtype="FLOAT")
+        return files
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_separated_voice_mask_is_half_open_in_project_time(self):
+        # A periodic residue can still be fairly loud. RMS alone is insufficient.
+        a, b, merged = self.waves(residual=.1)
+        separate = self.put("independent.json", self.timed)
+        report = self.analyze(audio=(a, b), ref_vocals=merged, ref_phones=separate)
+        self.assertEqual(report["support"]["weakLeadProject"], [[.11, .19]])
+        line = report["phrases"][0]
+        x, y = line["notes"]
+        self.assertIn("弱主声", x["reference"]["excluded"])
+        self.assertIsNotNone(x["reference"]["acoustics"]["rmsDb"])
+        self.assertIsNotNone(x["dry"]["thirdsCents"])
+        self.assertIsNone(x["reference"]["medianCents"])
+        self.assertIsNone(x["laterThanReferenceMs"])
+        self.assertEqual(y["medianGapCents"], 0)
+        self.assertEqual(line["levelPairs"], 1)
+        self.assertTrue(all(value is None for value in line["focus"].values()))
+        self.assertIn("弱主声", prosody.show(report))
+        self.waves(residual=.01, lost=(.32, .38))  # ends exactly at second vowel
+        line = self.analyze(audio=(a, b), ref_vocals=merged)["phrases"][0]
+        self.assertEqual(line["paired"], 2)
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_relative_floor_preserves_a_quiet_recording_and_is_selection_independent(self):
+        for scale in (.0001, .1, 4):
+            a, b, c = self.waves(scale=scale)
+            line = self.analyze(audio=(a, b), ref_vocals=c)["phrases"][0]
+            self.assertEqual(line["paired"], 2)
+            self.assertAlmostEqual(line["notes"][0]["relativeLevelGapDb"], 0, delta=.02)
+        a, b, _ = self.waves(residual=.0001, lost=(.08, .34))
+        for selected in ((), [("one", "verse", 1, 1)]):
+            line = self.analyze(audio=(a, b), phrases=selected)["phrases"][0]
+            self.assertIn("极弱", line["notes"][0]["reference"]["excluded"])
+            self.assertIsNone(line["focus"]["relativeLevelGapDb"])
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_refuse_wrong_clock_or_same_stem(self):
+        import soundfile as sf
+
+        a, b, c = self.waves()
+        with self.assertRaisesRegex(ValueError, "合并人声"):
+            self.analyze(audio=(a, b), ref_vocals=b)
+        data, rate = sf.read(c)
+        for wrong, sr in ((data[:-1], rate), (data, 48000)):
+            sf.write(c, wrong, sr)
+            with self.assertRaisesRegex(ValueError, "采样率和长度"):
+                self.analyze(audio=(a, b), ref_vocals=c)
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_weak_lead_survives_clip_gain_and_subframe_shift(self):
+        for scale, offset in ((.04, 0), (.1, .001), (1., .009)):
+            with self.subTest(scale=scale, offset=offset):
+                a, b, c = self.waves(scale=scale, residual=.1, lost=(.14+offset, .20+offset))
+                line = self.analyze(audio=(a, b), ref_vocals=c)["phrases"][0]
+                self.assertIsNone(line["focus"]["relativeLevelGapDb"])
+                self.assertIn("弱主声", line["notes"][0]["reference"]["excluded"])
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_silence_cannot_rank_an_independent_boundary(self):
+        a, b, _ = self.waves(scale=0.)
+        phones = table(self.doc["groups"][0])
+        phones["verse"][0]["phonemes"][0]["start"] = .15
+        line = self.analyze(audio=(a, b), ref_phones=self.put("independent.json", phones))["phrases"][0]
+        row = line["notes"][0]
+        self.assertEqual(row["reference"]["timing"]["vowelOffsetMs"], 50)
+        self.assertIsNone(row["laterThanReferenceMs"])
+        self.assertIsNone(line["focus"]["laterThanReferenceMs"])
+
+    def test_mask_edges_compare_samples_not_fractional_seconds(self):
+        weak = [(.1, .35)]
+        self.assertFalse(prosody._overlap(.349999, .48, weak, -.03, 44100))
+        self.assertTrue(prosody._overlap(.34997, .48, weak, -.03, 44100))
+        self.assertFalse(prosody._overlap(.01, .1, weak, -.03, 44100))
+
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    def test_copied_tables_and_vocals_cannot_confirm_independent_observations(self):
+        self.doc.pop("version")
+        a, b, c = self.waves()
+        c.write_bytes(b.read_bytes())
+        report = self.analyze(audio=(a, b), ref_vocals=c, ref_phones=self.put("copy.json", self.timed))
+        self.assertEqual(report["timing"], "shared")
+        self.assertIn("内容相同", prosody.show(report))
+        self.assertIn("调用者声明", prosody.show(report))
+        self.assertEqual(len(report["sources"]["sha256"]), 5)
