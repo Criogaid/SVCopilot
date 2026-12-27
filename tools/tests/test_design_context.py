@@ -191,6 +191,23 @@ class DesignContext(Fixture):
             self.assertEqual(d["transfer"]["window"], [start, 2.75])
             self.assertEqual(d["transfer"]["phoneWindow"], [start, 2.75])
 
+    def test_nearby_platforms_keep_a_slow_glide_out_of_an_automatic_scoop(self):
+        self.response()
+        for i in range(125):
+            self.rows[i][1] = 60 + 5*max(0, min(1, (i-22)/28))
+        self.put("dry.json", self.rows)
+        entry = self.analyze(goal=dict(metric="startCents", range=[-50, -30]))
+        self.assertIn("nearbyPlateaus", entry["observed"]["notes"][1])
+        self.assertEqual(entry["decision"]["status"], "待测")
+        self.assertIn("归属", entry["decision"]["reason"])
+        self.assertIsNone(entry["decision"]["prediction"])
+        self.job.pop("goal")
+        plain = self.analyze()
+        self.assertEqual(plain["decision"]["status"], "保留")
+        self.assertIn("上行", vocal_design.show(plain))
+        self.assertIn("邻近稳音", vocal_design.show(plain))
+        self.assertFalse(plain["observed"]["transitions"]["dry"])
+
     def short(self):
         self.signal()
         ph = table(self.g)

@@ -185,11 +185,24 @@ def band_shares(samples: np.ndarray) -> dict[str, float]:
     return {name: db(float(energy[(freq >= low) & (freq < high)].sum()) / total) for name, (low, high) in BANDS.items()}
 
 
+def phone_symbol(label: str) -> str:
+    """仅在判读时去掉宿主的 X-SAMPA 前缀。大小写与采集原串都保留。"""
+    return label.removeprefix("xsampa:")
+
+
+def is_vowel(label: str) -> bool:
+    """声学检查的元音与拨音候选。此判断不代表识别模型支持该符号。"""
+    symbol = phone_symbol(label)
+    # A trailing colon can mark length. A foreign namespace cannot name a vowel.
+    return ":" not in symbol.rstrip(":") and symbol.startswith(VOWELS)
+
+
 def core(syllable: Syllable) -> int:
     """音节里承载音高的音素下标：第一个元音或拨音，没有时取最长的音素。元音前的 y（やゆよ、you）是半元音，不算。"""
-    symbols = [p[0] for p in syllable.phones]
-    for i, symbol in enumerate(symbols):
-        if symbol.startswith(VOWELS) and not (symbol == "y" and "".join(symbols[i + 1:i + 2]).startswith(VOWELS)):
+    phones = syllable.phones
+    for i, (symbol, _, _) in enumerate(phones):
+        glide = symbol == "y" and i+1 < len(phones) and is_vowel(phones[i+1][0])
+        if is_vowel(symbol) and not glide:
             return i
     return max(range(len(syllable.phones)), key=lambda i: syllable.phones[i][2] - syllable.phones[i][1])
 

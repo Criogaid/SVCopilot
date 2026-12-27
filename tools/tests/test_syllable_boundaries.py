@@ -34,6 +34,18 @@ class VowelRiseTests(VocalCase):
     def vowel(start=0.3, end=0.46):
         return Note("い", (("i", start, end),), start, start, end, 64, start)
 
+    def test_acoustic_rise_normalizes_the_host_prefix_only(self):
+        sound = self.sound((0.3, 1.))
+        base = self.vowel()
+        expected = diction.rise(sound, base)
+        self.assertIsNotNone(expected)
+        for label in ("xsampa:i", "xsampa:ia", "xsampa:m"):
+            note = replace(base, phones=((label, .3, .46),))
+            self.assertEqual(diction.rise(sound, note), expected)
+            self.assertEqual(note.phones[0][0], label)
+        unknown = replace(base, phones=(("other:i", .3, .46),))
+        self.assertIsNone(diction.rise(sound, unknown))
+
     def test_previous_vowel_has_one_attack_even_when_both_notes_are_short(self):
         sound = self.sound((0.17, 1))
         self.assertIsNotNone(diction.rise(sound, self.vowel(0.17, 0.3)))

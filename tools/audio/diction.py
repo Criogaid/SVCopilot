@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
-from tools.audio.common import FLOOR, RATE, VOWELS, core, load
+from tools.audio.common import FLOOR, RATE, core, is_vowel, load, phone_symbol
 from tools.audio.pitch_gesture import Note, gather
 from tools.audio.reference_prep import VOICELESS, Recognizer, cuts, plain
 from tools.audio.voice_features import command, compare
@@ -153,7 +153,7 @@ def _attack_top(level: np.ndarray, low: int, top: int, width: int) -> int:
 def rise(sound: Sound, note: Note, previous_end: float = -math.inf) -> dict[str, float] | None:
     """元音能量上升的半幅时点和一成到九成的用时。升幅不足 6 dB 或归属不清时留空。"""
     symbol, _, end = note.phones[core(note)]
-    if note.attack_cut or not (symbol.startswith(VOWELS) or symbol in {"n", "m", "ng", "-N"}):
+    if note.attack_cut or not (is_vowel(symbol) or phone_symbol(symbol) in {"n", "m", "ng", "-N"}):
         return None
     # 留足滤波上下文。只在本字元音里找峰，低谷可回到本字辅音，孤立元音前留一窗余量。
     first, last = note.onset - 0.15, min(end, note.onset + 0.15)

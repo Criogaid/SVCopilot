@@ -10,6 +10,8 @@ from statistics import fmean, median
 from tools import pitch
 from tools.project_clock import TIME_EPS, ProjectClock
 
+BRIDGE_RADIUS = .28
+
 
 def grid_index(t, phase, hop):
     """First sample on or after t on a fixed project-time grid."""
@@ -103,7 +105,7 @@ def direction(cents):
 def bridge_window(old, new):
     _, a, b = old.vowels[-1]
     _, c, d = new.vowels[0]
-    return max(a, b-.28), min(d, c+.28)
+    return max(a, b-BRIDGE_RADIUS), min(d, c+BRIDGE_RADIUS)
 
 
 def approach(s, old, new, change):
@@ -162,6 +164,21 @@ def unresolved_step(times, midi, start, end):
             and _mean_step([p*100 for p in midi[i-1:j+1]], 0))
 
 
+def _bridge_fit(s, old, new, ids):
+    data = samples(s, ids)
+    try:
+        change = pitch.transition(data)
+    except ValueError:
+        return None
+    if s.hop and unresolved_step(data["seconds"], data["f0"], change["t10_s"], change["t90_s"]):
+        return None
+    delta = change["end_midi"] - change["start_midi"]
+    if (abs((new.midi - old.midi) - delta) > .5 or
+            abs(change["start_midi"] - old.midi) > .5 or abs(change["end_midi"] - new.midi) > .5):
+        return None
+    return change
+
+
 def link(s, old, new):
     """Measure a single bridge, never joining across an unvoiced interval."""
     if s is None or not old.vowels or not new.vowels:
@@ -172,17 +189,10 @@ def link(s, old, new):
     for ids in islands(s, s.cut(*bridge_window(old, new))):
         if not s.times[ids[0]] < c-TIME_EPS <= s.times[ids[-1]]:
             continue
-        try:
-            data = samples(s, ids)
-            change = pitch.transition(data)
-            if s.hop and unresolved_step(data["seconds"], data["f0"], change["t10_s"], change["t90_s"]):
-                return None
-        except ValueError:
+        change = _bridge_fit(s, old, new, ids)
+        if not change:
             return None
         delta = change["end_midi"] - change["start_midi"]
-        if (abs((new.midi - old.midi) - delta) > .5 or
-                abs(change["start_midi"] - old.midi) > .5 or abs(change["end_midi"] - new.midi) > .5):
-            return None
         if new.ornament and not new.own_vowel:
             owner = "同元音换音"
         elif change["t10_s"] < c - s.step[ids[0]] / 2 - TIME_EPS:
@@ -320,6 +330,45 @@ def steady_windows(t, y, vib, *, decoded=False):
         span = y[i:j+1]
         if max(span)-min(span) <= 14+1e-9 and abs(span[-1]-span[0]) <= 6+1e-9:
             yield i, j, moving.isdisjoint(range(i, j))
+
+
+def _nearby_plateaus(s, old, new):
+    """Extra dry support for a fully sampled but unconfirmed contact. Never a link."""
+    a, b = bridge_window(old, new)
+    contact = new.vowels[0][1]
+    if abs(old.vowels[-1][2]-contact) > 1e-6:
+        return None
+    # Extend the search for support only. Stay on the two adjacent vowels
+    # and the single island that contains the complete original window.
+    outer = s.cut(max(old.vowels[-1][1], a-BRIDGE_RADIUS), min(new.vowels[0][2], b+BRIDGE_RADIUS))
+    inner = s.cut(a, b)
+    island = next((run for run in islands(s, outer) if run[0] <= inner[0] and run[-1] >= inner[-1]), None)
+    if not island:
+        return None
+
+    def support(ids):
+        t, y = [s.times[i] for i in ids], [100*s.midi[i] for i in ids]
+        return [(ids[i], ids[j]) for i, j, steady in steady_windows(t, y, None, decoded=True) if steady]
+
+    k = bisect_left(s.times, contact-TIME_EPS)-island[0]
+    left, right = support(island[:k]), support(island[k:])
+    if not left or not right:
+        return None
+    start, stop = left[-1][0], right[0][1]
+    if start >= inner[0] and stop <= inner[-1]:
+        return None
+    fit = _bridge_fit(s, old, new, range(start, stop+1))
+    if not fit or fit["t10_s"] < a-TIME_EPS or fit["t90_s"] >= b-TIME_EPS:
+        return None
+    # A closer plateau must not hide an earlier attempt and return.
+    delta = fit["end_midi"]-fit["start_midi"]
+    try:
+        pitch.crossing_times([s.times[i] for i in inner], [(s.midi[i]-fit["start_midi"])/delta for i in inner])
+    except ValueError:
+        return None
+    return dict(windows=[[s.times[i], s.times[j]] for i, j in (left[-1], right[0])],
+                direction=direction(delta*100), start_midi=fit["start_midi"], end_midi=fit["end_midi"],
+                t10_s=fit["t10_s"], t90_s=fit["t90_s"], rise_ms=fit["rise_ms"])
 
 
 def contour(t, y, *, decoded=False):
@@ -561,6 +610,10 @@ def measure(doc, parts, audio, *, clock=None):
         p = parts[i]
         row = dict(onset=p.note.onset, midi=p.midi, vowels=p.vowels, comparison=compare(sv[i], audio, p.vowels))
         row["approach"] = approach(audio, parts[i-1], p, links["dry"].get(i-1)) if i else None
+        if row["approach"] and row["approach"]["dry"] == "未确认滑动":
+            evidence = _nearby_plateaus(audio, parts[i-1], p)
+            if evidence:
+                row["nearbyPlateaus"] = evidence
         for name, signal in signals.items():
             actions = links[name]
             row[name] = observe(signal[i], p, actions.get(i-1), actions.get(i),

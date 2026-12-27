@@ -74,6 +74,64 @@ class GestureTests(unittest.TestCase):
         self.assertAlmostEqual(fit["settled_s"], .25)
         self.assertEqual(f0.approach(s, old, new, fit)["dry"], "边界未定")
 
+    def test_nearby_plateaus_describe_a_slow_move_without_assigning_or_trimming_it(self):
+        for origin in (0, 112.003):
+            for sign in (1, -1):
+                # Either the old or the new 60 ms support extends beyond the normal search.
+                for first in (24.5, 46.5):
+                    with self.subTest(origin=origin, sign=sign, first=first):
+                        old = part(origin, origin+.495, 60)
+                        new = part(origin+.495, origin+1.25, 60+3*sign)
+                        rows = [[i/100, 60+3*sign*max(0, min(1, (i-first)/28)), .9] for i in range(125)]
+                        s = f0.dry(rows, origin, .01, .35)
+                        result = f0.measure({}, [old, new], s)
+                        self.assertEqual(result["transitions"], dict(sv=[], dry=[]))
+                        before, after = result["notes"]
+                        self.assertEqual(before["dry"], f0.observe(s, old, joined=True))
+                        self.assertEqual(after["dry"], f0.observe(s, new))
+                        self.assertEqual(after["approach"], f0.approach(s, old, new, None))
+                        self.assertEqual(after["approach"]["dry"], "未确认滑动")
+                        evidence = after["nearbyPlateaus"]
+                        self.assertNotIn("owner", evidence)
+                        self.assertAlmostEqual(evidence["rise_ms"], 224)
+                        self.assertAlmostEqual(evidence["t10_s"], origin+(first+2.8)/100)
+                        self.assertAlmostEqual(evidence["t90_s"], origin+(first+25.2)/100)
+                        self.assertEqual(evidence["direction"], "上行" if sign > 0 else "下行")
+                        left, right = evidence["windows"]
+                        self.assertAlmostEqual(left[1]-left[0], .06)
+                        self.assertAlmostEqual(right[1]-right[0], .06)
+                        self.assertTrue(left[0] < origin+.215 or right[1] >= origin+.775)
+
+    def test_nearby_plateaus_cannot_replace_a_bridge_or_borrow_support(self):
+        for case in ("confirmed", "third vowel", "closure", "low", "dropped", "outer gap",
+                     "flick", "retreat", "step", "smoothed step", "late", "wrong pitch"):
+            with self.subTest(case=case):
+                old, new = part(0, .495, 60), part(.495, 1.25, 63)
+                start, width = {"confirmed": (44, 10), "late": (79, 8)}.get(case, (46.5, 28))
+                values = [60+3*max(0, min(1, (i-start)/width)) for i in range(125)]
+                if case == "third vowel":
+                    new.vowels = [("a", .495, .77), ("i", .77, 1.25)]
+                if case == "closure":
+                    old.vowels = [("a", 0, .494)]
+                if case in ("low", "outer gap"):
+                    values[49 if case == "low" else 78] = None
+                if case == "flick":
+                    values[30] = 62  # Before the nearest left plateau, still inside the original window.
+                if case == "retreat":
+                    values[55] = 60
+                if case in ("step", "smoothed step"):
+                    values = [60]*50+[63]*75
+                    if case == "smoothed step":
+                        values[49:51] = [60+12*math.log2(1+j*(2**.25-1)/3) for j in (1, 2)]
+                    values[53:80] = [63+(-1)**i*.15 for i in range(27)]
+                if case == "wrong pitch":
+                    new.raw["pitch"] = 65
+                s = f0.dry([[i/100, x, .9] for i, x in enumerate(values) if case != "dropped" or i != 78],
+                           0, .01, .35)
+                report = f0.measure({}, [old, new], s)
+                self.assertNotIn("nearbyPlateaus", report["notes"][1])
+                self.assertEqual(bool(report["transitions"]["dry"]), case == "confirmed")
+
     def test_first_near_score_is_not_longest_or_first_touch(self):
         note = part(0, .8, 65)
         # A low plateau, two frames on the note, then a short and a long stable window.

@@ -11,7 +11,7 @@ from tools import f0_gestures, pitch, score, vocal_events
 from tools.capture import Capture
 from tools.phrase_review import captions, frame
 from tools.project_clock import ProjectClock
-from tools.tests.audio_fixtures import AUDIO, VOCAL
+from tools.tests.audio_fixtures import AUDIO
 
 
 def fixture():
@@ -246,9 +246,8 @@ class AudioCaptureTests(unittest.TestCase):
         self.assertEqual(list(clip.cut(start, end)), [3, 4, 5, 6])
         self.assertFalse(clip.cut(origin - 2, origin - 1).size)
 
-    @unittest.skipUnless(VOCAL, "requires repository vocal environment")
     def test_audio_gather_does_not_reintroduce_hidden_ornaments_or_pitch_offset(self):
-        from unittest.mock import patch
+        import numpy as np
         from tools.audio import common, pitch_gesture
 
         doc, phones = fixture()
@@ -262,9 +261,27 @@ class AudioCaptureTests(unittest.TestCase):
         self.assertEqual([s.source.key for s in words], [("Lead", "shared", 0, 2), ("Lead", "shared", 200, 1)])
         self.assertEqual([(n.score, n.start, n.end, n.pitch) for n in gathered],
                          [(.5, .6, 1.25, 64), (1.5, 1.5, 1.75, 60)])
-        with patch.object(pitch_gesture, "contour", return_value=None):
-            row = pitch_gesture.gesture(None, gathered[0], None, None)
+        voice = pitch_gesture.Voice.__new__(pitch_gesture.Voice)
+        voice.times, voice.midi = np.arange(60, 125)/100, np.full(65, 64.)
+        row = pitch_gesture.gesture(voice, gathered[0], None, None)
+        self.assertEqual(row["f0Coverage"]["voiced"], 65)
+        self.assertEqual(row["centerCents"], 0)
         self.assertIsNone(row["scoreOffsetMs"])
+        self.assertIsNone(row["startCents"])
+
+    def test_prefixed_short_vowel_starts_after_long_consonant_and_keeps_original_labels(self):
+        from unittest.mock import patch
+        from tools.audio import common, pitch_gesture
+
+        doc, phones = fixture()
+        doc["groups"][1]["notes"][0]["phonemes"] = "xsampa:k xsampa:i"
+        phones["shared:200"][0]["phonemes"] = [
+            dict(symbol="xsampa:k", start=1.45, end=1.68),
+            dict(symbol="xsampa:i", start=1.68, end=1.75)]
+        with patch.object(common, "read", side_effect=[doc, phones]):
+            _, note = pitch_gesture.gather(Path("groups"), Path("phones"), "Lead")
+        self.assertEqual((note.start, note.onset, note.end), (1.45, 1.68, 1.75))
+        self.assertEqual([s for s, _, _ in note.phones], ["xsampa:k", "xsampa:i"])
 
 
 if __name__ == "__main__":

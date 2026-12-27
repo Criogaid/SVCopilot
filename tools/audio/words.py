@@ -125,7 +125,7 @@ def _silence(take: Take) -> tuple[dict[Syllable, dict[str, object] | None], dict
     """按实际检查过的元音索引，值为空表示未发现弱段。未检查的字不能替旧版作证。"""
     import numpy as np
 
-    from tools.audio.common import VOWELS, core
+    from tools.audio.common import core, is_vowel
 
     level = envelope(take.clip)
     final = {line[-1] for line in take.phrases if not line[-1].release_cut}
@@ -133,7 +133,7 @@ def _silence(take: Take) -> tuple[dict[Syllable, dict[str, object] | None], dict
     too_short = 0
     for word in take.words:
         symbol, start, end = word.phones[core(word)]
-        if not symbol.startswith(VOWELS):
+        if not is_vowel(symbol):
             continue
         first, last = (sample_index(t, take.clip.start, GRID_RATE) for t in (start, end))
         inside = level[max(0, first):max(0, last)]
@@ -167,12 +167,12 @@ def _silence(take: Take) -> tuple[dict[Syllable, dict[str, object] | None], dict
 
 
 def brief(take: Take) -> list[dict[str, object]]:
-    from tools.audio.common import VOWELS, core
+    from tools.audio.common import core, is_vowel
 
     rows = []
     for word in take.words:
         symbol, start, end = word.phones[core(word)]
-        if symbol.startswith(VOWELS) and end - start < BRIEF - 1e-6:
+        if is_vowel(symbol) and end - start < BRIEF - 1e-6:
             rows.append({"lyric": word.lyric, "phones": " ".join(p[0] for p in word.phones), "start": round(word.start, 3),
                          "vowelMs": round(1000 * (end - start))})
     return rows
@@ -200,7 +200,7 @@ def sustain_drops(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]
     """同字同音素的持音中段相对衰减。只报能量，是否有意收声要对照音高与唱法。"""
     import numpy as np
 
-    from tools.audio.common import FLOOR, RATE, VOWELS, core, db
+    from tools.audio.common import FLOOR, RATE, core, db, is_vowel, phone_symbol
 
     ready_a, ready_b = _isolated(old.words), _isolated(new.words)
     width = RATE // 50
@@ -210,7 +210,7 @@ def sustain_drops(old: Take, new: Take, matched: list[tuple[Syllable, Syllable]]
             continue
         i = core(a)
         symbol, left, right = a.phones[i]
-        if not symbol.startswith(VOWELS) and not (len(a.phones) == 1 and symbol in {"n", "m", "ng", "-N"}):
+        if not is_vowel(symbol) and not (len(a.phones) == 1 and phone_symbol(symbol) in {"n", "m", "ng", "-N"}):
             continue
         _, other_left, other_right = b.phones[i]
         start, stop = max(left, other_left) + .03, min(right, other_right) - .03

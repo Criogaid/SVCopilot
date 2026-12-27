@@ -334,9 +334,14 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
     if obs["valid"] != obs["total"] or len(obs["islands"]) != 1:
         return finish("待测", "元音内有缺测或多个有效岛")
     goal = target["goal"]
+    nearby = item.get("nearbyPlateaus")
+    if nearby and goal and goal["metric"] in ("startCents", "settleMs"):
+        return finish("待测", "邻近稳音支持跨音滑动，起势归属待核，不按独立字头推算")
     if not goal:
         if info["style"] == "坚定" and obs["release"] == "フォール候选":
             return finish("待测", "现有尾坠与干净收声有分歧；先核实是否需要保留这个下行")
+        if nearby:
+            return finish("保留", "邻近稳音支持滑动，保留原有连接。起势归属待核，不叠加入口动作")
         if prepares_upward(p) and item["approach"]:
             status, reason = check_approach(item["approach"], obs)
             if status == "待测":
@@ -469,6 +474,9 @@ def show(report):
                 lines.append(f'前后元音间隔 {approach["gapMs"]:.1f} ms，不能跨接 F0')
             elif approach["dry"]:
                 lines.append(f'元音交界 {approach["start"]:.3f} s，干声过渡：{approach["dry"]}')
+        if slow := obs.get("nearbyPlateaus"):
+            lines.append(f'邻近稳音支持{slow["direction"]}，10–90% 约 {slow["rise_ms"]:.0f} ms'
+                         f'（{slow["t10_s"]:.3f}–{slow["t90_s"]:.3f} s），起势归属待核。')
         for key, name in (("sv", "SV 计算"), ("dry", "干声")):
             x = obs[key]
             bridge = next((b for b in report["observed"]["transitions"][key] if b["right"] == note["onset"]), None)

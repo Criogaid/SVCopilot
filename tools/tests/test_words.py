@@ -129,6 +129,25 @@ class WordTests(VocalCase):
                           Syllable(1, "か", (("k", 0.1, 0.2), ("a", 0.2, 0.215)))])
         self.assertEqual(words.brief(take), [{"lyric": "か", "phones": "k a", "start": 0.1, "vowelMs": 15}])
 
+    def test_prefixed_vowels_are_checked_acoustically_without_relabelling_for_japanese_ctc(self):
+        for symbol in ("xsampa:i", "xsampa:ia"):
+            with self.subTest(symbol=symbol):
+                take = tone_take([Syllable(0, "1", (("xsampa:k", .1, .2), (symbol, .2, .215))),
+                                  Syllable(1, "2", ((symbol, .25, .65),)),
+                                  Syllable(2, "3", ((symbol, .7, 1.1),)),
+                                  Syllable(3, "4", ((symbol, 1.2, 1.6),)),
+                                  Syllable(4, "5", ((symbol, 1.7, 2.1),))])
+                take.clip.cut(.25, .65)[:] = 0
+                with patch.object(diction, "recognizer", return_value=(None, ["k", "i", "ia"], None)):
+                    take.clarity, take.lines, take.skipped = take._listen()
+                report = words.survey(take, None)
+                self.assertEqual(report["clarity"]["skippedWords"], 5)
+                self.assertEqual(report["briefVowels"], [
+                    {"lyric": "1", "phones": "xsampa:k "+symbol, "start": .1, "vowelMs": 15}])
+                self.assertEqual(report["silentCoverage"], {"checked": 4, "tooShort": 1, "insufficientNeighbors": 0})
+                row, = report["silentVowels"]
+                self.assertEqual((row["phones"], row["lyric"]), (symbol, "2"))
+
     def test_brief_uses_unrounded_durations_below_twenty_ms(self):
         take = tone_take([Syllable(0, "あ", (("a", 0, 0.019),)),
                           Syllable(1, "い", (("i", 0.25, 0.2695),)),
@@ -215,6 +234,17 @@ class SustainDropTests(VocalCase):
         self.assertAlmostEqual(row["end"], 10.69, places=5)
         self.assertAlmostEqual(row["oldDb"] - row["newDb"], 24, delta=0.1)
         self.assertAlmostEqual(row["dropDb"], 24, delta=0.1)
+
+    def test_sustain_uses_the_original_label_and_requires_matching_phone_sets(self):
+        for symbol in ("xsampa:i", "xsampa:ia", "xsampa:m"):
+            with self.subTest(symbol=symbol):
+                parts = ((symbol, 10.40, 10.90),)
+                old, new = self.take(parts), self.take(parts)
+                new.clip.cut(10.61, 10.69)[:] *= .01
+                row, = self.drops(new, old)
+                self.assertEqual((row["phone"], row["ms"]), (symbol, 80))
+                other = self.take(((symbol.removeprefix("xsampa:"), 10.40, 10.90),))
+                self.assertEqual(self.drops(new, other), [])
 
     def test_standalone_nasal_survives_opposite_channel_polarity(self):
         parts = (("n", 10.39, 10.87),)

@@ -224,6 +224,90 @@ class AudioWindowTests(unittest.TestCase):
         coda = audio.Note("a", (("a", .5, .9), ("s", .9, 1)), .5, .5, 1, 65, .5)
         self.assertIsNotNone(audio.gesture(v, coda, self.note(0, .5), None)["transition"])
 
+    def test_periodic_residue_inside_an_unvoiced_onset_cannot_supply_the_glide(self):
+        # All intermediate frames are inside the consonant, both vowels are steady.
+        v = self.signal(np.interp(np.arange(120), [50, 61], [0, 300]))
+        before = self.note(0, .45)
+        stops = ("q", "x", "c", "th", "hh", "xsampa:k", "xsampa:S", "xsampa:T", "xsampa:tS")
+        voiced_or_ambiguous = ("m", "dh", "j", "z", "g", "xsampa:m", "xsampa:D", "xsampa:H", "custom:k")
+        for symbol in stops + voiced_or_ambiguous:
+            with self.subTest(symbol=symbol):
+                note = audio.Note("i", ((symbol, .45, .65), ("i", .65, 1.2)), .45, .65, 1.2, 63, .65)
+                row = audio.gesture(v, note, before, None)
+                self.assertEqual(row["phones"], [symbol, "i"])
+                self.assertEqual(row["centerCents"], 0)
+                if symbol in stops:
+                    self.assertIsNone(row["transition"])
+                else:
+                    self.assertEqual(row["transition"]["glideMs"], 88)
+
+    def test_check_the_previous_coda_but_not_its_attack_or_zero_duration_slots(self):
+        v = self.signal(np.interp(np.arange(120), [50, 61], [0, 300]))
+        note = self.note(.65, 1.2, 63)
+        for end in (.45, .61):
+            phones = (("k", 0., .1), ("a", .1, .45), ("xsampa:k", .45, end), ("m", end, .65))
+            before = audio.Note("a", phones, 0., .1, .65, 60, .1)
+            transition = audio.gesture(v, note, before, None)["transition"]
+            if end == .45:
+                self.assertEqual(transition["glideMs"], 88)
+            else:
+                self.assertIsNone(transition)
+
+    def test_the_next_vowel_cannot_supply_a_target_across_a_closure(self):
+        before = self.note(0, .45)
+        for prefix in ("", "xsampa:"):
+            for has_tail in (False, True):
+                phones = ((prefix+"a", .45, .50), (prefix+"k", .50, .61 if has_tail else 1.2))
+                if has_tail:
+                    phones += ((prefix+"i", .61, 1.2),)
+                n = audio.Note("a", phones, .45, .45, 1.2, 63, .45)
+                # Either the change is entirely in /k/, or it has reached the
+                # new pitch before /k/ but has not established a plateau yet.
+                for frames in ([51, 60], [42, 47]):
+                    with self.subTest(prefix=prefix, tail=has_tail, frames=frames):
+                        v = self.signal(np.interp(np.arange(120), frames, [0, 300]))
+                        row = audio.gesture(v, n, before, None)
+                        self.assertIsNone(row["transition"])
+                        self.assertIsNone(row["settleMs"])
+                        self.assertIsNone(row["startCents"])
+                        self.assertEqual(row["f0Coverage"]["voiced"], 64 if has_tail else 5)
+
+    def test_closures_between_samples_still_split_islands_and_are_not_refilled(self):
+        n = self.note(0, .45)
+        for start, end in ((.491, .492), (.50, .61)):
+            v = self.signal(np.interp(np.arange(120), [42, 47], [0, 300]))
+            v.midi[(v.times >= start) & (v.times < end)] = np.nan
+            phones = (("a", .45, start), ("cl", start, end), ("i", end, 1.2))
+            after = audio.Note("a", phones, .45, .45, 1.2, 63, .45)
+            with patch.object(audio, "crepe_pitch") as decoder:
+                row = audio.analyze(v, 0, 1.2, [[n, after]])["phrases"][0]["notes"][1]
+                decoder.assert_not_called()
+            self.assertEqual(len(row["islands"]), 2)
+            self.assertIsNone(row["transition"])
+
+    def test_complete_glide_before_a_closure_uses_only_the_first_vowel(self):
+        v = self.signal(np.interp(np.arange(120), [39, 47], [0, 300]))
+        phones = (("a", .45, .60), ("k", .60, .68), ("i", .68, 1.2))
+        n = audio.Note("a", phones, .45, .45, 1.2, 63, .45)
+        for later in (63., 67., np.nan):
+            with self.subTest(later=later):
+                v.midi[60:] = later
+                move = audio.gesture(v, n, self.note(0, .45), None)["transition"]
+                self.assertEqual((move["glideMs"], move["midpointMs"]), (64, -20))
+                self.assertEqual((move["fromCents"], move["overshootCents"]), (-300, 0))
+
+    def test_departure_uses_only_the_vowel_after_the_previous_closure(self):
+        v = self.signal(np.interp(np.arange(120), [72, 80], [0, 300]))
+        v.midi[:56] = 66.
+        for end in (.56, .71):
+            phones = (("a", 0, .48), ("k", .48, end), ("i", end, .75))
+            before = audio.Note("a", phones, 0., 0., .75, 60, 0.)
+            move = audio.gesture(v, self.note(.75, 1.2, 63), before, None)["transition"]
+            if end == .56:
+                self.assertEqual((move["glideMs"], move["fromCents"]), (64, -300))
+            else:
+                self.assertIsNone(move)
+
     @staticmethod
     def smoothed(cents):
         frequency = 2**(np.asarray(cents)/1200)
