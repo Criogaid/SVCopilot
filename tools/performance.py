@@ -133,16 +133,18 @@ class VersionChain:
             self.current = gesture["candidate"]
 
 
-def evidence_kind(record, required):
+def evidence_kinds(record, required):
+    """Validate both claims when they apply to the very same trial or reopened window."""
     fields(record, required, ("heard", "measured"))
-    require(("heard" in record) != ("measured" in record), "实听和实测证据必须且只能选一种")
-    if "heard" in record:
+    kinds = record.keys() & {"heard", "measured"}
+    require(kinds, "需要实听或实测证据")
+    if "heard" in kinds:
         text(record["heard"])
-        return "heard"
-    measurement = fields(record["measured"], ("report", "summary"))
-    text(measurement["report"])
-    text(measurement["summary"])
-    return "measured"
+    if "measured" in kinds:
+        measurement = fields(record["measured"], ("report", "summary"))
+        text(measurement["report"])
+        text(measurement["summary"])
+    return kinds
 
 
 def pending_action(plan, pid):
@@ -259,9 +261,9 @@ def decisions(plan, entry, part, frozen, chain, blocked_by):
         else:
             require(gesture["choice"] in ("A", "B"), f"{pid} 请选择 A 或 B")
             evidence = gesture.get("evidence")
-            kind = evidence_kind(evidence, ("trial",))
+            kinds = evidence_kinds(evidence, ("trial",))
             require(evidence["trial"] == key, f"{pid} 设计、动作、校准引用或前序版本与证据不符，请重新核验")
-            if kind == "measured":
+            if kinds == {"measured"}:
                 measured_trials.append(key)
             chain.choose(key, gesture)
             if gesture["choice"] == "B":
@@ -379,9 +381,11 @@ def review(plan):
         require(text(final["version"]) == version, "重开版本与当前选定版本不符")
         require(isinstance(final["mix"], list), "需要重开版的带伴奏核验记录")
         for clip in final["mix"]:
-            kind = evidence_kind(clip, ("window", "key"))
+            kinds = evidence_kinds(clip, ("window", "key"))
             require(clip["key"] == mix_key, "演唱记录或版本已变化，请复核重开版")
-            windows[kind].append(window(clip["window"]))
+            interval = window(clip["window"])
+            for kind in kinds:
+                windows[kind].append(interval)
 
     def gaps(spans):
         spans.sort()

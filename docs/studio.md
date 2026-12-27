@@ -37,6 +37,8 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --studio tool
 | `--production` 或 `--studio` 的 `vocal` | 选段和重开实测齐后取得 `review_key`；登记技术复核后取得 `lock_key`，仍只是 `EDITED` | 有本轮用户确认才到 `VOCAL_LOCK`。人声 `approved_key` 绑定原确认，用于新返工和计算 `handoff_key` |
 | `--studio` 顶层 | `handoff_key` 绑定人声批准、录音卡、粗混复核与混音方案；首版混音从这里出发，后续版引用上一版 `mix_key` | 无未决反馈并确认最新混音后，顶层 `approved_key` 才是母带来源；不能用 `vocal.approved_key` 代替 |
 
+看 `materials` 区分 `verified`（已核对保存工程与实际导出）、`declared`（保留的文字或外部报告）及 `unverified_comparisons`（A/B 中旧版的对应关系未核实）。有 `issues` 时先核材料，不能用旧结论交接或返工。核过文件仍要读报告本身，不能由摘要判断歌唱质量。实测和实听可同时记在同一项。已签名后，另用[补充记录](../.agents/skills/sv2-production/references/record.md#锁后补听或收到反馈)保存版本、听者、音频与用户原话。
+
 `unheard`、`joins` 和 `measured_trials` 不随批准自动清零。盲听包里的片段与答案不是实测报告、技术复核报告或正式交付件。混音变化不撤销人声确认，人声确认变化则须核对所有下游引用。
 
 旧返工与交接若只绑定批准前的人声技术键，在原命令加 `--history` 可只读回放（可配 `--sheet`）。输出标为历史，不给出新的选段、审批或交付键。它不能用于写前检查，也不能使已变化的文件通过。继续制作请按[旧记录与返工说明](../.agents/skills/sv2-production/references/record.md#写前检查与返工)另轮核验。
@@ -110,7 +112,7 @@ python -B -X utf8 -m tools.blind_pack A_Vocal.wav B_Vocal.wav NewPack --origin 1
 
 ## DAW：混音、修改和批准
 
-`mix_plan` 在[示例](../tools/examples/production/studio.json)中。先将各轨按零点放入空白时间线，核速度图、首中尾、尾奏与效果尾巴。按任务区分打印和旁路、逐轨设置主去向及效果返回，先推子和声像，再判断是否需要 Clip Gain、清噪、EQ、齿音、压缩、并行或谐波。用短空间定距离、长尾或节拍延迟承接关键词，按乐句写自动化而不是全曲一起抬响。给用户保留原增益对照，确认词没被吃掉、高潮能站起来。没有目标 DAW 不假设使用某插件；这里不执行这些动作。
+看[示例](../tools/examples/production/studio.json)中的 `mix_plan`。请混音师按零点摆齐分轨，复原路由，按速度图核对首、中、尾、末字收声和回答的第一声辅音。先在原增益下确认词义、主次和高潮。从静态平衡、声像、换气和留白解释问题，留下可复听的原增益对照。`space` 描述原有远近与留白，`dynamics` 记录力度。空间音效、均衡器和压缩永久禁用，方案里也不安排这些处理。
 
 ```json
 {

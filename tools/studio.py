@@ -84,6 +84,16 @@ def sheet(state):
                      f"仅测量的动作 {sum(map(len, vocal['measured_trials'].values()))} 个")
     else:
         lines.append("- 整合版未完成复核，不代表已听。")
+    if status := vocal.get("materials"):
+        lines.extend(f"- 待核材料 {msg}" for msg in status["issues"])
+    if journal := vocal.get("observations"):
+        lines.append(f'- 补充记录 {journal["file"]}，与原签名的听审覆盖分开。')
+        for row in journal["heard"]:
+            lines.append(f'- {row["version"]} / {row["track"]} {row["window"]} 秒，听者 {row["listener"]}。'
+                         f'{row["question"]} {row["finding"]}')
+        for row in journal["feedback"]:
+            lines.append(f'- {row["version"]} 用户反馈 {row.get("track", "")} {row.get("window", "")}「{row["quote"]}」')
+        lines.extend(f"- 旁注待核 {msg}" for msg in journal["issues"])
     lines.extend(["", "## 混音交接", ""])
     for row in state["backing"]:
         lines.append(f"- {row['track']}：{row['source']}，原媒体放在 {row['offset']} 秒；已对齐分轨不要再偏移。")

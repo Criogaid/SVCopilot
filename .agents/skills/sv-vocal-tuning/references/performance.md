@@ -50,7 +50,7 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py output/song/p
 
 使用档案的动作在取 `trials` 前填可选字段 `"calibration":"output/_voice-calibration/B0001/profile-000003.json#R01"`，必须换成实际读取的路径和响应 ID。没有适用条目就省略。它参与动作签名，切换修订后重新对照。脚本只核对标识和记录结构，不读档案、音频或报告；调用者负责查证。
 
-数值流程与下方听审流程共用 `baseline`、`candidate`、`choice` 和签名。用 `measured` **替代** `heard`，每条证据只能有一种。以下是虚构片段：
+同一项 A/B 或同一重开窗，`measured` 和 `heard` 可同时登记，至少有一项。两者分别验证。只听了半秒就给这半秒另列一条，保留完整测量窗。旧的 `heard` 保留原文，不能推断听者。已签版不改旧表，带听者与准确来源的短听、用户反馈见[补充记录](../../sv2-production/references/record.md#锁后补听或收到反馈)。下例只记录测量。
 
 ```json
 {"choice":"B","evidence":{"trial":"本次 trials.P01","measured":{"report":"work/voice-calibration/p01-ab.json","summary":"元音频带比 +0.55 dB，重渲差 0.10 dB，下一字晚 1 ms，未过保护线；语气待听。"}}}
@@ -63,10 +63,10 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py output/song/p
 ```
 
 - `report` 是本曲目录下的真实证据路径，`summary` 摘要须说明读数、比较结果与局限。`measured_trials` 列出没有实听的动作签名；`measurement_coverage.missing/joins/complete` 只表示重开版测量记录是否覆盖乐句和接缝，不是音质合格。
-- 顶层 `unheard/joins` 只按实听窗计算。只要有实测代替实听的动作，或缺实听窗、接缝，顶层 `complete` 就不会为真。技术复核可独立交付，不把“待听”填进 `heard`。用户后来确认了某个窗口可另加实听记录，不能由整曲一句笼统反馈倒填每个动作。
+- 顶层 `unheard/joins` 只按本表实听窗计算。试唱只测了没听，或重开版缺实听句、接缝时，`complete` 不会为真。技术复核可以独立交付，不把“待听”或用户整版确认填进单项 `heard`。
 
 ## 把证据与实际版本对应起来
 
-1. 当前动作填 `"baseline":"r01","candidate":"r02"`，运行检查取得该句的 `trials.P01`。核实本轮 A、B 和本会话的 A2 验证结果后按上文填实测证据；若用户亲自听过该次对照，可改用 `"choice":"A","evidence":{"trial":"本次完整标识","heard":"缩短后 s 含混，保留原版"}`。每项选定后再运行检查。
+1. 当前动作填 `"baseline":"r01","candidate":"r02"`，运行检查取得该句的 `trials.P01`。核实本轮 A、B 和本会话的 A2 验证结果后按上文填实测证据；若用户亲自听过该次对照，可在保留测量的同时加听感。只听未测时可用 `"choice":"A","evidence":{"trial":"本次完整标识","heard":"缩短后 s 含混，保留原版"}`。每项选定后再运行检查。
 2. 句意、重音、段落、冻结项、动作、顺序、范围或版本变动时，保留旧记录。清掉当前表中受影响的选择、证据，以及依赖它们的后续试唱版本、句结果、`version` 和 `reopened`，按执行顺序重新核验。签名包含前序选择，后续即使跨句也不照搬。
 3. `pending` 清空后才填 `version`，必须等于 `current_version`。运行检查取得 `mix_key`，按原增益混音核验这份保存版。用户实际听过的记录例：`{"reopened":{"version":"r03","mix":[{"window":[1.5,6.7],"key":"本版 mix_key","heard":"收尾能接住低音，下一句辅音清楚"}]}}`。长句可分窗，短接缝需同窗跨过交界，长间奏分别查两端。版本或记录改变后重新核验。

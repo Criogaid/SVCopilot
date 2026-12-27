@@ -1,4 +1,4 @@
-"""Non-musical test signals and opaque project identities. No live SV2 or DAW."""
+"""Non-musical test signals and synthetic track rosters. No live SV2 or DAW."""
 import json
 import struct
 import unittest
@@ -9,6 +9,7 @@ from tools.performance import revision
 from tools.production import digest
 from tools.studio_post import wav
 from tools.tests import test_production as p0
+from tools.tests.test_render_evidence import RenderFixture
 
 AUDIO = all(find_spec(m) for m in ("numpy", "soundfile", "scipy"))
 if TYPE_CHECKING or AUDIO:
@@ -20,7 +21,7 @@ RATE = 48000
 
 
 @unittest.skipUnless(AUDIO, "requires .venv for synthetic audio tests")
-class StudioChain(p0.ProductionFixture):
+class StudioChain(RenderFixture):
     def signal(self, name, value, kind="FLOAT"):
         path = self.root / (name + ".wav")
         data = value * self.tone

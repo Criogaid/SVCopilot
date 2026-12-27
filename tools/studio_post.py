@@ -1,75 +1,35 @@
 """Offline checks for studio exports. Reads manifest metadata, never opens the host."""
-from hashlib import sha256
-from pathlib import Path
 
 from tools.json_records import fields, require, revision, text as label
 from tools.performance import approved_key
-from tools.phrase_audio import FLOAT, PCM, wav_layout
-from tools.production_files import RoundFiles, check_blind_asset, digest, identity, local, report_path
+from tools.production_files import RoundFiles, archived_lock, check_blind_asset, digest, identity, local, report_path
 from tools.project_clock import finite_seconds, seconds
+from tools.render_evidence import check_duration, verified_batch, wav
 from tools.studio_plan import roster, texts
 
-FORMATS = {(PCM, 16): "PCM_16", (PCM, 24): "PCM_24", (FLOAT, 32): "FLOAT"}
 OWNERS = {"production", "direction", "arrangement", "editing", "mix", "master"}
-
-
-def wav(path: Path):
-    with path.open("rb") as stream:
-        (kind, channels, rate, bits), size = wav_layout(stream, exact_bits=True)
-        fmt = FORMATS.get((kind, bits))
-        require(fmt and channels in (1, 2) and rate > 0, f"{path.name} 不支持的 WAV 布局")
-        frame = channels * bits // 8
-        require(size and not size % frame and stream.tell() + size <= path.stat().st_size,
-                f"{path.name} WAV 数据不完整")
-        audio = sha256()
-        remaining = size
-        while remaining:
-            chunk = stream.read(min(remaining, 1024 * 1024))
-            require(chunk, f"{path.name} WAV 数据被截断")
-            audio.update(chunk)
-            remaining -= len(chunk)
-    return {"sampleRate": rate, "channels": channels, "format": fmt,
-            "frames": size // frame, "sha256": digest(path), "audioSha256": audio.hexdigest()}
 
 
 def batch(root, doc, main, source, *, records=None):
     """Link the actual zero-origin render and the current full-scope arrangement."""
     records = records or RoundFiles()
-    report = records.read(report_path(root, source))
+    path = report_path(root, source)
+    report = records.read(path)
     index = records.read(local(root, doc["production"]))
     version = main["version"]
     project = local(root, index["projects"][version])
-    require(project == local(root, report["project"]), "不是当前整合工程的导出")
-    binding = report.get("binding")
-    require(isinstance(binding, dict) and seconds(binding["origin"]) == 0 and binding["project"] == records.digest(project),
-            "缺少同版工程与零点依据；旧报告只能参考，正式交接需重导")
     inputs = roster(doc["parts"] + doc["backing"])
     rows = report["files"]
     absent = inputs.keys() & set(report["silencedTracks"])
     require(not absent, f"计划声部被静音：{sorted(absent)}")
     mismatch = set(rows) ^ (inputs.keys() | {"mix"})
     require(not mismatch, f"漏轨或多余轨道：{sorted(mismatch)}")
-    require(rows.keys() == binding["files"].keys(), "导出内容标识与清单不符")
-    files, seen = {}, set()
-    for name, row in rows.items():
-        path = local(root, row["path"])
-        check_blind_asset(path)
-        info = wav(path)
-        require(info["sha256"] == binding["files"][name], f"{name} 导出后内容变化")
-        require(info["sampleRate"] == 48000 and info["format"] == "FLOAT" and info["channels"] == 2
-                and row["bytes"] == path.stat().st_size and row["seconds"] == round(info["frames"] / 48000, 3)
-                and all(row[key] == info[key] for key in ("sampleRate", "format", "channels")),
-                f"{name} 与整批 48 kHz 双声道浮点导出不符")
-        require(identity(path) not in seen, f"{name} 重复引用同一音频")
-        seen.add(identity(path))
-        require(row["peakDb"] is not None, f"{name} 整轨静音")
-        finite_seconds(row["peakDb"])
-        require(seconds(row["peakAt"]) <= row["seconds"] and type(row["overFullScale"]) is int
-                and 0 <= row["overFullScale"] <= info["frames"], f"{name} 峰值位置或超零计数异常")
-        files[name] = {**info, "path": str(path.relative_to(root)), "peakDb": row["peakDb"],
-                       "peakAt": row["peakAt"], "overFullScale": row["overFullScale"]}
-    require(len({r["frames"] for r in files.values()}) == 1, "分轨与总混帧数不一")
-    return {"source": source, "sha256": digest(local(root, source)), "binding": binding,
+    batch_data = verified_batch(root, path, project, records, archived=archived_lock(root, index))
+    require(batch_data.voices == {part["track"] for part in doc["parts"]}, "出声人声轨与伴奏职责不符")
+    files = batch_data.metadata
+    for entry in main["scope"] + main.get("cues", []):
+        check_duration(files, entry["window"])
+    return {"source": source, "sha256": records.digest(path), "binding": report["binding"],
             "version": version, "files": files, "mixMinusStems": report["mixMinusStems"],
             "parts": doc["parts"], "backing": doc["backing"], "scope": main["scope"], "cues": main.get("cues", [])}
 
@@ -141,6 +101,10 @@ def handoff(root, doc, main, state, records):
     state.update(notes=notes, pending=pending, files=files, warnings=report["warnings"],
                  layer_report=rough["report"], residual=inputs["mixMinusStems"], missing_parts=missing)
     vocal = state["vocal"]
+    if vocal.get("materials", {}).get("issues") and not records.history:
+        require("post" not in doc, "定稿材料失配，不可交接")
+        state["next"] = vocal["next"]
+        return
     if "local_scope" in vocal and not records.history:
         require("post" not in doc, "子窗复核不能作为整版人声批准进入混音")
         if vocal["stage"] == "VOCAL_LOCK":

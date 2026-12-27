@@ -4,8 +4,10 @@ from pathlib import Path
 
 from tools.json_records import fields, read, require, revision, text as label
 from tools.performance import approved_key, check_group_mode, covers, group_target, pending_action, review, window
-from tools.production_files import RoundFiles, check_blind_asset, digest, identity, local, report_path
+from tools.production_files import RoundFiles, archived_lock, check_blind_asset, digest, identity, local, report_path
 from tools.project_diff import Project
+from tools.render_evidence import material_status
+from tools.review_notes import supplement
 from tools.studio_plan import load_plan as _load_plan
 
 
@@ -183,11 +185,39 @@ def check_group_scope(project, selector, scope, *, phrase=None):
     return affected
 
 
+def report_uses(plan, effective=()):
+    limits = {r["id"]: r for r in effective}
+    scope = {r["id"]: limits.get(r["id"], r) for r in plan["scope"]}
+    for pid, row in plan["phrases"].items():
+        entry = scope[pid]
+        for action in row["gestures"]:
+            record = action.get("evidence", {})
+            if "measured" in record:
+                yield (record["measured"]["report"], action["candidate"], entry["window"],
+                       action["baseline"], entry.get("tracks", ()))
+    for clip in plan.get("reopened", {}).get("mix", []):
+        if "measured" in clip:
+            a, b = clip["window"]
+            tracks = {t for r in scope.values() if a < r["window"][1] and r["window"][0] < b
+                      for t in r.get("tracks", ())}
+            yield clip["measured"]["report"], plan["version"], clip["window"], None, tracks
+
+
 def reports(plan):
-    records = list(plan.get("reopened", {}).get("mix", []))
-    for row in plan["phrases"].values():
-        records.extend(action["evidence"] for action in row["gestures"] if "evidence" in action)
-    return {row["measured"]["report"] for row in records if "measured" in row}
+    return {name for name, *_ in report_uses(plan)}
+
+
+def materials(root, doc, main, files, version, records, effective):
+    uses = list(report_uses(main, effective))
+    for take in doc.get("takes", []):
+        uses.extend(report_uses(records.read(local(root, take["performance"])), effective))
+    if "technical" in doc:
+        for entry in effective + main.get("cues", []):
+            uses.append((doc["technical"]["report"], version, entry["window"], None, entry.get("tracks", ())))
+    status = material_status(root, uses, files, records, archived=archived_lock(root, doc))
+    if status["issues"] and "lock" not in doc and not records.history:
+        raise ValueError("；".join(status["issues"]))
+    return status
 
 
 def evidence_files(root, plan, previous, records):
@@ -326,6 +356,7 @@ def rework(root, doc, main, files, records, visited):
     require(prior.parent == root and prior not in visited, "返工必须引用同目录的独立旧轮，不得循环")
     locked = review_round(prior, records, visited=visited)
     require(locked["stage"] == "VOCAL_LOCK", "返工来源不是指定定稿")
+    require(records.history or not locked["materials"]["issues"], "返工来源材料失配，先核对原定稿")
     records.approval_link(link["key"], locked["approved_key"], locked["lock_key"], "返工来源不是指定定稿")
     old = records.read(prior)
     base = main["initial_version"]
@@ -434,10 +465,16 @@ def review_round(path: Path, records, *, visited=frozenset()):
         return state
     sources, history, checked, pending = sources_for(root, doc, main, files, records, effective, result)
     state["pending_groups"] = pending
+    state["materials"] = materials(root, doc, main, files, result["current_version"], records, effective)
+    if parent and records.history:
+        state["materials"]["issues"].extend(f'{doc["rework"]["from"]} → {issue}'
+                                            for issue in parent["materials"]["issues"])
     missing = unselected(main["scope"], sources, comp)
     selected = [{k: p[k] for k in ("phrases", "take", "why")} for p in comp]
     state.update(sources=sources, selected=selected, unselected=missing,
                  current_project=doc["projects"][result["current_version"]])
+    if not visited:
+        supplement(path.resolve(), state, records)
     if missing:
         require("technical" not in doc and "lock" not in doc, "选段未完成，不能复核或定稿")
         require(result["current_version"] == main["initial_version"] and "version" not in main,
@@ -449,6 +486,8 @@ def review_round(path: Path, records, *, visited=frozenset()):
                  pending=result["pending"], measurement_coverage=result["measurement_coverage"],
                  unheard=result["unheard"], joins=result["joins"], measured_trials=result["measured_trials"])
     finish(root, doc, main, history, checked, result, state, records)
-    if "local_scope" in state and state["stage"] == "VOCAL_LOCK":
+    if state["materials"]["issues"]:
+        state["next"] = "保留原批准和定稿，材料失配。先核对原导出，不能据此交接或返工。"
+    elif "local_scope" in state and state["stage"] == "VOCAL_LOCK":
         state["next"] = "仅锁定本轮列明的子窗和声部。整曲未重新批准。"
     return state

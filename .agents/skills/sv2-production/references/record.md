@@ -66,6 +66,35 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production 
 
 检查器只核记录关系、版本与相关文件内容变化，不解析 SVP，也不能鉴定主观结论、报告内容和用户原话。签名失效或文件缺失时先查来源，不直接换标识、删锁或改名重试。定稿仍引用原轮的实测报告、候选与主记录，请保留。
 
+## 锁后补听或收到反馈
+
+补充证据放在制作索引旁边。`production.r02.json` 对应 `production.r02.observations.json`，文件是一个数组。保留原表、原锁和旧反馈，每次按**实际评价的工程版本**准备一条。命令只打印含材料标识的空模板，绝不开始试听。
+
+```powershell
+$review = ".agents/skills/sv-vocal-tuning/scripts/review.py"
+$index = "output/song/production.r02.json"
+python -B -X utf8 $review --production $index --note-for r03
+python -B -X utf8 $review --production $index --note-for r03 --render checks/r03.deliver.json
+python -B -X utf8 $review --production $index --note-for r03 --wav cuts/r03.wav 4.25 mix
+```
+
+首个模板适合只知道版本的用户意见。`--render` 核对完整导出，`--wav` 用于单独文件，后两个参数是文件零点的工程秒与轨名。单独文件只验证音频身份与时长，和工程的对应关系仍属声明。材料路径从索引目录算。用实际模板里的 `key` 和 `source`，不要复制下例占位符。
+
+```json
+[
+  {
+    "version":"r03", "key":"本次模板给出的键",
+    "source":{"render":"checks/r03.deliver.json"},
+    "feedback":[{"quote":"这里别收太早","window":[4.3,4.7]}],
+    "heard":[{"listener":"user","track":"mix","window":[4.25,4.8],
+              "question":"松开后是否还接得住回答","finding":"用户明确听了这半句，要求保留尾音支撑"}]
+  }
+]
+```
+
+- `feedback` 只记原话，`track`、`window` 未指明就省略。`heard` 只记确实听过的材料和工程秒，注明 `listener` 为 `user` 或 `model`。用户评价整版不自动说明听过某个 A/B。模型短听仍先满足项目音频政策，校准后不再收音频。未听的栏留空，没发生的事不存模板。
+- 再查 `--production` 看 `observations`。每条都带版本，`entry` 对应数组中从 1 开始的位置。错版、越界或材料变动查 `issues`。不同版的反馈只作为提出假设的线索。后补记录与原表的 `unheard` 可同时存在，它们不重签、放行返工或改写当时的覆盖。要定稿仍须当前版本的用户明确确认。
+
 ## 写前检查与返工
 
 涉及已有制作时，从用户指定的歌曲目录和轮次开始。`--production --check-edit INDEX` 只看轮次，输出 `round_only`。实际编辑前从宿主重新读取已保存工程的绝对路径，确认无未保存改动，再核文件与演唱链。
