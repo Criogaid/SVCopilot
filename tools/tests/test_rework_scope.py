@@ -142,6 +142,15 @@ class TrialChecks(unittest.TestCase):
                 self.trial("pitchControl")
         self.assertEqual(control_span(dict(curve, points=[1, .2, 5, .1])), (2*Q+10, 2*Q+15))
 
+    def test_malformed_pitch_controls_do_not_pair_with_valid_numbers(self):
+        outside = dict(type="point", pos=Q, pitch=1)
+        local = dict(type="point", pos=2*Q, pitch=61)
+        self.old["library"][0]["pitchControls"] = [outside]
+        for invalid in (dict(outside, pitch=True), dict(outside, pos=float(Q))):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "格式"):
+                self.group["pitchControls"] = [invalid, local]
+                self.trial("pitchControl")
+
     def test_control_ids_alone_do_not_count(self):
         point = dict(type="point", pos=2*Q, pitch=60, id="0")
         self.old["library"][0]["pitchControls"] = [point]

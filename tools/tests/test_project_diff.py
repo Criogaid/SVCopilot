@@ -177,6 +177,13 @@ class ProjectDiffTests(unittest.TestCase):
         tension["mode"] = "cubic"
         self.assert_group_fields(old, {"tension": [[1.5, 2.5]]})
 
+    def test_removing_a_coincident_control_is_a_change_but_new_ids_are_not(self):
+        point = dict(type="point", pos=Q, pitch=60)
+        self.group["pitchControls"] = [dict(point, id="0"), dict(point, id="1")]
+        old = self.snapshot()
+        self.group["pitchControls"] = [dict(point, id="3")]
+        self.assert_group_fields(old, {"pitchControls": [[1.5, 1.5]]})
+
     def test_pitch_point_and_curve_use_control_position_and_group_offset(self):
         self.group["notes"] = [note("n", 1, 8)]
         point = {"pos": 2 * Q, "pitch": 60}

@@ -1,14 +1,13 @@
 """核对子轮试唱实际保存的改变。范围指谱面和控件，不能推断合成声音只在这里变。"""
 
-from collections import Counter
 from itertools import zip_longest
 from math import isfinite
 
 from tools.curve_scope import changed_spans
 from tools.json_records import require
 from tools.performance import LANES, VOICE, group_target
-from tools.project_clock import ProjectClock, finite
-from tools.project_diff import Project, QUARTER, control_span
+from tools.project_clock import finite
+from tools.project_diff import Project, control_changes, control_span
 
 
 def note_windows(project, ref, group, *, audible=False):
@@ -124,20 +123,15 @@ def _lane(a, b, control):
     return spans, [x for x, _ in anchors]
 
 
-def _controls(group):
-    """SV2 stores one independent anchor plus relative offsets, and may reissue numerical IDs."""
-    result = Counter()
-    for c in group.get("pitchControls", []):
-        kind = c.get("type")
-        require(kind in ("point", "curve") and not c.keys() - {"pos", "pitch", "id", "type", "points"}
-                and type(c["pos"]) is int and finite(c["pitch"]), "音高控件格式不明")
-        pts = c.get("points", [])
-        require(isinstance(pts, list) and not len(pts) % 2
-                and (bool(pts) if kind == "curve" else "points" not in c)
-                and all(type(x) is int for x in pts[::2]) and all(finite(y) for y in pts[1::2]),
-                "音高控件相对坐标不明")
-        result[control_span(c), c["pos"], c["pitch"], tuple(pts)] += 1
-    return result
+def _validate_control(c):
+    kind = c.get("type")
+    require(kind in ("point", "curve") and not c.keys() - {"pos", "pitch", "id", "type", "points"}
+            and type(c["pos"]) is int and finite(c["pitch"]), "音高控件格式不明")
+    pts = c.get("points", [])
+    require(isinstance(pts, list) and not len(pts) % 2
+            and (bool(pts) if kind == "curve" else "points" not in c)
+            and all(type(x) is int for x in pts[::2]) and all(finite(y) for y in pts[1::2]),
+            "音高控件相对坐标不明")
 
 
 def _group(a, b, control):
@@ -146,12 +140,14 @@ def _group(a, b, control):
     spans = []
     if control == "pitchControl":
         _only(a, b, {"pitchControls"}, "音符组")
-        left, right = _controls(a), _controls(b)
         # A pitch control owns its last point, unlike an end boundary on an automation lane.
-        for key in left.keys() | right.keys():
-            if left[key] != right[key]:
-                first, last = key[0]
-                spans.extend(((first, first), (last, last)))
+        # Validate each stored item before pairing. In Python 1, 1.0 and True can compare equal.
+        for group in (a, b):
+            for item in group.get("pitchControls", []):
+                _validate_control(item)
+        for _, item in control_changes(a, b):
+            first, last = control_span(item)
+            spans.extend(((first, first), (last, last)))
     else:
         _only(a, b, {"notes"}, "音符组")
         for old, new in zip(a["notes"], b["notes"], strict=True):
@@ -186,7 +182,7 @@ def verify_trial(before: Project, after: Project, target, gesture):
     old, new = before.data, after.data
     _only(old, new, {"tracks", "library", "renderConfig"}, "工程")
     _only(old.get("renderConfig", {}), new.get("renderConfig", {}), {"filename", "destination"}, "导出")
-    clock = ProjectClock.from_doc(dict(quarter=QUARTER, tempo=old["time"]["tempo"]))
+    clock = before.clock
     require(len(before.library) == len(old["library"]), "音符组 ID 重复")
     require(list(before.tracks) == list(after.tracks), "增删或重排了轨道")
     chosen = group_target(gesture["group"]) if "group" in gesture else None

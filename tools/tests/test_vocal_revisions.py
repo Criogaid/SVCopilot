@@ -7,6 +7,7 @@ from unittest.mock import patch
 from tools import performance, production, studio_post
 from tools.json_records import read
 from tools.production_files import RoundFiles
+from tools.project_clock import ProjectClock
 from tools.project_diff import Project, QUARTER
 from tools.tests.test_production import EXAMPLE, ProductionFixture
 
@@ -23,7 +24,8 @@ def cut_plan():
 def placement(*groups):
     """Small in-memory Project, using the real timing and placement methods."""
     project = Project.__new__(Project)
-    project.tempo, project.tracks, project.library = [(0, 60)], {}, {}
+    project.clock = ProjectClock.from_doc(dict(quarter=QUARTER, tempo=[dict(position=0, bpm=60)]))
+    project.tracks, project.library = {}, {}
     for name, key, starts in groups:
         track = project.tracks.setdefault(name, dict(name=name, mainRef={"isInstrumental": False},
                                                      mainGroup={"notes": []}, mixer=dict(solo=False, mute=False), groups=[]))
@@ -335,7 +337,7 @@ class LocalRevisions(RevisionFixture):
     def test_group_coverage_includes_every_use_of_a_shared_uuid(self):
         # Real Project placement and tempo methods, with no host or on-disk SVP creation.
         project = Project.__new__(Project)
-        project.tempo = [(0, 60)]
+        project.clock = ProjectClock.from_doc(dict(quarter=QUARTER, tempo=[dict(position=0, bpm=60)]))
         group = {"notes": [dict(onset=0, duration=QUARTER)]}
         project.library = {"group": group}
         project.tracks = {name: dict(name=name, mainRef={"isInstrumental": False}, mainGroup={"notes": []},

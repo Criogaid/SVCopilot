@@ -7,13 +7,13 @@ fields 的每一项是 [起, 止] 列表。曲线改了一个点，影响到两�
 
 import argparse
 import json
-import math
 from bisect import bisect_left
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from tools.json_records import unique
+from tools.project_clock import ProjectClock
 
 QUARTER = 705600000
 Span = tuple[float, float]
@@ -49,16 +49,13 @@ class Project:
         if len(self.tracks) != len(self.data["tracks"]):
             raise ValueError(f"{path} 有同名轨道，无法按名字对应")
         self.library = {g["uuid"]: g for g in self.data["library"]}
-        self.tempo = sorted((m["position"], m["bpm"]) for m in self.data["time"]["tempo"])
+        # positionSeconds is a capture field, never a second anchor for a saved tempo map.
+        self.tempo = [(m["position"], m["bpm"]) for m in self.data["time"]["tempo"]]
+        changes = [dict(position=t, bpm=b) for t, b in self.tempo]
+        self.clock = ProjectClock.from_doc(dict(quarter=QUARTER, tempo=changes))
 
     def seconds(self, blick: float) -> float:
-        total = 0.0
-        for i, (start, bpm) in enumerate(self.tempo):
-            end = self.tempo[i + 1][0] if i + 1 < len(self.tempo) else math.inf
-            if i and blick <= start:
-                break
-            total += (min(blick, end) - start) / QUARTER * 60 / bpm
-        return total
+        return self.clock.seconds(blick)
 
     def references(self, track: dict) -> dict[tuple[str, int], tuple[dict, dict]]:
         """{(组 ID 或 "main", 第几次引用): (引用, 组)}。主组的 ID 每次打开都会变。"""
@@ -138,6 +135,24 @@ def note_pairs(old: list[dict], new: list[dict]) -> Iterator[tuple[dict | None, 
         yield None, note
 
 
+def control_changes(old, new):
+    """Pair each original control once. A Save As may reissue the id, even for coincident controls."""
+    unmatched = {}
+    for side, group in enumerate((old, new)):
+        for row in group.get("pitchControls") or []:
+            item = {k: v for k, v in row.items() if k != "id"}
+            bucket = unmatched.setdefault(item["pos"], [])
+            if not side:
+                bucket.append(item)
+            elif item in bucket:
+                bucket.remove(item)
+            else:
+                yield 1, item
+    for bucket in unmatched.values():
+        for item in bucket:
+            yield 0, item
+
+
 def control_span(control: dict) -> Span:
     # Points are relative to a real pitch/time anchor, which need not be among them.
     offsets = [0, *control.get("points", [])[::2]]
@@ -160,7 +175,8 @@ def group_fields(old: dict, new: dict, *, clocks=None) -> dict[str, list[Span]]:
             for side, n in enumerate((a, b)):
                 if n:
                     add(f"notes.{name}", side, (n["onset"], n["onset"] + n["duration"]))
-    controls = [[{k: v for k, v in c.items() if k != "id"} for c in g.get("pitchControls") or []] for g in (old, new)]
+    for side, control in control_changes(old, new):
+        add("pitchControls", side, control_span(control))
     other_fields = changed_keys(old, new, {"notes", "parameters", "vocalModes", "pitchControls"})
     for side, (group, other) in enumerate(((old, new), (new, old))):
         whole = extent(group) or (0, 0)
@@ -169,9 +185,6 @@ def group_fields(old: dict, new: dict, *, clocks=None) -> dict[str, list[Span]]:
             for name, curve in sorted((group.get(kind) or {}).items()):
                 for bounds in curve_spans(curve or {}, others.get(name) or {}, whole, first_only=True):
                     add(prefix + name, side, bounds)
-        for control in controls[side]:
-            if control not in controls[1 - side]:
-                add("pitchControls", side, control_span(control))
         for name in other_fields:
             if name in group:
                 add(name, side, whole)

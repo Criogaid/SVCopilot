@@ -9,6 +9,7 @@ from array import array
 from pathlib import Path
 
 from tools.phrase_audio import FLOAT, PCM, wav_layout
+from tools.project_clock import sample_index
 
 
 def read_segment(path: Path, origin: float, start: float, end: float):
@@ -22,11 +23,10 @@ def read_segment(path: Path, origin: float, start: float, end: float):
         if channels not in (1, 2) or (kind, bits) not in ((PCM, 16), (PCM, 24), (FLOAT, 32)) or rate <= 0:
             raise ValueError(f"{path} 需要单声道或双声道的 16/24 位 PCM 或 32 位浮点 WAV")
         width = channels * bits // 8
-        # Round timeline boundaries before subtracting the render origin.
-        offset, first, stop = (int(t * rate + 0.5) for t in (origin, start, end))
-        if first >= stop or stop - offset > size // width:
+        first, stop = (sample_index(t, origin, rate) for t in (start, end))
+        if not 0 <= first < stop <= size // width:
             raise ValueError(f"{path} 区间至少需要一帧且不能超出文件")
-        source.seek((first - offset) * width, 1)
+        source.seek(first * width, 1)
         data = source.read((stop - first) * width)
         if len(data) != (stop - first) * width:
             raise ValueError(f"{path} 片段数据不完整")

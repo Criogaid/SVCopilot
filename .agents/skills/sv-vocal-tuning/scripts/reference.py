@@ -9,6 +9,7 @@ from statistics import fmean, median
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from tools.phrase_audio import SCALE, SR, clip, frame, rms
+from tools.production_files import check_states, digest, file_states, identity
 
 HOP = .005
 RATE = SR // 8
@@ -43,37 +44,34 @@ def pitch(samples):
     return None
 
 
-def snapshot(paths, clocks, origin=0.):
+def snapshot(paths, clocks, origin=0., *, sources=None):
     """Capture all requested PCM windows before estimating the first contour."""
-    def revisions():
-        files = {label: path.stat() for label, path in paths.items()}
-        if len({(s.st_dev, s.st_ino) for s in files.values()}) != len(files):
-            raise ValueError("参考、基线、独立重渲与候选需要独立文件")
-        return {k: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns) for k, s in files.items()}
-
-    before = revisions()
+    before = file_states(paths.values())
+    if len({identity(p) for p in paths.values()}) != len(paths):
+        raise ValueError("参考、基线、独立重渲与候选需要独立文件")
     samples = {}
     for label, path in paths.items():
         times = clocks[label]
         # A/A2/B share the actual sv_render start; a reference has its own file clock.
-        source_zero = 0 if label == "reference" else frame(origin)
-        first = frame(times[0]) - source_zero - HALF * 8
-        stop = frame(times[-1]) - source_zero + HALF * 8
+        source_zero = 0 if label == "reference" else origin
+        first = frame(times[0], source_zero) - HALF * 8
+        stop = frame(times[-1], source_zero) + HALF * 8
         if first < 0:
             raise ValueError(f"{label} 起点不足，请核对 --origin 和参考时钟")
         samples[label] = clip(path, first, stop)
-    if revisions() != before:
-        raise ValueError("读取期间音频已变化，请等待所有导出完成后重试")
+        if sources is not None:
+            sources[label] = dict(path=str(path.resolve()), sha256=digest(path), frames=[first, stop])
+    check_states(before)
     return samples
 
 
-def contour(raw, times, transpose=0):
-    first = frame(times[0]) - HALF * 8
+def contour(raw, times, transpose=0, *, origin=0.):
+    first = frame(times[0], origin) - HALF * 8
     # Average stereo samples in blocks of eight before estimating the period.
     mono = [sum(raw[i:i + 16]) / (16 * SCALE) for i in range(0, len(raw) - 15, 16)]
     values, levels = [], []
     for t in times:
-        start = (frame(t) - first) // 8 - HALF
+        start = (frame(t, origin) - first) // 8 - HALF
         x = mono[start:start + 2 * HALF]
         cents = pitch(x)
         values.append(None if cents is None else round(cents + transpose, 2))
@@ -120,11 +118,13 @@ def compare(args):
     times = [start + margin + i * HOP for i in range(count)]
     ref_times = [args.offset + args.rate * t for t in times]
     clocks = {k: ref_times if k == "reference" else times for k in paths}
-    samples = snapshot(paths, clocks, origin)
+    sources = {}
+    samples = snapshot(paths, clocks, origin, sources=sources)
     tracks = {}
     summary = {}
     for label, raw in samples.items():
-        data = contour(raw, clocks[label], args.transpose if label == "reference" else 0)
+        data = contour(raw, clocks[label], args.transpose if label == "reference" else 0,
+                       origin=0 if label == "reference" else origin)
         tracks[label] = data
         valid = [i for i, value in enumerate(data[0]) if value is not None]
         summary[label] = {"voiced_frames": len(valid), "rms_dbfs": data[2]}
@@ -133,13 +133,27 @@ def compare(args):
             summary[label].update(first_s=round(times[valid[0]], 6), last_s=round(times[valid[-1]], 6),
                                   peak_s=round(times[peak], 6))
     paired = [i for i in range(count) if all(track[0][i] is not None for track in tracks.values())]
-    result = {"origin": origin, "frames": count, "paired": len(paired), "hop_s": HOP, "summary": summary, "differences": {}}
+    result = dict(origin=origin, range=[start, stop], frames=count, paired=len(paired), hop_s=HOP,
+                  summary=summary, differences={}, sources=sources, heard=False)
+    if args.reference:
+        result["referenceClock"] = dict(offset=args.offset, rate=args.rate, transposeCents=args.transpose)
     for label in ("A", "A2", "B"):
         if label not in tracks:
             continue
         for base in (("reference", "A", "A2") if label == "B" else ("reference", "A")):
             if base in tracks and base != label:
                 result["differences"][label + "-" + base] = difference(tracks[base], tracks[label], paired)
+    # Preserve common support for the four-way comparison. Also expose the A/A2/B
+    # comparison without a weak or silent reference, on one shared dry frame set.
+    if "reference" in tracks and len(tracks) >= 3:
+        takes = [k for k in tracks if k != "reference"]
+        valid = [i for i in range(count) if all(tracks[k][0][i] is not None for k in takes)]
+        if len(valid) != len(paired):
+            changes = {}
+            for i, label in enumerate(takes):
+                for base in takes[:i]:
+                    changes[label+"-"+base] = difference(tracks[base], tracks[label], valid)
+            result["withoutReference"] = dict(paired=len(valid), differences=changes)
     if args.frames:
         result["time_s"] = [round(t, 6) for t in times]
         if args.reference:
