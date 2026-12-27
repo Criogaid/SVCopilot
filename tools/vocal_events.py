@@ -8,6 +8,7 @@ from tools import pitch, score
 from tools.capture import Capture, visible_bounds
 from tools.json_records import fields
 from tools.phrase_captions import captions
+from tools.project_clock import TIME_EPS
 
 
 @dataclass
@@ -25,6 +26,16 @@ class Part:
     own_vowel: bool = False
     sounding: tuple[float, float] | None = None
     partial_vowel: bool = False
+    group_trim: tuple[float, float] | None = None
+    non_vowel_edges: tuple[bool, bool] = (False, False)
+
+    @property
+    def attack_cut(self):
+        return self.note.bounds[0] != self.note.onset or bool(self.group_trim and self.group_trim[0])
+
+    @property
+    def release_cut(self):
+        return self.note.bounds[1] != self.note.end or bool(self.group_trim and self.group_trim[1])
 
     @property
     def midi(self):
@@ -53,6 +64,14 @@ def active_phones(doc, timings, track, *, capture=None):
     return captions(doc, timings, capture=capture).get(track, {})
 
 
+def vowel_overhang(onset, end, limits):
+    """Seconds outside the reference, excluding pre-beat consonants."""
+    start, stop = limits
+    head = start-onset if onset < start-TIME_EPS else 0.
+    tail = end-stop if end > stop+TIME_EPS else 0.
+    return (head, tail) if head or tail else None
+
+
 def locate(doc, track, phones, vowels, *, capture=None):
     require_track = [t for t in doc.get("tracks", []) if t["name"] == track]
     pitch.require(len(require_track) <= 1, "轨道重名，不能唯一定位")
@@ -79,6 +98,7 @@ def locate(doc, track, phones, vowels, *, capture=None):
     # Split an extended vowel at each written pitch. Do not invent vowels between phones.
     def inherits(i):
         return (0 < i < len(parts) and parts[i].ornament and not parts[i].silent
+                and parts[i].group is parts[i-1].group
                 and parts[i-1].note.end == parts[i].note.onset and parts[i].note.onset not in phones)
 
     def without_vowel(neighbour):
@@ -90,14 +110,26 @@ def locate(doc, track, phones, vowels, *, capture=None):
         syllable = phones.get(p.note.onset)
         if syllable and syllable.source is not None:
             pitch.require(syllable.source == p.note.source, "音素与源音符或引用裁剪不匹配")
-        p.tied = inherits(i) and parts[i-1].midi == p.midi
-        if not inherits(i):
+        inherited, continues = inherits(i), inherits(i+1)
+        p.tied = inherited and parts[i-1].midi == p.midi
+        if not inherited:
+            owner = syllable
             sustained = [v for v in syllable.phones if v[0] in vowels] if syllable and not p.silent else []
             p.own_vowel = bool(sustained)
         start, stop = limits[id(p.group)]
+        if sustained:
+            # A missing-phone continuation splits the pitch, not the syllable.
+            # Only the first and last owners can lose an outside edge.
+            left = p.sounding[0] if inherited else sustained[0][1]
+            right = p.sounding[1] if continues else sustained[-1][2]
+            p.group_trim = vowel_overhang(left, right, (start, stop))
+            # A consonant limits adjacent vowel evidence even at the first
+            # or last captured note. It does not truncate the vowel itself.
+            p.non_vowel_edges = (not inherited and owner.start < left-TIME_EPS,
+                                 not continues and owner.end > right+TIME_EPS)
         for symbol, a, b in sustained:
-            lo = max(a, p.sounding[0] if inherits(i) else start)
-            hi = min(b, p.sounding[1] if inherits(i+1) else stop)
+            lo = max(a, p.sounding[0] if inherited else start)
+            hi = min(b, p.sounding[1] if continues else stop)
             # A neighbouring stop alone cannot account for the rest of its sung note.
             if (lo > a+1e-9 or hi < b-1e-9 or
                     i > 0 and a < parts[i-1].sounding[1]-1e-9 and without_vowel(parts[i-1]) or

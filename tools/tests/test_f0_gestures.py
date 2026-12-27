@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools import f0_gestures as f0, score
 from tools.phrase_review import read
-from tools.vocal_events import Part
+from tools.vocal_events import Part, active_phones, locate
 
 
 def part(a, b, midi, lyric="a"):
@@ -22,6 +22,34 @@ def series(values, step=.01):
 def fixture(name):
     doc = read(Path(__file__).parent / "fixtures" / "pitch" / (name + ".json"))
     return f0.calculated(doc, doc["groups"][0])
+
+
+def cropped_contact(cut):
+    from tools.tests.test_vocal_design import capture, table
+
+    doc = capture([(0, 1100 if cut == "left tail" else 1000, 60, "a")])
+    left = doc["groups"][0]
+    right = capture([(900 if cut == "right head" else 1000, 2000, 65, "i")])["groups"][0]
+    left.update(first=200 if cut == "left head" else 0, last=1000)
+    right.update(first=1000, last=1800 if cut == "right tail" else 2000, id="B", name="next")
+    doc["groups"].append(right)
+    timed = {**table(left), **table(right)}
+    # Even when the supplied phones already end exactly at the visible
+    # boundary, the original score may extend beyond it.
+    timed["verse"][0]["phonemes"][0]["end"] = .5
+    timed["next"][0]["phonemes"][0]["start"] = .5
+    return doc, timed
+
+
+def sustained_vowel():
+    from tools.tests.test_vocal_design import capture, table
+
+    doc = capture([(200, 500, 60, "a"), (500, 800, 63, "-"), (800, 1100, 63, "+")])
+    timed = table(doc["groups"][0])
+    first, middle, last = timed["verse"]
+    first["phonemes"][0].update(start=.098, end=.554)
+    middle["phonemes"], last["phonemes"] = [], []
+    return doc, timed
 
 
 class GestureTests(unittest.TestCase):
@@ -56,6 +84,49 @@ class GestureTests(unittest.TestCase):
         self.assertIsNone(f0.link(series([60+i*.1 for i in range(34)]), old, new))
         z = f0.dry([[0, 60, .8], [.01, 60, .35], [.02, 61, .9], [.04, 61, .9]], 0, .01, .35)
         self.assertEqual(f0.islands(z, range(4)), [[0], [2], [3]])
+
+    def test_a_uniform_slide_never_has_two_landing_points_by_changing_the_boundary(self):
+        for sign in (1, -1):
+            for boundary in (.48, .50, .52):
+                with self.subTest(sign=sign, boundary=boundary):
+                    old, new = part(0, boundary, 60), part(boundary, 1, 60+sign)
+                    s = series([60+sign*(i*.02-.5) for i in range(100)])
+                    result = f0.measure({}, [old, new], s)
+                    self.assertFalse(result["transitions"]["dry"])
+                    for row in result["notes"]:
+                        self.assertIsNone(row["dry"]["centerCents"])
+                        self.assertIsNotNone(row["dry"]["vowelThirds"])
+                        self.assertNotIn("nearbyPlateaus", row)
+                    # Keep a real glide across the same pitches with two steady ends.
+                    landed = series([60+sign*max(0, min(1, (i-38)/24)) for i in range(100)])
+                    self.assertAlmostEqual(f0.link(landed, old, new)["rise_ms"], 192)
+
+    def test_contact_fit_cannot_use_a_vibrato_phase_as_the_landing(self):
+        # The end of the ordinary 560 ms bridge lies inside the vibrato.
+        for start in (60, 72):
+            for reverse in (False, True):
+                with self.subTest(start=start, reverse=reverse):
+                    values = [60+3*max(0, min(1, (i-40)/20)) for i in range(202)]
+                    for i in range(start, len(values)):
+                        values[i] += .065*math.sin(math.tau*5*(i-start)/100)
+                    old, new = part(0, .495, 60), part(.495, 2.02, 63)
+                    if reverse:
+                        values.reverse()
+                        old, new = part(0, 1.515, 63), part(1.515, 2.02, 60)
+                    s = series(values)
+                    result = f0.measure({}, [old, new], s)
+                    before, after = result["notes"]
+                    side = (before if reverse else after)["dry"]
+                    self.assertAlmostEqual(side["vibrato"]["hz"], 5)
+                    if start == 60:
+                        self.assertFalse(result["transitions"]["dry"])
+                        self.assertNotIn("nearbyPlateaus", after)
+                        self.assertIsNone(side["centerCents"])
+                    else:
+                        change, = result["transitions"]["dry"]
+                        self.assertAlmostEqual(change["rise_ms"], 160)
+                        self.assertAlmostEqual(change["start_midi"], old.midi)
+                        self.assertAlmostEqual(change["end_midi"], new.midi)
 
     def test_return_across_start_in_either_direction(self):
         for sign in (1, -1):
@@ -131,6 +202,40 @@ class GestureTests(unittest.TestCase):
                 report = f0.measure({}, [old, new], s)
                 self.assertNotIn("nearbyPlateaus", report["notes"][1])
                 self.assertEqual(bool(report["transitions"]["dry"]), case == "confirmed")
+
+    def test_nearby_plateaus_use_only_steady_support_outside_vibrato(self):
+        for start in (75, 95):
+            for reverse in (False, True):
+                with self.subTest(vibrato_start=start, reverse=reverse):
+                    values = [60+3*max(0, min(1, (i-46.5)/28)) for i in range(202)]
+                    for i in range(start, len(values)):
+                        values[i] += .065*math.sin(math.tau*5*(i-75)/100)
+                    if reverse:
+                        values.reverse()
+                        old, new = part(0, 1.515, 63), part(1.515, 2.02, 60)
+                    else:
+                        old, new = part(0, .495, 60), part(.495, 2.02, 63)
+                    s = series(values)
+                    before, after = f0.measure({}, [old, new], s)["notes"]
+                    dry = (before if reverse else after)["dry"]
+                    self.assertAlmostEqual(dry["vibrato"]["hz"], 5)
+                    if start == 75:
+                        self.assertIsNone(dry["centerCents"])
+                        self.assertNotIn("nearbyPlateaus", after)
+                    else:
+                        self.assertAlmostEqual(after["nearbyPlateaus"]["rise_ms"], 224)
+                    old.event = None
+                    self.assertEqual(f0.measure({}, [old, new], s)["notes"], [after])
+
+    def test_contact_vibrato_on_a_shorter_island_still_excludes_a_plateau(self):
+        values = [60+3*max(0, min(1, (i-46.5)/28)) for i in range(202)]
+        for i in range(75, len(values)):
+            values[i] += .065*math.sin(math.tau*5*(i-75)/100)
+        s = series(values + [None]+[63]*180)
+        after = f0.measure({}, [part(0, .495, 60), part(.495, 3.83, 63)], s)["notes"][1]
+        self.assertIsNone(after["dry"]["vibrato"])
+        self.assertIsNotNone(after["dry"]["islands"][0]["vibrato"])
+        self.assertNotIn("nearbyPlateaus", after)
 
     def test_first_near_score_is_not_longest_or_first_touch(self):
         note = part(0, .8, 65)
@@ -299,6 +404,84 @@ class GestureTests(unittest.TestCase):
         self.assertIsNone(f0.observe(s, p, joined=True)["release"])
         self.assertEqual(reading["entry"], "しゃくり候选")
 
+    def test_out_of_group_vowel_edges_do_not_hide_the_opposite_intact_side(self):
+        from tools.tests.test_vocal_design import capture, table
+
+        doc = capture([(200, 1100, 60, "a")])
+        timed = table(doc["groups"][0])
+        s = series([60]*10+[59, 59.25, 59.5, 59.75]+[60]*37+[59.75, 59.5, 59.25, 59]+[59]*50)
+        for attack, release in ((True, True), (True, False), (False, True), (False, False)):
+            with self.subTest(attack=attack, release=release):
+                timed["verse"][0]["phonemes"][0].update(start=.0997934 if attack else .1,
+                                                        end=.554 if release else .55)
+                p, = locate(doc, "Solo", active_phones(doc, timed, "Solo"), ["a"])
+                row = f0.observe(s, p)
+                self.assertEqual(row["valid"], 45)
+                self.assertAlmostEqual(row["centerCents"], 0.)
+                self.assertEqual(row["startCents"], None if attack else -100.)
+                self.assertEqual(row["endCents"], None if release else -100.)
+                self.assertEqual(row["entry"], None if attack else "しゃくり候选")
+                self.assertEqual(row["release"], None if release else "フォール候选")
+                self.assertEqual(row["settleMs"] is None, attack)
+                if attack or release:
+                    self.assertIn("引用", "".join(row["issues"]))
+                    self.assertIsNone(row["vowelThirds"])
+
+    def test_diphthong_edges_belong_to_the_whole_syllable(self):
+        from tools.tests.test_vocal_design import capture, table
+
+        doc = capture([(200, 1100, 60, "ai")])
+        timed = table(doc["groups"][0])
+        s = series([60]*10+[59, 59.5]+[60]*41+[59.5, 59])
+        for middle, field in ((.15, "endCents"), (.5, "startCents")):
+            for cut in (True, False):
+                with self.subTest(middle=middle, cut=cut):
+                    timed["verse"][0]["phonemes"] = [
+                        dict(symbol="a", start=.098 if cut else .1, end=middle),
+                        dict(symbol="i", start=middle, end=.554 if cut else .55)]
+                    p, = locate(doc, "Solo", active_phones(doc, timed, "Solo"), ["a", "i"])
+                    self.assertEqual((p.attack_cut, p.release_cut), (cut, cut))
+                    self.assertEqual(f0.observe(s, p)[field], None if cut else -100.)
+
+    def test_shared_vowel_loses_only_the_outer_edges_of_the_pitch_sequence(self):
+        doc, timed = sustained_vowel()
+        parts = locate(doc, "Solo", active_phones(doc, timed, "Solo"), ["a"])
+        self.assertEqual([(p.attack_cut, p.release_cut) for p in parts],
+                         [(True, False), (False, False), (False, True)])
+        s = series([60+3*max(0, min(1, (i-21)/8)) for i in range(51)]+[62.75, 62.5, 62.25, 62])
+        self.assertAlmostEqual(f0.link(s, parts[0], parts[1])["rise_ms"], 64.)
+        self.assertIsNone(f0.observe(s, parts[-1])["release"])
+
+    def test_cropped_score_edge_cannot_anchor_a_bridge(self):
+        s = series([60+5*max(0, min(1, (i-45)/10)) for i in range(100)])
+        for cut in ("left tail", "right head", "left head", "right tail", None):
+            with self.subTest(cut=cut):
+                doc, timed = cropped_contact(cut)
+                parts = locate(doc, "Solo", active_phones(doc, timed, "Solo"), ["a"])
+                for p in parts:
+                    p.line = p.event = 0
+                report = f0.measure(doc, parts, s)
+                contact = cut not in ("left tail", "right head")
+                self.assertEqual(bool(report["transitions"]["dry"]), contact)
+                after = report["notes"][1]
+                self.assertEqual(after["approach"]["gapMs"], 0 if contact else None)
+                self.assertEqual(after["approach"]["dry"], "跨元音" if contact else "临界窗缺测")
+                self.assertNotIn("nearbyPlateaus", after)
+
+    def test_computed_contact_cannot_be_inferred_from_a_group_cut(self):
+        s = fixture("transition")
+        for side, trims, allowed in (("old", (.002, 0.), True), ("old", (0., .002), False),
+                                     ("new", (.002, 0.), False), ("new", (0., .002), True)):
+            with self.subTest(side=side, trims=trims):
+                old, new = part(0, .12, 60), part(.12, .34, 62)
+                clipped = old if side == "old" else new
+                clipped.group_trim, clipped.partial_vowel = trims, True
+                self.assertEqual(bool(f0.link(s, old, new)), allowed)
+                if not allowed:
+                    info = f0.approach(s, old, new, None)
+                    self.assertIsNone(info["gapMs"])
+                    self.assertEqual(info["dry"], "临界窗缺测")
+
     def test_vowel_fixture_and_delayed_vibrato(self):
         s = fixture("vowel")
         fit = f0.contour(s.times, [(v-64)*100 for v in s.midi])["vibrato"]
@@ -314,6 +497,47 @@ class GestureTests(unittest.TestCase):
         self.assertAlmostEqual(v["hz"], 5.5, delta=.1)
         self.assertAlmostEqual(v["peak_to_peak_cents"], 54, delta=1)
         self.assertGreater(len(v["envelope"]), 6)
+
+    def test_displaced_entry_or_release_does_not_recenter_the_vibrato(self):
+        # A dip and the subsequent rise fall in time with the true cycles.
+        dip = [-120]*9+[-120-6*k for k in range(1, 7)]
+        for sign in (-1, 1):
+            for order in (-1, 1):
+                for length, amp in ((44, 30), (90, 18), (90, 30), (90, 50)):
+                    with self.subTest(direction=sign, order=order, length=length, amplitude=amp):
+                        edge = dip+[-156+(156+amp)*k/10 for k in range(1, 11)]
+                        y = edge+[amp*math.cos(math.tau*5*k/100) for k in range(1, length+1)]
+                        row = f0.observe(series([60+sign*v/100 for v in y[::order]]), part(0, len(y)/100, 60))
+                        shape, = row["islands"]
+                        if length == 44:
+                            self.assertIsNone(shape["vibrato"])
+                            self.assertNotIn("edgePlateau", shape)
+                            continue
+                        self.assertAlmostEqual(row["vibrato"]["hz"], 5, delta=.15)
+                        self.assertAlmostEqual(shape["edgePlateau"]["centerCents"], -120*sign)
+                        self.assertIn(f0.EDGE_PLATEAU, row["issues"])
+                        for name in ("centerCents", "entry", "release", "settleMs"):
+                            self.assertIsNone(row[name])
+
+    def test_partial_cycle_next_to_a_slide_cannot_recenter_the_sustained_vowel(self):
+        # The approach is quicker than a half-cycle and has no separate dip.
+        for rate, depth, phase in ((5, 25, .40), (5, 45, .475), (5, 45, .55), (6, 55, .50)):
+            for order in (1, -1):
+                with self.subTest(hz=rate, amplitude=depth, phase=phase, order=order):
+                    body = [depth*math.sin(math.tau*(phase+rate*i/100)) for i in range(101)]
+                    slide = [-120]*13+[-120+(120+body[0])*k/10 for k in range(1, 10)]
+                    y = (slide+body)[::order]
+                    result = f0.contour([i/100 for i in range(len(y))], y)
+                    self.assertIsNone(result["platform"])
+                    self.assertEqual(result["edgePlateau"]["centerCents"], -120)
+                    self.assertAlmostEqual(result["vibrato"]["hz"], rate, delta=.11)
+
+    def test_held_pitch_is_not_erased_by_a_shorter_vibrato(self):
+        values = [61.3]*105+[60+.22*math.sin(math.tau*5*k/100) for k in range(91)]
+        row = f0.observe(series(values), part(0, len(values)/100, 60))
+        self.assertIsNotNone(row["vibrato"])
+        self.assertAlmostEqual(row["centerCents"], 130)
+        self.assertNotIn("edgePlateau", row["islands"][0])
 
     def test_negative_controls(self):
         t = [i/100 for i in range(101)]

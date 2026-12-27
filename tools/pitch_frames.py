@@ -8,6 +8,18 @@ from tools.production_files import digest
 from tools.project_clock import TIME_EPS, finite
 
 
+class ViterbiFrames(list):
+    """The usual triples plus the aligned path before dither and smoothing.
+
+    A slice or a bare JSON array deliberately carries no path. Only a complete
+    decoder table can supply this extra evidence to the pitch measurements.
+    """
+
+    def __init__(self, rows, bins):
+        super().__init__(rows)
+        self.viterbi_bins = tuple(b if row[1] is not None else None for row, b in zip(rows, bins, strict=True))
+
+
 def _full_cells(rows, native):
     """Validate a dense decoder grid. Count only complete native [t, t+10 ms) intervals."""
     fields(native, ("sampleRate", "sourceFrames", "first", "last"))
@@ -54,7 +66,7 @@ def frames(path: Path, audio: Path | None = None, *, full_hop=False):
     data = read(path)
     binding = {}
     if not isinstance(data, list):
-        fields(data, ("sha256", "frames"), ("source", "coverage"))
+        fields(data, ("sha256", "frames"), ("source", "coverage", "viterbiBins"))
         recorded = text(data["sha256"]).lower()
         require(re.fullmatch("[0-9a-f]{64}", recorded) and isinstance(data["frames"], list),
                 f"{path} 需要 SHA-256 与逐帧表")
@@ -65,6 +77,13 @@ def frames(path: Path, audio: Path | None = None, *, full_hop=False):
             cells = _full_cells(rows, data["coverage"])
             if full_hop:
                 rows = rows[:cells] + [[t, None, q] for t, _, q in rows[cells:]]
+        if "viterbiBins" in data:
+            require("coverage" in data, "Viterbi 选格需要原采样范围")
+            bins = data["viterbiBins"]
+            require(isinstance(bins, list) and len(bins) == len(rows)
+                    and all(type(b) is int and 0 <= b < 360 if midi is not None else b is None
+                            for (_, midi, _), b in zip(data["frames"], bins)), "Viterbi 选格与 F0 表不符")
+            rows = ViterbiFrames(rows, bins)
         data = rows
     actual = digest(Path(audio)) if audio is not None else None
     matched = bool(binding) and actual is not None

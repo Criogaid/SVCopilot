@@ -2,6 +2,7 @@
 
 截窗从实际读取的首个采样起算。转换到工程秒时只加一次文件原点。
 --bound 保留包括解码尾帧的原表，另存整份音源的路径、SHA-256 和实际取样区间。
+两种 Viterbi 读数都保留未加抖动、未平滑的 viterbiBins，仅用于排除单次跳变和量化台阶。
 
 用根目录的 .venv 运行：.venv/Scripts/python.exe -X utf8 -m tools.audio.crepe_pitch 音频.wav 结果.json --start 20 --end 25
 """
@@ -17,26 +18,18 @@ import numpy as np
 import soundfile as sf
 
 from tools.audio.report import write
+from tools.pitch_frames import ViterbiFrames
 from tools.production_files import check_states, digest, file_states
 
 if TYPE_CHECKING:
     from tools.audio.common import Window
 
 RATE, HOP = 16000, 160
-
-
-def _bin_centers(probabilities):
-    """保留上游 Viterbi 选格，只替换返回的带抖动频率。上游仍消耗原有的随机数。"""
-    import torchcrepe
-
-    bins, _ = torchcrepe.decode.viterbi(probabilities)
-    # CREPE 格点相对 10 Hz 的音分原点，见 marl/crepe 的 core.py:to_local_average_cents。
-    cents = 1997.3794084376191 + torchcrepe.CENTS_PER_BIN * bins
-    return bins, torchcrepe.convert.cents_to_frequency(cents)
+DEFAULT_THRESHOLD = 0.35
 
 
 def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
-                threshold: float = 0.35, leaps: bool = False, *,
+                threshold: float = DEFAULT_THRESHOLD, leaps: bool = False, *,
                 window: Window | None = None, bin_centers: bool = False,
                 coverage: dict | None = None) -> list[list[float | None]]:
     """leaps 逐帧取最可能的音高，不限制相邻帧的变化，能跟上翻音那样的突跳，但更容易出现零星错帧。
@@ -73,11 +66,24 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
     # decoder. Only its primary samples have been checked by read_window.
     if not len(audio) or not np.isfinite(audio).all():
         raise ValueError(f"{path} 的音高测量区间为空或含有非有限的采样值")
+    # One centre alone cannot support the decoder's three-frame median.
+    if len(audio)*RATE < HOP*rate:
+        raise ValueError("音高测量区间不足 10 ms，无法估计周期性")
     signal = torch.tensor(audio.mean(axis=1))[None]
     signal = torchaudio.functional.resample(signal, rate, RATE)
-    decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi
-    if bin_centers:
-        decoder = _bin_centers
+    selected = []
+
+    def viterbi(probabilities):
+        # Keep the original decode, including its random draw and periodicity.
+        bins, hz = torchcrepe.decode.viterbi(probabilities)
+        selected.extend(bins[0].tolist())
+        if bin_centers:
+            # CREPE 格点相对 10 Hz 的音分原点，见 marl/crepe 的 core.py:to_local_average_cents。
+            cents = 1997.3794084376191 + torchcrepe.CENTS_PER_BIN * bins
+            hz = torchcrepe.convert.cents_to_frequency(cents)
+        return bins, hz
+
+    decoder = torchcrepe.decode.weighted_argmax if leaps else viterbi
     # 与 torchcrepe.predict 相同的步骤，只把网络计算换成带缓存的版本。先用双精度重采样和归一化，
     # 否则同一段声音的末位会随读取区间变化，缓存认不出来。
     batches = [torchcrepe.postprocess(crepe_cache.infer(frames.float()).T[None], 100, 1400, decoder, return_periodicity=True)
@@ -96,7 +102,7 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
         rows.append([seconds, midi, confidence])
     if coverage is not None:
         coverage.update(sampleRate=rate, sourceFrames=total, first=first, last=first+len(audio))
-    return rows
+    return ViterbiFrames(rows, selected) if selected else rows
 
 
 def main():
@@ -105,8 +111,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--start", type=float, default=0.0)
     parser.add_argument("--end", type=float)
-    parser.add_argument("--threshold", type=float, default=0.35, help="判定有音高所需的周期性")
-    parser.add_argument("--bound", action="store_true", help="写入 {source, sha256, coverage, frames}，核对音源及覆盖范围")
+    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="周期性严格高于此值才记音高")
+    parser.add_argument("--bound", action="store_true", help="核对音源及覆盖范围，另存有声帧的 Viterbi 选格")
     parser.add_argument("--bin-centers", action="store_true",
                         help="按 Viterbi 所选格点的中心频率复核，排除随机抖动，不消除分批与上下文差异")
     args = parser.parse_args()
@@ -123,7 +129,10 @@ def main():
                            coverage=coverage)
         if args.bound:
             check_states(before)
-            write(dict(source=source, sha256=sha, coverage=coverage, frames=rows), args.output)
+            table = dict(source=source, sha256=sha, coverage=coverage, frames=rows)
+            if isinstance(rows, ViterbiFrames):
+                table["viterbiBins"] = rows.viterbi_bins
+            write(table, args.output)
         else:
             write(rows, args.output)
     except (OSError, ValueError, RuntimeError) as exc:

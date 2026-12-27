@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from tools import f0_gestures as f0, pitch
 from tools.tests.audio_fixtures import AUDIO
-from tools.tests.test_f0_gestures import part, series
+from tools.tests.test_f0_gestures import cropped_contact, part, series, sustained_vowel
 
 if AUDIO:
     import numpy as np
@@ -17,7 +17,140 @@ if AUDIO:
     from tools.audio.voice_features import Voice
 
 
+def drifting_contacts(step):
+    """A real change on slowly moving endpoints, or a ramp with no endpoints."""
+    times = [step*i for i in range(round(1/step))]
+    for sign in (-1, 1):
+        for width, interval, ripple in ((.06, 3, 0), (.10, 3, 0), (.10, 3, 2), (.40, 1, 0)):
+            values = [sign*(t + interval*100*max(0, min(1, (t-.5)/width+.5))
+                            + ripple*math.sin(math.tau*10*t)) for t in times]
+            yield sign*interval, width, ripple, values
+        for hz, ripple, phase in ((10, 2, 0.), (25, 1, .625), (6, 2, .25), (6, 5, 0.)):
+            values = [sign*(50+105*(t-.5)+ripple*math.sin(math.tau*(hz*t+phase))) for t in times]
+            yield sign, None, ripple, values
+
+
 class ProjectTimeTests(unittest.TestCase):
+    def test_a_small_drift_can_flank_a_glide_and_a_ripple_can_ride_an_unbroken_ramp(self):
+        for step in (.005, .01):
+            for jump, width, ripple, values in drifting_contacts(step):
+                with self.subTest(step=step, jump=jump, width=width, ripple=ripple):
+                    notes = [part(0, .5, 60), part(.5, 1, 60+jump)]
+                    doc = dict(step=round(1000*step), quarter=1000, tempo=[dict(position=0, bpm=60)])
+                    midi = [60+x/100 for x in values]
+                    notes[0].group = notes[1].group = dict(frame=0, step=doc["step"], count=len(midi), f0=midi)
+                    report = f0.measure(doc, notes, series(midi, step))
+                    for source, changes in report["transitions"].items():
+                        first, last = (row[source] for row in report["notes"])
+                        if width is None:
+                            self.assertFalse(changes)
+                            self.assertIsNone(first["centerCents"])
+                            self.assertIsNone(last["centerCents"])
+                            self.assertNotIn("nearbyPlateaus", report["notes"][1])
+                        else:
+                            move, = changes
+                            self.assertAlmostEqual(move["rise_ms"], 800*width, delta=2)
+                            self.assertAlmostEqual(first["centerCents"], 0, delta=1.5)
+                            self.assertAlmostEqual(last["centerCents"], 0, delta=1.5)
+                            self.assertIsNone(last["entry"])
+
+    def test_small_edge_extremes_around_a_quiet_hold_do_not_imply_a_continuous_slide(self):
+        for step in (.005, .01):
+            for direction in (-1, 1):
+                t = [i*step for i in range(round(.16/step)+1)]
+                held = [direction*1.4*math.sin(math.tau*18*x) for x in t]
+                held[0], held[-1] = 9*direction, -9*direction
+                ramp = [-direction*18*x/.16+2.1*math.sin(math.tau*8*x) for x in t]
+                for decoded in (False, True):
+                    plateau = f0.contour(t, held, decoded=decoded)["platform"]
+                    self.assertLess(abs(plateau["centerCents"]), 1)
+                    self.assertGreater(plateau["window"][1]-plateau["window"][0], .12)
+                    self.assertIsNone(f0.contour(t, ramp, decoded=decoded)["platform"])
+
+    def test_two_quiet_endpoints_do_not_bridge_a_slow_turn(self):
+        for step in (.01, .005):
+            for direction in (-1, 1):
+                ramp = [round(direction*32*i/35, 1) for i in range(36)]
+                y = [0]*10 + ramp + ramp[::-1] + [0]*10
+                if step == .005:
+                    y = [q for pair in zip(y, y[1:]) for q in (pair[0], sum(pair)/2)] + y[-1:]
+                t = [i*step for i in range(len(y))]
+                row = f0.contour(t, y, decoded=True)
+                self.assertIsNotNone(row["turn"])
+                self.assertEqual(row["platform"]["centerCents"], 0)
+                self.assertLess(row["platform"]["window"][1], .15)
+
+    def test_a_slight_ripple_does_not_erase_an_independent_hold_at_the_ends_of_a_turn(self):
+        for step in (.005, .01):
+            for sign in (-1, 1):
+                for depth, length, clear in ((60, .35, True), (32, .9, False), (60, .9, False)):
+                    with self.subTest(step=step, sign=sign, depth=depth, length=length):
+                        t = [i*step for i in range(round((.2+2*length)/step)+1)]
+                        y = [sign*round(depth*max(0, min((x-.1)/length, (.1+2*length-x)/length, 1))
+                                        +math.sin(math.tau*10*x), 1) for x in t]
+                        steady = f0.contour(t, y, decoded=True)["platform"]
+                        if clear:
+                            self.assertIsNotNone(steady)
+                        if steady:
+                            a, b = steady["window"]
+                            self.assertLess(b-a, .15)
+                            self.assertTrue(b < .15 or a > t[-1]-.15)
+
+    def test_ripple_cannot_add_one_more_frame_of_support_to_a_short_arrival(self):
+        t = [i/100 for i in range(64)]
+        for sign in (-1, 1):
+            entry = [-370+390*i/49 for i in range(50)] + [25]*14
+            y = [round(sign*x+math.sin(a*math.tau*10), 1) for a, x in zip(t, entry)]
+            self.assertEqual(f0.contour(t, y)["platform"]["window"], [.50, .63])
+            self.assertEqual(f0.contour(t, y[::-1])["platform"]["window"], [0., .13])
+
+    def test_instrument_quantization_does_not_make_a_slow_turn_stationary(self):
+        for step in (4, 5):
+            for sign in (-1, 1):
+                ramp = list(range(0, 33, step))
+                y = [sign*k for k in ramp+ramp[-2::-1] for _ in range(7)]
+                t = [i/100 for i in range(len(y))]
+                shape = f0.contour(t, y)
+                self.assertIsNotNone(shape["turn"])
+                self.assertIsNone(shape["platform"])
+
+    def test_jitter_does_not_bridge_a_missing_frame_or_erase_a_later_landing(self):
+        t = [i/100 for i in range(100)]
+        y = [105*min(.6, a)+max(0, a-.6)+2*math.sin(math.tau*10*a) for a in t]
+        self.assertIsNone(f0.contour(t[:60], y[:60])["platform"])
+        landed = f0.contour(t, y)["platform"]
+        self.assertGreaterEqual(landed["window"][0], .59)
+        self.assertAlmostEqual(landed["centerCents"], 63, delta=1)
+        for jump, width, ripple, values in drifting_contacts(.01):
+            if not (width and ripple):
+                continue
+            rows = [[a, 60+v/100, .9] for a, v in zip(t, values)]
+            for gap in ([], [[.5, 60, .1]]):
+                s = f0.dry(rows[:50]+gap+rows[51:], 0, .01, .35)
+                report = f0.measure({}, [part(0, .5, 60), part(.5, 1, 60+jump)], s)
+                self.assertFalse(report["transitions"]["dry"])
+                self.assertEqual(report["notes"][1]["approach"]["dry"], "临界窗缺测")
+
+    def test_last_small_step_is_part_of_the_glide_even_with_shallow_drift(self):
+        for sign in (-1, 1):
+            for drift in (0., 1.):
+                with self.subTest(sign=sign, drift=drift):
+                    t = [i/100 for i in range(70)]
+                    y = [sign*((-395+390*x/.49 if x < .5 else 0.)+drift*x) for x in t]
+                    self.assertEqual(f0.contour(t, y)["platform"]["window"], [.5, .69])
+                    self.assertEqual(f0.contour(t, y[::-1])["platform"]["window"], [0., .19])
+
+    def test_drift_before_vibrato_needs_an_independent_landing(self):
+        for start in (.55, .65):
+            with self.subTest(vibrato=start):
+                values = [60+t*.01+3*max(0, min(1, (t-.45)/.1))
+                          + .065*math.sin(math.tau*5*max(0, t-start)) for t in (i/100 for i in range(177))]
+                report = f0.measure({}, [part(0, .5, 60), part(.5, 1.77, 63)], series(values))
+                after = report["notes"][1]["dry"]
+                self.assertAlmostEqual(after["vibrato"]["hz"], 5)
+                self.assertEqual(bool(report["transitions"]["dry"]), start == .65)
+                self.assertEqual(after["centerCents"] is not None, start == .65)
+
     def test_exact_duration_thresholds_survive_translation(self):
         for origin in (0, .01, .1, 1, 12, 112):
             with self.subTest(origin=origin):
@@ -146,6 +279,60 @@ class AudioWindowTests(unittest.TestCase):
     def note(a, b, midi=60):
         return audio.Note("a", (("a", a, b),), a, a, b, midi, a)
 
+    def test_the_audio_entry_uses_the_same_evidence_for_continuous_motion(self):
+        for jump, width, ripple, values in drifting_contacts(.01):
+            with self.subTest(jump=jump, width=width, ripple=ripple):
+                v = self.signal(values)
+                row = audio.gesture(v, self.note(.5, 1, 60+jump), self.note(0, .5), None)
+                if width is None:
+                    self.assertIsNone(row["transition"])
+                    self.assertIsNone(row["centerCents"])
+                    self.assertIsNone(row["settleMs"])
+                else:
+                    self.assertAlmostEqual(row["transition"]["glideMs"], 800*width, delta=2)
+                    self.assertAlmostEqual(row["centerCents"], 0, delta=1.5)
+
+    @staticmethod
+    def gather(doc, timed):
+        with patch("tools.audio.common.read", side_effect=[doc, timed]):
+            return audio.gather(None, None, "Solo")
+
+    def test_pitch_edges_exclude_group_overhang_but_keep_the_prebeat_consonant(self):
+        from tools.tests.test_vocal_design import capture, table
+
+        doc = capture([(200, 1100, 60, "kai")])
+        timed = table(doc["groups"][0])
+        v = self.signal(np.interp(np.arange(70), [10, 14, 50, 54], [-100, 0, 0, -100]))
+        for start, end in ((.1, .55), (.098, .55), (.1, .554), (.098, .554)):
+            with self.subTest(start=start, end=end):
+                timed["verse"][0]["phonemes"] = [
+                    dict(symbol="k", start=.04, end=start), dict(symbol="a", start=start, end=.25),
+                    dict(symbol="i", start=.25, end=end)]
+                n, = self.gather(doc, timed)
+                self.assertEqual((n.start, n.onset, n.end), (.04, .1, .55))
+                self.assertEqual(n.phones[0], ("k", .04, start))
+                row = audio.gesture(v, n, None, None)
+                self.assertEqual(row["scoreOffsetMs"], 0 if start == .1 else None)
+                self.assertEqual(row["startCents"], -75 if start == .1 else None)
+                self.assertEqual(row["endCents"], -75 if end == .55 else None)
+                self.assertEqual(row["f0Coverage"]["voiced"], 45)
+
+    def test_carried_vowel_cut_stays_on_the_last_pitch(self):
+        first, middle, last = self.gather(*sustained_vowel())
+        self.assertEqual([(n.end, n.release_cut) for n in (first, middle, last)],
+                         [(.25, False), (.4, False), (.55, True)])
+        v = self.signal(np.interp(np.arange(60), [21, 29, 50, 54], [0, 300, 300, 200]))
+        self.assertEqual(audio.gesture(v, middle, first, last)["transition"]["glideMs"], 64)
+        self.assertIsNone(audio.gesture(v, last, middle, None)["endCents"])
+
+    def test_score_crop_at_contact_only_blocks_that_side(self):
+        v = self.signal(np.interp(np.arange(100), [45, 55], [0, 500]))
+        for cut in ("left tail", "right head", "left head", "right tail", None):
+            with self.subTest(cut=cut):
+                before, after = self.gather(*cropped_contact(cut))
+                change = audio.gesture(v, after, before, None)["transition"]
+                self.assertEqual(bool(change), cut not in ("left tail", "right head"))
+
     def test_motion_and_late_reversal_without_a_stable_center(self):
         for sign in (-1, 1):
             with self.subTest(sign=sign):
@@ -228,8 +415,11 @@ class AudioWindowTests(unittest.TestCase):
         # All intermediate frames are inside the consonant, both vowels are steady.
         v = self.signal(np.interp(np.arange(120), [50, 61], [0, 300]))
         before = self.note(0, .45)
-        stops = ("q", "x", "c", "th", "hh", "xsampa:k", "xsampa:S", "xsampa:T", "xsampa:tS")
-        voiced_or_ambiguous = ("m", "dh", "j", "z", "g", "xsampa:m", "xsampa:D", "xsampa:H", "custom:k")
+        stops = ("q", "x", "c", "th", "hh", "xsampa:k", "xsampa:S", "xsampa:T", "xsampa:tS",
+                 "xsampa:k_h", "xsampa:t_h", "xsampa:p_h", "xsampa:s\\", "xsampa:ts\\", "xsampa:ts\\_h",
+                 "xsampa:ts_h", "xsampa:tS_h", "xsampa:ts`_h", "xsampa:t`s`_h", "xsampa:s`", "xsampa:C", "xsampa:?")
+        voiced_or_ambiguous = ("m", "dh", "j", "z", "g", "xsampa:m", "xsampa:D", "xsampa:H", "xsampa:h\\",
+                               "xsampa:dZ", "xsampa:dZ_h", "custom:k", "custom:ts_h")
         for symbol in stops + voiced_or_ambiguous:
             with self.subTest(symbol=symbol):
                 note = audio.Note("i", ((symbol, .45, .65), ("i", .65, 1.2)), .45, .65, 1.2, 63, .65)
@@ -354,6 +544,23 @@ class AudioWindowTests(unittest.TestCase):
         self.assertIsNone(row["endCents"])
         bend, = row["bends"]
         self.assertEqual((bend["cents"], bend["source"]), (300, "leaps"))
+
+    def test_short_low_lead_in_to_sustained_vibrato_is_local_only(self):
+        vibrato = 23*np.sin(math.tau*5*np.arange(101)/100)
+        for level in (0, -100):
+            values = np.r_[np.full(14, level), np.linspace(level, 0, 7), vibrato]
+            row = audio.gesture(self.signal(values), self.note(0, len(values)/100), None, None)
+            island, = row["islands"]
+            self.assertIsNotNone(island["vibrato"])
+            if level:
+                self.assertAlmostEqual(island["edgePlateau"]["centerCents"], level)
+                self.assertEqual(row["issue"], f0.EDGE_PLATEAU)
+                self.assertIsNone(row["centerCents"])
+                self.assertIsNone(row["startCents"])
+                self.assertIsNone(row["endCents"])
+            else:
+                self.assertNotIn("edgePlateau", island)
+                self.assertAlmostEqual(row["centerCents"], 0)
 
     def test_preexisting_vibrato_is_never_a_sequence_of_bends(self):
         values = 80*np.sin(math.tau*6*np.arange(101)/100)

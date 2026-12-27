@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import unittest
+from dataclasses import replace
 from importlib.util import find_spec
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -16,7 +17,7 @@ if TYPE_CHECKING or AUDIO:
     from numpy.typing import NDArray
     from scipy.signal import butter, sosfiltfilt
 
-    from tools.audio import blend, masking
+    from tools.audio import blend, masking, pitch_gesture
     from tools.audio.common import Clip
 
 
@@ -157,6 +158,45 @@ class BlendWindowTests(AudioCase):
                     voice.times, voice.midi = voice.times[keep], voice.midi[keep]
                 self.assert_unmeasured(blend.match(voice, note, note.end, 0), "150 ms")
 
+    def test_an_unlabelled_phone_gap_separates_pitch_even_between_decoder_frames(self):
+        voice, note = self.sounding([25] * 27)
+        voice.periodicity, voice.periodicity_threshold = np.full(27, .9), .35
+        for stop, resume, counts in ((.12, .16, [12, 11]), (.125, .126, [13, 14])):
+            with self.subTest(stop=stop, resume=resume):
+                test = replace(note, phones=(("a", 0., stop), ("i", resume, .27)))
+                row = pitch_gesture.gesture(voice, test, None, None)
+                self.assertEqual([s["periodicitySummary"]["frames"] for s in row["islands"]], counts)
+                self.assertEqual(row["f0Coverage"]["voiced"], sum(counts))
+                self.assertEqual(row["islands"][0]["platform"]["audioWindow"][1], stop)
+                with patch.object(blend, "partials") as backing:
+                    self.assert_unmeasured(blend.match(voice, test, test.end, 0), "150 ms")
+                    backing.assert_not_called()
+        joined = replace(note, phones=(("a", 0., .12), ("i", .12, .27)))
+        self.assertEqual(blend.match(voice, joined, joined.end, 0)["platformSeconds"], [0., .27])
+
+    def test_a_blank_in_the_phone_table_is_not_a_request_to_refill_pitch(self):
+        voice, note = self.sounding([25] * 12 + [None] * 4 + [25] * 11)
+        test = replace(note, phones=(("a", 0., .12), ("i", .16, .27)))
+        with patch.object(pitch_gesture, "crepe_pitch") as decoder:
+            row, = pitch_gesture.analyze(voice, 0., .27, [[test]])["phrases"][0]["notes"]
+        decoder.assert_not_called()
+        self.assertNotIn("refilledFrames", row)
+        self.assertEqual(row["used"], 12)
+
+    def test_a_prebeat_voiced_onset_can_carry_a_glide_only_without_a_gap(self):
+        voice, note = self.sounding(np.interp(np.arange(80), [31, 39], [0, 300]))
+        before = replace(note, phones=(("a", 0., .3),), end=.3)
+        for resume in (.345, .346):
+            with self.subTest(resume=resume):
+                phones = (("m", .3, .345), ("n", resume, .4), ("a", .4, .8))
+                after = replace(note, phones=phones, start=.3, onset=.4, pitch=72, score=.41)
+                row = pitch_gesture.gesture(voice, after, before, None)
+                self.assertEqual(row["scoreOffsetMs"], -10)
+                if resume == .345:
+                    self.assertEqual(row["transition"]["glideMs"], 64)
+                else:
+                    self.assertIsNone(row["transition"])
+
     def test_the_measurement_requires_f0_and_both_audio_sources(self):
         voice, note = self.sounding([25] * 50)
         for name in ("clip", "backing"):
@@ -197,6 +237,98 @@ class BlendWindowTests(AudioCase):
                 self.assertAlmostEqual(row["tuningCents"], 25)
                 self.assertAlmostEqual(row["bestShiftCents"], -25, delta=2)
                 self.assert_unmeasured(blend.match(voice, note, note.end - 0.001, 0), "150 ms")
+
+    def test_a_partial_last_frame_cannot_extend_a_plateau_into_a_closure(self):
+        for origin in (0., 112.):
+            voice, note = self.sounding([25] * 25, origin)
+            for stop, label in ((.145, "cl"), (.15, "cl"), (.155, "xsampa:tS")):
+                with self.subTest(origin=origin, stop=stop):
+                    end = origin + stop
+                    test = replace(note, phones=(("a", origin, end), (label, end, origin + .16),
+                                                 ("i", origin + .16, note.end)))
+                    platform = pitch_gesture.gesture(voice, test, None, None)["islands"][0]["platform"]
+                    self.assertLess(platform["window"][1], end)
+                    np.testing.assert_allclose(platform["audioWindow"], [origin, end], rtol=0, atol=1e-9)
+                    with (patch.object(blend, "demodulate", wraps=blend.demodulate) as pitch,
+                          patch.object(blend, "tracked", wraps=blend.tracked) as vocal,
+                          patch.object(blend, "partials", wraps=blend.partials) as backing):
+                        row = blend.match(voice, test, test.end, 0)
+                    if stop < .15:
+                        self.assert_unmeasured(row, "150 ms")
+                        self.assertIsNone(row["platformSeconds"])
+                        for measure in (pitch, vocal, backing):
+                            measure.assert_not_called()
+                    else:
+                        self.assertEqual(row["platformSeconds"], [origin, end])
+                        self.assertAlmostEqual(row["tuningCents"], 25)
+                        for measure in (pitch, vocal, backing):
+                            np.testing.assert_allclose(measure.call_args.args[-2:], [origin, end], rtol=0, atol=1e-9)
+
+    def test_a_later_vowel_has_its_own_boundaries(self):
+        voice, note = self.sounding([25] * 34)
+        test = replace(note, phones=(("a", 0., .085), ("cl", .085, .097), ("i", .097, .285),
+                                     ("xsampa:k", .285, .31), ("a", .31, .34)))
+        row = blend.match(voice, test, test.end, 0)
+        self.assertEqual(row["platformSeconds"], [.1, .285])
+        self.assertAlmostEqual(row["tuningCents"], 25)
+
+    @staticmethod
+    def extensions(phones, *, separate=False):
+        from tools.tests.test_vocal_design import capture, table
+
+        rows = [(0, 800, 69, "あ"), (800, 1200, 69, "-"), (1200, 1600, 69, "+")]
+        doc = capture(rows[:1] if separate else rows)
+        timed = table(doc["groups"][0])
+        if separate:
+            doc["groups"][0]["last"] = 1600  # The phone is not trimmed at the group boundary.
+            right = capture(rows[1:])["groups"][0]
+            right.update(name="tail", id="B")
+            doc["groups"].append(right)
+            timed.update(table(right))
+        timed["verse"][0]["phonemes"] = [dict(symbol=s, start=a, end=b) for s, a, b in phones]
+        for n in timed["tail"] if separate else timed["verse"][1:]:
+            n["phonemes"] = []
+        with patch("tools.audio.common.read", side_effect=[doc, timed]):
+            return blend.gather(None, None, "Solo")
+
+    def test_untimed_extensions_require_a_vowel_from_the_same_group(self):
+        voice, _ = self.sounding([25] * 80)
+        for phones, separate in (([("a", 0., .399999)], False), ([("a", 0., .4)], False),
+                                 ([("a", 0., .39), ("cl", .39, .45), ("i", .45, .58)], False),
+                                 ([("a", 0., .39), ("i", .45, .58)], False),
+                                 ([("a", 0., .78)], True)):
+            with self.subTest(phones=phones, separate=separate):
+                notes = self.extensions(phones, separate=separate)
+                report = pitch_gesture.analyze(voice, 0, .8, [notes])
+                first, *rest = report["phrases"][0]["notes"]
+                self.assertAlmostEqual(first["centerCents"], 25)
+                self.assertFalse(first["joined"])
+                for note, observed in zip(notes[1:], rest, strict=True):
+                    self.assertFalse(observed["joined"])
+                    self.assertIsNone(observed["scoreOffsetMs"])
+                    self.assertIsNone(observed["centerCents"])
+                    self.assertIn("元音", observed["issue"])
+                    self.assertEqual(observed["islands"], [])
+                    self.assertEqual(observed["f0Coverage"]["frames"], 0)
+                    self.assert_unmeasured(blend.match(voice, note, note.end, 0), "元音")
+
+    def test_only_the_actual_remainder_of_the_vowel_can_supply_a_platform(self):
+        voice, _ = self.sounding([25] * 80)
+        for tail in (.400001, .58):
+            with self.subTest(tail=tail):
+                first, mid, last = self.extensions([("a", 0., tail)])
+                self.assertAlmostEqual(mid.end, tail)
+                self.assertTrue(pitch_gesture.gesture(voice, first, None, mid)["joined"])
+                self.assertFalse(pitch_gesture.gesture(voice, mid, first, last)["joined"])
+                self.assert_unmeasured(blend.match(voice, last, last.end, 0), "元音")
+                row = blend.match(voice, mid, mid.end, 0)
+                if tail == .58:
+                    self.assertEqual(row["platformSeconds"], [.4, .58])
+                else:
+                    self.assert_unmeasured(row, "150 ms")
+        first, mid, last = self.extensions([("a", 0., .46), ("xsampa:i", .46, .78)])
+        self.assertEqual([n.end for n in (first, mid, last)], [.4, .6, .78])
+        self.assertEqual(blend.match(voice, last, last.end, 0)["platformSeconds"], [.6, .78])
 
     def test_the_vocal_and_backing_use_the_same_sustained_sound_after_the_motion(self):
         vibrato = 25 + 30 * np.sin(2 * np.pi * 5 * np.arange(75) / 100)

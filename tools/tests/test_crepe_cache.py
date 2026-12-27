@@ -209,7 +209,10 @@ class CrepeCacheTests(AudioCase):
         self.assertIsInstance(rows, list)
         self.assertEqual(rows[0][0], round(.00373 * RATE) / RATE)
         stored = json.loads(bound.read_text(encoding="utf-8"))
+        original = crepe_pitch(path, .00373, .19373)
+        self.network.assert_not_called()
         self.assertEqual(stored, {"source": str(path.resolve()), "sha256": sha256(path.read_bytes()).hexdigest(),
+                                  "viterbiBins": list(original.viterbi_bins),
                                   "frames": rows, "coverage": {"sampleRate": RATE, "sourceFrames": RATE//2,
                                                               "first": 179, "last": 9299}})
         self.assertTrue(pitch_frames.frames(bound, path)[1]["matched"])

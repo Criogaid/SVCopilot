@@ -11,6 +11,19 @@ from tools import pitch
 from tools.project_clock import TIME_EPS, ProjectClock
 
 BRIDGE_RADIUS = .28
+STEADY_WIDTH = 14.0  # cents across the whole window
+STEADY_EDGE = 6.0  # cents between its two ends
+EDGE_PLATEAU = "短平台与持续颤音不在同一高度，不用它估计整字中心"
+QUANTIZED_PLATEAU = "短平台夹在相邻的等距选格之间，可能是慢滑，暂不估计音心"
+
+
+def platform_issue(shape, fallback="未确认稳定平台"):
+    """Explain why local evidence was retained without recommending a centre."""
+    if "edgePlateau" in shape:
+        return EDGE_PLATEAU
+    if "quantizedPlateau" in shape:
+        return QUANTIZED_PLATEAU
+    return fallback
 
 
 def grid_index(t, phase, hop):
@@ -26,6 +39,11 @@ class Series:
     periodicity: list
     hop: float | None = None  # WAV clock only; SV uses its variable tempo grid
     grid: list | None = None
+    viterbi_bins: tuple | None = None
+
+    def bins(self, ids):
+        if self.viterbi_bins is not None and self.hop:
+            return [self.viterbi_bins[i] for i in ids]
 
     def cut(self, a, b):
         # Tempo integration and exported timestamps may differ at the last float bit.
@@ -74,7 +92,10 @@ def dry(rows, origin, step, threshold):
     pitch.require(all(b-a >= .5*step for a, b in pairwise(times)) and
                   all(abs(t-times[0]-round((t-times[0])/step)*step) <= TIME_EPS for t in times),
                   "干声帧与声明步长不符")
-    return Series(times, values, [step] * len(rows), confidence, step)
+    bins = getattr(rows, "viterbi_bins", None)
+    pitch.require(bins is None or (len(bins) == len(rows) and abs(step-.01) <= TIME_EPS),
+                  "Viterbi 选格需要原始 10 ms 网格")
+    return Series(times, values, [step] * len(rows), confidence, step, viterbi_bins=bins)
 
 
 def frame_runs(times, steps, valid_indices):
@@ -120,6 +141,9 @@ def approach(s, old, new, change):
     end, start = old.vowels[-1][2], new.vowels[0][1]
     gap = round((start-end)*1000, 6) if start-end > 1e-6 else 0
     row = dict(left=old.note.onset, oldEnd=end, start=start, gapMs=gap, dry=None)
+    if old.release_cut or new.attack_cut:
+        # A reference boundary is neither a measured vowel edge nor a rest.
+        return dict(row, gapMs=None, dry="临界窗缺测" if s else None)
     if gap or s is None:
         return row
     if change:
@@ -156,10 +180,18 @@ def _mean_step(y, i):
     return all(abs(y[i+j]-y[i]-1200*log2(1+j*(ratio-1)/3)) <= .101 for j in (1,2))
 
 
-def unresolved_step(times, midi, start, end):
+def unresolved_step(times, midi, start, end, *, bins=None):
     """A single jump can explain the full dry transition at this resolution."""
     i = bisect_right(times, start+TIME_EPS)
     j = bisect_left(times, end-TIME_EPS)
+    if bins is not None:
+        # A dip before a jump or an overshoot after it also changes bins
+        # twice. Anchor on both flanks, not either excursion at the edge.
+        if not 0 < i < j < len(times):
+            return True
+        low, high = sorted((median(bins[:i]), median(bins[j:])))
+        return not any(low < b < high for b in bins[i:j])
+    # Older or bare exports without a path: only an exact match.
     return (0 < i and j-i == 2 and j < len(times)
             and _mean_step([p*100 for p in midi[i-1:j+1]], 0))
 
@@ -170,18 +202,49 @@ def _bridge_fit(s, old, new, ids):
         change = pitch.transition(data)
     except ValueError:
         return None
-    if s.hop and unresolved_step(data["seconds"], data["f0"], change["t10_s"], change["t90_s"]):
+    bins = s.bins(ids)
+    if s.hop and unresolved_step(data["seconds"], data["f0"], change["t10_s"], change["t90_s"], bins=bins):
         return None
     delta = change["end_midi"] - change["start_midi"]
     if (abs((new.midi - old.midi) - delta) > .5 or
             abs(change["start_midi"] - old.midi) > .5 or abs(change["end_midi"] - new.midi) > .5):
         return None
+    # A continuous ramp can stay within both median tolerances for 60 ms.
+    # Require support on both sides without using the movement itself.
+    t, y = data["seconds"], [100*x for x in data["f0"]]
+    support = [(i, j) for i, j, steady in steady_windows(t, y, None, decoded=s.hop is not None, bins=bins) if steady]
+    if (not support or t[support[0][1]] > change["t10_s"]+TIME_EPS
+            or t[support[-1][0]] < change["settled_s"]-TIME_EPS):
+        return None
     return change
+
+
+def _outside_vibrato(s, old, new, ids):
+    """Do not fit a transition to one phase of a longer sustained oscillation."""
+    start, stop = ids[0], ids[-1]+1
+    for part, side in ((old, -1), (new, 0)):
+        _, a, b = part.vowels[side]
+        if b-a < .6-TIME_EPS:
+            continue
+        # The bridge itself is too short to detect vibrato. Only the island
+        # touching this boundary can constrain it, even if another is longer.
+        runs = islands(s, s.cut(a, b))
+        if not runs:
+            continue
+        run = runs[side]
+        vib = oscillation([s.times[i] for i in run], [100*(s.midi[i]-part.midi) for i in run])
+        if not vib:
+            continue
+        if part is old:
+            start = bisect_right(s.times, vib["window"][1]+TIME_EPS, start, stop)
+        else:
+            stop = bisect_left(s.times, vib["window"][0]-TIME_EPS, start, stop)
+    return range(start, stop)
 
 
 def link(s, old, new):
     """Measure a single bridge, never joining across an unvoiced interval."""
-    if s is None or not old.vowels or not new.vowels:
+    if s is None or not old.vowels or not new.vowels or old.release_cut or new.attack_cut:
         return None
     c = new.vowels[0][1]
     if abs(old.vowels[-1][2]-c) > 1e-6 or old.line != new.line:
@@ -189,6 +252,7 @@ def link(s, old, new):
     for ids in islands(s, s.cut(*bridge_window(old, new))):
         if not s.times[ids[0]] < c-TIME_EPS <= s.times[ids[-1]]:
             continue
+        ids = _outside_vibrato(s, old, new, ids)
         change = _bridge_fit(s, old, new, ids)
         if not change:
             return None
@@ -244,17 +308,38 @@ def oscillation(t, y):
     train = max(trains, key=len)
     if len(train) < 5:
         return None
+    # A deep entry or exit can happen in time with the vibrato. Trust a
+    # shorter train only if it independently passes all the same checks.
+    inner = [y[i] for i in train[2:-2]]
+    low, high = min(inner)-25, max(inner)+25
+    first = max((j+1 for j in (0, 1) if not low <= y[train[j]] <= high), default=0)
+    last = min((j for j in (len(train)-2, len(train)-1) if not low <= y[train[j]] <= high), default=len(train))
+    if 5 <= last-first < len(train):
+        fit = _fit_train(t, y, train[first:last])
+        if fit:
+            return fit
+    return _fit_train(t, y, train)
+
+
+def _fit_train(t, y, train):
     half = median(t[j]-t[i] for i, j in pairwise(train))
-    # A scoop or a terminal drop can add a nonperiodic extremum at either
-    # edge. Keep the interior train intact and recheck its full length.
+    # Removing an extreme drop can expose a partial final cycle.
     if abs((t[train[1]]-t[train[0]])/half-1) > .4+1e-9:
         train = train[1:]
     if abs((t[train[-1]]-t[train[-2]])/half-1) > .4+1e-9:
         train = train[:-1]
     if len(train) < 5:
         return None
-    start = max(0, bisect_left(t, t[train[0]]-half/2-TIME_EPS))
+    start = bisect_left(t, t[train[0]]-half/2-TIME_EPS)
     last = bisect_left(t, t[train[-1]]+half/2+TIME_EPS)
+    # A quarter-cycle of padding helps locate onset, unless that padding
+    # travels further than an entire typical peak-to-trough excursion.
+    swings = [abs(y[j]-y[i]) for i, j in pairwise(train)]
+    width = median(swings)
+    if any(abs(v-y[train[0]]) > min(width, swings[0])+1e-9 for v in y[start:train[0]]):
+        start = train[0]
+    if any(abs(v-y[train[-1]]) > min(width, swings[-1])+1e-9 for v in y[train[-1]+1:last]):
+        last = train[-1]+1
     times = t[start:last]
     if len(times) < 20 or times[-1]-times[0] < .6-TIME_EPS:
         return None
@@ -270,57 +355,155 @@ def oscillation(t, y):
                 envelope=env, confidence="周期与拟合均支持")
 
 
-def _moving_steps(t, y):
-    """Steps in one-direction motion wider than the full platform tolerance.
+def _moving_steps(t, y, windows):
+    """Find near-linear stretches moving farther than a steady window allows.
 
-    Adjacent quantized levels may repeat for a few frames. A whole 60 ms
-    with no movement, or a reversal, separates the gestures.
+    Remove the slope through the endpoints. If the residuals fit the same
+    narrow band as a hold, a small reversal is not a landing. Otherwise
+    split where the slope fits worst, so a shallow drift can flank a glide
+    in the same direction. This mask never changes the measured samples.
     """
+    # Preserve a full 60 ms hold within one unit of exported MIDI precision
+    # (0.001 semitone). The last small step into it still belongs to the glide.
+    start, spans = 0, []
+    for i, j, width in windows:
+        if width <= .1+1e-9:
+            if i > start:
+                spans.append((start, i))
+            start = j
+    if start < len(y)-1:
+        spans.append((start, len(y)-1))
+    def clear_hold(a, b, deviation):
+        # The bend away from a single straight ramp must exceed the spread
+        # of the putative hold by more than a steady window's end tolerance.
+        if t[b]-t[a] < .06-TIME_EPS:
+            return False
+        part = y[a:b+1]
+        return deviation-(max(part)-min(part)) > STEADY_EDGE+1e-9
+
     moving = set()
-    first = last = None
-    for i in range(1, len(y)+1):
-        if i < len(y) and abs(y[i]-y[i-1]) <= 1e-9:
-            continue
-        if first is not None and (i == len(y) or t[i-1]-t[last] >= .06-TIME_EPS
-                                  or (y[i]-y[i-1])*(y[last]-y[first]) < 0):
-            if abs(y[last]-y[first]) > 14+1e-9:
+    while spans:
+        first, last = spans.pop()
+        delta = y[last]-y[first]
+        slope = delta/(t[last]-t[first])
+        low = high = worst = 0.
+        split = first
+        for i in range(first+1, last):
+            error = y[i]-y[first]-slope*(t[i]-t[first])
+            low, high = min(low, error), max(high, error)
+            if abs(error) > worst+1e-9:
+                worst, split = abs(error), i
+        if (high-low > STEADY_WIDTH+1e-9 or
+                worst > STEADY_EDGE+1e-9 and (clear_hold(first, split, worst) or clear_hold(split, last, worst))):
+            spans.extend(((first, split), (split, last)))
+        elif abs(delta) > STEADY_WIDTH+1e-9:
+            # Endpoints selected as local extremes can sit on opposite sides
+            # of one held pitch. Confirm drift over the intervening samples,
+            # on the same scale used to test the union of steady windows.
+            fitted = trend(t[first:last+1], y[first:last+1])[0] * (t[last]-t[first])
+            if abs(fitted) > STEADY_WIDTH+1e-9:
                 moving.update(range(first, last))
-            first = None
-        if first is None:
-            first = i-1
-        last = i
-    return moving
+    # The last sample step of a glide can be smaller than the nominal
+    # window tolerance. If it continues the motion and exceeds the entire
+    # variation of the remaining window, it is still part of the arrival.
+    edges = set()
+    for i, j, _ in windows:
+        if i-1 in moving and i not in moving and (y[i]-y[i-1])*(y[i+1]-y[i]) > 0:
+            tail = y[i+1:j+1]
+            if abs(y[i+1]-y[i]) > max(.1, max(tail)-min(tail))+1e-9:
+                edges.add(i)
+        if j in moving and j-1 not in moving and (y[j+1]-y[j])*(y[j]-y[j-1]) > 0:
+            head = y[i:j]
+            if abs(y[j]-y[j-1]) > max(.1, max(head)-min(head))+1e-9:
+                edges.add(j-1)
+    return moving | edges
 
 
-def _staircase(t, y):
-    """Three or more identical bin-sized steps can be one continuous drift.
-
-    Only apply to the 10 ms decoder grid. Require the characteristic
-    three-frame mean in Hz and similar spacing. Allow a genuine longer
-    landing beyond the regularly spaced steps.
-    """
+def _bin_triples(t, y, bins):
+    """First sample of each new bin on three successive single-bin steps."""
+    if bins is not None:
+        steps = [(i, b-a) for i, (a, b) in enumerate(pairwise(bins), 1) if a != b]
+        for (a, x), (b, z), (c, w) in zip(steps, steps[1:], steps[2:]):
+            if x == z == w and abs(x) == 1:
+                yield a, b, c
+        return
+    # Bare or older exports may carry only the three-frame Hz mean.
     steps = [i for i in range(len(y)-3)
              if abs(t[i+3]-t[i]-.03) <= TIME_EPS and abs(abs(y[i+3]-y[i])-20) <= .101
              and _mean_step(y, i)]
-    for a,b,c in zip(steps, steps[1:], steps[2:]):
-        if (abs(y[b]-y[a+3]) > .101 or abs(y[c]-y[b+3]) > .101
-                or abs(abs(y[c+3]-y[a])-60) > .101):
-            continue
+    for a, b, c in zip(steps, steps[1:], steps[2:]):
+        if (abs(y[b]-y[a+3]) <= .101 and abs(y[c]-y[b+3]) <= .101
+                and abs(abs(y[c+3]-y[a])-60) <= .101):
+            yield a+2, b+2, c+2
+
+
+def _regular_steps(t, y, bins):
+    for a, b, c in _bin_triples(t, y, bins):
         spacing = max(t[b]-t[a], t[c]-t[b])
-        if min(t[b]-t[a], t[c]-t[b]) < .8*spacing-TIME_EPS:
-            continue
-        yield from range(a,c+3)
-        if t[a]-t[0] <= spacing+TIME_EPS:
-            yield from range(a)
-        if t[-1]-t[c+3] <= spacing+TIME_EPS:
-            yield from range(c+3,len(y)-1)
+        if min(t[b]-t[a], t[c]-t[b]) >= .8*spacing-TIME_EPS:
+            yield a, b, c, spacing
 
 
-def steady_windows(t, y, vib, *, decoded=False):
+def _staircase(t, y, bins=None):
+    """Mask regular steps but allow an independent, longer landing."""
+    for a, _, c, spacing in _regular_steps(t, y, bins):
+        # Include both interior samples of each three-frame smoothing ramp.
+        first, last = max(0, a-2), min(len(t)-1, c+1)
+        if t[first]-t[0] <= spacing+TIME_EPS:
+            first = 0
+        if t[-1]-t[last] <= spacing+TIME_EPS:
+            last = len(t)-1
+        yield from range(first, last)
+
+
+def check_adjacent_steps(shape, signal, interval, neighbours):
+    """A vowel edge can hide part of a quantized ramp. Never add voiced support.
+
+    Each neighbour is the adjacent vowel interval, () for a known break or
+    None if only a cropped label is available. Stop at the first missing frame.
+    """
+    path = getattr(signal, "viterbi_bins", None)
+    plateau = shape["platform"]
+    if not plateau or path is None or len(path) != len(signal.times):
+        return
+    times = signal.times
+    first, last = shape["window"]
+    start, stop = interval
+    left, right = neighbours
+    lo, hi = bisect_left(times, first), bisect_right(times, last)
+    # A held level is not disqualified by steps in other notes. At least
+    # one step must have a full 60 ms of this island on both sides.
+    levels = set(path[lo:hi])
+    if last-first < .12-TIME_EPS or len(levels) < 2 or None in levels:
+        return
+
+    def usable(i, j):
+        m = signal.midi[i]
+        return (path[i] is not None and m is not None and isfinite(m) and m > 0
+                and abs(abs(times[i]-times[j])-.01) <= TIME_EPS)
+
+    a, b = first-BRIDGE_RADIUS, last+BRIDGE_RADIUS+TIME_EPS
+    if left is not None:
+        a = max(a, left[0]) if left and abs(left[1]-start) <= TIME_EPS else first
+    if right is not None:
+        b = min(b, right[1]-TIME_EPS) if right and abs(right[0]-stop) <= TIME_EPS else last
+    while lo and times[lo-1] >= a-TIME_EPS and usable(lo-1, lo):
+        lo -= 1
+    while hi < len(times) and times[hi] < b and usable(hi, hi-1):
+        hi += 1
+    t, bins = times[lo:hi], path[lo:hi]
+    for i, j, k, _ in _regular_steps(t, None, bins):
+        steps = [float(t[x]) for x in (i, j, k)]
+        if (steps[0] <= plateau["window"][0] and steps[2] >= plateau["window"][1]
+                and any(first+.06-TIME_EPS <= v <= last-.06+TIME_EPS for v in steps)):
+            shape["quantizedPlateau"] = dict(plateau, stepSeconds=steps, binStep=bins[j]-bins[i])
+            shape["platform"] = None
+            return
+
+
+def steady_windows(t, y, vib, *, decoded=False, bins=None):
     """Locally narrow windows. A near-score crossing can still be moving."""
-    moving = _moving_steps(t, y)
-    if decoded:
-        moving.update(_staircase(t, y))
+    windows = []
     for i, a in enumerate(t):
         j = bisect_left(t, a+.06-TIME_EPS, i)
         if j >= len(t):
@@ -328,11 +511,19 @@ def steady_windows(t, y, vib, *, decoded=False):
         if vib and t[j] >= vib["window"][0]-TIME_EPS and a <= vib["window"][1]+TIME_EPS:
             continue
         span = y[i:j+1]
-        if max(span)-min(span) <= 14+1e-9 and abs(span[-1]-span[0]) <= 6+1e-9:
-            yield i, j, moving.isdisjoint(range(i, j))
+        width = max(span)-min(span)
+        if width <= STEADY_WIDTH+1e-9 and abs(span[-1]-span[0]) <= STEADY_EDGE+1e-9:
+            windows.append((i, j, width))
+    if not windows:
+        return
+    moving = _moving_steps(t, y, windows)
+    if decoded:
+        moving.update(_staircase(t, y, bins))
+    for i, j, _ in windows:
+        yield i, j, moving.isdisjoint(range(i, j))
 
 
-def _nearby_plateaus(s, old, new):
+def _nearby_plateaus(s, old, new, previous, current):
     """Extra dry support for a fully sampled but unconfirmed contact. Never a link."""
     a, b = bridge_window(old, new)
     contact = new.vowels[0][1]
@@ -343,15 +534,23 @@ def _nearby_plateaus(s, old, new):
     outer = s.cut(max(old.vowels[-1][1], a-BRIDGE_RADIUS), min(new.vowels[0][2], b+BRIDGE_RADIUS))
     inner = s.cut(a, b)
     island = next((run for run in islands(s, outer) if run[0] <= inner[0] and run[-1] >= inner[-1]), None)
-    if not island:
+    if not island or not previous["islands"] or not current["islands"]:
         return None
 
-    def support(ids):
+    def support(ids, shape):
+        # Either side of the search is shorter than the 600 ms vibrato test.
+        # Reuse the full contact island, which need not be the longest one.
+        lo, hi = shape["window"]
+        ids = [i for i in ids if lo <= s.times[i] <= hi]
         t, y = [s.times[i] for i in ids], [100*s.midi[i] for i in ids]
-        return [(ids[i], ids[j]) for i, j, steady in steady_windows(t, y, None, decoded=True) if steady]
+        windows = steady_windows(t, y, shape["vibrato"], decoded=True, bins=s.bins(ids))
+        suspect = shape.get("quantizedPlateau")
+        return [(ids[i], ids[j]) for i, j, steady in windows if steady
+                and (not suspect or t[j] < suspect["window"][0] or t[i] > suspect["window"][1])]
 
     k = bisect_left(s.times, contact-TIME_EPS)-island[0]
-    left, right = support(island[:k]), support(island[k:])
+    left = support(island[:k], previous["islands"][-1])
+    right = support(island[k:], current["islands"][0])
     if not left or not right:
         return None
     start, stop = left[-1][0], right[0][1]
@@ -371,8 +570,13 @@ def _nearby_plateaus(s, old, new):
                 t10_s=fit["t10_s"], t90_s=fit["t90_s"], rise_ms=fit["rise_ms"])
 
 
-def contour(t, y, *, decoded=False):
+def contour(t, y, *, decoded=False, bins=None):
     """Times and cents relative to the score for one uninterrupted island."""
+    return contour_windows(t, y, decoded=decoded, bins=bins)[0]
+
+
+def contour_windows(t, y, *, decoded=False, bins=None):
+    """Return the observation and its local windows for attack, bend and release checks."""
     pitch.require(len(t) == len(y) > 0 and all(x is not None and isfinite(x) for x in y)
                   and all(a is not None and isfinite(a) for a in t)
                   and all(0 < b-a <= .04+TIME_EPS for a, b in pairwise(t)),
@@ -400,7 +604,8 @@ def contour(t, y, *, decoded=False):
         out["residualRmsCents"] = sqrt((sum(x*x for x in residual)+energy)/len(t))
     # Find steady runs independently of absolute tuning. A ramp is not a platform.
     runs = []
-    for i, j, settled in steady_windows(t, y, vib, decoded=decoded):
+    windows = list(steady_windows(t, y, vib, decoded=decoded, bins=bins))
+    for i, j, settled in windows:
         if out["firstNearScore"] is None and max(map(abs, y[i:j+1])) <= 25+1e-9:
             out["firstNearScore"] = [t[i], t[j]]
         if not runs or i > runs[-1][-1][1]:
@@ -409,22 +614,40 @@ def contour(t, y, *, decoded=False):
     # Select the main region before removing gliding edges. If it was
     # moving throughout, a short secondary landing cannot stand in for it.
     main = max(runs, key=lambda run: round(t[run[-1][1]]-t[run[0][0]], 9), default=[])
-    stable = [(i, j) for i, j, settled in main if settled]
-    if stable:
-        i, j = stable[0][0], stable[-1][1]
+    # A turn can begin and end on the same pitch. Never fill its moving
+    # middle just because the net drift of both ends together is small.
+    supported = []
+    for i, j, settled in main:
+        if not settled:
+            continue
+        if not supported or i > supported[-1][1]:
+            supported.append([i, j])
+        else:
+            supported[-1][1] = j
+    if supported:
+        i, j = max(supported, key=lambda bounds: round(t[bounds[1]]-t[bounds[0]], 9))
         center = median(y[i:j+1])
         # Several individually narrow windows can add up to a long slide.
         # Bound the fitted drift of the union by the same local width.
         drift = trend(t[i:j+1], y[i:j+1])[0] * (t[j]-t[i])
-        if abs(drift) <= 14+1e-9 and max(abs(v-center) for v in y[i:j+1]) <= 25+1e-9:
-            out["platform"] = dict(window=[t[i], t[j]], centerCents=center)
+        # Net drift can vanish on a slow staircase that returns to its
+        # starting pitch. Its sustained windows must also agree locally.
+        centers = [median(y[a:b+1]) for a, b, steady in main if steady and i <= a <= b <= j]
+        if (abs(drift) <= STEADY_WIDTH+1e-9 and max(centers)-min(centers) <= STEADY_WIDTH+1e-9
+                and max(abs(v-center) for v in y[i:j+1]) <= 25+1e-9):
+            plateau = dict(window=[t[i], t[j]], centerCents=center)
+            if (vib and t[j]-t[i] < right-left-TIME_EPS
+                    and (center < min(y[first:stop])-25-1e-9 or center > max(y[first:stop])+25+1e-9)):
+                out["edgePlateau"] = plateau
+            else:
+                out["platform"] = plateau
     if not vib and len(t) >= 5:
         k = max(range(len(y)), key=lambda i: abs(residual[i]))
         if 0 < k < len(y)-1 and (y[k]-y[0])*(y[k]-y[-1]) > 0:
             size = min(abs(y[k]-y[0]), abs(y[k]-y[-1]))
             if size >= 25:
                 out["turn"] = dict(at=t[k], excursionCents=size, direction=direction(y[k]-y[0]))
-    return out
+    return out, windows
 
 
 def vowel_thirds(s, p):
@@ -441,7 +664,7 @@ def vowel_thirds(s, p):
     return windows
 
 
-def observe(s, p, incoming=None, outgoing=None, joined=False):
+def observe(s, p, incoming=None, outgoing=None, joined=False, *, neighbours=(None, None)):
     if s is None:
         return None
     a, b = p.sounding or p.note.seconds
@@ -452,11 +675,19 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
                islands=[], valid=0, used=0, received=0, total=0, excluded=Counter(), centerCents=None, startCents=None,
                endCents=None, settleMs=None, firstNearScore=None, vowelThirds=None,
                entry=None, release=None, vibrato=None, issues=[])
+    head, tail = p.group_trim or (0., 0.)
+    cut_head, cut_tail = p.attack_cut, p.release_cut
+    if cut_head:
+        out["issues"].append("元音超出引用组首，不判断进入" if head > TIME_EPS else "引用裁掉音头，不判断进入")
+    if cut_tail:
+        out["issues"].append("元音超出引用组尾，不判断收音" if tail > TIME_EPS else "引用裁掉音尾，不判断收音")
     if not p.vowels:
         out["issues"].append("缺元音边界或非元音，只列谱窗覆盖")
         return out
     spans = []
-    for symbol, a, b in p.vowels:
+    left = () if p.non_vowel_edges[0] else neighbours[0]
+    right = () if p.non_vowel_edges[1] else neighbours[1]
+    for index, (symbol, a, b) in enumerate(p.vowels):
         ids = s.cut(a, b)
         out["received"] += len(ids)
         out["total"] += s.expected(a, b)
@@ -471,7 +702,15 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
                 continue
             t = [s.times[i] for i in core]
             y = [(s.midi[i]-p.midi)*100 for i in core]
-            shape = contour(t, y, decoded=s.hop is not None)
+            shape = contour(t, y, decoded=s.hop is not None, bins=s.bins(core))
+            if s.hop and s.viterbi_bins is not None:
+                # Check the nearest vowel even within a diphthong. The same
+                # contact and missing-frame rules apply on either side.
+                before = p.vowels[index-1][1:] if index else left
+                after = p.vowels[index+1][1:] if index+1 < len(p.vowels) else right
+                check_adjacent_steps(shape, s, (a, b),
+                                     (() if cut_head or incoming else before,
+                                      () if cut_tail or outgoing else after))
             shape.update(vowel=symbol, seconds=t, stepRange=[min(s.step[i] for i in core), max(s.step[i] for i in core)])
             if s.periodicity:
                 shape["periodicity"] = [s.periodicity[i] for i in core]
@@ -489,7 +728,7 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
     shape, core, first_near = max(spans, key=lambda pair: round(pair[0]["window"][1]-pair[0]["window"][0], 9))
     out["used"] = len(core)
     if (not incoming and not p.partial_vowel and (not p.ornament or p.own_vowel) and len(p.vowels) == len(spans) == 1
-            and out["valid"] == out["total"] and p.note.bounds == (p.note.onset, p.note.end)):
+            and out["valid"] == out["total"] and not cut_head and not cut_tail):
         out["firstNearScore"] = first_near
         if not outgoing and out["received"] == out["valid"]:
             out["vowelThirds"] = vowel_thirds(s, p)
@@ -498,26 +737,23 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
         out["issues"].append("未确认连续周期")
     plateau = shape["platform"]
     if not plateau:
-        out["issues"].append("未确认主平台，短窗不代替中心" if out["firstNearScore"] else "无稳定平台")
+        issue = "未确认主平台，短窗不代替中心" if out["firstNearScore"] else "无稳定平台"
+        out["issues"].append(platform_issue(shape, issue))
         return out
     center = out["centerCents"] = plateau["centerCents"]
     first, last = core[0], core[-1]
     a, b = p.vowels[0][1], p.vowels[-1][2]
-    if p.note.bounds[0] != p.note.onset:
-        out["issues"].append("引用裁掉音头，不判断进入")
-    elif shape["vibrato"] and shape["vibrato"]["window"][0] < plateau["window"][0]:
+    if not cut_head and shape["vibrato"] and shape["vibrato"]["window"][0] < plateau["window"][0]:
         out["issues"].append("平台在颤音之后，不从首帧相位推断起音")
-    elif incoming:
+    elif not cut_head and incoming:
         # Reference the single bridge, never label it as another scoop.
         if s.expected(max(a, incoming["settled_s"]), s.times[first]) == 0:
             out["settleMs"] = max(0, (incoming["settled_s"]-a)*1000)
-    elif (not p.ornament or p.own_vowel) and s.expected(a, s.times[first]) == 0:
+    elif not cut_head and (not p.ornament or p.own_vowel) and s.expected(a, s.times[first]) == 0:
         delta = out["startCents"] = (s.midi[first]-p.midi)*100-center
         out["settleMs"] = max(0, (plateau["window"][0]-a)*1000)
         out["entry"] = "しゃくり候选" if delta < -35 else "从上方进入" if delta > 35 else "平入"
-    if p.note.bounds[1] != p.note.end:
-        out["issues"].append("引用裁掉音尾，不判断收音")
-    elif not joined and not outgoing and s.expected(s.times[last], b) == 1:
+    if not cut_tail and not joined and not outgoing and s.expected(s.times[last], b) == 1:
         vib = shape["vibrato"]
         if not vib or s.times[last] - vib["window"][1] >= .06-TIME_EPS:
             delta = out["endCents"] = (s.midi[last]-p.midi)*100-center
@@ -593,6 +829,16 @@ def assign_links(parts, series, edges):
 
 
 def measure(doc, parts, audio, *, clock=None):
+    def neighbours(i):
+        def adjacent(j, edge):
+            if 0 <= j < len(parts):
+                p = parts[j]
+                if (not p.vowels or p.line != parts[i].line or p.non_vowel_edges[edge]
+                        or (p.release_cut if edge else p.attack_cut)):
+                    return ()
+                return p.vowels[edge][1:]
+        return adjacent(i-1, -1), adjacent(i+1, 0)
+
     selected = {i for i, p in enumerate(parts) if p.event is not None}
     # Use immediate context on either side; a selection edge is not a breath.
     edges = [i for i, (a, b) in enumerate(pairwise(parts))
@@ -610,13 +856,16 @@ def measure(doc, parts, audio, *, clock=None):
         p = parts[i]
         row = dict(onset=p.note.onset, midi=p.midi, vowels=p.vowels, comparison=compare(sv[i], audio, p.vowels))
         row["approach"] = approach(audio, parts[i-1], p, links["dry"].get(i-1)) if i else None
-        if row["approach"] and row["approach"]["dry"] == "未确认滑动":
-            evidence = _nearby_plateaus(audio, parts[i-1], p)
-            if evidence:
-                row["nearbyPlateaus"] = evidence
+        nearby = neighbours(i)
         for name, signal in signals.items():
             actions = links[name]
             row[name] = observe(signal[i], p, actions.get(i-1), actions.get(i),
-                                i+1 < len(parts) and joined(p, parts[i+1]))
+                                i+1 < len(parts) and joined(p, parts[i+1]), neighbours=nearby)
+        if row["approach"] and row["approach"]["dry"] == "未确认滑动":
+            previous = rows[-1]["dry"] if i-1 in selected else observe(
+                audio, parts[i-1], joined=True, neighbours=neighbours(i-1))
+            evidence = _nearby_plateaus(audio, parts[i-1], p, previous, row["dry"])
+            if evidence:
+                row["nearbyPlateaus"] = evidence
         rows.append(row)
     return dict(notes=rows, transitions={k: list(v.values()) for k, v in links.items()})

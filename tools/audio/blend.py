@@ -2,14 +2,16 @@
 
 用根目录的 .venv 运行：.venv/Scripts/python.exe -X utf8 -m tools.audio.blend AVER.wav --backing INST.wav --groups G.json --phones P.json --track AVER
 其余参数与 voice_features 相同，必须给出音符。字段说明见 docs/audio-analysis.md。
+platformPeriodicity 只数本次稳音窗内的原测帧。above055、above060 使用未舍入的周期性严格比较，做敏感性复核。
 """
 
 import numpy as np
 from scipy.signal import find_peaks, resample_poly
 
+from tools.f0_gestures import platform_issue
 from tools.audio.common import RATE, Clip, power
-from tools.audio.pitch_gesture import Note, gather, main_motion
-from tools.audio.voice_features import HOP, Voice, command, compare as compare_notes, demodulate
+from tools.audio.pitch_gesture import NO_VOWEL, Note, gather, main_motion, periodicity_summary
+from tools.audio.voice_features import Voice, command, compare as compare_notes, demodulate
 from tools.audio.voice_timbre import harmonics, tracked
 from tools.project_clock import TIME_EPS, sample_index
 
@@ -61,6 +63,8 @@ def match(voice: Voice, note: Note, limit: float, tuning: float | None) -> dict[
     row: dict[str, object] = {"lyric": note.lyric, "phones": [p[0] for p in note.phones],
                               "seconds": [round(note.onset, 3), round(limit, 3)], "platformSeconds": None,
                               "tuningCents": None, "bestShiftCents": None, "relief": None}
+    if note.score_only:
+        return {**row, "issue": NO_VOWEL}
     if limit - note.onset < LEAST - TIME_EPS:
         return {**row, "issue": "可测区间不足 150 ms"}
     # 与音高动作使用同一次解码的主连续段。不能拼接缺测两侧或用中段中位数替代平台。
@@ -72,16 +76,18 @@ def match(voice: Voice, note: Note, limit: float, tuning: float | None) -> dict[
         return {**row, "issue": "连续有效帧不足 8 帧"}
     platform = shape["platform"]
     if not platform:
-        return {**row, "issue": "颤音以外未确认稳定平台" if shape["vibrato"] else "未确认稳定平台"}
-    # 平台记录首、末采样时刻。音频窗左闭右开，末格最多延至本字可见末端。
-    first, last = platform["window"]
-    start, end = max(first, note.onset), min(last + HOP, limit)
+        reason = "颤音以外未确认稳定平台" if shape["vibrato"] else "未确认稳定平台"
+        return {**row, "issue": platform_issue(shape, reason)}
+    # 音高、干声与伴奏都止于同一处闭塞或截断，不能把末格补足到 10 ms。
+    start, end = platform["audioWindow"]
     if end - start < LEAST - TIME_EPS:
         return {**row, "issue": "主段的连续平台不足 150 ms"}
     if any(sample_index(start, clip.start, RATE) < 0 or sample_index(end, clip.start, RATE) > len(clip.samples)
            for clip in (voice.clip, voice.backing)):
         return {**row, "issue": "干声或伴奏未覆盖平台"}
     row["platformSeconds"] = [round(start, 9), round(end, 9)]
+    first, last = platform["window"]
+    row["platformPeriodicity"] = periodicity_summary(voice, times[(times >= first) & (times <= last)])
     if _mono(voice.clip.cut(start, end)) is None:
         return {**row, "issue": "同窗人声左右声道抵消，合并后损失超过 10 dB"}
     theirs = partials(voice.backing, start, end) if tuning is not None else None
@@ -139,6 +145,9 @@ def compare(before: dict, after: dict) -> dict:
                 note.update(delta=None, issue="两版的稳定平台不同窗，保留各自测量")
             # 两版共用伴奏调音。最近半音变化时，先还原实际音心差，不能直接相减两个余量。
             delta = note["delta"]
+            if delta:
+                delta.pop("platformPeriodicity", None)  # 各版原测依据随 A、B 保留，不作音准差。
+                note["delta"] = delta or None
             if delta and "nearestMidi" in delta:
                 semitones = delta.pop("nearestMidi")
                 if semitones:

@@ -13,7 +13,7 @@ from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt
 
 from tools.audio.common import (BANDS, RATE, Clip, band_shares, core, db, delta, phrases, power, read_window,
                                 syllables, write)
-from tools.audio.crepe_pitch import crepe_pitch
+from tools.audio.crepe_pitch import DEFAULT_THRESHOLD, crepe_pitch
 from tools.audio.mix_features import mixed
 
 CONTEXT = 0.25  # 滤波和音高估计需要的前后文
@@ -28,7 +28,7 @@ def rounded(value: float | None, digits: int = 2) -> float | None:
 
 
 class Voice:
-    """一份干声及其音高。times、midi 按 10 ms 排列，midi 无音高处为 NaN。"""
+    """原测的工程秒、MIDI 和周期性同格。MIDI 保留三位小数，缺测为 NaN，周期性不舍入。"""
 
     def __init__(self, path: Path, origin: float, start: float, end: float):
         self.path, self.origin = path, origin
@@ -38,6 +38,9 @@ class Voice:
         rows = crepe_pitch(path, self.clip.start - origin, self.clip.end - origin, window=self.window)
         self.times = np.array([r[0] for r in rows]) + origin
         self.midi = np.array([np.nan if r[1] is None else r[1] for r in rows])
+        self.viterbi_bins = getattr(rows, "viterbi_bins", None)
+        self.periodicity: np.ndarray | None = np.array([r[2] if len(r) > 2 else np.nan for r in rows], dtype=float)
+        self.periodicity_threshold = DEFAULT_THRESHOLD
 
     def pitched(self, start: float, end: float) -> tuple[np.ndarray, np.ndarray]:
         inside = (self.times >= start) & (self.times < end)
