@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import io
+import json
+import math
 import multiprocessing
+import sys
 import unittest
+from contextlib import redirect_stderr
 from functools import cached_property
+from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
+from tools import f0_gestures, pitch_frames
 from tools.tests.audio_fixtures import RATE, VOCAL, AudioCase, harmonic
 
 if TYPE_CHECKING:
@@ -20,20 +27,20 @@ if TYPE_CHECKING or VOCAL:
     import torchaudio
     import torchcrepe
 
-    from tools.audio import crepe_cache
+    from tools.audio import common, crepe_cache, crepe_pitch as cli
     from tools.audio.crepe_pitch import crepe_pitch
 
 
-def direct_pitch(signal: torch.Tensor, *, leaps: bool = False) -> list[list[float | None]]:
+def direct_pitch(signal: torch.Tensor, *, leaps: bool = False, network=None) -> list[list[float | None]]:
     """Reference path before frame caching, including torchcrepe's pitch dither."""
     np.random.seed(0)
     decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi
-    with patch.object(torchcrepe.core, "infer", probabilities):
+    with patch.object(torchcrepe.core, "infer", network or probabilities):
         pitch, periodicity = torchcrepe.predict(signal, 16000, 160, 100, 1400, "full", decoder,
                                                device="cpu", return_periodicity=True)
     confidence = torchcrepe.filter.median(periodicity, 3)[0].numpy()
     hz = torchcrepe.filter.mean(pitch, 3)[0].numpy()
-    return [[i / 100, round(float(69 + 12 * np.log2(f / 440)), 3) if p > 0.35 else None, round(float(p), 2)]
+    return [[i / 100, round(float(69 + 12 * np.log2(f / 440)), 3) if float(p) > 0.35 else None, float(p)]
             for i, (f, p) in enumerate(zip(hz, confidence, strict=True))]
 
 
@@ -111,6 +118,131 @@ class CrepeCacheTests(AudioCase):
         np.random.seed(0)
         self.assertEqual(crepe_pitch(path, leaps=True), leaps)
         self.network.assert_not_called()
+
+    def test_local_full_model_matches_predict_frame_for_frame(self):
+        # One batch, no duplicate frames. Keep the same float64 preprocessing
+        # and cast just the network input, as in the cached inference path.
+        samples = harmonic(220)[:RATE // 10] + np.random.default_rng(7).normal(0, .001, RATE // 10)
+        path = self.wav("模型.wav", samples)
+        with patch.dict(vars(torchcrepe.infer)), torch.random.fork_rng(devices=[]):
+            torchcrepe.load.model("cpu", "full")
+            model = torchcrepe.infer.model
+
+            def uncached(frames, capacity, device, embed):
+                self.assertEqual((capacity, device, embed), ("full", "cpu", False))
+                return model(frames.float())
+
+            self.network.side_effect = torchcrepe.infer
+            expected = direct_pitch(resampled(samples), network=uncached)
+            self.assertTrue(any(midi is not None for _, midi, _ in expected))
+            np.random.seed(0)
+            self.assertEqual(crepe_pitch(path), expected)
+            self.network.assert_called_once()
+            self.network.reset_mock()
+            np.random.seed(0)
+            self.assertEqual(crepe_pitch(path), expected)
+            self.network.assert_not_called()
+
+    def test_serialized_periodicity_preserves_strict_comparisons(self):
+        path = self.wav("临界.wav", harmonic(220)[:1920])
+        self.network.side_effect = probabilities
+        for threshold, q in (
+            (.35, torch.tensor([[math.nextafter(.35, 0), .35, math.nextafter(.35, 1), .351, .8]],
+                               dtype=torch.float64)),
+            (.1, torch.tensor([[.09, .1, .11, .125, .5]], dtype=torch.float32)),
+        ):
+            with self.subTest(threshold=threshold), patch.object(torchcrepe.filter, "median", return_value=q):
+                rows = json.loads(json.dumps(crepe_pitch(path, threshold=threshold)))
+                confidence = q[0].tolist()
+                voiced = [p > threshold for p in confidence]
+                self.assertEqual([r[2] for r in rows], confidence)
+                self.assertEqual([r[1] is not None for r in rows], voiced)
+                dry = f0_gestures.dry(rows, 0, .01, threshold)
+                self.assertEqual([m is not None for m in dry.midi], voiced)
+
+    def test_fractional_slice_starts_at_the_source_sample_for_both_readers(self):
+        path = self.wav("半样格.wav", harmonic(220))
+        self.network.side_effect = probabilities
+        window = common.read_window(path, origin=12.75, pitch=True)
+        for sample in (1001.25, 1002.5, 1003.5):
+            with self.subTest(sample=sample):
+                start, end = sample/RATE, (sample+1920)/RATE
+                np.random.seed(0)
+                cold = crepe_pitch(path, start, end)
+                np.random.seed(0)
+                self.assertEqual(cold, crepe_pitch(path, start, end, window=window))
+                # Match Window.file_slice's existing round-to-even policy.
+                expected = [(round(sample)+480*i)/RATE for i in range(5)]
+                self.assertEqual([r[0] for r in cold], expected)
+                dry = f0_gestures.dry(cold, 12.75, .01, .35)
+                self.assertEqual(dry.times, [round(12.75+t, 9) for t in expected])
+
+    def run_cli(self, source, output, *args, fails=False):
+        error = io.StringIO()
+        with patch.object(sys, "argv", ["crepe_pitch", str(source), str(output), *args]), redirect_stderr(error):
+            if fails:
+                with self.assertRaises(SystemExit) as stopped:
+                    cli.main()
+                self.assertEqual(stopped.exception.code, 2)
+            else:
+                cli.main()
+        return error.getvalue()
+
+    def test_bound_and_bare_cli_are_identical_and_never_overwrite(self):
+        path = self.wav("裁窗原音.wav", harmonic(220)[:RATE // 2])
+        self.network.side_effect = probabilities
+        options = ("--start", ".00373", "--end", ".19373", "--bin-centers")
+        bare, bound = self.root/"裸表.json", self.root/"音源表.json"
+        with patch.object(cli, "digest", wraps=cli.digest) as hashed:
+            self.run_cli(path, bare, *options)
+            hashed.assert_not_called()
+            self.network.reset_mock()
+            self.run_cli(path, bound, *options, "--bound")
+            hashed.assert_called_once_with(path)
+        self.network.assert_not_called()
+        rows = json.loads(bare.read_text(encoding="utf-8"))
+        self.assertIsInstance(rows, list)
+        self.assertEqual(rows[0][0], round(.00373 * RATE) / RATE)
+        stored = json.loads(bound.read_text(encoding="utf-8"))
+        self.assertEqual(stored, {"source": str(path.resolve()), "sha256": sha256(path.read_bytes()).hexdigest(),
+                                  "frames": rows})
+        self.assertTrue(pitch_frames.frames(bound, path)[1]["matched"])
+        for output in (bare, bound, path):
+            before = output.read_bytes()
+            with patch.object(cli, "crepe_pitch", side_effect=AssertionError("existing output")):
+                self.assertIn(output.name, self.run_cli(path, output, *options, fails=True))
+            self.assertEqual(output.read_bytes(), before)
+
+    def test_invalid_or_empty_sample_windows_do_not_publish_tables(self):
+        path = self.wav("裁窗空区间.wav", harmonic(220))
+        output = self.root/"无效.json"
+        for flags in (("--start", "-1"), ("--end", "nan"), ("--threshold", "nan"),
+                      ("--start", ".3", "--end", ".2"), ("--start", "1.1"),
+                      ("--start", ".4", "--end", ".4000001")):
+            with self.subTest(flags=flags):
+                self.run_cli(path, output, *flags, fails=True)
+                self.assertFalse(output.exists())
+        self.network.assert_not_called()
+
+    def test_cli_rejects_a_changed_source_and_a_racing_output(self):
+        path = self.wav("读取中改变.wav", harmonic(220))
+        output = self.root/"核对.json"
+
+        def replace_audio(*args, **kwargs):
+            path.write_bytes(b"new test input")
+            return []
+
+        with patch.object(cli, "crepe_pitch", replace_audio):
+            self.assertIn("改变", self.run_cli(path, output, "--bound", fails=True))
+        self.assertFalse(output.exists())
+
+        def create_output(*args, **kwargs):
+            output.write_text("other process", encoding="utf-8")
+            return []
+
+        with patch.object(cli, "crepe_pitch", create_output):
+            self.run_cli(path, output, fails=True)
+        self.assertEqual(output.read_text(encoding="utf-8"), "other process")
 
     def test_viterbi_bin_centers_match_the_selected_path_without_random_pitch(self):
         path = self.wav("安定.wav", np.tile(harmonic(220), 6))  # Cross a 512-frame Viterbi batch.

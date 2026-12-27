@@ -60,6 +60,21 @@ def digest(path):
         return file_digest(stream, "sha256").hexdigest()
 
 
+def file_state(path):
+    """One operation's source identity, independent of a report's supplied name."""
+    info = path.stat()
+    return path.resolve(), info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def file_states(paths):
+    return {p: file_state(p) for p in paths if p is not None}
+
+
+def check_states(states):
+    for path, before in states.items():
+        require(file_state(path) == before, f"{path} 在测量期间改变，请重新测量")
+
+
 def identity(path):
     stat = path.stat()
     return stat.st_dev, stat.st_ino

@@ -16,6 +16,8 @@
 
 主判断尽量从同一次解码的整条干声按工程秒取帧。若分开跑，先统一文件、原点、帧格、上下文和周期性门限。以下用同一片段对照通常输出与按音高格中心换算的结果，输出文件另取新名。
 
+默认输出仍是逐帧列表 `[文件秒, MIDI 或 null, 周期性]`，不会覆盖原文件。`--bound` 另把该列表放进 `frames`，附 `source`、音源全文件 `sha256`。推荐用于跨版本比较。摘要只绑定提供的文件，不证明分离后的歌手或帧生成过程。周期性和门限用同一浮点精度，严格大于才算有声。旧表中的 0.35 不能由保留的 MIDI 推断出更精确的周期性。`--start` 后的时刻从实际读到的文件采样起算，不要把裁片起点再加一遍。
+
 ```powershell
 .venv/Scripts/python.exe -B -X utf8 -m tools.audio.crepe_pitch Lead.wav usual.json --start 15.36 --end 20.48
 .venv/Scripts/python.exe -B -X utf8 -m tools.audio.crepe_pitch Lead.wav centers.json --start 15.36 --end 20.48 --bin-centers

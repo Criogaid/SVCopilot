@@ -1,4 +1,7 @@
-"""用 CREPE 每 10 ms 测一次人声音高，输出 [[秒, MIDI 或 null, 周期性], ...]。周期性不高于阈值的帧记为 null。
+"""用 CREPE 每 10 ms 测一次人声音高，输出 [[文件秒, MIDI 或 null, 周期性], ...]。周期性不高于阈值的帧记为 null。
+
+截窗从实际读取的首个采样起算。转换到工程秒时只加一次文件原点。
+--bound 保留同样的逐帧表，并附上整份音源的路径和 SHA-256。
 
 用根目录的 .venv 运行：.venv/Scripts/python.exe -X utf8 -m tools.audio.crepe_pitch 音频.wav 结果.json --start 20 --end 25
 """
@@ -6,12 +9,15 @@
 from __future__ import annotations
 
 import argparse
-import json
+from math import isfinite
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 import soundfile as sf
+
+from tools.audio.report import write
+from tools.production_files import check_states, digest, file_states
 
 if TYPE_CHECKING:
     from tools.audio.common import Window
@@ -37,6 +43,10 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
     """
     if bin_centers and leaps:
         raise ValueError("bin_centers 仅限 Viterbi，不能与 leaps 同用")
+    if not isfinite(start) or start < 0 or end is not None and (not isfinite(end) or end <= start):
+        raise ValueError("需要非负且递增的文件秒")
+    if not 0 <= threshold <= 1:
+        raise ValueError("周期性阈值须在 0 到 1 之间")
 
     import torch
     import torchaudio
@@ -49,10 +59,14 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
         with sf.SoundFile(path) as stream:
             rate = stream.samplerate
             first = round(start * rate)
+            last = stream.frames if end is None else min(stream.frames, round(end * rate))
+            if last <= first:
+                raise ValueError("所选区间内没有音频采样")
             stream.seek(first)
-            audio = stream.read(-1 if end is None else round(end * rate) - first, always_2d=True)
+            audio = stream.read(last - first, always_2d=True)
     else:
         rate = window.rate
+        first = round(start * rate)  # Same native sample index as Window.file_slice.
     signal = torch.tensor(audio.mean(axis=1))[None]
     signal = torchaudio.functional.resample(signal, rate, RATE)
     decoder = torchcrepe.decode.weighted_argmax if leaps else torchcrepe.decode.viterbi
@@ -65,21 +79,46 @@ def crepe_pitch(path: Path, start: float = 0.0, end: float | None = None,
     pitch, periodicity = (torch.cat(part, 1) for part in zip(*batches, strict=True))
     periodicity = torchcrepe.filter.median(periodicity, 3)[0].numpy()
     pitch = torchcrepe.filter.mean(pitch, 3)[0].numpy()
-    return [[round(start + i * HOP / RATE, 3),
-             round(float(69 + 12 * np.log2(hz / 440)), 3) if p > threshold else None, round(float(p), 2)]
-            for i, (hz, p) in enumerate(zip(pitch, periodicity, strict=True))]
+    rows = []
+    for i, (hz, p) in enumerate(zip(pitch, periodicity, strict=True)):
+        # Combine native sample time and CREPE's hop before the single division.
+        seconds = (first * RATE + i * HOP * rate) / (rate * RATE)
+        # Compare and serialize the very same float, including values just
+        # above a threshold that would otherwise round back down onto it.
+        confidence = float(p)
+        midi = round(float(69 + 12 * np.log2(hz / 440)), 3) if confidence > threshold else None
+        rows.append([seconds, midi, confidence])
+    return rows
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("audio", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--start", type=float, default=0.0)
     parser.add_argument("--end", type=float)
     parser.add_argument("--threshold", type=float, default=0.35, help="判定有音高所需的周期性")
+    parser.add_argument("--bound", action="store_true", help="写入 {source, sha256, frames}，供同版音源核对")
     parser.add_argument("--bin-centers", action="store_true",
                         help="按 Viterbi 所选格点的中心频率复核，排除随机抖动，不消除分批与上下文差异")
     args = parser.parse_args()
-    np.random.seed(0)  # torchcrepe 给音高加随机抖动（幅度约 0.1 半音），固定种子让重复测量结果相同
-    rows = crepe_pitch(args.audio, args.start, args.end, args.threshold, bin_centers=args.bin_centers)
-    args.output.write_text(json.dumps(rows), encoding="utf-8")
+    if args.output.exists():
+        parser.error(f"{args.output} 已存在，请指定新文件")
+    try:
+        if args.bound:
+            before = file_states([args.audio])
+            source = str(args.audio.resolve())
+            sha = digest(args.audio)
+        np.random.seed(0)  # torchcrepe 给音高加随机抖动，固定种子让重复测量结果相同
+        rows = crepe_pitch(args.audio, args.start, args.end, args.threshold, bin_centers=args.bin_centers)
+        if args.bound:
+            check_states(before)
+            write(dict(source=source, sha256=sha, frames=rows), args.output)
+        else:
+            write(rows, args.output)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.exit(2, f"测量失败：{exc}\n")
+
+
+if __name__ == "__main__":
+    main()
