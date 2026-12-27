@@ -1,0 +1,8 @@
+{
+  "demo": [
+    {"onset": 600, "duration": 500, "start": 1.505, "end": 1.75, "scoreStart": 1.5, "scoreEnd": 1.75,
+     "phonemes": [{"symbol": "t", "start": 1.5, "end": 1.54}, {"symbol": "o", "start": 1.54, "end": 1.75}]},
+    {"onset": 1100, "duration": 2000, "start": 1.75, "end": 2.75, "scoreStart": 1.75, "scoreEnd": 2.75,
+     "phonemes": [{"symbol": "a", "start": 1.75, "end": 2.75}]}
+  ]
+}

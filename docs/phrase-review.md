@@ -103,6 +103,26 @@
 
    若直接从 MCP 整理数据，`groups` 文件需要 `groups` 数组，各组包含 `track`、`name`、`id`、`offset` 和 `notes`。每个音符的 `onset` 是加过组偏移的工程位置，`duration` 和位置单位都是 blick，`lyrics` 是原歌词，`phonemes` 是宿主计算的空格分隔发音。音素表保持原始组内位置，音素起止则是工程秒。第一拍起唱的辅音可能早于工程零点，采集会保留负时间。音频窗口起点和容差仍须非负。两轨的首音素若都早于零点，窗口内不会有这对音头，需另查导出开头是否截断。宿主接口只返回每个音符的第一个音节。
 
+## 在改音素前核对时间原点
+
+用同版的组表与音素表，按组内 1 起算的音符、槽位查看前后文。这里只读，不往工程写入。轨内重名可用 `--id` 和 `--offset`（组引用的 blick 偏移）消歧。
+
+```powershell
+python -X utf8 -m tools.boundary docs/examples/vocal-design/score.json docs/examples/vocal-design/phones.json --track Solo --group demo --note 1 --try-left-offset 2 0.020
+```
+
+这是人工示例。第 2 槽 `o` 的模型左界为 1.540 s。拟将 `leftOffset` **替换为** 0.020，不是给已有编辑再加 20 ms。`leftOffsetHypotheses` 列出三种算法，均不是实唱预测：
+
+| 从哪里起算 | 加 0.020 后的工程秒 `at` | 相对模型左界 `shiftMs` |
+|---|---:|---:|
+| `fromModelNote` 合成帧音头 | 1.525 | −15 |
+| `fromScore` 谱面音头 | 1.520 | −20 |
+| `fromPhone` 音素模型左界 | 1.560 | +20 |
+
+即使拟填的值和已存值完全相同，`shiftMs` 的参照仍是模型左界，不是对前一版的改变量。不同原点下，正值也可能给出相反的移动方向。`afterPreviousStartMs` 是离前一音素开始还有多少毫秒的空间（拟定位置减前音素开始），`untilPhoneEndMs`、`untilNextStartMs` 分别是到本音素结束、下一音素开始的剩余毫秒。零或负值提示碰到或跨过该界，不裁掉负时间，也不判定宿主会怎样处理。只看同组相邻三音内的音素；未给出的邻界或谱秒为 `null`。预演要求这几个音均可见且没被裁切，模型音符与已知谱面区间相交，音素起点不倒序。这只是基本检查，不能证明全部时钟或槽都正确。省略 `--try-left-offset` 只看原报告，`edited` 仍是采集到的槽属性。
+
+[宿主实测限制](sv-lua-api.md#verified-pitfalls)：即使采集的合成时序不变，渲染仍可能改变。保存后核对槽号与符号，用同版重导和相同工程秒的干声对照元音、收尾和下一字，不要把假设写成“测得边界”。
+
 ## 测量与读图
 
 ```powershell

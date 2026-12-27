@@ -24,6 +24,7 @@ class Part:
     tied: bool = False
     own_vowel: bool = False
     sounding: tuple[float, float] | None = None
+    partial_vowel: bool = False
 
     @property
     def midi(self):
@@ -93,6 +94,11 @@ def locate(doc, track, phones, vowels, *, capture=None):
         for symbol, a, b in sustained:
             lo = max(a, p.sounding[0] if inherits(i) else start)
             hi = min(b, p.sounding[1] if inherits(i+1) else stop)
+            # A neighbour without its own phones may share this vowel even without a tie marker.
+            if (lo > a+1e-9 or hi < b-1e-9 or
+                    i > 0 and a < parts[i-1].sounding[1]-1e-9 and parts[i-1].note.onset not in phones or
+                    i+1 < len(parts) and b > parts[i+1].sounding[0]+1e-9 and parts[i+1].note.onset not in phones):
+                p.partial_vowel = True
             if lo < hi:
                 p.vowels.append((symbol, lo, hi))
     spans = [span for p in parts for span in p.vowels]

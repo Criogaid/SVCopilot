@@ -93,15 +93,55 @@ def direction(cents):
     return "上行" if cents > 5 else "下行" if cents < -5 else "平"
 
 
+def bridge_window(old, new):
+    _, a, b = old.vowels[-1]
+    _, c, d = new.vowels[0]
+    return max(a, b-.28), min(d, c+.28)
+
+
+def approach(s, old, new, change):
+    """Describe vowel contact and the extent of an already assigned dry movement.
+
+    The owner of the first 10% crossing alone cannot say where the slide ends.
+    Without a fit, report lost coverage separately from a fully sampled jump.
+    """
+    if (old.line < 0 or old.line != new.line or not old.vowels or not new.vowels
+            or new.ornament and not new.own_vowel):
+        return None
+    end, start = old.vowels[-1][2], new.vowels[0][1]
+    gap = round((start-end)*1000, 6) if start-end > 1e-6 else 0
+    row = dict(left=old.note.onset, oldEnd=end, start=start, gapMs=gap, dry=None)
+    if gap or s is None:
+        return row
+    if change:
+        half = s.hop/2
+        # A brief early 90% crossing can precede a second approach on the
+        # new vowel. Claim an old-vowel arrival only if it has also settled.
+        if change["t90_s"] < start-half and change["settled_s"] < start-1e-9:
+            row["dry"] = "旧元音内"
+        elif change["t10_s"] > start+half:
+            row["dry"] = "新元音内"
+        elif change["t10_s"] < start-half and change["t90_s"] > start+half:
+            row["dry"] = "跨元音"
+        else:
+            row["dry"] = "边界未定"
+    else:
+        a, b = bridge_window(old, new)
+        ids = s.cut(a, b)
+        full = (ids and s.times[ids[0]] < start <= s.times[ids[-1]] and
+                len(ids) == s.expected(a, b) and all(s.midi[i] is not None for i in ids))
+        row["dry"] = "未确认滑动" if full else "临界窗缺测"
+    return row
+
+
 def link(s, old, new):
     """Measure a single bridge, never joining across an unvoiced interval."""
     if s is None or not old.vowels or not new.vowels:
         return None
-    _, a, b = old.vowels[-1]
-    _, c, d = new.vowels[0]
-    if abs(b-c) > 1e-6 or old.line != new.line:
+    c = new.vowels[0][1]
+    if abs(old.vowels[-1][2]-c) > 1e-6 or old.line != new.line:
         return None
-    for ids in islands(s, s.cut(max(a, b-.28), min(d, c+.28))):
+    for ids in islands(s, s.cut(*bridge_window(old, new))):
         if not s.times[ids[0]] < c <= s.times[ids[-1]]:
             continue
         try:
@@ -113,6 +153,11 @@ def link(s, old, new):
         if not any(change["t10_s"] < s.times[i] < change["t90_s"] for i in ids):
             return None
         delta = change["end_midi"] - change["start_midi"]
+        # After a retreat below 10%, the first crossing may describe a flick
+        # rather than the start of the actual glide. Don't join the attempts.
+        if any((s.midi[i]-change["start_midi"])/delta < .1-1e-12
+               for i in ids if s.times[i] > change["t10_s"]):
+            return None
         if (abs((new.midi - old.midi) - delta) > .5 or
                 abs(change["start_midi"] - old.midi) > .5 or abs(change["end_midi"] - new.midi) > .5):
             return None
@@ -180,7 +225,7 @@ def contour(t, y):
     vib = oscillation(t, y)
     out = dict(window=[t[0], t[-1]], frames=len(t), direction=direction(y[-1]-y[0]),
                driftCentsPerS=slope if t[-1]-t[0] >= .06 else None,
-               vibrato=vib, platform=None, turn=None, residualRmsCents=None)
+               vibrato=vib, platform=None, firstNearScore=None, turn=None, residualRmsCents=None)
     if vib:
         left, right = vib["window"]
         residual = [x for a, x in zip(t, residual) if not left <= a <= right]
@@ -199,7 +244,13 @@ def contour(t, y):
         if j >= len(t) or vib and t[j] >= vib["window"][0]:
             break
         span = y[i:j+1]
-        if max(span)-min(span) <= 14 and abs(span[-1]-span[0]) <= 6:
+        width, change = max(span)-min(span), abs(span[-1]-span[0])
+        # Keep v1 platform/settleMs unchanged. Only the new observation
+        # tolerates floating-point roundoff at a decimal cent boundary.
+        if (out["firstNearScore"] is None and width <= 14+1e-9 and change <= 6+1e-9
+                and max(map(abs, span)) <= 25+1e-9):
+            out["firstNearScore"] = [a, t[j]]
+        if width <= 14 and change <= 6:
             if runs and i <= runs[-1][1]:
                 runs[-1][1] = j
             else:
@@ -218,6 +269,20 @@ def contour(t, y):
     return out
 
 
+def vowel_thirds(s, p):
+    """Describe one intact vowel relative to the score, without estimating a pitch centre."""
+    _, a, b = p.vowels[0]
+    bounds = [a, a+(b-a)/3, a+2*(b-a)/3, b]
+    windows = []
+    for start, stop in pairwise(bounds):
+        indices = s.cut(start, stop)
+        if len(indices) < 3:
+            return None
+        cents = median((s.midi[i]-p.midi)*100 for i in indices)
+        windows.append(dict(window=[start, stop], frames=len(indices), medianCents=cents))
+    return windows
+
+
 def observe(s, p, incoming=None, outgoing=None, joined=False):
     if s is None:
         return None
@@ -227,7 +292,8 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
     out = dict(scoreFrames=len(raw), voicedScoreFrames=len(raw_values),
                scoreWindowMedianMidi=median(raw_values) if raw_values and not p.silent else None,
                islands=[], valid=0, received=0, total=0, excluded=Counter(), centerCents=None, startCents=None,
-               endCents=None, settleMs=None, entry=None, release=None, vibrato=None, issues=[])
+               endCents=None, settleMs=None, firstNearScore=None, vowelThirds=None,
+               entry=None, release=None, vibrato=None, issues=[])
     if not p.vowels:
         out["issues"].append("缺元音边界或非元音，只列谱窗覆盖")
         return out
@@ -251,8 +317,9 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
             shape.update(vowel=symbol, seconds=t, stepRange=[min(s.step[i] for i in core), max(s.step[i] for i in core)])
             if s.periodicity:
                 shape["periodicity"] = [s.periodicity[i] for i in core]
+            first_near = shape.pop("firstNearScore")
             out["islands"].append(shape)
-            spans.append((shape, core))
+            spans.append((shape, core, first_near))
     if out["total"] > out["received"]:
         out["excluded"]["时间戳缺失或窗外"] = out["total"]-out["received"]
         out["issues"].append(("干声" if s.hop else "SV") + "未覆盖完整元音")
@@ -261,13 +328,18 @@ def observe(s, p, incoming=None, outgoing=None, joined=False):
         return out
     if len(spans) > 1 or out["valid"] < out["total"]:
         out["issues"].append("分段或缺测，不跨间隙推断")
-    shape, core = max(spans, key=lambda pair: pair[0]["window"][1]-pair[0]["window"][0])
+    shape, core, first_near = max(spans, key=lambda pair: pair[0]["window"][1]-pair[0]["window"][0])
+    if (not incoming and (not p.ornament or p.own_vowel) and len(p.vowels) == len(spans) == 1
+            and out["valid"] == out["total"] and p.note.bounds == (p.note.onset, p.note.end)):
+        out["firstNearScore"] = first_near
+        if not outgoing and not p.partial_vowel and out["received"] == out["valid"]:
+            out["vowelThirds"] = vowel_thirds(s, p)
     out["vibrato"] = shape["vibrato"]
     if not out["vibrato"]:
         out["issues"].append("未确认连续周期")
     plateau = shape["platform"]
     if not plateau:
-        out["issues"].append("无稳定平台")
+        out["issues"].append("未确认主平台，短窗不代替中心" if out["firstNearScore"] else "无稳定平台")
         return out
     center = out["centerCents"] = plateau["centerCents"]
     first, last = core[0], core[-1]
@@ -374,6 +446,7 @@ def measure(doc, parts, audio, *, clock=None):
     for i in sorted(selected):
         p = parts[i]
         row = dict(onset=p.note.onset, midi=p.midi, vowels=p.vowels, comparison=compare(sv[i], audio, p.vowels))
+        row["approach"] = approach(audio, parts[i-1], p, links["dry"].get(i-1)) if i else None
         for name, signal in signals.items():
             actions = links[name]
             row[name] = observe(signal[i], p, actions.get(i-1), actions.get(i),

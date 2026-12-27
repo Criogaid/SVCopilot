@@ -142,7 +142,11 @@ def evidence(root, job, doc, warnings, *, capture=None):
     return phones, audio
 
 
-def milestones(doc, parts, p, job, info, window):
+def prepares_upward(p):
+    return not p.ornament and (p.note.leap or 0) >= 4
+
+
+def milestones(doc, parts, p, job, info, window, approach):
     n = p.note
     tail, after = p, None
     for q in parts:
@@ -166,9 +170,15 @@ def milestones(doc, parts, p, job, info, window):
     anchor = max(entry, beat)
     space = deadline-anchor
     short = space < .20 or len(p.vowels) > 1
-    path = "从前一元音准备上行" if (n.leap or 0) >= 4 else "沿原音程进入"
+    path = "沿原音程进入"
     if p.ornament:
-        path = "沿同元音换音，不另起字"
+        path = "按实际元音进入" if p.own_vowel else "沿同元音换音，不另起字"
+    elif prepares_upward(p):
+        path = "从前一元音准备上行"
+        if approach and approach["gapMs"]:
+            path = "前后元音分开，保护间隔，单看新字入口"
+        elif p.vowels and not approach:
+            path = "先核前字元音，不预设连滑"
     style = info["style"]
     if short:
         hold, leave = "只保承重元音，省去滑入、尾颤", "给下一口气和接话让位"
@@ -195,6 +205,21 @@ def milestones(doc, parts, p, job, info, window):
                 support=[anchor, support_end] if space > 0 else None,
                 window=[entry, deadline] if space > 0 else None, short=short,
                 basis="元音" if p.vowels else "仅谱面", goal=goal, dimension=job.get("dimension", "F0"))
+
+
+def check_approach(approach, obs):
+    if approach["gapMs"]:
+        return "保留", "元音分开，保留新字已有落点；前字蓄势另看，不跨间隙推断滑音"
+    span = approach["dry"]
+    if span in ("旧元音内", "跨元音"):
+        return "保留", f"前一元音已有上行准备（10–90%：{span}），不重复加滑入"
+    if span == "新元音内":
+        return "待测", "实测滑动在新元音内，与前一元音带起的设计不同；先核对句意"
+    if span == "边界未定":
+        return "待测", "已测到滑动，字界附近的起势或回稳不足以确认整段归属"
+    if span == "未确认滑动" and obs["entry"] == "平入":
+        return "保留", "已有落稳依据，未确认可归属的滑动；不据此加滑音"
+    return "待测", f"{span}，新字落稳不能证明前一元音带起"
 
 
 def decision(job, info, p, target, report, profile, profile_error, doc):
@@ -236,6 +261,11 @@ def decision(job, info, p, target, report, profile, profile_error, doc):
     if not goal:
         if info["style"] == "坚定" and obs["release"] == "フォール候选":
             return finish("待测", "现有尾坠与干净收声有分歧；先核实是否需要保留这个下行")
+        if prepares_upward(p) and item["approach"]:
+            status, reason = check_approach(item["approach"], obs)
+            if status == "待测":
+                result["question"] = "前字带起还是新字才滑入？先保留已有动作作对照，不再叠加。"
+            return finish(status, reason)
         return finish("保留", "已有落稳依据，未指定可验证的额外 F0 差距；支撑和语气留待听审")
     if target["lastOnset"] != target["onset"]:
         return finish("待测", "同音延续跨多个谱音，不能用单音响应推算整段")
@@ -306,7 +336,8 @@ def analyze(path):
     obs = f0_gestures.measure(doc, parts, audio, clock=capture.clock)
     main = next((e for e in selected["events"] if e["id"] == selected["main"]), None)
     p = next(q for q in parts if q.note.onset == main["anchor"]) if main else None
-    target = milestones(doc, parts, p, job, info, window) if p else None
+    approach = next((n["approach"] for n in obs["notes"] if p and n["onset"] == p.note.onset), None)
+    target = milestones(doc, parts, p, job, info, window, approach) if p else None
     if p:
         if "reference" in job and p.ref != job["reference"]:
             blocks.append(f"选错引用，当前为 {p.ref}")
@@ -349,19 +380,37 @@ def show(report):
         if info["intent"] and info["style"]:
             lines.append("句意：" + info["intent"])
         obs = next(n for n in report["observed"]["notes"] if n["onset"] == note["onset"])
+        approach = obs.get("approach")
+        if approach:
+            if approach["gapMs"]:
+                lines.append(f'前后元音间隔 {approach["gapMs"]:.1f} ms，不能跨接 F0')
+            elif approach["dry"]:
+                lines.append(f'元音交界 {approach["start"]:.3f} s，干声过渡：{approach["dry"]}')
         for key, name in (("sv", "SV 计算"), ("dry", "干声")):
             x = obs[key]
+            bridge = next((b for b in report["observed"]["transitions"][key] if b["right"] == note["onset"]), None)
             detail = "缺测"
             if x:
                 detail = f'{x["valid"]}/{x["total"]} 帧，' + "；".join(x["issues"])
                 if x["centerCents"] is not None:
-                    detail += f' 中心相对谱面 {x["centerCents"]:+.1f} ct，{x["entry"] or "入口未定"}，{x["release"] or "收声未定"}'
+                    entry = x["entry"] or ("入口见过渡" if bridge else "入口未定")
+                    detail += f' 中心相对谱面 {x["centerCents"]:+.1f} ct，{entry}，{x["release"] or "收声未定"}'
                 if x["vibrato"]:
                     detail += f' {x["vibrato"]["hz"]:.2f} Hz，峰峰 {x["vibrato"]["peak_to_peak_cents"]:.1f} ct'
             lines.append(f"{name}：{detail}")
-            for bridge in report["observed"]["transitions"][key]:
-                if bridge["right"] == note["onset"]:
-                    lines.append(f'{bridge["owner"]}，{bridge["direction"]} 10–90% 用时 {bridge["rise_ms"]:.1f} ms')
+            if x and x["centerCents"] is None and x.get("vowelThirds"):
+                values = " / ".join(f'{w["medianCents"]:+.1f}' for w in x["vowelThirds"])
+                lines.append(f"{name}元音三等分相对谱音 {values} ct（前、中、后中位数）")
+            if x and x.get("firstNearScore"):
+                first, last = x["firstNearScore"]
+                line = f"{name}首次近谱稳窗 {first:.3f}–{last:.3f} s"
+                if note["early"]:
+                    line += f'，末帧距承重点 {(last-target["anchor"])*1000:+.1f} ms'
+                if x["settleMs"] is not None:
+                    line += f'；最长稳定段从元音后 {x["settleMs"]:.1f} ms 起'
+                lines.append(line)
+            if bridge:
+                lines.append(f'{bridge["owner"]}，{bridge["direction"]} 10–90% 用时 {bridge["rise_ms"]:.1f} ms')
         lines.append(f'{info["style"] or info["intent"] or "目标"}：{target["entry"]}；{target["hold"]}；'
                      f'{target["exit"]}，最迟 {target["deadline"]:.3f} s。')
     lines.extend(report["warnings"])

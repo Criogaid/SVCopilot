@@ -1,0 +1,17 @@
+{
+  "capture": "score.json",
+  "track": "Solo",
+  "version": "demo-entry",
+  "window": [1.5, 2.75],
+  "chart": "chart.txt",
+  "answer": 2.85,
+  "words": [{"onset": 3500, "stress": "等对方回答"}],
+  "intent": "希望上一字带起，到这一字已经站稳",
+  "style": "试探",
+  "frozen": ["score"],
+  "phones": {"file": "phones.json", "track": "Solo", "version": "demo-entry"},
+  "audio": {
+    "source": "dry", "file": "synthetic-f0.json", "track": "Solo", "version": "demo-entry",
+    "origin": 1.5, "step": 0.02, "threshold": 0.35
+  }
+}

@@ -3,10 +3,49 @@
 import argparse
 import json
 import math
+from itertools import pairwise
 from pathlib import Path
 
+from tools.capture import visible_bounds
 from tools.json_records import read
 from tools.phrase_captions import Group, TimedNote, captions, group_keys
+from tools.project_clock import finite
+
+
+def left_offset_hypotheses(rows: list[dict], index: int, slot: int, seconds: float) -> dict:
+    """只预演一个替换值。原点未定，不挪模型边界，不判断编辑是否可用。"""
+    note = next(row for row in rows if row["index"] == index)
+    if type(slot) is not int or not 1 <= slot <= len(note["phones"]) or not finite(seconds):
+        raise ValueError("请指定当前音符的音素槽（从 1 起）和有限偏移秒数")
+    for row in rows:
+        start, end = row["noteStart"], row["noteEnd"]
+        if start >= end or (row["scoreStart"] is not None and
+                            (end <= row["scoreStart"] or start >= row["scoreEnd"])):
+            raise ValueError("合成音符区间无效或与谱面不相交，请核对工程秒")
+    chain = [p for row in rows for p in row["phones"]]
+    if any(a["start"] > b["start"] for a, b in pairwise(chain)):
+        raise ValueError("相邻音素起点逆序，请核对工程秒")
+    i = sum(len(row["phones"]) for row in rows if row["index"] < index) + slot - 1
+    phone = chain[i]
+
+    def project(origin):
+        if origin is None:
+            return None
+        at = origin + seconds
+        return {
+            "at": round(at, 6),
+            "shiftMs": round((at - phone["start"]) * 1000, 3),
+            "afterPreviousStartMs": round((at - chain[i - 1]["start"]) * 1000, 3) if i else None,
+            "untilPhoneEndMs": round((phone["end"] - at) * 1000, 3),
+            "untilNextStartMs": round((chain[i + 1]["start"] - at) * 1000, 3) if i + 1 < len(chain) else None,
+        }
+
+    return {
+        "slot": slot, "symbol": phone["symbol"], "seconds": seconds,
+        "fromModelNote": project(note["noteStart"]),
+        "fromScore": project(note["scoreStart"]),
+        "fromPhone": project(phone["start"]),
+    }
 
 
 def window(
@@ -17,6 +56,7 @@ def window(
     index: int,
     offset: int | None = None,
     uuid: str | None = None,
+    try_left: tuple[int, float] | None = None,
 ) -> dict[str, object]:
     captions(data, phones)
     groups = data["groups"]
@@ -36,6 +76,8 @@ def window(
     rows = []
     for i in range(max(1, index - 1), min(len(g["notes"]), index + 1) + 1):
         note, timing = g["notes"][i - 1], phones[key][i - 1]
+        if try_left is not None and visible_bounds(g, note) != (note["onset"], note["onset"] + note["duration"]):
+            raise ValueError("音符或相邻音符被静音或裁切，不能预演原始槽的左界")
         attr = note.get("attr") or {}
         if not isinstance(attr, dict) or "start" not in timing or "end" not in timing or timing["phonemes"] is None:
             raise ValueError("需要完整的音符起止秒、合成音素和音素属性对象")
@@ -91,6 +133,7 @@ def window(
         "basis": "synthesis-model",
         "clockChecked": all("startSeconds" in n for n in g["notes"]),
         "notes": rows,
+        **({"leftOffsetHypotheses": left_offset_hypotheses(rows, index, *try_left)} if try_left is not None else {}),
     }
 
 
@@ -103,9 +146,13 @@ def main():
     parser.add_argument("--note", type=int, required=True)
     parser.add_argument("--id")
     parser.add_argument("--offset", type=int)
+    parser.add_argument("--try-left-offset", nargs=2, metavar=("SLOT", "SECONDS"),
+                        help="只读预演一个槽（从 1 起）的替换秒数，分列可能的时间原点，不预测实唱边界")
     args = parser.parse_args()
     try:
-        report = window(read(args.groups), read(args.phones), args.track, args.group, args.note, args.offset, args.id)
+        trial = args.try_left_offset
+        report = window(read(args.groups), read(args.phones), args.track, args.group, args.note, args.offset, args.id,
+                        (int(trial[0]), float(trial[1])) if trial else None)
         print(json.dumps(report, ensure_ascii=False, allow_nan=False))
     except (KeyError, OSError, ValueError, TypeError, IndexError, OverflowError) as error:
         parser.exit(2, f"音素核对失败。{error}\n")

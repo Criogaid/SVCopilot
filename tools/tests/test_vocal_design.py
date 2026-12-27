@@ -154,6 +154,20 @@ class Salience(Fixture):
         first, last = self.analyze()["observed"]["notes"]
         self.assertEqual(first["vowels"], [("a", 1.5, 1.75)])
         self.assertEqual(last["vowels"], [("a", 1.75, 2.75)])
+        self.assertIsNone(first["dry"]["vowelThirds"])
+        self.assertIsNone(last["dry"]["vowelThirds"])
+
+    def test_an_ordinary_unlabelled_neighbour_cannot_donate_its_pitch_to_a_vowel(self):
+        self.signal()
+        for missing in (0, 1):
+            ph = table(self.g)
+            ph["verse"][missing]["phonemes"] = []
+            ph["verse"][1-missing]["phonemes"] = [dict(symbol="a", start=1.5, end=2.75)]
+            self.put("phones.json", ph)
+            active = self.analyze()["observed"]["notes"][1-missing]
+            self.assertEqual(active["vowels"], [("a", 1.5, 2.75)])
+            self.assertIsNone(active["dry"]["vowelThirds"])
+            self.assertIsNone(active["sv"]["vowelThirds"])
 
     def test_plus_with_its_own_vowel_after_closure_has_a_measured_entry(self):
         self.signal()
@@ -167,6 +181,24 @@ class Salience(Fixture):
         self.assertEqual(len(r["events"]), 1)
         self.assertFalse(r["observed"]["transitions"]["dry"])
         self.assertAlmostEqual(r["observed"]["notes"][1]["dry"]["startCents"], -100)
+        self.assertIsNotNone(r["observed"]["notes"][1]["dry"]["vowelThirds"])
+
+    def test_motion_in_a_short_vowel_is_only_an_observation(self):
+        self.signal()
+        ph = table(self.g)
+        ph["verse"][1]["phonemes"] = [dict(symbol="a", start=1.78, end=1.96)]
+        self.put("phones.json", ph)
+        for i in range(18):
+            self.rows[i+28][1] = 64 + i*.07
+        self.put("dry.json", self.rows)
+        r = self.analyze()
+        m = r["observed"]["notes"][1]["dry"]
+        self.assertEqual([w["frames"] for w in m["vowelThirds"]], [6, 6, 6])
+        self.assertIsNone(m["centerCents"])
+        self.assertIsNone(r["decision"]["prediction"])
+        self.assertIn("干声元音三等分", vocal_design.show(r))
+        with self.assertRaises(ValueError):
+            self.analyze(goal=dict(metric="vowelThirds", range=[-25, 25]))
 
     def test_tied_appoggiatura_retains_accent_and_support(self):
         self.chart("1 C")
@@ -325,6 +357,138 @@ class Acceptance(Fixture):
         self.assertEqual(r["decision"]["status"], "保留")
         self.assertIsNone(r["decision"]["current"]["entry"])
         self.assertEqual([x["owner"] for x in r["observed"]["transitions"]["dry"]], ["旧元音准备"])
+
+    def test_separated_vowels_keep_new_attack_not_a_bridge(self):
+        self.signal()
+        ph = table(self.g)
+        ph["verse"][0]["phonemes"][0]["end"] = 1.66
+        ph["verse"][0]["phonemes"].append(dict(symbol="n", start=1.66, end=1.70))
+        ph["verse"][1]["phonemes"].insert(0, dict(symbol="d", start=1.70, end=1.75))
+        self.put("phones.json", ph)
+        # Even a smooth, high-confidence F0 track cannot bridge the closure.
+        self.put("dry.json", [[i/100, 60+min(5, max(0, (i-20)/2)), .9] for i in range(125)])
+        r = self.analyze()
+        self.assertNotIn("从前一元音", r["target"]["entry"])
+        self.assertEqual(r["decision"]["status"], "保留")
+        self.assertEqual(r["decision"]["current"]["entry"], "しゃくり候选")
+        self.assertFalse(r["observed"]["transitions"]["dry"])
+        self.assertAlmostEqual(r["observed"]["notes"][-1]["approach"]["gapMs"], 90)
+        self.assertIn("90.0 ms", vocal_design.show(r))
+
+    def test_missing_old_tail_does_not_certify_new_vowel_entry(self):
+        self.signal()
+        for drop in (False, True):
+            with self.subTest(drop=drop):
+                rows = deepcopy(self.rows)
+                rows[25][1] = 63
+                rows[24][2] = .35
+                if drop:
+                    del rows[24]
+                self.put("dry.json", rows)
+                r = self.analyze(window=[1.75, 2.75])
+                self.assertEqual(r["decision"]["status"], "待测")
+                self.assertEqual(r["decision"]["current"]["valid"], 100)
+                self.assertEqual(r["decision"]["current"]["startCents"], -200)
+                self.assertEqual(r["observed"]["notes"][0]["approach"]["dry"], "临界窗缺测")
+                self.assertIsNone(r["decision"]["prediction"])
+
+    def test_preparation_is_not_the_same_as_finishing_on_the_old_vowel(self):
+        self.signal()
+        for start, span, status in ((9, "旧元音内", "保留"), (20, "跨元音", "保留"),
+                                    (24, "边界未定", "待测"), (28, "新元音内", "待测")):
+            with self.subTest(start=start):
+                rows = [[i/100, 60+min(5, max(0, (i-start)/2)), .9] for i in range(125)]
+                self.put("dry.json", rows)
+                r = self.analyze()
+                self.assertEqual(r["decision"]["status"], status)
+                self.assertEqual(r["observed"]["notes"][-1]["approach"]["dry"], span)
+                self.assertIsNone(r["decision"]["current"]["entry"])
+                self.assertIn(span, vocal_design.show(r))
+                self.assertIsNone(r["decision"]["prediction"])
+        self.assertEqual(self.analyze(locked=True)["decision"]["status"], "受限")
+        self.assertEqual(self.analyze(dimension="咬字")["decision"]["transfer"]["dimension"], "咬字")
+        self.assertEqual(self.analyze(goal=dict(metric="settleMs", range=[0, 200]))["decision"]["status"], "保留")
+
+    def test_early_ninety_percent_spike_is_not_an_old_vowel_arrival(self):
+        self.signal()
+        rows = [[i/100, 60+min(5, max(0, (i-20)/2)), .9] for i in range(125)]
+        rows[23][1] = 64.7
+        self.put("dry.json", rows)
+        r = self.analyze()
+        movement, = r["observed"]["transitions"]["dry"]
+        self.assertEqual(movement["owner"], "旧元音准备")
+        self.assertLess(movement["t90_s"], 1.75)
+        self.assertGreater(movement["settled_s"], 1.75)
+        self.assertEqual(r["observed"]["notes"][-1]["approach"]["dry"], "边界未定")
+        self.assertEqual(r["decision"]["status"], "待测")
+
+    def test_spike_then_return_is_not_a_preparation(self):
+        self.signal()
+        for start, spike in ((28, [60.5]), (20, [61, 64.6])):
+            with self.subTest(start=start):
+                rows = [[i/100, 60+min(5, max(0, (i-start)/2)), .9] for i in range(125)]
+                for i, pitch in enumerate(spike, start=11):
+                    rows[i][1] = pitch
+                self.put("dry.json", rows)
+                r = self.analyze()
+                self.assertFalse(r["observed"]["transitions"]["dry"])
+                self.assertEqual(r["decision"]["status"], "待测")
+                self.assertEqual(r["decision"]["current"]["entry"], "しゃくり候选")
+
+    def test_full_single_step_does_not_prove_slide_or_require_repair(self):
+        self.signal()
+        r = self.analyze()
+        self.assertEqual(r["decision"]["status"], "保留")
+        self.assertEqual(r["observed"]["notes"][-1]["approach"]["dry"], "未确认滑动")
+        self.assertFalse(r["observed"]["transitions"]["dry"])
+        self.job.pop("audio")
+        self.assertIsNone(self.analyze()["observed"]["notes"][-1]["approach"]["dry"])
+
+    def test_example_with_new_syllable_glide(self):
+        path = Path(__file__).resolve().parents[2] / "docs/examples/vocal-design/entry.json"
+        report = vocal_design.analyze(path)
+        self.assertEqual(report["decision"]["status"], "待测")
+        self.assertFalse(report["heard"])
+        self.assertIn("入口见过渡", vocal_design.show(report))
+        self.assertIn("新元音内", report["decision"]["reason"])
+
+    def test_report_first_window_relative_to_accent_without_changing_goal(self):
+        self.signal()
+        ph = table(self.g)
+        ph["verse"][0]["phonemes"][0]["end"] = 1.66
+        self.put("phones.json", ph)
+        for delay, first, last in ((18, 1.93, 1.99), (20, 1.95, 2.01)):
+            with self.subTest(delay=delay):
+                values = [60]*25 + [63]*delay + [65]*8 + [64]*6 + [65]*(86-delay)
+                self.put("dry.json", [[i/100, x, .9] for i, x in enumerate(values)])
+                r = self.analyze(goal=dict(metric="settleMs", range=[0, 250]))
+                dry = r["observed"]["notes"][-1]["dry"]
+                self.assertEqual(dry["firstNearScore"], [first, last])
+                self.assertAlmostEqual(r["decision"]["measured"], 10*(delay+14))
+                self.assertEqual(r["decision"]["status"], "待测")
+                self.assertIsNone(r["decision"]["prediction"])
+                text = vocal_design.show(r)
+                self.assertIn(f"{first:.3f}–{last:.3f}", text)
+                self.assertIn("末帧距承重点", text)
+                self.assertIn("最长", text)
+        with self.assertRaises(ValueError):
+            self.analyze(goal=dict(metric="firstNearScore", range=[0, 250]))
+
+    def test_first_window_survives_no_center_but_not_a_cropped_tail(self):
+        self.signal()
+        values = [60]*25 + [64]*10 + [65]*8 + [64]*4 + [65+.009*i for i in range(78)]
+        self.put("dry.json", [[i/100, x, .9] for i, x in enumerate(values)])
+        r = self.analyze()
+        self.assertIn("1.850–1.910", vocal_design.show(r))
+        self.assertIsNone(r["decision"]["current"]["settleMs"])
+        self.g["last"] = 5100
+        self.put("score.json", self.doc)
+        self.put("dry.json", self.rows)
+        note = self.analyze()["observed"]["notes"][-1]
+        self.assertIsNone(note["dry"]["firstNearScore"])
+        self.assertIsNone(note["sv"]["firstNearScore"])
+        self.assertIsNone(note["dry"]["vowelThirds"])
+        self.assertIsNone(note["sv"]["vowelThirds"])
 
     def test_unreliable_center_offset_and_transfer(self):
         self.signal()

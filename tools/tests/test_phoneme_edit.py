@@ -9,7 +9,9 @@ from pathlib import Path
 
 
 class BoundaryTests(unittest.TestCase):
-    def invoke(self, *, note_end: float = 0.5, index: int = 1, attr: dict | None = None):
+    def invoke(self, *, note_end: float = 0.5, index: int = 1, attr: dict | None = None,
+               trial: tuple[str, str] | None = None, no_clock: bool = False, cropped: bool = False,
+               timing_patch: dict | None = None):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         rows = [
             {
@@ -57,6 +59,14 @@ class BoundaryTests(unittest.TestCase):
             },
         ]
         data = {"groups": [{"track": "主旋律", "name": "サビ", "id": "uuid", "offset": 0, "notes": rows}]}
+        if no_clock:
+            for row, timed in zip(rows, schedule, strict=True):
+                del row["startSeconds"], row["endSeconds"], timed["scoreStart"], timed["scoreEnd"]
+        if timing_patch:
+            schedule[0].update(timing_patch)
+        if cropped:
+            data.update(quarter=705600000, tempo=[{"position": 0, "bpm": 120}])
+            data["groups"][0]["last"] = 1000000000
         (root / "g.json").write_text(json.dumps(data), encoding="utf-8")
         (root / "p.json").write_text(json.dumps({"サビ": schedule}), encoding="utf-8")
         return subprocess.run(
@@ -74,6 +84,7 @@ class BoundaryTests(unittest.TestCase):
                 "サビ",
                 "--note",
                 str(index),
+                *(["--try-left-offset", *trial] if trial else []),
             ],
             check=False,
             capture_output=True,
@@ -91,6 +102,67 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(a["phones"][2]["edited"], {"leftOffset": 0.23})
         self.assertEqual(b["phones"][0]["relativeStartMs"], -60)
         self.assertEqual(b["phones"][0]["relativeScoreMs"], -50)
+
+    def test_trial_can_move_earlier_even_for_a_positive_value(self):
+        before = json.loads(self.invoke().stdout)
+        result = self.invoke(trial=("3", "0.06"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        trial = report.pop("leftOffsetHypotheses")
+        self.assertEqual(report, before)  # Includes the saved +0.23; the trial replaces, never adds to it.
+        self.assertEqual((trial["slot"], trial["symbol"], trial["seconds"]), (3, "cl", 0.06))
+        self.assertEqual(trial["fromModelNote"], {
+            "at": 0.06, "shiftMs": -185, "afterPreviousStartMs": 60, "untilPhoneEndMs": 390, "untilNextStartMs": 390,
+        })
+        self.assertEqual(trial["fromPhone"]["shiftMs"], 60)
+        self.assertEqual(trial["fromPhone"]["at"], 0.305)
+
+    def test_trial_shows_intrusion_and_separates_clocks(self):
+        trial = json.loads(self.invoke(trial=("3", "0.21")).stdout)["leftOffsetHypotheses"]
+        self.assertEqual(trial["fromPhone"]["untilNextStartMs"], -5)
+        self.assertEqual(trial["fromModelNote"]["untilNextStartMs"], 240)
+        trial = json.loads(self.invoke(index=2, trial=("1", "-0.06")).stdout)["leftOffsetHypotheses"]
+        self.assertEqual(trial["fromModelNote"]["shiftMs"], 0)
+        self.assertEqual(trial["fromModelNote"]["afterPreviousStartMs"], 205)
+        self.assertEqual(trial["fromScore"]["shiftMs"], -10)
+        self.assertEqual(trial["fromPhone"]["shiftMs"], -60)
+
+    def test_trial_keeps_unknown_edges_unknown_and_negative_times_visible(self):
+        result = self.invoke(no_clock=True, trial=("1", "-0.1"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        trial = json.loads(result.stdout)["leftOffsetHypotheses"]
+        self.assertIsNone(trial["fromScore"])
+        self.assertIsNone(trial["fromModelNote"]["afterPreviousStartMs"])
+        self.assertEqual(trial["fromModelNote"]["at"], -0.1)
+        trial = json.loads(self.invoke(index=2, trial=("2", "0")).stdout)["leftOffsetHypotheses"]
+        self.assertIsNone(trial["fromPhone"]["untilNextStartMs"])
+
+    def test_trial_rejects_disjoint_or_reversed_times_only_in_preview(self):
+        for patch in ({"start": 2.0, "end": 2.5}, {"start": 0.4, "end": 0.2},
+                      {"phonemes": [{"symbol": "ky", "start": -0.095, "end": 0},
+                                    {"symbol": "i", "start": 0.1, "end": 0.25},
+                                    {"symbol": "cl", "start": 0.05, "end": 0.45}]}):
+            with self.subTest(patch=patch):
+                self.assertEqual(self.invoke(timing_patch=patch).returncode, 0)
+                result = self.invoke(trial=("3", "0.1"), timing_patch=patch)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+
+    def test_same_value_still_shows_shift_from_model_not_from_saved_edit(self):
+        trial = json.loads(self.invoke(trial=("3", "0.23")).stdout)["leftOffsetHypotheses"]
+        self.assertEqual(trial["fromModelNote"]["shiftMs"], -15)
+        self.assertEqual(trial["fromPhone"]["shiftMs"], 230)
+
+    def test_trial_rejects_bad_slot_nonfinite_seconds_or_cropped_context(self):
+        for args in (("0", "0"), ("4", "0.02"), ("2.5", "0"), ("1", "nan"), ("2", "inf")):
+            with self.subTest(args=args):
+                result = self.invoke(trial=args)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+        result = self.invoke(cropped=True, trial=("2", "0.03"))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("裁切", result.stderr)
+        self.assertFalse(result.stdout)
 
     def test_empty_lua_table_is_not_an_edit_and_keeps_later_slots_in_place(self):
         result = self.invoke(attr={"phonemes": [[], {"strength": 0.25}]})

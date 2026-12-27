@@ -57,6 +57,87 @@ class GestureTests(unittest.TestCase):
         z = f0.dry([[0, 60, .8], [.01, 60, .35], [.02, 61, .9], [.04, 61, .9]], 0, .01, .35)
         self.assertEqual(f0.islands(z, range(4)), [[0], [2], [3]])
 
+    def test_return_across_start_in_either_direction(self):
+        for sign in (1, -1):
+            old, new = part(0, .25, 60), part(.25, 1, 60+sign*5)
+            values = [60+sign*min(5, max(0, (i-27)/2)) for i in range(100)]
+            self.assertIsNotNone(f0.link(series(values), old, new))
+            for retreat in (-.25, .125):
+                with self.subTest(sign=sign, retreat=retreat):
+                    values[13:28] = [60+sign*3]+[60+sign*retreat]*14
+                    self.assertIsNone(f0.link(series(values), old, new))
+
+    def test_settling_on_the_first_new_frame_is_not_before_contact(self):
+        old, new = part(0, .25, 60), part(.25, 1, 65)
+        s = series([60+min(5, max(0, (i-15)/2)) for i in range(100)])
+        fit = f0.link(s, old, new)
+        self.assertAlmostEqual(fit["settled_s"], .25)
+        self.assertEqual(f0.approach(s, old, new, fit)["dry"], "边界未定")
+
+    def test_first_near_score_is_not_longest_or_first_touch(self):
+        note = part(0, .8, 65)
+        # A low plateau, two frames on the note, then a short and a long stable window.
+        values = [63]*10 + [65]*2 + [64]*8 + [65]*8 + [64]*5 + [65]*47
+        observed = f0.observe(series(values), note)
+        self.assertEqual(observed["firstNearScore"], [.20, .26])
+        self.assertEqual(observed["centerCents"], 0)
+        self.assertAlmostEqual(observed["settleMs"], 330)
+        self.assertEqual(observed["islands"][0]["platform"]["window"], [.33, .79])
+        values[20:28] = [65.4]*8
+        self.assertEqual(f0.observe(series(values), note)["firstNearScore"], [.33, .39])
+
+    def test_near_score_needs_a_continuous_independent_vowel(self):
+        note = part(0, .8, 65)
+        s = series([64]*20 + [65]*60)
+        self.assertEqual(f0.observe(s, note)["firstNearScore"], [.2, .26])
+        bridge = dict(settled_s=.20)
+        self.assertIsNone(f0.observe(s, note, incoming=bridge)["firstNearScore"])
+        s.midi[24] = None
+        self.assertIsNone(f0.observe(s, note)["firstNearScore"])
+        self.assertIsNone(f0.observe(series([65]*70), note)["firstNearScore"])
+        note.vowels = [("u", 0, .45), ("a", .55, .8)]
+        self.assertIsNone(f0.observe(series([65]*80), note)["firstNearScore"])
+
+    def test_moving_vowel_thirds_use_project_seconds_and_score_not_a_platform(self):
+        p = part(0, .18, 65)
+        p.raw["detune"] = 25
+        # The SV clock changes at 60 ms. A frame split would give 4/4/4.
+        values = [64.25]*6 + [65.75]*3 + [65.25]*3
+        clock = dict(step=20, quarter=1000, tempo=[dict(position=0, bpm=120), dict(position=120, bpm=60)])
+        s = f0.calculated(clock, dict(frame=0, step=20, count=12, f0=values))
+        obs = f0.observe(s, p)
+        bins = obs["vowelThirds"]
+        self.assertEqual([b["frames"] for b in bins], [6, 3, 3])
+        self.assertEqual([b["medianCents"] for b in bins], [-100, 50, 0])
+        self.assertAlmostEqual(bins[1]["window"][0], .06)
+        self.assertAlmostEqual(bins[1]["window"][1], .12)
+        for key in ("centerCents", "startCents", "firstNearScore", "settleMs"):
+            self.assertIsNone(obs[key])
+        self.assertIsNone(f0.observe(s, p, outgoing=dict(t10_s=.16))["vowelThirds"])
+        self.assertIsNone(f0.observe(s, p, incoming=dict(settled_s=.02))["vowelThirds"])
+        truncated = f0.calculated(clock, dict(frame=0, step=20, count=11, f0=values[:-1]))
+        self.assertIsNone(f0.observe(truncated, p)["vowelThirds"])
+
+    def test_moving_vowel_thirds_require_three_frames_per_third_and_no_gaps(self):
+        p = part(0, .12, 64)
+        rows = [[i/100, 64 + .1*i, .9] for i in range(12)]
+        for data in (rows[1:], rows[:-1], rows[:6]+rows[7:], rows[:6]+[[.06, 64, .35]]+rows[7:]):
+            self.assertIsNone(f0.observe(f0.dry(data, 0, .01, .35), p)["vowelThirds"])
+        self.assertIsNone(f0.observe(series([64]*8), part(0, .08, 64))["vowelThirds"])
+        p.vowels = [("a", 0, .04), ("i", .04, .12)]
+        self.assertIsNone(f0.observe(series([64]*12), p)["vowelThirds"])
+
+    def test_first_near_score_is_independent_of_a_later_drift(self):
+        values = [64]*10 + [65]*8 + [64]*4 + [65+.009*i for i in range(68)]
+        observed = f0.observe(series(values), part(0, .9, 65))
+        self.assertEqual(observed["firstNearScore"], [.10, .16])
+        self.assertIsNone(observed["settleMs"])
+        self.assertIsNone(observed["centerCents"])
+        # Decimal MIDI values at the nominal 14-cent limit have a floating remainder.
+        for value, valid in ((65.14, True), (65.1401, False)):
+            s = series([65, value, 65, 65, 65, 65, 65])
+            self.assertEqual(f0.observe(s, part(0, .07, 65))["firstNearScore"] is not None, valid)
+
     def test_one_vowel_two_steps(self):
         shared = {}
         a, b, c = part(0, .24, 60), part(.24, .62, 62, "-"), part(.62, .86, 64, "+")
