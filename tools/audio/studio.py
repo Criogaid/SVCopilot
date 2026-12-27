@@ -7,8 +7,8 @@ import numpy as np
 from tools.audio import masking, mix_features
 from tools.audio.common import RATE, Clip, db, load, power, read_window, write
 from tools.json_records import require
-from tools.production_files import RoundFiles
-from tools.project_clock import seconds
+from tools.production_files import RoundFiles, file_state
+from tools.project_clock import sample_index, seconds
 from tools.studio_plan import load_plan
 from tools.studio_post import batch, missing_parts, wav
 
@@ -25,9 +25,12 @@ def active(data):
 
 def layers(root, info, entry, ear, gain, *, mix=None, calls=False):
     start, stop = map(seconds, entry["window"])
-    require(0 <= start < stop and round(stop * RATE) <= info["files"]["mix"]["frames"], "合听窗口超出导出范围")
-    audio = {name: mix.cut(start, stop) if name == "mix" and mix is not None
-             else load(root / row["path"], 0, start, stop).samples for name, row in info["files"].items()}
+    # 保留制作单上的工程秒。整曲分轨均从零点导出，分析时统一使用实际采样边界。
+    first, last = (sample_index(t, 0, RATE) for t in (start, stop))
+    require(0 <= first < last <= info["files"]["mix"]["frames"], "合听窗口不足一帧或超出导出范围")
+    left, right = first / RATE, last / RATE
+    audio = {name: mix.cut(left, right) if name == "mix" and mix is not None
+             else load(root / row["path"], 0, left, right).samples for name, row in info["files"].items()}
     pid = entry.get("id", entry.get("phrase"))
     roles = {p["track"]: p["role"] for p in info["parts"]}
     lead = next(p["track"] for p in info["parts"] if p["role"] == "lead" and pid in p["phrases"])
@@ -50,14 +53,14 @@ def layers(root, info, entry, ear, gain, *, mix=None, calls=False):
     def relative(target, *, require_backing=False):
         if len(target) < RATE // 20:
             return None
-        return mix_features.balance(Clip(target, start), Clip(bed, start), [(pid, start, stop)],
+        return mix_features.balance(Clip(target, left), Clip(bed, left), [(pid, start, stop)],
                                     require_backing=require_backing)[0]
 
     def losses(target, others):
         result = {}
         for name, other in (("instrumental", bed), ("withOtherVoices", others)):
-            found = masking.measure(ear, Clip(target, start), Clip(other, start), gain, start, stop)
-            result[name] = masking.summary(ear, found, start, stop, True)
+            found = masking.measure(ear, Clip(target, left), Clip(other, left), gain, left, right)
+            result[name] = masking.summary(ear, found, left, right, True)
         return result
 
     item = {"phrase": pid, "window": [start, stop], "levels": groups, "leadVsBacking": relative(voice),
@@ -120,17 +123,13 @@ def meter(path, *, approved_key=None):
     if approved_key is not None:
         require(len(approved_key) == 64 and all(c in "0123456789abcdef" for c in approved_key),
                 "需要当前获批混音的 approved_key")
+    before = file_state(path)
     asset = wav(path)
     require(asset["channels"] == 2, "母带测量需要双声道 WAV")
     window = read_window(path)
-    rate = asset["sampleRate"]
-    require(window.rate == rate and window.samples.shape == (asset["frames"], 2), "母带文件在测量中改变")
-    # K-weighting uses the 48 kHz clip. True peak and stereo use the same read at native rate.
-    clip = window.clip()
-    native = Clip(window.samples, 0.0)
-    return {"asset": asset, "approved_key": approved_key, "meterRate": RATE, "peakRate": rate,
-            "loudness": mix_features.loudness(clip.samples),
-            "peak": mix_features.peaks(native, rate=rate), "stereo": mix_features.stereo(native.samples)}
+    require(window.identity == before and window.rate == asset["sampleRate"]
+            and window.samples.shape == (asset["frames"], 2), "母带文件在测量中改变")
+    return {"asset": asset, "approved_key": approved_key, **mix_features.meter(window)}
 
 
 def main():

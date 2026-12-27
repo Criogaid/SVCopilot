@@ -440,6 +440,23 @@ class CallWindows(unittest.TestCase):
         self.assertIsNone(reply["vsBacking"])
         self.assertNotIn("masking", reply)
 
+    def test_fractional_sixteenth_keeps_the_original_window_and_first_sample(self):
+        from unittest.mock import patch
+
+        # 115 BPM. The rounded edges enclose 6260 samples, the rounded duration is 6261.
+        start, stop = 45/115, 60/115
+        self.cue["window"] = [start, stop]
+        with patch.object(studio.masking, "measure", wraps=studio.masking.measure) as measured:
+            row = studio.rough(self.path, "delivery.json", mask=True, calls=True)["windows"][-1]
+        self.assertEqual(row["window"], [start, stop])
+        self.assertAlmostEqual(row["leadVsBacking"]["differenceLu"], 10.46, delta=.02)
+        self.assertAlmostEqual(row["calls"]["回答"]["vsBacking"]["differenceLu"], -3.52, delta=.02)
+        for call in measured.call_args_list[-4:]:
+            self.assertEqual(call.args[4:6], (18783/RATE, 25043/RATE))
+            for clip in call.args[1:3]:
+                self.assertEqual(clip.start, 18783/RATE)
+                self.assertEqual(len(clip.samples), 6260)
+
     def test_call_cannot_replace_a_missing_lead_in_a_main_window(self):
         self.stems["主唱"][6*RATE:] = 0
         with self.assertRaisesRegex(ValueError, "P02 主唱无有效信号"):

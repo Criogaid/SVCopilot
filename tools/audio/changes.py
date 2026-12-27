@@ -117,6 +117,18 @@ def _level(value: float, *, digits=2) -> float | None:
     return db(value, digits=digits) if value > FLOOR else None
 
 
+def _peak(sums: np.ndarray, width: int, window: Window, begin: int) -> dict | None:
+    if len(sums) <= width:
+        return None
+    levels = (sums[width:]-sums[:-width])/width
+    strongest = float(levels.max())
+    if strongest <= FLOOR:
+        return None
+    # At half the report resolution, a tie is not a unique accent.
+    ties = np.flatnonzero(levels >= strongest * 10**(-.005/10))
+    first, last = (window.origin+(window.first+begin+int(i))/window.rate for i in (ties[0], ties[-1]))
+    return dict(start=round(first, 9), lastEquivalent=round(last, 9), rmsDb=db(strongest))
+
 def _detail(window: Window, start: float, end: float, f0, phones) -> dict:
     """Use the actual sample grid for evidence, even when the full comparison resamples."""
     rate = window.rate
@@ -126,27 +138,26 @@ def _detail(window: Window, start: float, end: float, f0, phones) -> dict:
     data = window.samples[begin:stop]
     parts = thirds_power(data, rate)
     level = _level(power(data), digits=None)
-    # The pulse and its strongest 5 ms are acoustic observations. Neither is
-    # a phone start. Use channel power even when a stereo stem is anti-phase.
-    width = max(1, round(rate * .005))
-    peak = None
-    if len(data) >= width:
+    # Compare an attack with sustained energy. Neither peak identifies a phone
+    # or semantic stress. Sum channel powers, including in opposite polarity.
+    center = pulse = body = None
+    short = max(1, sample_index(.005, 0, rate))
+    if len(data) >= short:
         energy = np.einsum("ij,ij->i", data, data) / data.shape[1]
         sums = np.cumsum(np.r_[0., energy])
-        levels = (sums[width:]-sums[:-width])/width
-        strongest = float(levels.max())
-        if strongest > FLOOR:
-            # Use the first of effectively tied peaks, with the extent of ties
-            # at half the report resolution. A held tone has no unique accent.
-            ties = np.flatnonzero(levels >= strongest * 10**(-.005/10))
-            first, last = (window.origin+(window.first+begin+int(i))/rate for i in (ties[0], ties[-1]))
-            peak = dict(start=round(first, 9), lastEquivalent=round(last, 9), rmsDb=db(strongest))
+        pulse = _peak(sums, short, window, begin)
+        body = _peak(sums, max(1, sample_index(.060, 0, rate)), window, begin)
+        if level is not None:
+            # First moment at sample centres. Reuse the cumulative energy
+            # instead of constructing a second full-length array of times.
+            frames = len(data) - .5 - float(sums[1:-1].sum()) / float(sums[-1])
+            center = round(1000 * frames / rate, 3)
     high = None
     if rate >= 10000 and len(data) >= round(rate*.01):
         bands = band_power(data, size=round(rate*.01), rate=rate)
         high = _level(bands["2k-5k"], digits=None)
-    result = dict(rmsDb=level, highDb=high, strongest5ms=peak,
-                  thirdsDb=[_level(x) for x in parts] if parts else None)
+    result = dict(rmsDb=level, highDb=high, strongest5ms=pulse, strongest60ms=body,
+                  energyCenterMs=center, thirdsDb=[_level(x) for x in parts] if parts else None)
     if phones is not None:
         result["phones"] = [[s.onset, s.lyric, p, a, b] for s in phones for p, a, b in s.phones
                             if sample_index(a, window.origin, rate) < stop+window.first

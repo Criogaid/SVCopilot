@@ -31,6 +31,45 @@ class FocusTests(AudioCase):
         f.write_text(json.dumps(dict(source=wav.name, sha256=digest(wav), frames=rows)), encoding="utf8")
         return f
 
+    def test_same_thirds_and_attack_can_hide_a_shift_of_energy_inside_the_vowel(self):
+        # Opposite channels must not cancel. Every 200 ms contains the same
+        # amount of energy. A common burst sets a misleading maximum.
+        def sound(name, shift, gain):
+            y = np.zeros(3*RATE//5)
+            y[:RATE//200] = .5
+            for i in range(3):
+                start = i*RATE//5 + int(shift*RATE)
+                y[start:start+RATE//20] = .2
+            return self.wav(name, gain*np.column_stack([y, -y]))
+        a = sound("early.wav", .020, 1.0)
+        b = sound("late.wav", .130, 1.0)
+        a2 = sound("quieter.wav", .020, .5)
+        report = cli(changes, a, b, "--repeat", a2, "--origin", 84.25, "--focus", 84.25, 84.85)
+        rows = report["focus"]["windows"][0]["views"]
+        for key in ("rmsDb", "thirdsDb", "strongest5ms"):
+            self.assertEqual(rows["A"][key], rows["B"][key])
+        self.assertEqual(rows["A"]["energyCenterMs"], rows["A2"]["energyCenterMs"])
+        self.assertGreater(rows["B"]["energyCenterMs"]-rows["A"]["energyCenterMs"], 80)
+        self.assertAlmostEqual(rows["A"]["strongest60ms"]["start"], 84.25)
+        self.assertGreater(rows["B"]["strongest60ms"]["start"], 84.35)
+
+    def test_energy_center_is_relative_to_actual_window_and_not_a_sounding_instant(self):
+        rate = 44100
+        equal = self.root / "even.wav"
+        gap = self.root / "centerGap.wav"
+        y = np.ones(rate//2)*.125
+        sf.write(equal, y, rate, subtype="FLOAT")
+        y[rate//5:3*rate//10] = 0
+        sf.write(gap, y, rate, subtype="FLOAT")
+        a,b,c = cli(changes, equal, gap, "--origin", 59, "--focus", 59, 59.5,
+                    "--focus", 59.2, 59.25, "--focus", 59.015, 59.017)["focus"]["windows"]
+        for row in a["views"].values():
+            self.assertEqual(row["energyCenterMs"], 250)
+        self.assertEqual(b["views"]["A"]["energyCenterMs"], 25)
+        self.assertIsNone(b["views"]["B"]["energyCenterMs"])
+        self.assertIsNone(b["views"]["A"]["strongest60ms"])
+        self.assertIsNone(c["views"]["A"]["energyCenterMs"])
+
     def test_same_table_and_spectrum_at_burst_despite_previous_vowel_extension(self):
         a, b = self.pair()
         timed = timing(self.root)

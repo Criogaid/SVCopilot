@@ -4,19 +4,30 @@
 """
 
 import argparse
-import json
 from math import gcd
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 from scipy.signal import resample_poly
+
+# This script also shipped as a standalone CLI before adopting the shared reader.
+if __name__ == "__main__" and not __package__:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.audio.common import read_window
+from tools.audio.report import write
+from tools.project_clock import finite_seconds
 
 RATE, FRAME, HOP = 44100, 2048, 441
 
 
 def frame_features(path: Path, offset: float = 0.0, channel: str = "mid") -> list[list[float]]:
-    audio, rate = sf.read(path, always_2d=True)
+    finite_seconds(offset)
+    if channel not in ("mid", "left"):
+        raise ValueError("声道应为 mid 或 left")
+    source = read_window(path)
+    audio, rate = source.samples, source.rate
     audio = audio.mean(axis=1) if channel == "mid" else audio[:, 0]
     if rate != RATE:
         common = gcd(RATE, rate)
@@ -35,11 +46,20 @@ def frame_features(path: Path, offset: float = 0.0, channel: str = "mid") -> lis
     return rows
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("audio", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--offset", type=float, default=0.0, help="音频开头对应的工程秒")
     parser.add_argument("--channel", choices=("mid", "left"), default="mid")
     args = parser.parse_args()
-    args.output.write_text(json.dumps(frame_features(args.audio, args.offset, args.channel)), encoding="utf-8")
+    if args.output.exists():
+        parser.error(f"{args.output} 已存在，请指定新文件")
+    try:
+        write(frame_features(args.audio, args.offset, args.channel), args.output)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()
