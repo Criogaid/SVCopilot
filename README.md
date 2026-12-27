@@ -2,6 +2,8 @@
 
 在 Synthesizer V Studio 2 Pro 进程内提供本机 Streamable HTTP MCP 服务（`http://127.0.0.1:28765/mcp`），让 AI 直接通过 `sv_eval` 执行官方 `SV.*` Lua 脚本操控工程。
 
+要从一首歌开始，先看[项目工作方式](.codex/tuning.md)。听感问题可从[演唱设计](.agents/skills/sv2-tune/SKILL.md)和[一段挽留与回答](.agents/skills/sv2-tune/references/handoff.md)入手。获准修改时进入[调声协调](.agents/skills/sv-vocal-tuning/SKILL.md)。已有作品先[核对版本和定稿](.agents/skills/sv2-production/references/record.md#写前检查与返工)，不必把每一首旧歌都改成制作单。
+
 ## 暴露的工具
 
 | 工具 | 说明 |

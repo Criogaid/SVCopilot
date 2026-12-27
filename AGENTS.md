@@ -2,6 +2,13 @@
 
 本项目是 **Synthesizer V Studio 2 Pro**（当前已核对 `2.3.1.0`）的极简进程内 Streamable HTTP MCP 服务端，监听 `http://127.0.0.1:28765/mcp`，直接暴露 13 个工具：`sv_host_info`、`sv_project_overview`、`sv_eval`、`sv_list_singers`、`sv_set_singer`、`sv_vocal_mode_inheritance`、`sv_phoneme_timing`、`sv_synth_changes`、`sv_save_project`、`sv_open_project`、`sv_add_audio_track`、`sv_extract_notes`、`sv_render`。
 
+## 从歌曲委托开始
+
+调声、听感诊断、制作或交付任务先按[项目调声提示](.codex/tuning.md)分流。已随会话加载时直接沿用。只查本仓库的 [Skills](.agents/skills/)，按需读相应入口与参考。先对上用户说的版本、声部和工程秒，查保护项，再从歌词与音乐提出一种可被反例推翻的唱法。下面的构建和升级要求只适用于开发任务。
+
+- 只问、研究、评价和验收都只读。默认不向模型输入音频，短听条件、声库校准限制和已听范围按项目提示处理。未试听时说明证据与待听处。
+- 已获准的调声由 [sv-vocal-tuning](.agents/skills/sv-vocal-tuning/SKILL.md) 统一执行。旧歌不强制建档。有制作锁时先对照[实际文件和本轮范围](.agents/skills/sv2-production/references/record.md#写前检查与返工)。交给工具核验版本与测量，由调声师决定保留、试改或撤回。
+
 ## 1. 架构边界与反膨胀原则
 
 - **技术栈约束**：仅使用 **C（MinGW x64）+ Lua（宿主内置引擎）+ Python 3（仅标准库）**。不引入 Node/TypeScript 客户端层、构建链或第三方运行时依赖。例外有两个：`.pi/extensions/` 中由 Pi 直接加载的薄适配层只用 Pi 自带的包，处理逻辑放在 `tools/` 的 Python 里；`tools/audio/` 的音频测量脚本用根目录 `.venv` 里的包，其他模块不得导入它们。
