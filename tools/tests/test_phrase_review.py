@@ -65,6 +65,100 @@ class PhraseTests(unittest.TestCase):
         self.save("phones.json", phones)
         self.job.update(groups="groups.json", phones="phones.json")
 
+    def guard_fixture(self):
+        self.sound["tracks"] = {"主唱": "change", "叠唱": "keep"}
+        for name in ("a", "aa", "b"):
+            self.render(name, {"主唱": (100, -100), "叠唱": (80, 80)})
+            # A distant phrase outside the listening window.
+            self.patch_frames(name, "主唱", 0.1, 480, 40)
+        self.patch_frames("b", "主唱", 1.02, 1920, 900)
+
+    def patch_frames(self, name, track, when, count, sample):
+        value = sample.to_bytes(3, "little", signed=True)
+        with (self.root / (name + track + ".wav")).open("r+b") as f:
+            # The test writer uses a 44-byte PCM header. Only change the right channel.
+            f.seek(44 + round(when * 48000) * 6 + 3)
+            for _ in range(count):
+                f.write(value)
+                f.seek(3, 1)
+
+    def protected(self, code):
+        return json.loads(self.invoke(code, "--protect-outside", "1.02", "1.06"))
+
+    def test_guard_checks_full_keep_and_both_sides_of_local_edit(self):
+        self.guard_fixture()
+        data = self.protected(0)["outside"]
+        self.assertEqual(data["主唱"]["checkedFrames"], 52800 - 1920)
+        self.assertEqual(data["叠唱"]["checkedFrames"], 52800)
+        self.assertEqual(data["主唱"]["windows"], [])
+        self.patch_frames("b", "主唱", .1, 480, 0)
+        self.patch_frames("b", "主唱", 1.06, 10, 500)
+        self.assertNotIn("outside", self.run_job(0))  # The phrase-only call cannot see the lost earlier sound.
+        self.patch_frames("b", "叠唱", 1.03, 10, -80)
+        data = self.protected(1)
+        self.assertEqual(data["status"], "block")
+        self.assertEqual([w["range"] for w in data["outside"]["主唱"]["windows"]],
+                         [[.1, .12], [1.06, 1.08]])
+        self.assertEqual(data["outside"]["叠唱"]["windows"][0]["range"], [1.02, 1.04])
+
+    def test_guard_flags_unstable_baseline_and_keeps_repeat_tolerance(self):
+        self.guard_fixture()
+        self.patch_frames("aa", "主唱", 1, 960, 120)
+        self.assertEqual(self.protected(1)["outside"]["主唱"]["status"], "review")
+        self.patch_frames("aa", "主唱", 1, 960, -80)
+        self.patch_frames("b", "主唱", 1, 960, -95)
+        item = self.protected(0)["outside"]["主唱"]
+        self.assertEqual(item["repeatDiffBlocks"], 1)
+        self.assertFalse(item["windows"])
+
+    def test_guard_rejects_aliased_files_incomplete_or_unaligned_exports(self):
+        self.guard_fixture()
+        self.invoke(2, "--protect-outside", "0.98", "1.06")
+        self.invoke(2, "--protect-outside", "1.06", "1.06")
+        self.sound["origin"] = 0.01
+        self.invoke(2, "--protect-outside", "1.02", "1.06")
+        del self.sound["origin"]
+        self.sound["repeat"] = "a.json"
+        self.invoke(2, "--protect-outside", "1.02", "1.06")
+        del self.sound["repeat"]
+        self.invoke(2, "--protect-outside", "1.02", "1.06")
+        self.sound["repeat"] = "aa.json"
+        self.job["range"] = [1, 1.06]
+        path = self.root / "b主唱.wav"
+        path.write_bytes(path.read_bytes()[:-6])
+        self.invoke(2, "--protect-outside", "1.02", "1.06")
+        with wave.open(str(path), "wb") as f:
+            f.setparams((2, 3, 48000, 0, "NONE", ""))
+            f.writeframes(bytes(6 * 54000))
+        self.invoke(2, "--protect-outside", "1.02", "1.06")
+
+    def test_guard_cannot_approve_an_inactive_target(self):
+        self.captured()
+        self.job["range"] = [.2, .8]
+        for name in ("a", "aa", "b"):
+            self.render(name, {"主唱": (0, 0)})
+        result = json.loads(self.invoke(1, "--protect-outside", ".3", ".6"))
+        self.assertEqual(result["outside"]["主唱"]["status"], "pass")
+        self.assertEqual(result["status"], "not_applicable")
+
+    def test_guard_rejects_change_during_scan(self):
+        from unittest.mock import patch
+        from tools import phrase_review
+
+        self.guard_fixture()
+        self.save("job.json", self.job)
+        original = phrase_review.protected_audio
+
+        def scan(*args):
+            result = original(*args)
+            with (self.root / "a主唱.wav").open("ab") as f:
+                f.write(b"changed")
+            return result
+
+        with patch.object(phrase_review, "protected_audio", side_effect=scan):
+            with self.assertRaisesRegex(ValueError, "发生变化"):
+                phrase_review.review(self.root / "job.json", protect_outside=(1.02, 1.06))
+
     def test_panned_part_and_untouched_lead(self):
         self.sound["tracks"] = {"主唱": "keep", "叠唱": "change"}
         for name, side in [("a", (75, -80)), ("aa", (74, -81)), ("b", (-80, 75))]:

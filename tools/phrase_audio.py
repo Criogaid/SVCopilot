@@ -37,6 +37,10 @@ def clip(path: Path, first: int, stop: int):
         data = wav.readframes(stop - first)
     if len(data) != 6 * (stop - first):
         raise ValueError(f"{path} 音频数据不完整")
+    return decode_pcm(data)
+
+
+def decode_pcm(data: bytes):
     # 有符号高 16 位加低字节，保留原生 24 位的最低位和左右声道次序。
     return array("i", (hi * 256 + lo for lo, hi in struct.iter_unpack("<Bh", data)))
 
