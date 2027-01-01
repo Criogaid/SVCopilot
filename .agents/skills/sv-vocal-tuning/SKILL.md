@@ -3,7 +3,11 @@ name: sv-vocal-tuning
 description: Use for a SynthV vocal tuning pass, especially Japanese covers, coordinating performance intent, one edit at a time, A/B verification and a saved candidate.
 ---
 
-# SynthV 演唱调教
+# SynthV 演唱调教与续调
+
+- **调歌或续调**。按[七步流程](references/continuity.md)推进。先核对版本、歌词落字、实唱音高与拍点，再决定各次演唱的区别，安排逐句试唱。每段用原增益连听，确认主唱距离、铺垫、接句和回归时的余量。动时值、音高、声线或参数前先[保护已经唱好的地方](references/continuity.md#保护已经唱好的地方)。只改一句时听上下文，写入限于获准范围。
+- **问进度或要试听**。先给能打开的工程、同版试听和一个具体时间点。用[进度核对](scripts/progress.py)分开报告设计、取舍、实际写入差异和听过的范围。只问进度不启动宿主。只讨论唱法时用现有材料说明选择，停在讨论。
+- **接手、断流或交接**。复读本入口和[续调与交接](references/continuity.md#续调与交接)，先查手改、选定版、公开文件与在途操作，再补缺失步骤。要求立刻交接时直接移交已知状态，未核实处留空，不继续试唱。
 
 输入是基线、歌词或分唱意图、可改范围和希望听到的效果。交付可重开的候选工程、试听与逐句证据。若只问听起来如何，走[只读听审](../sv-phrase-critique/SKILL.md)。
 

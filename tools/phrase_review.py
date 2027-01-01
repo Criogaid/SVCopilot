@@ -6,10 +6,11 @@ import math
 import wave
 from collections import Counter
 from collections.abc import Sequence
+from contextlib import ExitStack
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from tools.phrase_audio import SCALE, SR, Syllable, clip, difference, rms
+from tools.phrase_audio import SCALE, SR, Syllable, clip, decode_pcm, difference, rms
 
 # 以同一版的实测波动为基准，留出一倍余量；邻近噪底的结果交给复查。
 MARGIN = 2
@@ -219,7 +220,53 @@ def check_track(expect: str, before: Sequence[int], after: Sequence[int],
     return {**result, "status": status, "reason": why}
 
 
-def review(path: Path, plot: tuple[str, Path] | None = None):
+def protected_audio(paths: dict[str, Path], edit: tuple[int, int] | None, end: int):
+    """Scan all protected frames, including gaps and distant phrases. Do not align away timing changes."""
+    with ExitStack() as stack:
+        files = [stack.enter_context(wave.open(str(paths[k]), "rb")) for k in ("before", "repeat", "after")]
+        length = files[0].getnframes()
+        if length < end or any(w.getparams()[:4] != (2, 3, SR, length) for w in files):
+            raise ValueError("保护区间需要等长、覆盖试听窗的 48 kHz、24 位 PCM 双声道导出")
+        ranges = [(0, length)] if edit is None else [(0, edit[0]), (edit[1], length)]
+        count = sum(last - first for first, last in ranges)
+        if not count:
+            raise ValueError("允许变化的区间覆盖了整轨，未留下保护区间")
+        findings = []
+        varying = 0
+        status = "pass"
+        for first, last in ranges:
+            if first == last:
+                continue
+            for w in files:
+                w.setpos(first)
+            while first < last:
+                # Short blocks retain a lost consonant. Identical PCM needs no sample conversion.
+                stop = min(first + SR // 50, last)
+                raw = [w.readframes(stop - first) for w in files]
+                if any(len(data) != 6 * (stop - first) for data in raw):
+                    raise ValueError("保护区间的 PCM 不完整")
+                if raw[0] != raw[1]:
+                    varying += 1
+                if not raw[0] == raw[1] == raw[2]:
+                    a, repeat, b = map(decode_pcm, raw)
+                    state = check_track("keep", a, b, repeat, None)["status"]
+                    if state != "pass":
+                        if status != "block":
+                            status = state
+                        if findings and findings[-1]["status"] == state and findings[-1]["range"][1] == first / SR:
+                            findings[-1]["range"][1] = stop / SR
+                        else:
+                            findings.append({"status": state, "range": [first / SR, stop / SR]})
+                first = stop
+    return {"status": status, "checkedFrames": count, "repeatDiffBlocks": varying, "windows": findings}
+
+
+def file_stamp(path: Path):
+    s = path.stat()
+    return s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns
+
+
+def review(path: Path, plot: tuple[str, Path] | None = None, *, protect_outside=None):
     job = fields(read(path), ("intent", "range"), ("audio", "groups", "phones", "timing"))
     if not isinstance(job["intent"], str) or not job["intent"].strip():
         raise ValueError("intent 需要一句演唱意图")
@@ -228,9 +275,23 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
     start, end = map(seconds, job["range"])
     if frame(end) <= frame(start):
         raise ValueError("range 需要递增且至少相差一帧的工程秒数")
+    outside = {}
+    stamps = {}
+    edit = None
+    if protect_outside is not None:
+        first, last = (frame(seconds(t)) for t in protect_outside)
+        if not frame(start) <= first < last <= frame(end):
+            raise ValueError("允许变化的部分必须落在试听窗内")
+        if "audio" not in job or "repeat" not in job["audio"]:
+            raise ValueError("核对窗外声音需要三次独立导出")
+        edit = (first, last)
+        stamps[path] = file_stamp(path)
     root = path.parent
     notes: dict[str, dict[int, Syllable]] = {}
     if "groups" in job or "phones" in job:
+        if edit:
+            for k in ("groups", "phones"):
+                stamps[root / job[k]] = file_stamp(root / job[k])
         notes = captions(read(root / job["groups"]), read(root / job["phones"]))
     active = sorted(k for k, ns in notes.items() if any(n.start < end and n.end > start for n in ns.values()))
     rules = job.get("timing", [])
@@ -242,17 +303,30 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
     if "audio" in job:
         spec = fields(job["audio"], ("tracks", "before", "after"), ("repeat", "origin"))
         origin = frame(seconds(spec.get("origin", 0)))
+        if edit and spec.get("origin", 0) != 0:
+            raise ValueError("保护区间需要从工程零点开始的完整导出")
         if not isinstance(spec["tracks"], dict) or not spec["tracks"]:
             raise ValueError("audio.tracks 至少要指定一条分轨")
         manifests: dict[str, dict[str, Path]] = {}
         for role in ("before", "after", "repeat"):
             if role in spec:
                 manifest = root / spec[role]
+                if edit:
+                    stamps[manifest] = file_stamp(manifest)
                 files = read(manifest)
                 if not isinstance(files, dict) or not all(isinstance(k, str) and k and isinstance(v, str)
                                                           for k, v in files.items()):
                     raise ValueError(f"{manifest} 需要按轨名索引的文件路径")
                 manifests[role] = {k: manifest.parent / files[k] for k in spec["tracks"]}
+        if edit:
+            seen = set()
+            for files in manifests.values():
+                for audio in files.values():
+                    stamp = file_stamp(audio)
+                    if stamp[:2] in seen:
+                        raise ValueError("每条轨道和每次导出都需要独立文件")
+                    seen.add(stamp[:2])
+                    stamps[audio] = stamp
         for name, expect in spec["tracks"].items():
             paths = {k: v[name] for k, v in manifests.items()}
             if paths["before"].samefile(paths["after"]):
@@ -264,7 +338,13 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
                 selected = samples["before"], samples["after"]
             checks[name] = check_track(expect, samples["before"], samples["after"], samples.get("repeat"),
                                        name in active if name in notes else None)
+            if edit:
+                outside[name] = protected_audio(paths, edit if expect == "change" else None, frame(end))
+    if edit and (any(file_stamp(p) != stamp for p, stamp in stamps.items()) or read(path) != job):
+        raise ValueError("核对期间输入发生变化，请等导出完成再重试")
     statuses = [row["status"] for row in [*checks.values(), *offsets]]
+    # A clean protected region cannot turn a silent or unverified target into a pass.
+    statuses.extend(r["status"] for r in outside.values() if r["status"] != "pass")
     if not statuses:
         raise ValueError("至少需要 audio 或一项 timing")
     if "block" in statuses:
@@ -296,16 +376,19 @@ def review(path: Path, plot: tuple[str, Path] | None = None):
         draw(destination, name, job["intent"], start, end, words, selected)
     return {"intent": job["intent"], "range": [start, end], "status": status,
             "activeTracks": active if notes else None,
-            "audio": checks, "timing": offsets}
+            "audio": checks, "timing": offsets, **({"outside": outside} if outside else {})}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job", type=Path, help="乐句、轨道和预期的 JSON 声明")
     parser.add_argument("--plot", nargs=2, metavar=("TRACK", "FILE"), help="指定核验轨名和新 .svg 或 .png 文件")
+    parser.add_argument("--protect-outside", type=float, nargs=2, metavar=("START", "END"),
+                        help="以工程秒限定可变范围，分段核对 change 轨窗外和 keep 轨全长")
     args = parser.parse_args()
     try:
-        result = review(args.job, (args.plot[0], Path(args.plot[1])) if args.plot else None)
+        result = review(args.job, (args.plot[0], Path(args.plot[1])) if args.plot else None,
+                        protect_outside=args.protect_outside)
     except (KeyError, TypeError, ValueError, OSError, EOFError, wave.Error, OverflowError) as exc:
         parser.exit(2, f"核验输入无效：{exc}\n")
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))

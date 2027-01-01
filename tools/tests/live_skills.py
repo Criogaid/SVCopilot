@@ -69,7 +69,29 @@ def apply_note(plan):
     return preview
 
 
+def prepare_test_group(track, group):
+    # On a fresh example SV1 may populate the transitions on the first edit, even after reopening.
+    target = {"track": track, "group": group, "index": 2}
+    plan = {"field": "pitch", "targets": [{**target, "value": 63}]}
+    initial = notes(plan)["edits"][0]
+    neighbors = ("previous", "before", "following")
+    if all("tF0Left" in initial[k]["attributes"] for k in neighbors):
+        return
+    assert initial["before"]["pitch"] == 62
+    apply_note(plan)
+    apply_note({"field": "pitch", "targets": [{**target, "value": 62}]})
+    ready = notes(plan)["edits"][0]
+    automatic = {"tF0Left", "tF0Right", "tF0Offset", "dF0Left", "dF0Right", "dF0Vbr"}
+    for k in neighbors:
+        before, after = initial[k], ready[k]
+        added = after["attributes"].keys() - before["attributes"].keys()
+        assert added <= automatic, (k, added)
+        assert after == {**before, "attributes": {**before["attributes"],
+                                                  **{f: after["attributes"][f] for f in added}}}
+
+
 def check_notes():
+    prepare_test_group("Lead", "Window")
     first = {"track": "Lead", "group": "Window", "index": 1}
     second = {**first, "index": 2}
     lyric = {"field": "lyrics", "targets": [{**first, "value": "さ"}, {**second, "value": "し"}]}
@@ -125,6 +147,7 @@ def check_phones(folder: Path):
         assert result["state"] == "idle" and result["lastExport"]["files"][0]["written"], result
         return _slice_pcm(job["files"][0], 2.6, 5.05)
 
+    prepare_test_group("Reply", "Answer")
     target = {"track": "Reply", "group": "Answer", "index": 2, "slot": 1, "symbol": "ts"}
     plan = {"field": "dur", "targets": [{**target, "value": 1.5}]}
     invalid = {**plan, "targets": [{**target, "value": 1.5, "symbol": "s"}]}
@@ -349,6 +372,12 @@ def check_expression(folder: Path, base_groups_path: Path, base_phones_path: Pat
     assert review_svg["status"] == "pass" and review_png["status"] == "pass", (review_svg, review_png)
     assert svg_path.stat().st_size > 0 and "<svg" in svg_path.read_text("utf-8"), svg_path
     assert png_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), png_path
+
+    # A group mode cannot masquerade as a change confined to the middle note.
+    guarded = phrase_review.review(job_path, protect_outside=(7 * 60 / 121, 8 * 60 / 121))
+    assert guarded["outside"]["Lead"]["status"] == "pass", guarded
+    assert guarded["outside"]["Reply"]["status"] == "block", guarded
+    print("checked out-of-window group mode change and full protected stem")
 
     blind_dir = folder / "blind"
     blind_pack.pack(folder / manifest_a["Reply"], folder / manifest_b["Reply"], blind_dir, 0, 2.6, 5.05, True, True)
