@@ -87,8 +87,6 @@ python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production 
 python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --studio tools/examples/production/studio.json --sheet
 ```
 
-仓库变更用 [OpenSpec](openspec/config.yaml) 管理，和每首歌的制作进度分开。未安装 CLI 时可临时用 `npx.cmd --yes --package=@fission-ai/openspec@2.4.2 -- openspec list`；将 `list` 换成 `validate --all --strict` 可验证规格。SV2 运行与上述 Python 检查均不依赖 OpenSpec。
-
 ## 按乐句核对导出
 
 逐轨测量改动前后两次导出的电平与差异，以及声部起音偏移，可加一份基线重复导出作对照。只输出数值。已有渲染和音素表时，测量与出图都可以离线完成。
