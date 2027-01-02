@@ -21,7 +21,7 @@ except ImportError:  # tools/ 本身在 sys.path 上时
 
 HOST_EXE = r"C:\Program Files\Synthesizer V Studio 2 Pro\synthv-studio.exe"
 # 专用宿主崩溃时，DLL 把异常摘要（.txt）和小型转储（.dmp）写到这里；调用方可用 extra_env 改写或置空。
-CRASH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "crash")
+CRASH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".cache", "crash")
 HOST_IMAGE = "synthv-studio.exe"
 MCP_URL = sv_instances.url_of(28765)  # 兼容实机检查的诊断值；绝不据此路由请求
 _default = ContextVar("sv_default", default=None)

@@ -129,14 +129,16 @@ def check_document(root: Path, path: Path, native: set[str]):
 
 def check_repository(root: Path):
     native = check_snapshot(root)
-    skills = root / ".agents/skills"
+    skills = root / "tuning/.agents/skills"
     folders = [d for d in skills.iterdir() if d.is_dir() and not d.name.startswith(".")]
     if not folders:
         raise ValueError(f"{skills}: 没有技能入口")
-    paths = {root / f for f in ("README.md", "AGENTS.md", "server/README.md", "docs/mcp-tools.md")}
+    paths = {root / f for f in ("README.md", "AGENTS.md", "server/README.md", "docs/mcp-tools.md",
+                                "tuning/README.md", "tuning/AGENTS.md")}
     paths.update(d / "SKILL.md" for d in folders)
     paths.update(skills.rglob("*.md"))
-    paths.update((root / "docs").rglob("*.md"))
+    for folder in ("docs", "tuning/docs"):
+        paths.update((root / folder).rglob("*.md"))
     for path in sorted(paths):
         check_document(root, path, native)
     print(f"静态核对：{len(native)} 个原生工具与快照，{len(folders)} 个技能，{len(paths)} 份文档", flush=True)
@@ -146,20 +148,25 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mcp", action="store_true", help="另跑预构建的 Windows 假宿主协议测试")
     args = parser.parse_args(argv)
-    print("未验：实机、外部模型、真实歌曲。音频与 Lua 环境另跑 .venv 全量回归；skipped 不计通过。", flush=True)
+    print("未验：实机、外部模型、真实歌曲。音频与 Lua 环境另跑 tuning/.venv 全量回归；skipped 不计通过。", flush=True)
     if not args.mcp:
         print("未验：假宿主协议（先运行 server/build.bat，再加 --mcp）。", flush=True)
     try:
         if os.environ.get("_SV2_CHECK_OFFLINE"):
             raise ValueError("拒绝递归调用 tools.check_offline")
         check_repository(ROOT)
-        if not (ROOT / "tools/tests/test_dependencies.py").is_file():
-            raise ValueError("缺少 tools/tests/test_dependencies.py")
+        # 两层各有同名的 tools 包，必须分开在各自目录里跑。
+        layers = (ROOT, ROOT / "tuning")
+        for layer in layers:
+            if not (layer / "tools/tests/test_dependencies.py").is_file():
+                raise ValueError(f"缺少 {(layer / 'tools/tests/test_dependencies.py').relative_to(ROOT).as_posix()}")
         env = {**os.environ, "_SV2_CHECK_OFFLINE": "1"}
         python = [sys.executable, "-B", "-E", "-S", "-X", "utf8"]
         print("依赖图与离线行为测试（-S，不加载 site-packages）", flush=True)
-        subprocess.run([*python, "-m", "unittest", "discover", "-s", "tools/tests", "-t", "."],
-                       cwd=ROOT, env=env, check=True)
+        for layer in layers:
+            print(f"测试：{layer.relative_to(ROOT).as_posix()}/tools/tests", flush=True)
+            subprocess.run([*python, "-m", "unittest", "discover", "-s", "tools/tests", "-t", "."],
+                           cwd=layer, env=env, check=True)
         if args.mcp:
             for binary in ("server/dwmapi.dll", "server/build/synthv-studio.exe"):
                 if not (ROOT / binary).is_file():

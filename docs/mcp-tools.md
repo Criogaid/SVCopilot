@@ -26,7 +26,7 @@
 
 **脚本调用**：独立 Python 上下文必须先 `host_session.use_instance(pid)` 或 `start_host()` 才能直接调用 `rpc` / `call_tool`，不再默认投向 28765。`Session` 固定自己的目标，不改变脚本默认宿主。向线程池提交直接调用时，每个任务单独用 `pool.submit(copy_context().run, call_tool, ...)`（`contextvars.copy_context`），不能让工作线程猜目标。临时导出只回收本次取得的进程，不按发现的 PID 文件接管其他导出。绑定证明的是实例，不是工程内容，编辑前仍需核对路径与预览。
 
-Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/plugins/sv2/mcp_config.json`，两份都包含 `sv2` 和逆向分析用的 `ida`（需本机装有 IDA）。Pi 使用不入库的 `.pi/mcp.json`。其他客户端把命令写成 `uv run --script <仓库>/tools/sv_mcp_proxy.py`，没有 `uv` 时用 `python` 直接运行该脚本。
+开发时 Claude Code 使用仓库根目录的 `.mcp.json`，Antigravity 使用 `.agents/plugins/sv2/mcp_config.json`，两份都包含 `sv2` 和逆向分析用的 `ida`（需本机装有 IDA）。Pi 使用不入库的 `.pi/mcp.json`。调音工作区 `tuning/` 另有自己的 `.mcp.json`、`.codex/config.toml` 和 `.pi/mcp.json`，只接 `sv2`。其他客户端把命令写成 `uv run --script <仓库>/tools/sv_mcp_proxy.py`，没有 `uv` 时用 `python` 直接运行该脚本。
 
 ## `initialize` 的 `instructions`
 

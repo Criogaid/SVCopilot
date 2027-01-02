@@ -113,10 +113,10 @@ static const uint8_t BYTES_UNIT_REF_SITE[] = {
 /* Slots whose spectra differ by at least this much are listed. The host's own renewed synthesis of an unchanged
    phrase stayed below 1 dB. */
 #define SPECTRUM_LISTED_DB 3.0
-/* -120 dB, the floor of tools/audio/common.py. */
+/* -120 dB, the floor of tuning/tools/audio/common.py. */
 #define POWER_FLOOR 1e-12
 
-/* The bands of tools/audio/common.py. */
+/* The bands of tuning/tools/audio/common.py. */
 static const struct { const char* name; double low, high; } BANDS[BAND_COUNT] = {
     { "80-500", 80, 500 }, { "500-2k", 500, 2000 }, { "2k-5k", 2000, 5000 }, { "5k-12k", 5000, 12000 },
 };

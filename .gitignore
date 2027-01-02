@@ -9,25 +9,26 @@ __pycache__/
 *.py[cod]
 .venv/
 .pi/
-!/.pi/
-/.pi/*
-!/.pi/extensions/
-/.pi/extensions/*
-!/.pi/extensions/sv-curve.ts
-!/.pi/extensions/sv-audio.ts
+!/tuning/.pi/
+/tuning/.pi/*
+!/tuning/.pi/extensions/
+/tuning/.pi/extensions/*
+!/tuning/.pi/extensions/sv-curve.ts
+!/tuning/.pi/extensions/sv-audio.ts
 .serena/
 .agent-tools/
 .vscode/
 .idea/
 
 # Local model weights shared by analysis scripts
-/models/
+/tuning/models/
 
 # Local caches, safe to delete
 /.cache/
+/tuning/.cache/
 
 # Local reference material (third-party projects, large .svp files)
-/reference/
+/tuning/reference/
 
 # Local tuning work (projects, audio, analysis scripts)
-/output/
+/tuning/output/

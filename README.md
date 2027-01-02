@@ -2,7 +2,7 @@
 
 在 Synthesizer V Studio 2 Pro 进程内提供本机 Streamable HTTP MCP 服务（`http://127.0.0.1:28765/mcp`），让 AI 直接通过 `sv_eval` 执行官方 `SV.*` Lua 脚本操控工程。
 
-要从一首歌开始，先看[项目工作方式](.codex/tuning.md)。听感问题可从[演唱设计](.agents/skills/sv2-tune/SKILL.md)和[一段挽留与回答](.agents/skills/sv2-tune/references/handoff.md)入手。获准修改时进入[调声协调](.agents/skills/sv-vocal-tuning/SKILL.md)。已有作品先[核对版本和定稿](.agents/skills/sv2-production/references/record.md#写前检查与返工)，不必把每一首旧歌都改成制作单。
+本仓库分两层：顶层是 MCP 服务本体和开发资料；[tuning/](tuning/README.md) 是独立的调音工作区，放技能、分析工具、调音文档和歌曲。要调一首歌，在 `tuning/` 里启动 AI 客户端。
 
 ## 暴露的工具
 
@@ -52,9 +52,9 @@
 
 | 范围 | 命令和前提 |
 |---|---|
-| 离线回归 | `python -B -E -S -X utf8 -m tools.check_offline`。核对 MCP 表与快照、文档工具名、技能入口及本地链接，再运行含依赖图的标准库测试。失败时返回非零。解析器只覆盖当前 C 工具表约定，不代替编译后的检查。 |
+| 离线回归 | `python -B -E -S -X utf8 -m tools.check_offline`。核对 MCP 表与快照、文档工具名、技能入口及本地链接，再分别运行顶层与 `tuning/` 的标准库测试。失败时返回非零。解析器只覆盖当前 C 工具表约定，不代替编译后的检查。 |
 | Windows 假宿主 | 先运行上面的 `build.bat`，再给离线入口加 `--mcp`，核对编译后的协议、快照和拒绝路径。不安装 DLL。 |
-| 可选音频与 Lua 环境 | `.venv/Scripts/python.exe -B -X utf8 -m unittest discover -s tools/tests`；四个批量脚本另跑 `lua tools/tests/test_perform.lua`。模型成本实测见[音频窗口与复测](docs/audio-analysis.md#音频窗口与复测)。 |
+| 调音工具的音频与 Lua 环境 | 见 [tuning/README.md](tuning/README.md#检查)。 |
 | 实机 | 见[专用宿主验收](server/README.md#实机检查与文档)。另用 `python -B -X utf8 -m tools.tests.live_binding --live` 检查同一代理在原目标退出后的拒绝与显式重选。后者要求已安装 DLL 且无已有登记，依次启停两个专用空白实例，不会接管用户宿主。 |
 
 ## 宿主试验与窗口核对
@@ -65,65 +65,24 @@
 - 宿主已在运行时，用 `python -X utf8 -m tools.host_window 状态.png` 保存窗口截图，文件名必须未占用；有多个宿主时加 `--pid`。`inspect_windows` 表示主窗口被禁用或还有其他带标题的窗口。`inspect_image` 仍需查看截图，自动恢复等对话框可能画在主窗口内。工具不会点击、切换或回答弹窗。截图只在本地保存。
 - 运行离线检查用 `python -X utf8 -m unittest discover -s tools/tests`。
 
-## 音乐杂谈研究
-
-只分析上传的录音、不查外部资料时，使用 [sv2-music-research](.agents/skills/sv2-music-research/SKILL.md)。例如：`$sv2-music-research 比较两次副歌，给我能回放验证的配器变化、情绪转折和视频选题。` 不需要 SV2 工程；实际听辨、文件测量、乐理推断与个人感受分开标记。
-
-## 虚拟人声制作（可选）
-
-逐句演唱、制作索引和唱法设计共用[演唱核验规则](tools/performance.py)。`lock_key` 只表示技术复核依据；新返工和交接须使用人声确认后的 `approved_key`。旧返工与混音交接可用 `--history` 只读回放，见[各阶段的批准关系](docs/studio.md#分清谁批准了什么)。
-
-要比较整段唱法、选 Take 或续做定稿时，见 [sv2-production](.agents/skills/sv2-production/SKILL.md) 和[制作记录](.agents/skills/sv2-production/references/record.md)。普通调声仍从 [sv-vocal-tuning](.agents/skills/sv-vocal-tuning/SKILL.md) 进入，无需迁移旧歌。离线查看一份未录音的虚构方案：
-
-```powershell
-python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --production tools/examples/production/production.json
-```
-
-制作索引放在 `output/歌名/production.json`。选段后要核实整合版，定稿需用户明确认可。`--check-edit` 单独使用只核轮次。编辑前先核用户授权与宿主未保存状态，再运行 `review.py --production --check-edit INDEX --target 当前已保存工程绝对路径`。试唱加 `--take ID`。返工从保留的定稿另存，工作副本与局部范围见[写前检查与返工](.agents/skills/sv2-production/references/record.md#写前检查与返工)。
-
-从立项、声部编配、盲听到粗混、返修与交付，见[工作室流程与命令](docs/studio.md)、[虚构制作单](tools/examples/production/PRODUCTION.md)、[人声编配](.agents/skills/sv2-vocal-arrangement/SKILL.md)与[混音交接](.agents/skills/sv2-mix-prep/SKILL.md)。查看示例，不开宿主：
-
-```powershell
-python -B -X utf8 .agents/skills/sv-vocal-tuning/scripts/review.py --studio tools/examples/production/studio.json --sheet
-```
-
-## 按乐句核对导出
-
-逐轨测量改动前后两次导出的电平与差异，以及声部起音偏移，可加一份基线重复导出作对照。只输出数值。已有渲染和音素表时，测量与出图都可以离线完成。
-
-```powershell
-python -X utf8 -m tools.phrase_capture groups.json phones.json
-python -X utf8 -m tools.phrase_review job.json
-python -X utf8 -m tools.phrase_review job.json --plot "主唱·副歌" 乐句.png
-```
-
-第一行只在需要新音素表时连接宿主。后两行可任选其一。输入格式、输出字段与声部配对示例见[乐句测量](docs/phrase-review.md)。
-
 ## 目录结构
 
-Python 工具按用途分层。读 JSON、处理工程秒或配对音素时直接导入下表的共享模块，不经 `phrase_review`。制作与后期共同读取编配计划，由 `studio` 汇总两边的结果。用 `python -B -X utf8 -m unittest tools.tests.test_dependencies tools.tests.test_shared_api` 离线检查依赖方向和旧导入路径，不需要宿主或音频环境。
+依赖只有一个方向：`tuning/` 可以使用顶层 `tools/` 的宿主模块，顶层不导入 `tuning/` 里的任何模块。
 
 | 路径 | 内容 |
 |---|---|
+| [tuning/](tuning/README.md) | 调音工作区，有自己的 `AGENTS.md`、技能、工具和歌曲目录 |
 | [server/](server/README.md) | 进程内 MCP 服务（C / Lua）与离线、实机测试 |
 | [tools/host_session.py](tools/host_session.py) | 专用测试宿主启停与 `dwmapi.dll` 安装脚本 |
 | [tools/probe.py](tools/probe.py)、[tools/host_window.py](tools/host_window.py) | 独立宿主试验与只读窗口截图 |
-| [tools/score.py](tools/score.py) | 从采集快照列出拍位、和弦内外音、乐句与再现，见 [docs/score-analysis.md](docs/score-analysis.md) |
-| [tools/phrasing.py](tools/phrasing.py) | 列出连唱过长的段、换气音、会被宿主丢掉的重叠音和会被切断的句尾，见[说明](docs/score-analysis.md#phrasing断句与换气) |
-| [tools/harmony.py](tools/harmony.py) | 对照主唱列出和声的音程、冲突、漏音、读音和收音，见[说明](docs/score-analysis.md#harmony和声与主唱的关系) |
-| [tools/phrase_capture.py](tools/phrase_capture.py)、[tools/phrase_review.py](tools/phrase_review.py) | 音素采集、分轨差异测量与乐句图 |
-| [tools/json_records.py](tools/json_records.py)、[tools/production_files.py](tools/production_files.py) | JSON 重复字段检查和版本摘要；制作目录边界、单轮文件读取与材料摘要 |
-| [tools/phrase_captions.py](tools/phrase_captions.py)、[tools/phrase_audio.py](tools/phrase_audio.py) | 谱面与音素按原索引配对；48 kHz 采样定位与分轨测量 |
-| [tools/studio_plan.py](tools/studio_plan.py)、[tools/production.py](tools/production.py)、[tools/studio_post.py](tools/studio_post.py) | 分别核对编配计划、制作轮次和后期交接；[工作室入口](tools/studio.py)输出制作单 |
 | [tools/reverify_host.py](tools/reverify_host.py) | 按[原生所有权表](server/README.md#原生所有权与依赖方向)核对升级锚点，显式 `--write` 才更新定义、构建与验收 |
 | [docs/sv-lua-api.md](docs/sv-lua-api.md) | 面向 `sv_eval` 的官方 `SV.*` Lua API 与坐标系速查 |
-| [tools/host.py](tools/host.py)、[tools/session.py](tools/session.py) | 可跨步骤复用的专用宿主，以及带日志和核对的工程操作 |
-| [tools/project.py](tools/project.py)、[tools/lua/](tools/lua) | 建谱、采集，以及供 `sv_eval` 使用的编辑脚本，示例分唱表在 [tools/examples/](tools/examples) |
-| [tools/capture.py](tools/capture.py)、[tools/project_clock.py](tools/project_clock.py) | 谱面、音素与音高共用的[源音符、可见区间与工程时钟](docs/score-analysis.md#采集坐标与工程时钟)，不改采集文件 |
-| [tools/arrange.py](tools/arrange.py)、[tools/cover_prep.py](tools/cover_prep.py)、[tools/slice_ust.py](tools/slice_ust.py) | 生成分唱表、整理翻唱素材、切分 UST |
-| [tools/kana.py](tools/kana.py)、[tools/boundary.py](tools/boundary.py)、[tools/pitch.py](tools/pitch.py)、[tools/blind_pack.py](tools/blind_pack.py) | 读音核对、字头时间、音高测量、盲听打包 |
-| [tools/audio/](tools/audio) | 交付前核对，逐帧响度、亮度和 CREPE 音高，干声、总混、伴奏和参考录音的测量，声库对参数的反应，从录音取和弦与音符草稿（[说明](docs/audio-analysis.md)），需要根目录 `.venv`（依赖见 [requirements.txt](requirements.txt)） |
 | [COMPLIANCE.md](COMPLIANCE.md) | 互操作与合规说明 |
+| [tools/host.py](tools/host.py)、[tools/sv_instances.py](tools/sv_instances.py) | 可跨步骤复用的专用宿主启停；列出运行中的宿主 |
+| [tools/sv_mcp_proxy.py](tools/sv_mcp_proxy.py) | 客户端接入用的 stdio 代理，宿主关闭时用 `tools/sv_mcp_snapshot.json` 列出工具 |
+| [tools/check_offline.py](tools/check_offline.py) | 离线检查入口，两层一起查 |
+| [tools/json_records.py](tools/json_records.py)、[tools/bitmap.py](tools/bitmap.py) | 两层都用的 JSON 重复字段检查与 PNG 写出 |
+| [docs/mcp-tools.md](docs/mcp-tools.md) | 接入方式与各 MCP 工具的完整说明 |
 
 历史版本归档分支：
 - `archive/full-client`：移除 `client/` 前的完整 TypeScript 调声客户端

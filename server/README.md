@@ -90,7 +90,6 @@ HTTP 每个连接一个线程，工具调用用两把锁排队。`g_toolMutex` �
 cmd /c "cd server && build.bat"
 python -X utf8 server/tests/test_mcp.py
 python -B -X utf8 -m unittest tools.tests.test_reverify_host
-lua tools/tests/test_perform.lua
 ```
 
 构建产物为 `server/dwmapi.dll`。离线检查会启动假宿主验证 MCP 握手、工具目录、版本校验与错误处理；运行前请确保 `127.0.0.1:28765` 端口空闲。
@@ -99,5 +98,5 @@ lua tools/tests/test_perform.lua
 
 - `python -X utf8 server/tests/live_check.py` 串行使用两个专用宿主（普通启动、保留原始导入代码），无需关闭用户宿主。需要时先安装当前 DLL。
 - 加 `--architecture` 可在第二个专用宿主上同时核对升级锚点并用临时示例检查预览、实际撤销位置和重开。需要星尘与 AVER AI 2。只比较短测试工程的撤销位置，不操作桌面 Undo，不把游标差当成任意长工程的撤销计数。上面的离线 Lua 测试也可以用文件开头的现有 `.venv` 命令运行。
-- 崩溃记录：环境变量 `SVMCP_CRASH_DIR` 指向一个已存在的文件夹时，DLL 会装一个顶层未处理异常过滤器。宿主崩溃时，它在该文件夹写入异常摘要 `synthv-<pid>-<时间>.txt` 和小型转储 `.dmp`，然后交回原来的过滤器。摘要包括异常码、出错地址和沿栈回溯的模块+偏移。`tools/host_session.py` 启动专用宿主时默认设成仓库的 `output/crash/`。这台机器关闭了 Windows 错误报告，不设这个变量时，宿主崩溃不会留下任何记录。转储里有宿主进程的内存，只留在本机，不外传。
+- 崩溃记录：环境变量 `SVMCP_CRASH_DIR` 指向一个已存在的文件夹时，DLL 会装一个顶层未处理异常过滤器。宿主崩溃时，它在该文件夹写入异常摘要 `synthv-<pid>-<时间>.txt` 和小型转储 `.dmp`，然后交回原来的过滤器。摘要包括异常码、出错地址和沿栈回溯的模块+偏移。`tools/host_session.py` 启动专用宿主时默认设成仓库的 `.cache/crash/`。这台机器关闭了 Windows 错误报告，不设这个变量时，宿主崩溃不会留下任何记录。转储里有宿主进程的内存，只留在本机，不外传。
 - 官方 `SV.*` Lua API 速查：[../docs/sv-lua-api.md](../docs/sv-lua-api.md)
