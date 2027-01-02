@@ -118,7 +118,7 @@ Each segment covers adjacent changed 0.1 s slots (gaps up to 0.2 s are bridged):
 | `start`, `end` | project seconds, as `TimeAxis:getSecondsFromBlick` |
 | `spectrumDeltaDb.max`, `.at` | the largest spectrum difference of a single slot and the second where that slot starts: root mean square over 21 third-octave bands from 100 Hz to 10 kHz of the level difference in dB; parts more than 40 dB below the louder slot count as equal |
 | `spectrumDeltaDb.over3Db` | `[start, end]` ranges inside the segment where that difference is at least 3 dB |
-| `levelDb.before`, `.after` | mean level of the group over the segment, `null` for silence |
+| `levelDb.before`, `.after` | mean level of the group over the segment before the mixer, `null` for silence; with choir stems, the sum of the stems (about 1 dB above the exported level in one check), so rely on the difference |
 | `bandsDeltaDb` | level change per band, after minus before; the same bands as `tools.audio.changes`; absent when one side is silent |
 
 How to read it:

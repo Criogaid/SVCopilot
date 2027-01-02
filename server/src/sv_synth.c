@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "yyjson.h"
@@ -94,10 +95,14 @@ static const uint8_t BYTES_UNIT_REF_SITE[] = {
 
 #define UNITS_MAX 65536
 #define BLOCKS_MAX 1048576
-#define CHANNELS_MAX 2
+/* A group with choir stems (choirNumStems) has one stereo pair per stem. The host itself reads blocks of any channel
+   count and keeps up to 32 channel pointers inline. */
+#define CHANNELS_MAX 32
 /* One UI dispatch copies at most this many sounding blocks and stops after this long. */
 #define STEP_BLOCKS 16
 #define STEP_MS 15
+/* Channels one dispatch can hold: STEP_BLOCKS stereo blocks, or one block with CHANNELS_MAX channels. */
+#define STEP_CHANNELS 32
 /* A block splits into slots, so a change is located to 0.1 s. */
 #define SLOTS_PER_BLOCK 5
 #define FFT_SIZE 8192
@@ -126,7 +131,8 @@ typedef void** (*BlockFetchFn)(void* cache, void** out, int32_t block);
 typedef void* (*BlockFreeFn)(void* block);
 typedef void (*ControlFn)(void* control);
 
-/* One slot that is not digital silence. power is the mean square over the channels. */
+/* One slot that is not digital silence. power is the mean square of an output channel: the
+   average of a mono or stereo block, the sum of the stems' averages with choir stems. */
 typedef struct {
     int32_t index;
     uint64_t hash;
@@ -147,7 +153,7 @@ typedef struct {
     int32_t missing_count;
 } Unit;
 
-typedef struct { int32_t unit, block; int channels; } CopiedBlock;
+typedef struct { int32_t unit, block; int channels, first_channel; } CopiedBlock;
 
 struct SvSynthScan {
     void* project;
@@ -159,9 +165,10 @@ struct SvSynthScan {
     int32_t length, rate;       /* of every cache */
     int32_t at_unit, at_block;  /* the next block to read */
     bool listed;
-    float* samples;             /* STEP_BLOCKS * CHANNELS_MAX * length */
+    float* samples;             /* STEP_CHANNELS * length */
     CopiedBlock copied[STEP_BLOCKS];
-    int copied_count;
+    int copied_count, copied_channels;
+    char problem[256];          /* describes a block this server cannot read; lives as long as the scan */
     double* window;             /* one slot, and the sum of its squares */
     double window_power;
     double spectrum_scale;
@@ -318,7 +325,7 @@ static const char* list_units(SvSynthScan* scan, bool* busy) {
                                                       .blocks = blocks, .missing = missing };
         }
     }
-    scan->samples = malloc((size_t)STEP_BLOCKS * CHANNELS_MAX * (size_t)(scan->length ? scan->length : 1) * sizeof(float));
+    scan->samples = malloc((size_t)STEP_CHANNELS * (size_t)(scan->length ? scan->length : 1) * sizeof(float));
     return scan->samples ? NULL : OUT_OF_MEMORY;
 }
 
@@ -338,7 +345,7 @@ static void reset_units(SvSynthScan* scan) {
     scan->length = scan->rate = 0;
 }
 
-typedef enum { BLOCK_SILENT, BLOCK_COPIED, BLOCK_MISSING, BLOCK_BUSY, BLOCK_GONE, BLOCK_UNKNOWN } BlockOutcome;
+typedef enum { BLOCK_SILENT, BLOCK_COPIED, BLOCK_MISSING, BLOCK_BUSY, BLOCK_GONE, BLOCK_FULL, BLOCK_UNKNOWN } BlockOutcome;
 
 static bool block_being_written(void* cache, int32_t block) {
     CRITICAL_SECTION* lock = (CRITICAL_SECTION*)((uint8_t*)cache + CACHE_FIELD_LOCK);
@@ -353,7 +360,8 @@ static bool block_being_written(void* cache, int32_t block) {
     return writing;
 }
 
-static BlockOutcome copy_block(SvSynthScan* scan, const Unit* item, int32_t block, float* out, int* channels) {
+/* Copies a block behind those already copied. BLOCK_FULL: it does not fit until they are digested. */
+static BlockOutcome copy_block(SvSynthScan* scan, const Unit* item, int32_t block, CopiedBlock* target) {
     uintptr_t base = sv_host_base();
     void* entry = NULL;
     bool busy;
@@ -382,17 +390,23 @@ static BlockOutcome copy_block(SvSynthScan* scan, const Unit* item, int32_t bloc
     if (data && sv_host_readable(data, BLOCK_ACCESS_BYTES)) {
         int32_t count = int_at(data, BLOCK_FIELD_CHANNELS);
         float* const* planes = pointer_at(data, BLOCK_FIELD_DATA);
+        snprintf(scan->problem, sizeof(scan->problem), "A synthesized audio block has a layout this server does not "
+                 "know: track %d, group %d, block %d of %d has %d channels of %d samples, expected %d.",
+                 item->track_index, item->group_index, (int)block, (int)item->blocks, (int)count,
+                 (int)int_at(data, BLOCK_FIELD_SAMPLES), (int)scan->length);
         if (data[BLOCK_FIELD_CLEAR] || count == 0) {
             outcome = BLOCK_SILENT;
         } else if (count >= 1 && count <= CHANNELS_MAX && int_at(data, BLOCK_FIELD_SAMPLES) == scan->length
                    && sv_host_readable(planes, (size_t)count * sizeof(float*))) {
             size_t bytes = (size_t)scan->length * sizeof(float);
-            outcome = BLOCK_COPIED;
-            for (int32_t c = 0; c < count; c++) {
+            float* out = scan->samples + (size_t)scan->copied_channels * (size_t)scan->length;
+            outcome = scan->copied_channels + count > STEP_CHANNELS ? BLOCK_FULL : BLOCK_COPIED;
+            for (int32_t c = 0; c < count && outcome == BLOCK_COPIED; c++) {
                 if (!sv_host_readable(planes[c], bytes)) outcome = BLOCK_UNKNOWN;
                 else memcpy(out + (size_t)c * (size_t)scan->length, planes[c], bytes);
             }
-            *channels = count;
+            target->channels = count;
+            target->first_channel = scan->copied_channels;
         }
     }
     if (data) ((BlockFreeFn)(base + RVA_BLOCK_FREE))(data);
@@ -432,21 +446,22 @@ const char* sv_synth_scan_read(SvSynthScan* scan, int* copied) {
             continue;
         }
         CopiedBlock* target = &scan->copied[scan->copied_count];
-        float* out = scan->samples + (size_t)scan->copied_count * CHANNELS_MAX * (size_t)scan->length;
-        switch (copy_block(scan, item, scan->at_block, out, &target->channels)) {
+        switch (copy_block(scan, item, scan->at_block, target)) {
         case BLOCK_COPIED:
             target->unit = scan->at_unit;
             target->block = scan->at_block;
             scan->copied_count++;
+            scan->copied_channels += target->channels;
             break;
         case BLOCK_MISSING:
             item->missing[scan->at_block] = 1;
             item->missing_count++;
             break;
         case BLOCK_SILENT: break;
-        case BLOCK_BUSY: return NULL;
+        case BLOCK_BUSY:
+        case BLOCK_FULL: return NULL;
         case BLOCK_GONE: return CHANGED_MEANWHILE;
-        case BLOCK_UNKNOWN: return "A synthesized audio block has a layout this server does not know.";
+        case BLOCK_UNKNOWN: return scan->problem[0] ? scan->problem : "The host returned no synthesized audio block.";
         }
         scan->at_block++;
         ++*copied;
@@ -506,7 +521,7 @@ static bool prepare_transform(SvSynthScan* scan, int32_t slot_length) {
     return true;
 }
 
-/* Mean-square power from low up to high, averaged over the channels, of the slot last given to load_spectrum. */
+/* Mean-square power from low up to high, averaged over its one or two channels, of the slot last given to load_spectrum. */
 static float range_power(const SvSynthScan* scan, double low, double high) {
     double sum = 0;
     size_t last = (size_t)ceil(high * FFT_SIZE / scan->rate);
@@ -530,11 +545,12 @@ static void load_spectrum(SvSynthScan* scan, const float* left, const float* rig
     scan->spectrum_scale = 1.0 / ((double)FFT_SIZE * scan->window_power * (right ? 2 : 1));
 }
 
+/* Adds the spectrum of one channel or stereo pair to the slot. */
 static void measure_slot(SvSynthScan* scan, const float* left, const float* right, int32_t length, Slot* slot) {
     load_spectrum(scan, left, right, length);
-    for (int b = 0; b < BAND_COUNT; b++) slot->bands[b] = range_power(scan, BANDS[b].low, BANDS[b].high);
+    for (int b = 0; b < BAND_COUNT; b++) slot->bands[b] += range_power(scan, BANDS[b].low, BANDS[b].high);
     for (int b = 0; b < THIRD_COUNT; b++) {
-        slot->thirds[b] = range_power(scan, THIRD_FIRST_HZ * exp2((b - 0.5) / 3), THIRD_FIRST_HZ * exp2((b + 0.5) / 3));
+        slot->thirds[b] += range_power(scan, THIRD_FIRST_HZ * exp2((b - 0.5) / 3), THIRD_FIRST_HZ * exp2((b + 0.5) / 3));
     }
 }
 
@@ -555,15 +571,14 @@ const char* sv_synth_scan_digest(SvSynthScan* scan) {
     if (scan->copied_count && !prepare_transform(scan, length)) return OUT_OF_MEMORY;
     for (int i = 0; i < scan->copied_count; i++) {
         const CopiedBlock* block = &scan->copied[i];
-        const float* planes = scan->samples + (size_t)i * CHANNELS_MAX * (size_t)scan->length;
+        const float* planes = scan->samples + (size_t)block->first_channel * (size_t)scan->length;
         for (int s = 0; s < SLOTS_PER_BLOCK; s++) {
-            const float* left = planes + (size_t)s * (size_t)length;
-            const float* right = block->channels == 2 ? left + scan->length : NULL;
+            const float* first = planes + (size_t)s * (size_t)length;
             /* FNV-1a over the sample bits, 32 at a time. */
             uint64_t hash = 14695981039346656037ull;
             double sum = 0;
             for (int c = 0; c < block->channels; c++) {
-                const float* plane = c ? right : left;
+                const float* plane = first + (size_t)c * (size_t)scan->length;
                 for (int32_t n = 0; n < length; n++) {
                     uint32_t bits;
                     memcpy(&bits, &plane[n], sizeof(bits));
@@ -573,12 +588,15 @@ const char* sv_synth_scan_digest(SvSynthScan* scan) {
             }
             if (sum == 0) continue;
             Slot slot = { .index = block->block * SLOTS_PER_BLOCK + s, .hash = hash,
-                          .power = (float)(sum / ((double)length * block->channels)) };
-            measure_slot(scan, left, right, length, &slot);
+                          .power = (float)(sum / ((double)length * (block->channels == 1 ? 1 : 2))) };
+            for (int c = 0; c < block->channels; c += 2) {
+                const float* left = first + (size_t)c * (size_t)scan->length;
+                measure_slot(scan, left, c + 1 < block->channels ? left + scan->length : NULL, length, &slot);
+            }
             if (!add_slot(&scan->units[block->unit], &slot)) return OUT_OF_MEMORY;
         }
     }
-    scan->copied_count = 0;
+    scan->copied_count = scan->copied_channels = 0;
     return NULL;
 }
 

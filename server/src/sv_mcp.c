@@ -1121,8 +1121,9 @@ static ToolResult tool_synth_changes(yyjson_val* arguments) {
     SvSynthScan* scan = sv_synth_scan_new();
     const char* problem = scan ? read_synthesized_audio(scan) : "Out of memory.";
     if (problem) {
+        ToolResult failed = tool_error(problem);  /* the text may belong to the scan */
         sv_synth_scan_free(scan);
-        return tool_error(problem);
+        return failed;
     }
     SvSynthResult result = mark ? sv_synth_mark(scan) : sv_synth_compare(scan);
     if (!mark) sv_synth_scan_free(scan);
