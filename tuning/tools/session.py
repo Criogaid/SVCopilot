@@ -385,6 +385,14 @@ class Session:
             raise RuntimeError(f"混音清单与 mixdown 不符：{files}")
         return files
 
+    def save(self, path: Path):
+        """原地保存。path 须是宿主当前工程，防止写进别的文件。"""
+        path = Path(path).resolve()
+        current = self.check_host()["project"]["fileName"]
+        if not current or Path(current) != path:
+            raise RuntimeError(f"宿主当前工程是 {current}，不是 {path}")
+        return self._call("sv_save_project")
+
     def save_as(self, path: Path):
         path = Path(path).resolve()
         if path.exists():

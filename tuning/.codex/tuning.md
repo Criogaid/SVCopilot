@@ -14,6 +14,10 @@ Before sending even a short excerpt to the model for review, use `sv2-voice-cali
 
 **Evidence.** Keep measurements, direct listening, user feedback and explicit approval separate. Attach each to the actual version and covered passage. A user's choice of a whole take cannot fill unreviewed windows. Never count measured coverage as listening. Say what you have not heard. The user's ear decides, even when the numbers disagree.
 
+**Keep the voice, borrow the singing.** Timbre and singing style are separate requests. A reference, another singer's project or "more power" asks for its phrasing, accents, dynamics, attacks or releases, never for its tension, breathiness, gender, tone shift or vocal modes, unless the user asks for that sound. Do not copy those values across singers. Before offering a version, compare its timbre settings and voicebank version with the approved one and report every difference. Small changes can already sound like someone else.
+
+**Sample before the whole song.** When a request changes the timbre or the overall direction, first deliver a 10–20 second equal-loudness comparison of a representative line, from a verse and a chorus if both change, and let the user choose. Roll it out after that choice. Local fixes inside an approved direction do not need this stop.
+
 # Workflow with repository skills
 
 The workspace is the repository's `tuning/` folder. Run every command and resolve every relative path from there. Use only its `.agents/skills/`. Resolve `$name` and plain skill names to `.agents/skills/<name>/SKILL.md`. Do not enumerate, load or fall back to global skills. The automatic mixed catalog is off. For an unclear match, new name or listing, run `rg --hidden -g SKILL.md '^(name|description):' .agents/skills` from `tuning/`. Say if a requested skill is missing.

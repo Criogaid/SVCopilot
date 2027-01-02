@@ -124,10 +124,12 @@ class Part:
     controls: int
 
 
-def track_parts(project: Project, track: dict) -> Iterator[Part]:
+def track_parts(project: Project, track: dict, span: tuple[float, float] | None = None) -> Iterator[Part]:
+    """span 为工程秒，只取与它重叠的音符。"""
     main = track["mainRef"]
     for ref, group in project.references(track).values():
-        windows = list(visible_notes(ref, group))
+        windows = [w for w in visible_notes(ref, group)
+                   if span is None or project.seconds(w[1]) < span[1] and project.seconds(w[2]) > span[0]]
         if not windows:
             continue
         notes, positions = [], []
