@@ -61,3 +61,10 @@ args = ["run", "--script", "E:/Github/SV2/tools/sv_mcp_proxy.py"]
 startup_timeout_sec = 30
 # 默认 60 秒不够导出和长时间的 sv_eval
 tool_timeout_sec = 1860
+
+
+# 顶层开发用的逆向工具，调音工作区不启用；Codex 会叠加上层配置，所以在这里关掉
+[mcp_servers.ida]
+command = "uvx"
+args = ["--exclude-newer=1s", "ida-mcp", "stdio"]
+enabled = false

@@ -1,0 +1,15 @@
+# SV2 顶层（MCP 开发）的 Codex 配置，仅在项目受信任时生效。调音配置在 tuning/.codex/。
+
+# Synthesizer V Studio 2 Pro 的 stdio 代理；宿主关闭时仍会列出工具
+[mcp_servers.sv2]
+command = "uv"
+args = ["run", "--script", "E:/Github/SV2/tools/sv_mcp_proxy.py"]
+startup_timeout_sec = 30
+# 默认 60 秒不够导出和长时间的 sv_eval
+tool_timeout_sec = 1860
+
+# 逆向分析用，需本机装有 IDA
+[mcp_servers.ida]
+command = "uvx"
+args = ["--exclude-newer=1s", "ida-mcp", "stdio"]
+startup_timeout_sec = 60
