@@ -1,4 +1,4 @@
-"""手动复测 F：独立进程的 --help 冷启动；加 --model 才跑根 .venv 自带的 CREPE。本地合成信号。"""
+"""手动复测 F：独立进程的 --help 冷启动；加 --model 才跑 tuning/.venv 自带的 CREPE。本地合成信号。"""
 
 import ctypes
 import io
@@ -76,7 +76,7 @@ def main():
     from tempfile import TemporaryDirectory
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", action="store_true", help="用根目录 .venv 的 torchcrepe 实测，不读歌、不联网")
+    parser.add_argument("--model", action="store_true", help="用 tuning/.venv 的 torchcrepe 实测，不读歌、不联网")
     args = parser.parse_args()
     for name in ("voice_estimate", "words"):
         command = [sys.executable, "-B", "-X", "utf8", "-c",

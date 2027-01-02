@@ -1,4 +1,4 @@
-"""Offline measurements on synthetic signals. Run with the repository's .venv."""
+"""Offline measurements on synthetic signals. Run with tuning/.venv."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def syllable(start, end, symbol="a"):
     return Syllable(round(start * 1000), symbol, ((symbol, start, end),))
 
 
-@unittest.skipUnless(AUDIO, "Requires the repository's audio .venv")
+@unittest.skipUnless(AUDIO, "Requires the audio environment in tuning/.venv")
 class AudioTestCase(unittest.TestCase):
     @cached_property
     def root(self) -> Path:

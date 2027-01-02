@@ -51,7 +51,7 @@ python -X utf8 -m tools.vocal_design docs/examples/vocal-design/job.json --text
 
 例如两个试唱都在移动，前一个起声偏低再回正，另一个从一开始就贴着谱音。把每个音的 `observed.notes[].dry.vowelThirds` 和 `sv.vowelThirds` 分开读。它们按实际元音的工程秒分成三段，依次给出半开区间 `window`、`frames` 和 `medianCents`。音分以含微调的谱音为零，负值偏低，正值偏高。变速时三段帧数可以不同。缺少主平台时，`--text` 会列出这些中位数。
 
-仅报告完整、独立、连续的单个元音。每段至少三帧，引用裁剪、与相邻无音素记录的谱音共享、进出滑音桥、多元音、低周期性或缺帧均留空。以另有声母和元音的延音为独立发声。读数描述这一小段，无法定位精确的过冲峰值或证明音准稳定，不参与 `decision`，也不能作为控制目标。短音与变速的可运行示例见 [独立信号测试](../../tools/tests/test_f0_gestures.py)。
+仅报告完整、独立、连续的单个元音。每段至少三帧，引用裁剪、与相邻无音素记录的谱音共享、进出滑音桥、多元音、低周期性或缺帧均留空。以另有声母和元音的延音为独立发声。读数描述这一小段，无法定位精确的过冲峰值或证明音准稳定，不参与 `decision`，也不能作为控制目标。短音与变速的可运行示例见 [独立信号测试](../tools/tests/test_f0_gestures.py)。
 
 ### 最早贴近谱音和主平台是两件事
 
@@ -118,7 +118,7 @@ python -B -X utf8 -m tools.vocal_design docs/examples/vocal-design/entry.json --
 2. frozen 是不重复的名称数组，例如 ["pitch"]，不能写成字符串。score 只保护谱音。locked 明确为 false、exclusive 为 true 表示已另核上游未锁和未采集轨也无共享，reference 完整照抄目标 music[].ref（track、id、offset、first、last）。快照中已知冲突不能靠声明解除。
 3. voice 给出 profile 固定路径、bankId、revision、bank、response ID、conditions、control 和当前回读 baseline。身份及背景取自独立核对，不从响应反填。conditions 对应[校准协议](../.agents/skills/sv2-voice-calibration/references/profile.md)中除 midiRange 外的所有条件，context 以“起句：”“上行：”“下行：”或“同音：”开头。只读固定条目，不扫描、补测或更新档案。
 4. 声线实际继承时查 tracks[].mainVoice，否则查组 voice。若有非零模式，还要在两端 conditions.modeParams 中列出对应模式及三轴回读，并采集相应 vocalMode_名称 曲线。缺轴值、缺有效继承源或已有局部模式变化时待测。普通指标仅 pitchDelta / cents，颤深仅 vibratoEnv / ratio，后者须核实整个元音窗的采集值。control 还须指定 axis=pitch、scope=local。
-5. 仅用非示例 v2 单因素 validated 响应。metric.method 为 sv2-f0/v1、单位 cents 或 ms。独立试验和留出报告的相对路径按 `tuning/` 解析；两份 JSON 均须能核对 window、readback 和 sideEffects，试验还要有 A、A2、B，留出要有 actualDelta。旧材料不足时保留待测。[虚构输入](../../tools/tests/test_vocal_design.py)见 Fixture.response 和 write_reports。
+5. 仅用非示例 v2 单因素 validated 响应。metric.method 为 sv2-f0/v1、单位 cents 或 ms。独立试验和留出报告的相对路径按 `tuning/` 解析；两份 JSON 均须能核对 window、readback 和 sideEffects，试验还要有 A、A2、B，留出要有 actualDelta。旧材料不足时保留待测。[虚构输入](../tools/tests/test_vocal_design.py)见 Fixture.response 和 write_reports。
 6. 检查 A/B/A2、分辨率、留出方向与容差、音高中心及下字副作用，只在可辨别的相邻两档内插值。多组同轴档位有歧义时不选。若获准做试验，仍须走既有调声协调流程，按同一元音、原工程秒与尺度复测；方向相反、未超同版波动或牵动邻字就撤回。不得据此自动修改工程或替用户确认。
 
 ## 离线复查
@@ -128,6 +128,6 @@ python -B -X utf8 -m unittest tools.tests.test_vocal_design tools.tests.test_des
 python -B -X utf8 -m unittest tools.tests.test_pitch_editing tools.tests.test_score tools.tests.test_phrase_review
 ~~~
 
-- [动作夹具](../../tools/tests/test_f0_gestures.py)：原换音 64 ms、30 音分、68 ms；原 5 Hz 与独立延后 5.5 Hz，误差上限 0.1 Hz。闭塞、短音、断帧、单次下坠、直音和只有响度变化不报持续颤音。
-- [贯通验收](../../tools/tests/test_vocal_design.py)：同句只换意图，不改观测；验证达标、缺测、错库、越界、已有控件及制作锁。曾把 5 ms 网格的单帧跳变误认成 4 ms 滑音，已转成回归反例，不算独立留出。
+- [动作夹具](../tools/tests/test_f0_gestures.py)：原换音 64 ms、30 音分、68 ms；原 5 Hz 与独立延后 5.5 Hz，误差上限 0.1 Hz。闭塞、短音、断帧、单次下坠、直音和只有响度变化不报持续颤音。
+- [贯通验收](../tools/tests/test_vocal_design.py)：同句只换意图，不改观测；验证达标、缺测、错库、越界、已有控件及制作锁。曾把 5 ms 网格的单帧跳变误认成 4 ms 滑音，已转成回归反例，不算独立留出。
 - Holdout 四条预标乐句：主事件命中 2、误报 0、漏报 0、主动保留 2。另两条下行分别始于旧元音和新音节，归属与方向均命中；无重复入口或尾坠，锁定时均不建议动作。这是小样本条件检查，不代表真实歌曲准确率或听感。

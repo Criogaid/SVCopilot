@@ -12,7 +12,7 @@ if TYPE_CHECKING or AUDIO:
     from tools.audio.common import band_power, spectrum
 
 
-@unittest.skipUnless(AUDIO, "Requires the repository's audio .venv")
+@unittest.skipUnless(AUDIO, "Requires the audio environment in tuning/.venv")
 class SpectrumTests(unittest.TestCase):
     windows = ((44100, 441), (48000, 480), (48000, 2048))
 

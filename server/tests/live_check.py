@@ -1513,7 +1513,7 @@ return {SVMCP.toSeconds(offset + note:getOnset()), SVMCP.toSeconds(offset + note
                for group in restored["groups"] for segment in group["segments"]), restored
 
     mark(2)
-    call_tool("sv_eval", {"file": str(ROOT / "tools/lua/add_group.lua"), "args": {
+    call_tool("sv_eval", {"file": str(ROOT / "tuning/tools/lua/add_group.lua"), "args": {
         "track": "A", "name": "later", "notes": [{"start": 8, "end": 9, "pitch": 64, "lyrics": "la"}],
     }})
     added = only_group(compare(), 3, "added")
@@ -2013,7 +2013,8 @@ def check_architecture(host, base, folder):
     assert not changes, changes
     print("all located anchors match the source owners")
     folder.mkdir()
-    live_tools.check_owned(folder, host.pid)
+    assert host.sv_identity.pid == host.pid
+    live_tools.check_owned(folder, host.sv_identity)
 
 
 def main():

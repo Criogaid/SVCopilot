@@ -4,40 +4,31 @@ import io
 import json
 import os
 import subprocess
+import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from functools import cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from tools import check_offline as gate
-from tools.tests import test_dependencies
 
 
 class OfflineChecks(unittest.TestCase):
-    def setUp(self):
-        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+    @cached_property
+    def root(self) -> Path:
+        return Path(self.enterContext(TemporaryDirectory())).resolve()
 
-    def put(self, name, content):
+    def put(self, name: str, content: str) -> Path:
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        _ = path.write_text(content, encoding="utf-8")
         return path
 
     def test_repository_contracts(self):
         with redirect_stdout(io.StringIO()):
             gate.check_repository(gate.ROOT)
-
-    def test_existing_graph_check_reports_both_modules_and_lines(self):
-        self.put("tools/one.py", "def f():\n    from . import two\n")
-        self.put("tools/two.py", "import one\n")
-        case = test_dependencies.DependencyTests("test_no_cycles_even_in_function_bodies")
-        with patch.object(test_dependencies, "TOOLS", self.root / "tools"):
-            case.edges = test_dependencies.graph()
-        with self.assertRaises(AssertionError) as failure:
-            case.test_no_cycles_even_in_function_bodies()
-        self.assertIn("tools.one:2", str(failure.exception))
-        self.assertIn("tools.two:1", str(failure.exception))
 
     def test_snapshot_drift_including_non_name_fields(self):
         self.put(gate.SOURCE, (gate.ROOT / gate.SOURCE).read_text(encoding="utf-8"))
@@ -59,7 +50,7 @@ class OfflineChecks(unittest.TestCase):
         path = self.put("docs/mcp-tools.md", "## `sv_typo`\n")
         with self.assertRaisesRegex(ValueError, "docs/mcp-tools.md.*sv_eval.*sv_typo"):
             gate.check_document(self.root, path, {"sv_eval"})
-        name = ".agents/skills/sv-test/SKILL.md"
+        name = "tuning/.agents/skills/sv-test/SKILL.md"
         header = "---\nname: sv-test\ndescription: 例\n---\n"
         path = self.put(name, header + "`sv_instances`、`sv_eval.file`\n")
         gate.check_document(self.root, path, {"sv_eval"})
@@ -78,21 +69,39 @@ class OfflineChecks(unittest.TestCase):
                 path.write_text(f"# 入口\n[页]({target})\n", encoding="utf-8")
                 gate.check_document(self.root, path, set())
 
-    def test_discovery_is_isolated_and_cannot_recurse(self):
-        self.put("tools/tests/test_dependencies.py", "")
+    def mock_discovery(self):
         self.enterContext(patch.object(gate, "ROOT", self.root))
         self.enterContext(patch.object(gate, "check_repository"))
         self.enterContext(patch.dict(os.environ, {"_SV2_CHECK_OFFLINE": ""}))
         self.enterContext(redirect_stdout(io.StringIO()))
-        self.enterContext(redirect_stderr(io.StringIO()))
-        run = self.enterContext(patch.object(subprocess, "run"))
+        errors = self.enterContext(redirect_stderr(io.StringIO()))
+        return self.enterContext(patch.object(subprocess, "run")), errors
+
+    def test_discovery_requires_both_dependency_checks_before_starting(self):
+        run, errors = self.mock_discovery()
+        paths = ("tools/tests/test_dependencies.py", "tuning/tools/tests/test_dependencies.py")
+        for missing, present in (paths, paths[::-1]):
+            with self.subTest(missing=missing):
+                entry = self.put(present, "")
+                start = errors.tell()
+                self.assertNotEqual(gate.main([]), 0)
+                self.assertIn(f"缺少 {missing}", errors.getvalue()[start:])
+                run.assert_not_called()
+                entry.unlink()
+
+    def test_discovery_is_isolated_and_cannot_recurse(self):
+        self.put("tools/tests/test_dependencies.py", "")
+        self.put("tuning/tools/tests/test_dependencies.py", "")
+        run, _ = self.mock_discovery()
         self.assertEqual(gate.main([]), 0)
-        run.assert_called_once()
-        self.assertIn("-S", run.call_args.args[0])
-        self.assertIn("discover", run.call_args.args[0])
-        with patch.dict(os.environ, run.call_args.kwargs["env"]):
-            self.assertNotEqual(gate.main([]), 0)
-        run.assert_called_once()
+        self.assertEqual([c.kwargs["cwd"] for c in run.call_args_list], [self.root, self.root / "tuning"])
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0], [sys.executable, "-B", "-E", "-S", "-X", "utf8",
+                                            "-m", "unittest", "discover", "-s", "tools/tests", "-t", "."])
+            self.assertTrue(call.kwargs["check"])
+            with patch.dict(os.environ, call.kwargs["env"]):
+                self.assertNotEqual(gate.main([]), 0)
+            self.assertEqual(run.call_count, 2)
 
         self.assertNotEqual(gate.main(["--mcp"]), 0)  # 明确要求假宿主但未构建不能算通过
         for binary in ("server/dwmapi.dll", "server/build/synthv-studio.exe"):

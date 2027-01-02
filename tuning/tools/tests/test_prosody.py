@@ -235,7 +235,7 @@ class ProsodyTests(unittest.TestCase):
         self.assertNotEqual(repeat.returncode, 0)
         self.assertEqual(dest.read_bytes(), data)
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_relative_level_cancels_fader_and_preserves_emphasis_and_spectrum(self):
         import numpy as np
         import soundfile as sf
@@ -303,7 +303,7 @@ class ProsodyTests(unittest.TestCase):
             sf.write(f, data, rate, subtype="FLOAT")
         return files
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_separated_voice_mask_is_half_open_in_project_time(self):
         # A periodic residue can still be fairly loud. RMS alone is insufficient.
         a, b, merged = self.waves(residual=.1)
@@ -325,7 +325,7 @@ class ProsodyTests(unittest.TestCase):
         line = self.analyze(audio=(a, b), ref_vocals=merged)["phrases"][0]
         self.assertEqual(line["paired"], 2)
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_weak_mask_preserves_adjacent_vowels_on_a_cropped_native_grid(self):
         import numpy as np
         import soundfile as sf
@@ -358,7 +358,7 @@ class ProsodyTests(unittest.TestCase):
                 self.assertIn("弱主声", before["excluded"])
                 self.assertEqual(before["valid"], before["expected"]-1)
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_relative_floor_preserves_a_quiet_recording_and_is_selection_independent(self):
         for scale in (.0001, .1, 4):
             a, b, c = self.waves(scale=scale)
@@ -371,7 +371,7 @@ class ProsodyTests(unittest.TestCase):
             self.assertIn("极弱", line["notes"][0]["reference"]["excluded"])
             self.assertIsNone(line["focus"]["relativeLevelGapDb"])
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_refuse_wrong_clock_or_same_stem(self):
         import soundfile as sf
 
@@ -384,7 +384,7 @@ class ProsodyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "采样率和长度"):
                 self.analyze(audio=(a, b), ref_vocals=c)
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_weak_lead_survives_clip_gain_and_subframe_shift(self):
         for scale, offset in ((.04, 0), (.1, .001), (1., .009)):
             with self.subTest(scale=scale, offset=offset):
@@ -393,7 +393,7 @@ class ProsodyTests(unittest.TestCase):
                 self.assertIsNone(line["focus"]["relativeLevelGapDb"])
                 self.assertIn("弱主声", line["notes"][0]["reference"]["excluded"])
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_silence_cannot_rank_an_independent_boundary(self):
         a, b, _ = self.waves(scale=0.)
         phones = table(self.doc["groups"][0])
@@ -404,7 +404,7 @@ class ProsodyTests(unittest.TestCase):
         self.assertIsNone(row["laterThanReferenceMs"])
         self.assertIsNone(line["focus"]["laterThanReferenceMs"])
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_audio_required_for_both_sides_before_ranking_a_trimmed_vowel(self):
         a, b, _ = self.waves()
         other = deepcopy(self.timed)
@@ -417,7 +417,7 @@ class ProsodyTests(unittest.TestCase):
         self.assertIsNotNone(item["reference"]["timing"])
         self.assertIsNone(item["laterThanReferenceMs"])
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_overlapping_selections_share_acoustics_but_retain_their_own_level_reference(self):
         a, b, _ = self.waves()
         with patch.object(prosody, "_acoustics", wraps=prosody._acoustics) as acoustics:
@@ -442,7 +442,7 @@ class ProsodyTests(unittest.TestCase):
         self.assertTrue(prosody._overlap(.34997, .48, weak, -.03, 44100))
         self.assertFalse(prosody._overlap(.01, .1, weak, -.03, 44100))
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_copied_tables_and_vocals_cannot_confirm_independent_observations(self):
         self.doc.pop("version")
         a, b, c = self.waves()
@@ -454,7 +454,7 @@ class ProsodyTests(unittest.TestCase):
         self.assertIn("调用者声明", prosody.show(report))
         self.assertEqual(len(report["sources"]["sha256"]), 5)
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_same_wave_on_same_clock_cannot_rank_a_different_label_as_lateness(self):
         import soundfile as sf
         from tools.production_files import digest
@@ -487,7 +487,7 @@ class ProsodyTests(unittest.TestCase):
             # Distinct excerpts in one file are still valid comparisons.
             self.assertEqual(self.analyze(audio=(a, b))["phrases"][0]["paired"], 2)
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_repacking_combined_or_reusing_dry_does_not_verify_separation(self):
         import soundfile as sf
 
@@ -502,7 +502,7 @@ class ProsodyTests(unittest.TestCase):
         self.assertTrue(r["support"]["referenceVocals"]["sameAsDry"])
         self.assertIn("与干声采样相同", prosody.show(r))
 
-    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+    @unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
     def test_split_near_sixty_ms_and_at_the_power_ratio_limit(self):
         import numpy as np
         from tools.audio.lead_support import weak_lead
@@ -522,7 +522,7 @@ class ProsodyTests(unittest.TestCase):
             self.assertFalse(weak_lead(vocals, vocals*10**(-17.999/20), rate, 0))
 
 
-@unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要根目录音频环境")
+@unittest.skipUnless(all(find_spec(k) for k in ("numpy", "soundfile", "scipy")), "需要 tuning/.venv 音频环境")
 class StreamTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))

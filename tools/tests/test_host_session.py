@@ -82,6 +82,15 @@ class HostSessionTests(unittest.TestCase):
         self.call = self.enterContext(patch.object(host, "call_tool"))
         self.windows = self.enterContext(patch.object(host, "titled_windows", return_value=[]))
 
+    def test_default_crash_directory_is_in_the_repository_cache(self):
+        expected = Path(__file__).resolve().parents[2] / ".cache/crash"
+        self.assertEqual(Path(host.CRASH_DIR), expected)
+        self.call.return_value = {"pid": AGENT["pid"]}
+        with patch.object(os, "makedirs") as mkdir:
+            host.start_host()
+        mkdir.assert_called_once_with(str(expected), exist_ok=True)
+        self.assertEqual(self.popen.call_args.kwargs["env"]["SVMCP_CRASH_DIR"], str(expected))
+
     def test_use_instance_selects_the_only_host(self):
         self.live.return_value = [AGENT]
         self.assertEqual(host.use_instance(), AGENT)

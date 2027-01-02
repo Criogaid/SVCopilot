@@ -83,7 +83,7 @@ def calibration(shift: float = 0, cents: float = 0):
     return samples / 2
 
 
-@unittest.skipUnless(AUDIO, "Requires the repository's audio .venv")
+@unittest.skipUnless(AUDIO, "Requires the audio environment in tuning/.venv")
 class BackingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -216,7 +216,7 @@ CAPTURE = {
 }
 
 
-@unittest.skipUnless(AUDIO, "Requires the repository's audio .venv")
+@unittest.skipUnless(AUDIO, "Requires the audio environment in tuning/.venv")
 class GridTests(unittest.TestCase):
     def test_tempo_change_and_clipped_eighth_notes_are_json_serializable(self):
         grid = backing.Grid(CAPTURE, None)
@@ -242,7 +242,7 @@ class GridTests(unittest.TestCase):
         ])
 
 
-@unittest.skipUnless(AUDIO, "Requires the repository's audio .venv")
+@unittest.skipUnless(AUDIO, "Requires the audio environment in tuning/.venv")
 class CliTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

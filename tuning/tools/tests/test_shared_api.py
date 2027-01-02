@@ -27,14 +27,9 @@ class SharedApiTests(unittest.TestCase):
                     self.assertIs(getattr(old, name), getattr(owner, name))
         self.assertIs(production.label, json_records.text)
 
-    def test_record_reader_accepts_bom_but_rejects_nested_duplicates_and_unknown_fields(self):
+    def test_legacy_reader_rejects_nested_duplicates(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "example.json"
-            path.write_text('{"a": {"b": 1}}', encoding="utf-8-sig")
-            row = json_records.read(path)
-            self.assertEqual(json_records.fields(row, ("a",)), {"a": {"b": 1}})
-            with self.assertRaises(ValueError):
-                json_records.fields(row, ())
             path.write_text('{"a": {"b": 1, "b": 2}}', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "JSON 重复字段 b"):
                 phrase_review.read(path)

@@ -1,4 +1,4 @@
--- Offline from the repository root: lua tools/tests/test_perform.lua
+-- Run offline from tuning/ with lua tools/tests/test_perform.lua
 -- Or use the existing .venv: python -c "from lupa.lua54 import LuaRuntime; LuaRuntime().execute('dofile([[tools/tests/test_perform.lua]])')"
 local function read(path)
     local file = assert(io.open(path, "rb"))
@@ -8,7 +8,7 @@ local function read(path)
 end
 
 local script = read("tools/lua/perform.lua")
-local wrapper = assert(loadfile("server/lua/eval_wrapper.lua"))
+local wrapper = assert(loadfile("../server/lua/eval_wrapper.lua"))
 local state = {refs={}}
 local project, track, axis = {}, {}, {}
 local cs = 14112000  -- blicks per centisecond at 120 BPM

@@ -46,11 +46,11 @@ def write_project(path: Path, data: dict[str, object]) -> Path:
 
 def run_lua_test(script: Path, *args: str) -> None:
     if not find_spec("lupa"):
-        raise SkipTest("Requires Lua from the repository's .venv")
+        raise SkipTest("Requires Lua from tuning/.venv")
     from lupa.lua54 import LuaRuntime
 
     fixture = Path(__file__).with_suffix(".lua")
-    wrapper = fixture.parents[2] / "server/lua/eval_wrapper.lua"
+    wrapper = fixture.resolve().parents[3] / "server/lua/eval_wrapper.lua"
     with TemporaryDirectory() as root:
         lua = LuaRuntime(unpack_returned_tuples=True)
         host = lua.execute(fixture.read_text(encoding="utf-8"), str(wrapper), str(Path(root) / "result"), name=fixture.name)

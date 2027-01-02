@@ -16,7 +16,7 @@ python -X utf8 -m tools.score r06.groups.json --track 主唱 --chords chords.txt
 - 原谱位置仍用于查字、标拍位和检查写入范围。分句、句间空隙、音阶时长权重与音高测量只计有效区间。裁剪点不是新音头，裁掉的后半音不能再提前承接下一和弦。`tools.score --json` 和 `tools.pitch compare` 仅在局部裁剪时补充 `visible` 及可确定的 `sounding`；原始位置、时长不改。跨版音高比较仍核对速度、拍号、引用、原谱和帧覆盖，静音或无声帧不当作零音分误差。
 - `tools.project_clock.ProjectClock` 统一换算 blick 与工程秒，允许跨变速点逆序查询。先核对速度图，再保留宿主提供的速度标记秒、音符秒和帧秒；缺秒时按变速点分段换算。与速度图矛盾的输入拒绝分析，不平移材料来凑齐。无 UUID 的旧低分辨率谱表允许原秒数反算仍落在同一个整数 blick。没有速度图的旧表仍可按已知秒或原始 blick 分析；缺少裁剪边界秒时不按音符时长比例硬算。
 
-例：原音 `[50,150)`，引用只留 `[60,150)`。若工程在第 100 blick 从每秒 100 blick 变为每秒 200 blick，原音为 0.50–1.25 s，测量窗为 0.60–1.25 s。第 0.60 秒不是晚唱 100 ms 的证据。离线例子见 [test_capture.py](../../tools/tests/test_capture.py)。
+例：原音 `[50,150)`，引用只留 `[60,150)`。若工程在第 100 blick 从每秒 100 blick 变为每秒 200 blick，原音为 0.50–1.25 s，测量窗为 0.60–1.25 s。第 0.60 秒不是晚唱 100 ms 的证据。离线例子见 [test_capture.py](../tools/tests/test_capture.py)。
 
 ## 先核对小节线
 

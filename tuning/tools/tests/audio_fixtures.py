@@ -77,7 +77,7 @@ def cli(module: ModuleType, *args: str | Path | float):
     return json.loads(out.getvalue())
 
 
-@unittest.skipUnless(AUDIO, "Requires the repository's audio .venv")
+@unittest.skipUnless(AUDIO, "Requires the audio environment in tuning/.venv")
 class AudioCase(unittest.TestCase):
     root: ClassVar[Path]
 

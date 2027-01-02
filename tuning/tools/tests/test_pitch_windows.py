@@ -265,7 +265,7 @@ class ProjectTimeTests(unittest.TestCase):
         self.assertEqual(out["islands"][0]["direction"], "下行")
 
 
-@unittest.skipUnless(AUDIO, "requires the repository audio .venv")
+@unittest.skipUnless(AUDIO, "Requires the audio environment in tuning/.venv")
 class AudioWindowTests(unittest.TestCase):
     def signal(self, values, offset=0):
         # The first pass is already decoded. Tests retain missing frames and their timestamps.

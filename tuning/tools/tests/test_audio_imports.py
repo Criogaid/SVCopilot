@@ -53,7 +53,7 @@ class AudioImportTests(unittest.TestCase):
         from tools.tests.audio_fixtures import AUDIO, RATE, cli, harmonic, phoneme_network, timing
 
         if not AUDIO:
-            self.skipTest("需要根目录的音频 .venv")
+            self.skipTest("需要 tuning/.venv 音频环境")
         import soundfile as sf
 
         from tools.audio import diction, words
